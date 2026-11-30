@@ -313,6 +313,12 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 | `SphericalHarmonicFeatures` | class | Weight-space GP on the sphere $S^2$ from real spherical harmonics. |
 | `VariationalFourierFeatures` | class | VSSGP — RFF with a learnable variational posterior over frequencies. |
 
+#### Deterministic neural-network primitives re-exported from ``geonnax``. (`pyrox_nn._geonnax`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `lonlat_to_cartesian3d` | function | Lift lon/lat coordinates onto the unit sphere. |
+
 #### Heteroscedastic output layers (Collier et al., 2021). (`pyrox_nn._heteroscedastic`)
 
 | Name | Kind | What it does |
@@ -394,7 +400,6 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 | `fourier_features` | function | Re-exported from `functax`. |
 | `interaction_features` | function | Re-exported from `geonnax`. |
 | `lonlat_scale` | function | Re-exported from `geonnax`. |
-| `lonlat_to_cartesian3d` | function | Re-exported from `geonnax`. |
 | `mfn_forward` | function | Re-exported from `geonnax`. |
 | `seasonal_features` | function | Re-exported from `functax`. |
 | `seasonal_frequencies` | function | Re-exported from `functax`. |

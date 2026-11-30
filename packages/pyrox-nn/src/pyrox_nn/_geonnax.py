@@ -9,6 +9,9 @@ names available so existing user imports
 
 from __future__ import annotations
 
+from typing import Literal
+
+from functax.geometry import lonlat_to_unit
 from geonnax import (
     SIREN,
     AbstractConditioner,
@@ -42,10 +45,37 @@ from geonnax.geo import (
     cyclic_encode,
     deg2rad,
     lonlat_scale,
-    lonlat_to_cartesian3d,
     spherical_harmonic_encode,
 )
 from geonnax.layers import BasisTransform
+from jaxtyping import Array, Float
+
+
+def lonlat_to_cartesian3d(
+    lonlat: Float[Array, "N 2"],
+    *,
+    input_unit: Literal["degrees", "radians"] = "radians",
+) -> Float[Array, "N 3"]:
+    """Lift lon/lat coordinates onto the unit sphere.
+
+    `functax.geometry.lonlat_to_unit` with pyrox-nn's default unit: geonnax
+    served this name until it moved to functax (jejjohnson/geonnax#158).
+
+    Args:
+        lonlat: Longitude and latitude, shape ``(N, 2)``.
+        input_unit: Whether ``lonlat`` is in ``"degrees"`` or ``"radians"``.
+
+    Returns:
+        Unit vectors ``(x, y, z)``, shape ``(N, 3)``.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from pyrox_nn import lonlat_to_cartesian3d
+        >>> lonlat = jnp.array([[0.0, 90.0]])  # the north pole, in degrees
+        >>> lonlat_to_cartesian3d(lonlat, input_unit="degrees").shape
+        (1, 3)
+    """
+    return lonlat_to_unit(lonlat, unit=input_unit)
 
 
 __all__ = [

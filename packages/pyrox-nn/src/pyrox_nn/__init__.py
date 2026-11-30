@@ -23,7 +23,6 @@ from geonnax.geo import (
     cyclic_encode,
     deg2rad,
     lonlat_scale,
-    lonlat_to_cartesian3d,
     spherical_harmonic_encode,
 )
 
@@ -99,6 +98,7 @@ from pyrox_nn._geonnax import (
     SirenDense,
     SlepianEncoder,
     SphericalHarmonicEncoder,
+    lonlat_to_cartesian3d,
     mfn_forward,
 )
 from pyrox_nn._heteroscedastic import (

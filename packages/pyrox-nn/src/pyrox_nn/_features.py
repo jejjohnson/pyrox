@@ -17,10 +17,10 @@ This module hosts two related groups:
    `VariationalFourierFeatures`, `HSGPFeatures` and
    `SphericalHarmonicFeatures`.
    These previously lived in `pyrox_nn._layers`. The deterministic
-   RFF kernel is now consumed from `geonnax`
-   (`geonnax.rff_forward` and `geonnax.rff_cosine_forward`),
+   RFF kernel is now consumed from functax
+   (`functax.basis.features.rff_forward` and `rff_cosine_forward`),
    which is single-example ``(D,) -> (D,)``; the pyrox wrappers stay
-   batched ``(*batch, D)`` and ``jax.vmap`` the geonnax core over the
+   batched ``(*batch, D)`` and ``jax.vmap`` the functax core over the
    batch axis. The Bayesian site-registration (priors on ``W``, ``b``,
    ``lengthscale``) happens *once* per ``model()`` call and the sampled
    values are closed over the vmapped call — never sampled per data
@@ -37,7 +37,6 @@ from typing import Literal
 
 import einx
 import equinox as eqx
-import geonnax
 import jax.numpy as jnp
 import kernellib as kl
 import numpyro.distributions as dist
@@ -48,6 +47,8 @@ import numpyro.distributions as dist
 # keeps working.
 from functax.basis.features import (
     fourier_features as fourier_features,
+    rff_cosine_forward,
+    rff_forward,
     seasonal_features as seasonal_features,
     seasonal_frequencies as seasonal_frequencies,
 )
@@ -71,12 +72,12 @@ from pyrox_nn._batching import vmap_over_flat_batch
 # ---------------------------------------------------------------------------
 #
 # These layers wrap the deterministic single-example RFF cores
-# ``geonnax.rff_forward`` and ``geonnax.rff_cosine_forward`` behind a
-# pyrox ``PyroxModule`` that registers priors on the frequency matrix
+# ``rff_forward`` and ``rff_cosine_forward`` of ``functax.basis.features``
+# behind a pyrox ``PyroxModule`` that registers priors on the frequency matrix
 # ``W``, optional cosine bias ``b``, and lengthscale ``ls`` as
 # ``pyrox_sample`` sites. The sites are registered **once per
 # ``model()`` call** (never per data point); the sampled values are then
-# closed over a ``jax.vmap`` of the geonnax core across the batch axis,
+# closed over a ``jax.vmap`` of the functax core across the batch axis,
 # preserving the ``(*batch, D)`` external API.
 
 
@@ -86,14 +87,14 @@ def _vmap_rff_forward(
     n_features: int,
     x: Float[Array, "*batch D_in"],
 ) -> Float[Array, "*batch D_rff"]:
-    """Vmap ``geonnax.rff_forward`` over the leading batch axis of ``x``.
+    """Vmap ``functax.basis.features.rff_forward`` over the leading batch axis of ``x``.
 
-    The geonnax core is single-example ``(D_in,) -> (D_rff,)``;
+    The functax core is single-example ``(D_in,) -> (D_rff,)``;
     `vmap_over_flat_batch` preserves the documented support for
     both unbatched ``(D_in,)`` and batched ``(*batch, D_in)`` callers.
     """
     return vmap_over_flat_batch(
-        lambda xi: geonnax.rff_forward(W, lengthscale, n_features, xi), x
+        lambda xi: rff_forward(W, lengthscale, n_features, xi), x
     )
 
 
@@ -104,10 +105,10 @@ def _vmap_rff_cosine_forward(
     n_features: int,
     x: Float[Array, "*batch D_in"],
 ) -> Float[Array, "*batch n_features"]:
-    """Vmap ``geonnax.rff_cosine_forward`` with the same flatten/restore
+    """Vmap ``functax.basis.features.rff_cosine_forward`` with the same flatten/restore
     pattern as `_vmap_rff_forward`."""
     return vmap_over_flat_batch(
-        lambda xi: geonnax.rff_cosine_forward(W, b, lengthscale, n_features, xi), x
+        lambda xi: rff_cosine_forward(W, b, lengthscale, n_features, xi), x
     )
 
 
