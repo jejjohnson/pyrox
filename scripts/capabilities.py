@@ -122,6 +122,11 @@ _GEONNAX = (
     " same name and swaps its parameters for sites"
 )
 ALLOWED_SHARED_NAMES: dict[str, str] = {
+    "lonlat_to_cartesian3d": (
+        "pyrox_nn.lonlat_to_cartesian3d wraps functax.geometry.lonlat_to_unit with"
+        " pyrox-nn's default unit; geonnax.geo's copy is a forwarding path that"
+        " geonnax removes (jejjohnson/geonnax#177)"
+    ),
     "Kernel": (
         "pyrox_gp.Kernel is kernellib's AbstractKernel, the base of the GP"
         " kernels; functax.interp.Kernel is the cross-kernel protocol its"

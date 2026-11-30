@@ -13,6 +13,7 @@ import numpyro
 import numpyro.distributions as dist
 import optax
 import pytest
+from functax.basis.local import rbf_basis
 from numpyro import handlers
 from numpyro.infer import SVI, Predictive, Trace_ELBO
 from numpyro.infer.autoguide import AutoNormal
@@ -178,7 +179,7 @@ def _rbf_features(x):
     m = 15
     centers = jnp.linspace(-1.0, 1.0, m)[:, None]
     widths = jnp.full((m,), 2.0 / (m - 1))
-    return geonnax.basis.rbf_basis(x[:, None], centers, widths)
+    return rbf_basis(x[:, None], centers, widths)
 
 
 def _prior_log_sigma(head, h, num_samples):
@@ -251,7 +252,7 @@ def test_recovers_known_noise_scale_on_synthetic_1d_data():
     widths = jnp.full((m,), 2.0 / (m - 1))
 
     def feats(x):
-        return geonnax.basis.rbf_basis(x[:, None], centers, widths)
+        return rbf_basis(x[:, None], centers, widths)
 
     def sigma(x):
         return 0.1 + 0.5 * jnp.abs(x)

@@ -10,8 +10,8 @@ import jax.random as jr
 import numpy as np
 import numpyro.distributions as dist
 import pytest
-from geonnax.basis import real_spherical_harmonics
-from geonnax.geo import lonlat_to_cartesian3d
+from functax.basis.sphere import real_spherical_harmonics
+from functax.geometry import lonlat_to_unit
 from numpyro import handlers
 from numpyro.distributions import constraints
 from pyrox._core import PyroxModule, pyrox_method
@@ -479,7 +479,7 @@ def _sphere(seed: int, n: int) -> np.ndarray:
 
 def _degree3_field(lonlat: np.ndarray) -> np.ndarray:
     coeffs = np.random.default_rng(100).normal(size=16)  # all (l, m), l ≤ 3
-    xyz = lonlat_to_cartesian3d(jnp.asarray(lonlat))
+    xyz = lonlat_to_unit(jnp.asarray(lonlat), unit="radians")
     return np.asarray(real_spherical_harmonics(xyz, 3)) @ coeffs
 
 

@@ -20,7 +20,7 @@ generator's ``(W, b)`` once per ``model()`` call, swaps the sampled
 arrays into the core's ``eqx.nn.Linear`` via `eqx.tree_at`, and
 then ``jax.vmap`` s the core forward across the batch axis. The
 `HyperFourierFeatures` and `ConditionedRFFNet` follow the
-same pattern, using `geonnax.rff_forward` as the per-example
+same pattern, using `functax.basis.features.rff_forward` as the per-example
 feature kernel.
 """
 
@@ -469,7 +469,7 @@ class HyperFourierFeatures(PyroxModule):
         """Split ``parameter_net(z)`` into ``(W, b, log_l)``.
 
         ``W`` is returned with shape ``(in_features, n_features)`` to
-        match the layout expected by `geonnax.rff_forward`.
+        match the layout expected by `functax.basis.features.rff_forward`.
         """
         flat = self.parameter_net(z)  # ty: ignore[call-non-callable]
         w_size = self.in_features * self.n_features
@@ -486,7 +486,10 @@ class HyperFourierFeatures(PyroxModule):
         b: Float[Array, " n"],
         log_l: Float[Array, ""],
     ) -> Float[Array, " D_rff"]:
-        """Per-example RFF with phase ``b``; mirrors `geonnax.rff_forward`."""
+        """Per-example RFF with phase ``b``.
+
+        Like `functax.basis.features.rff_forward`, with the phase added.
+        """
         proj = einx.dot("d, d n -> n", x, W) * jnp.exp(-log_l) + b  # (n,)
         scale = jnp.sqrt(1.0 / self.n_features)
         return scale * jnp.concatenate([jnp.cos(proj), jnp.sin(proj)], axis=-1)

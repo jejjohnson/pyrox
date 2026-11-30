@@ -7,7 +7,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
-from geonnax.basis import real_spherical_harmonics
+from functax.basis.sphere import real_spherical_harmonics
 from pyrox_gp import RBF, SphericalHarmonicInducingFeatures
 from pyrox_nn import (
     Cartesian3DEncoder,

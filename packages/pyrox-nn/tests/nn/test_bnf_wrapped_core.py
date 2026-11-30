@@ -15,8 +15,9 @@ import jax.numpy as jnp
 import jax.random as jr
 import numpyro.distributions as dist
 import pytest
+from functax.basis.features import fourier_features, seasonal_features
 from geonnax import SphericalHarmonicEncoder
-from geonnax.basis import fourier_features, interaction_features, seasonal_features
+from geonnax.basis import interaction_features
 from jaxtyping import Array, Float
 from numpyro import handlers
 from numpyro.infer import Predictive
