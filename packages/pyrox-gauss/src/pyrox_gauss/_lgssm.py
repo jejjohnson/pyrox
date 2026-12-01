@@ -139,7 +139,7 @@ class LGSSM(dist.Distribution):
 
     Notes:
         To use as a normalizing-flow base, wrap with
-        ``gauss_flows.NumpyroBase``; no bespoke adapter is required.
+        ``pyrox_flows.NumpyroBase``; no bespoke adapter is required.
     """
 
     arg_constraints = {}  # noqa: RUF012
@@ -487,7 +487,7 @@ class LGSSMFactory(eqx.Module):
 
     An `equinox.Module` rather than a closure so the state-space
     parameters stay visible to `equinox.filter_grad` when passed as
-    ``gauss_flows.NumpyroBase(dist_factory=...)``.
+    ``pyrox_flows.NumpyroBase(dist_factory=...)``.
 
     Attributes:
         A: Transition F, the same for every step.

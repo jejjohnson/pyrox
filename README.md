@@ -201,9 +201,10 @@ This prints `34.0 34.6`, the posterior mean of the return level in the last year
 | <img src="docs/assets/icon-lgm.svg" width="28" alt=""> | [`pyrox-lgm`](packages/pyrox-lgm/README.md) | `pyrox_lgm` | GMRF components, PC priors, `inla()` |
 | <img src="docs/assets/icon-ssm.svg" width="28" alt=""> | [`pyrox-ssm`](packages/pyrox-ssm/README.md) | `pyrox_ssm` | Markov GPs, linear and nonlinear state-space models, many sites at once |
 | <img src="docs/assets/icon-gauss.svg" width="28" alt=""> | [`pyrox-gauss`](packages/pyrox-gauss/README.md) | `pyrox_gauss` | Gaussian NumPyro distributions on gaussx operators |
+| <img src="docs/assets/icon.svg" width="28" alt=""> | [`pyrox-flows`](packages/pyrox-flows/README.md) | `pyrox_flows` | NumPyro bridges for gauss_flows' normalizing flows: a flow as a NumPyro distribution, a base and a guide |
 | <img src="docs/assets/icon-xtreme.svg" width="28" alt=""> | [`pyrox-xtreme`](packages/pyrox-xtreme/README.md) | `pyrox_xtreme` | GEV and GPD families, point processes, extraction from xarray (formerly xtremax) |
 
-All seven are released, each with its own [version and notes](https://github.com/jejjohnson/pyrox/releases). An arrow below points at what a package imports:
+Seven are released, each with its own [version and notes](https://github.com/jejjohnson/pyrox/releases); pyrox-flows awaits its first release. An arrow below points at what a package imports:
 
 <p align="center">
   <picture>
@@ -283,6 +284,7 @@ pyrox/
 │   ├── pyrox-lgm/
 │   ├── pyrox-ssm/
 │   ├── pyrox-gauss/
+│   ├── pyrox-flows/
 │   └── pyrox-xtreme/
 ├── docs/              ← one site: MyST prose, notebooks and the API reference
 ├── design_docs/       ← the design pages

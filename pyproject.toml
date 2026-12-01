@@ -217,6 +217,19 @@ invalid-assignment = "ignore"
 # `(self, x)` rather than the constructor and flags two-argument construction.
 too-many-positional-arguments = "ignore"
 
+# pyrox-flows keeps the code it moved from gauss_flows as it was: NumPyro's
+# Distribution annotates `sample` and `log_prob` narrower than the arrays they
+# return, and NumpyroBase's optional fields are narrowed at runtime by its
+# constructor, which ty does not follow.
+[[tool.ty.overrides]]
+include = ["packages/pyrox-flows/src/**"]
+
+[tool.ty.overrides.rules]
+invalid-attribute-override = "ignore"
+invalid-method-override = "ignore"
+invalid-return-type = "ignore"
+invalid-argument-type = "ignore"
+
 [tool.pytest.ini_options]
 testpaths = [
     "packages/pyrox/tests",

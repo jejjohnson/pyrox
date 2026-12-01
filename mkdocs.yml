@@ -8,7 +8,7 @@
 # that inventory is what lets the MyST prose cross-reference into these pages.
 # ---------------------------------------------------------------------------
 site_name: pyrox API reference
-site_description: API reference for the pyrox workspace (pyrox, pyrox-gp, pyrox-nn, pyrox-lgm, pyrox-ssm, pyrox-gauss and pyrox-xtreme), generated from Google-style docstrings.
+site_description: API reference for the pyrox workspace (pyrox, pyrox-gp, pyrox-nn, pyrox-lgm, pyrox-ssm, pyrox-gauss, pyrox-flows and pyrox-xtreme), generated from Google-style docstrings.
 site_author: J. Emmanuel Johnson
 repo_url: https://github.com/jejjohnson/pyrox
 repo_name: jejjohnson/pyrox
@@ -55,7 +55,7 @@ plugins:
   - mkdocstrings:
       handlers:
         python:
-          paths: [packages/pyrox/src, packages/pyrox-gp/src, packages/pyrox-nn/src, packages/pyrox-lgm/src, packages/pyrox-ssm/src, packages/pyrox-gauss/src, packages/pyrox-xtreme/src]
+          paths: [packages/pyrox/src, packages/pyrox-gp/src, packages/pyrox-nn/src, packages/pyrox-lgm/src, packages/pyrox-ssm/src, packages/pyrox-gauss/src, packages/pyrox-flows/src, packages/pyrox-xtreme/src]
           options:
             docstring_style: google
             docstring_section_style: table
@@ -97,6 +97,7 @@ nav:
   - LGM (pyrox-lgm): lgm.md
   - SSM (pyrox-ssm): ssm.md
   - Gauss (pyrox-gauss): gauss.md
+  - Flows (pyrox-flows): flows.md
   - Extremes (pyrox-xtreme):
       - Overview: xtreme/index.md
       - Distributions: xtreme/distributions.md

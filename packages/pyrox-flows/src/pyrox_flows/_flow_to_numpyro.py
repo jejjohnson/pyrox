@@ -40,7 +40,7 @@ class _FlowNumpyro(ndist.Distribution):
         super().__init__(inner.batch_shape, inner.event_shape)
 
     @property
-    def support(self):  # type: ignore[override]
+    def support(self):
         return self.inner.support
 
     @property

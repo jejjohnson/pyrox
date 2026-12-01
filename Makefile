@@ -42,6 +42,7 @@ PKGROOTS ?= packages/pyrox/src/pyrox \
             packages/pyrox-lgm/src/pyrox_lgm \
             packages/pyrox-ssm/src/pyrox_ssm \
             packages/pyrox-gauss/src/pyrox_gauss \
+            packages/pyrox-flows/src/pyrox_flows \
             packages/pyrox-xtreme/src/pyrox_xtreme
 
 # ---------------------------------------------------------------------------
