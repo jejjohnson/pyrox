@@ -1,13 +1,12 @@
 """Tests for the FlowGuide NumPyro variational guide."""
 
+import gauss_flows
 import jax.numpy as jnp
 import numpyro
 import numpyro.distributions as dist
 import pytest
 from numpyro.infer import SVI, Trace_ELBO
 from numpyro.optim import Adam
-
-import gauss_flows
 from pyrox_flows import FlowGuide
 
 

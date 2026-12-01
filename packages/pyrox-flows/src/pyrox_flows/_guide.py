@@ -12,11 +12,11 @@ from typing import Any
 import jax.random as jr
 from flowjax.distributions import Transformed
 from flowjax.experimental.numpyro import register_params
+from gauss_flows import gaussianization_flow
 from jaxtyping import PRNGKeyArray
 from numpyro.infer.autoguide import AutoContinuous
 from numpyro.infer.initialization import init_to_uniform
 
-from gauss_flows import gaussianization_flow
 from pyrox_flows._flow_to_numpyro import flow_to_numpyro
 
 
