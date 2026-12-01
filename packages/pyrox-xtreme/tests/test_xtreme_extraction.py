@@ -12,6 +12,9 @@ from pyrox_xtreme.extraction import (
     decluster_separation,
     declustered_block_maxima,
     estimate_extremal_index,
+    exceedance_counts,
+    exceedance_rate,
+    exceedance_statistic,
     quantile_threshold,
     r_largest_block_maxima,
     rolling_threshold,
@@ -19,6 +22,7 @@ from pyrox_xtreme.extraction import (
     sliding_block_maxima,
     spatial_block_maxima,
     temporal_block_maxima,
+    temporal_block_minima,
     temporal_threshold,
 )
 
@@ -927,3 +931,145 @@ class TestDeclusteringOnChunkedInput:
         da, chunked = pair
         got = estimate_extremal_index(chunked, threshold=3.0)
         xr.testing.assert_allclose(got.compute(), estimate_extremal_index(da, 3.0))
+
+
+def _xrops_blocks(values, size):
+    """xrops's ``block_maxima`` / ``pp_*`` reshape: trailing partial block dropped."""
+    n = (values.shape[-1] // size) * size
+    return values[..., :n].reshape(*values.shape[:-1], -1, size)
+
+
+class TestBlocksOfSteps:
+    """A block given as a number of steps, as in xrops's ``block_maxima``."""
+
+    def _cube(self, seed=0):
+        rng = np.random.default_rng(seed)
+        time = pd.date_range("2000-01-01", periods=23, freq="D")
+        return xr.DataArray(
+            rng.standard_normal((23, 2, 3)),
+            dims=("time", "lat", "lon"),
+            coords={"time": time, "lat": [0.0, 1.0], "lon": [0.0, 1.0, 2.0]},
+        )
+
+    def test_maxima_and_minima_match_xrops(self):
+        da = self._cube()
+        # xrops: da.coarsen(time=5, boundary="trim", side="left").max()
+        for fn, how in ((temporal_block_maxima, "max"), (temporal_block_minima, "min")):
+            out = fn(da, 5)
+            want = getattr(da.coarsen(time=5, boundary="trim", side="left"), how)()
+            np.testing.assert_array_equal(out.values, want.values)
+            assert out.dims == want.dims
+            assert out.sizes["time"] == 4  # the 3 trailing steps are dropped
+            # each block is labelled by its first step
+            np.testing.assert_array_equal(out.time.values, da.time.values[0:20:5])
+
+    def test_a_block_of_the_frequency_gives_the_same_values(self):
+        da = self._cube()
+        np.testing.assert_array_equal(
+            temporal_block_maxima(da.isel(time=slice(0, 21)), 7).values,
+            temporal_block_maxima(da.isel(time=slice(0, 21)), "7D").values,
+        )
+
+    def test_min_periods_and_keep_time(self):
+        da = self._cube()
+        values = da.values.copy()
+        values[0:4, 0, 0] = np.nan
+        da = da.copy(data=values)
+        out = temporal_block_maxima(da, 5, min_periods=3, keep_time=True)
+        assert np.isnan(out.values[0, 0, 0])  # one valid step of five
+        assert np.isfinite(out.values[1, 0, 0])
+        assert np.isnat(out["time_of_max"].values[0, 0, 0])
+        # the timestamp is that of the maximum inside the block
+        block = da.isel(time=slice(5, 10), lat=0, lon=1)
+        at = out["time_of_max"].isel(time=1, lat=0, lon=1).values
+        assert at == block.time.values[int(np.argmax(block.data))]
+        low = temporal_block_minima(da, 5, keep_time=True)
+        block = da.isel(time=slice(5, 10), lat=1, lon=2)
+        at = low["time_of_min"].isel(time=1, lat=1, lon=2).values
+        assert at == block.time.values[int(np.argmin(block.data))]
+
+    def test_keep_time_agrees_with_frequency_blocks(self):
+        da = self._cube().isel(time=slice(0, 21))
+        steps = temporal_block_maxima(da, 7, keep_time=True)
+        freq = temporal_block_maxima(da, "7D", keep_time=True)
+        np.testing.assert_array_equal(steps.values, freq.values)
+        np.testing.assert_array_equal(
+            steps["time_of_max"].values, freq["time_of_max"].values
+        )
+
+    def test_a_block_below_one_step_raises(self):
+        with pytest.raises(ValueError, match="at least 1"):
+            temporal_block_maxima(self._cube(), 0)
+
+
+class TestExceedances:
+    """Counts, rates and statistics per block, against xrops's ``pp_*``."""
+
+    def _cube(self):
+        rng = np.random.default_rng(1)
+        time = pd.date_range("2001-01-01", periods=53, freq="D")
+        return xr.DataArray(
+            rng.gumbel(size=(53, 2, 3)),
+            dims=("time", "lat", "lon"),
+            coords={"time": time, "lat": [0.0, 1.0], "lon": [0.0, 1.0, 2.0]},
+        )
+
+    def test_counts_match_xrops_pp_counts(self):
+        da = self._cube()
+        u = quantile_threshold(da, 0.9, dim="time")  # xrops: pot_threshold
+        out = exceedance_counts(da, u, 5)
+        values = _xrops_blocks(np.moveaxis(da.values, 0, -1), 5)
+        want = np.moveaxis((values > u.values[..., None, None]).sum(-1), -1, 0)
+        np.testing.assert_array_equal(out.values, want)
+        assert out.dims == ("time", "lat", "lon")
+        assert out.sizes["time"] == 10
+        assert np.issubdtype(out.dtype, np.integer)
+
+    def test_statistic_matches_xrops_pp_stats(self):
+        da = self._cube()
+        u = quantile_threshold(da, 0.9, dim="time")
+        for statistic in (np.mean, np.max):
+            out = exceedance_statistic(da, u, 5, statistic=statistic)
+            values = _xrops_blocks(np.moveaxis(da.values, 0, -1), 5)
+            cut = u.values[..., None, None]
+            want = np.full(values.shape[:-1], np.nan)
+            for idx in np.ndindex(want.shape):
+                row = values[idx]
+                if (row > cut[(*idx[:-1], 0)]).any():
+                    want[idx] = statistic(row[row > cut[(*idx[:-1], 0)]])
+            np.testing.assert_allclose(np.moveaxis(want, -1, 0), out.values)
+        assert np.isnan(out.values).any()  # blocks with no exceedance
+
+    def test_a_frequency_block_equals_steps_of_the_same_length(self):
+        da = self._cube().isel(time=slice(0, 49))
+        for fn in (exceedance_counts, exceedance_rate, exceedance_statistic):
+            steps = fn(da, 1.0, 7)
+            freq = fn(da, 1.0, "7D")
+            np.testing.assert_allclose(steps.values, freq.values)
+            np.testing.assert_array_equal(steps.time.values, freq.time.values)
+
+    def test_rate_counts_observed_values_only(self):
+        da = xr.DataArray(
+            [1.0, 5.0, np.nan, 7.0, np.nan, np.nan],
+            dims="time",
+            coords={"time": pd.date_range("2002-01-01", periods=6, freq="D")},
+        )
+        np.testing.assert_allclose(exceedance_counts(da, 4.0, 3).values, [1, 1])
+        np.testing.assert_allclose(exceedance_rate(da, 4.0, 3).values, [0.5, 1.0])
+        # a block without observations has no rate
+        empty = da.copy(data=[1.0, 5.0, 7.0, np.nan, np.nan, np.nan])
+        assert np.isnan(exceedance_rate(empty, 4.0, 3).values[1])
+
+    def test_dask_chunks_agree(self):
+        pytest.importorskip("dask")
+        da = self._cube()
+        u = quantile_threshold(da, 0.9, dim="time")
+        lazy = da.chunk({"lat": 1})
+        np.testing.assert_array_equal(
+            exceedance_counts(lazy, u, 5).compute().values,
+            exceedance_counts(da, u, 5).values,
+        )
+        np.testing.assert_allclose(
+            exceedance_statistic(lazy, u, 5).compute().values,
+            exceedance_statistic(da, u, 5).values,
+        )

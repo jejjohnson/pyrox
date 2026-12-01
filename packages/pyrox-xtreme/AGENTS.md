@@ -106,7 +106,7 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
 | `constraints.interval(lo, hi)` with an infinite bound as a support | the sign dispatch in `distributions._support.concrete_sign` → `greater_than_eq` / `less_than_eq` / `real` |
 | `assert key.shape == (2,)` | `pyrox_xtreme._rng.check_prng_key` |
 | A GEV / GPD likelihood in `numpyro.factor` | the distribution classes; ragged records with `d.mask(m)` |
-| `da.resample(time="YE").max()`, a percentile threshold, runs declustering | `temporal_block_maxima` (with `keep_time`, `min_periods`), `quantile_threshold`, `seasonal_threshold`, `rolling_threshold`, `decluster_runs`, `decluster_separation`, `estimate_extremal_index` |
+| `da.resample(time="YE").max()`, a percentile threshold, runs declustering | `temporal_block_maxima` / `temporal_block_minima` (a frequency or a number of steps, with `keep_time`, `min_periods`), `quantile_threshold`, `seasonal_threshold`, `rolling_threshold`, `decluster_runs`, `decluster_separation`, `estimate_extremal_index` |
 | `n log λ − λT`, a compensator, a Poisson / Hawkes / renewal sampler | `pyrox_xtreme.point_processes.primitives` (`hpp_*`, `ipp_*`, `exp_hawkes_*`, `general_hawkes_*`, `renewal_*`, `stpp_hawkes_*`, …) or the operators |
 | `∫ exp(log λ)` by hand | `integrate_log_intensity`, `cumulative_log_intensity`, `integrate_log_intensity_spatial`, `integrate_log_intensity_spatiotemporal` |
 | An Ogata thinning loop, retention probabilities | `thinning_sample`, `thinning_retention_log_prob`, `retention_compensator`; `ThinningProcess` |
@@ -114,6 +114,7 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
 | Ripley's K, L, pair correlation under CSR | `csr_ripleys_k`, `csr_l_function`, `csr_pair_correlation` |
 | A padded event buffer, a domain, a sample tuple | `EventHistory`, `RectangularDomain`, `TemporalDomain`, `SampleResult` and its marked / spatial siblings |
 | A retention or mark callable from a constant or a function of time | `constant_retention`, `time_varying_retention`, `constant_mark_distribution`, `time_varying_marks` |
+| Exceedances of a threshold counted or summarised per block | `exceedance_counts`, `exceedance_rate`, `exceedance_statistic` |
 | Synthetic extremes for a test or a demo | `pyrox_xtreme.simulations` (`simulate_temp_extremes`, `generate_gmst_trajectory`, …) |
 | A GP prior on GEV parameters, MCMC / SVI loops | pyrox-gp (or another GP library) and NumPyro; not here |
 
