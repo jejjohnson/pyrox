@@ -1,6 +1,6 @@
 [project]
 name = "pyrox-flows"
-version = "0.1.0"
+version = "0.0.1"
 description = "NumPyro bridges for gauss_flows' normalizing flows: a NumPyro distribution as a flowjax base, a flow as a NumPyro distribution, and a flow-based SVI guide."
 authors = [
     {name="J. Emmanuel Johnson", email="jemanjohnson34@gmail.com"},
