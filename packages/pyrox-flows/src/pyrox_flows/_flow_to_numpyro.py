@@ -37,8 +37,11 @@ class _FlowNumpyro(ndist.Distribution):
 
     def __init__(self, inner: ndist.Distribution):
         self.inner = inner
-        self.support = inner.support
         super().__init__(inner.batch_shape, inner.event_shape)
+
+    @property
+    def support(self):  # type: ignore[override]
+        return self.inner.support
 
     @property
     def has_rsample(self) -> bool:
@@ -49,7 +52,7 @@ class _FlowNumpyro(ndist.Distribution):
         return self.inner.sample(_typed_key(key), sample_shape)
 
     def log_prob(self, value: Array) -> Array:
-        """The flow's log density at ``value``, of shape ``sample_shape + batch_shape``."""
+        """The flow's log density at ``value``, one per leading sample dim."""
         return self.inner.log_prob(value)
 
 
