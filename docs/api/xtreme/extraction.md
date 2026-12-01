@@ -15,7 +15,7 @@ maxima** feed a [GEV](distributions.md#generalized-extreme-value), and
 ## Block maxima
 
 Take the maximum over fixed blocks (usually years) and model those with a GEV.
-Simple and robust, but it discards all but one observation per block —
+A block is a frequency (`"YS"`) or a number of steps (`365`). The lower tail takes `temporal_block_minima`. Simple and robust, but it discards all but one observation per block —
 `r_largest_block_maxima` recovers some of that lost information by keeping the
 top $r$ order statistics, and `sliding_block_maxima` trades independence for a
 larger sample.
@@ -28,6 +28,7 @@ larger sample.
       show_root_toc_entry: false
       members:
         - temporal_block_maxima
+        - temporal_block_minima
         - spatial_block_maxima
         - sliding_block_maxima
         - r_largest_block_maxima
@@ -72,6 +73,21 @@ means none).
         - decluster_runs
         - decluster_separation
         - estimate_extremal_index
+
+## Exceedances per block
+
+The point-process view of peaks over threshold counts the exceedances of a threshold $u$ in each block instead of keeping them: for independent exceedances the count of a block is Poisson with a mean proportional to its length. `exceedance_counts` gives the counts, `exceedance_rate` the fraction of observed values above $u$ (the rate per time step), and `exceedance_statistic` summarises the exceedances of each block, for instance their mean or maximum. The threshold comes from the selectors above, and a block is a frequency or a number of steps, as for block maxima.
+
+::: pyrox_xtreme.extraction
+    options:
+      merge_init_into_class: true
+      docstring_style: numpy
+      show_root_heading: false
+      show_root_toc_entry: false
+      members:
+        - exceedance_counts
+        - exceedance_rate
+        - exceedance_statistic
 
 ## Quantile-regression thresholds
 

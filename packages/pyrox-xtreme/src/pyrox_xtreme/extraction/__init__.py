@@ -1,7 +1,7 @@
 """Extraction utilities for extreme values on xarray data.
 
-Block maxima, threshold selection, and declustering — the three standard
-preprocessing steps for extreme value analysis on spatiotemporal data.
+Block maxima, threshold selection, declustering and exceedance counts — the
+standard preprocessing steps for extreme value analysis on spatiotemporal data.
 """
 
 from __future__ import annotations
@@ -12,11 +12,17 @@ from pyrox_xtreme.extraction.block_maxima import (
     sliding_block_maxima,
     spatial_block_maxima,
     temporal_block_maxima,
+    temporal_block_minima,
 )
 from pyrox_xtreme.extraction.decluster import (
     decluster_runs,
     decluster_separation,
     estimate_extremal_index,
+)
+from pyrox_xtreme.extraction.exceedances import (
+    exceedance_counts,
+    exceedance_rate,
+    exceedance_statistic,
 )
 from pyrox_xtreme.extraction.threshold import (
     constant_threshold,
@@ -33,6 +39,9 @@ __all__ = [
     "decluster_separation",
     "declustered_block_maxima",
     "estimate_extremal_index",
+    "exceedance_counts",
+    "exceedance_rate",
+    "exceedance_statistic",
     "quantile_threshold",
     "r_largest_block_maxima",
     "rolling_threshold",
@@ -40,6 +49,7 @@ __all__ = [
     "sliding_block_maxima",
     "spatial_block_maxima",
     "temporal_block_maxima",
+    "temporal_block_minima",
     "temporal_threshold",
 ]
 

@@ -81,9 +81,78 @@ def _argmax_coord(
     )
 
 
+def _reduce_blocks(
+    da: xr.DataArray,
+    block: str | int,
+    time_dim: str,
+    how: str,
+    keep_attrs: bool = True,
+) -> xr.DataArray:
+    """Reduce ``da`` over consecutive time blocks with the xarray method ``how``.
+
+    ``block`` is a frequency string (resampled, labelled by the start of each
+    block) or a number of steps (coarsened, a trailing partial block dropped,
+    labelled by its first step).
+    """
+    if isinstance(block, str):
+        return getattr(da.resample({time_dim: block}), how)(
+            dim=time_dim, keep_attrs=keep_attrs
+        )
+    if block < 1:
+        raise ValueError(f"a block of steps must be at least 1; got {block}")
+    coarse = da.coarsen({time_dim: block}, boundary="trim", coord_func="min")
+    return getattr(coarse, how)(keep_attrs=keep_attrs)
+
+
+def _temporal_block_extreme(
+    da: xr.DataArray,
+    block: str | int,
+    time_dim: str,
+    min_periods: int | None,
+    keep_time: bool,
+    how: str,
+) -> xr.DataArray:
+    """The block maximum (``how="max"``) or minimum (``"min"``) with its options."""
+    extreme = _reduce_blocks(da, block, time_dim, how)
+    if min_periods is not None:
+        # Mask blocks with insufficient data.
+        counts = _reduce_blocks(da, block, time_dim, "count", keep_attrs=False)
+        extreme = extreme.where(counts >= min_periods)
+
+    if keep_time:
+        na = _na_for(np.asarray(da[time_dim].values).dtype)
+        # a minimum is the maximum of the negated series
+        sign = 1 if how == "max" else -1
+        stamps = xr.DataArray(np.asarray(da[time_dim].values), dims=[time_dim])
+        if isinstance(block, str):
+
+            def _arg_time(piece: xr.DataArray) -> xr.DataArray:
+                piece_stamps = xr.DataArray(
+                    np.asarray(piece[time_dim].values), dims=[time_dim]
+                )
+                return _argmax_coord(sign * piece, piece_stamps, [time_dim], na)
+
+            arg_time = da.resample({time_dim: block}).map(_arg_time)
+        else:
+            win = _unique_dim(f"_{time_dim}_win", set(da.dims) | set(da.coords))
+            split = {time_dim: (time_dim, win)}
+            values = (sign * da).coarsen({time_dim: block}, boundary="trim")
+            stamp_blocks = stamps.coarsen({time_dim: block}, boundary="trim")
+            arg_time = _argmax_coord(
+                values.construct(split), stamp_blocks.construct(split), [win], na
+            )
+            arg_time = arg_time.assign_coords({time_dim: extreme[time_dim]})
+        # Align NaT with the extreme's own NaNs (e.g. min_periods masking).
+        arg_time = arg_time.where(extreme.notnull())
+        label = "max" if how == "max" else "min"
+        extreme = extreme.assign_coords({f"{time_dim}_of_{label}": arg_time})
+
+    return extreme
+
+
 def temporal_block_maxima(
     da: xr.DataArray,
-    freq: str,
+    freq: str | int,
     time_dim: str = "time",
     min_periods: int | None = None,
     keep_time: bool = False,
@@ -91,15 +160,19 @@ def temporal_block_maxima(
     """
     Extract temporal block maximum values from an xarray DataArray.
 
-    Uses time-based resampling to compute maximum values over temporal blocks.
+    Uses time-based resampling to compute maximum values over temporal blocks,
+    or coarsening when the block is given as a number of steps.
 
     Parameters
     ----------
     da : xr.DataArray
         Input data array
-    freq : str
-        Frequency string for temporal grouping (e.g., 'YS' for annual,
-        'MS' for monthly, '7D' for weekly, '3h' for 3-hourly)
+    freq : str or int
+        The block. A frequency string groups by time (e.g., 'YS' for annual,
+        'MS' for monthly, '7D' for weekly, '3h' for 3-hourly); an integer is a
+        number of time steps per block, counted from the first step, with a
+        trailing partial block dropped, and each block is labelled by its
+        first time.
     time_dim : str, default 'time'
         Name of the time dimension
     min_periods : int, optional
@@ -129,31 +202,60 @@ def temporal_block_maxima(
     >>> # Seasonal maxima (3-month blocks)
     >>> seasonal_max = temporal_block_maxima(da, '3MS')
 
+    >>> # Maxima of blocks of 365 steps
+    >>> yearly_max = temporal_block_maxima(da, 365)
+
     >>> # Annual maxima labelled with the day each maximum occurred
     >>> am = temporal_block_maxima(da, 'YS', keep_time=True)
     >>> am['time_of_max']  # actual timestamps, NaT for empty blocks
     """
-    resampler = da.resample({time_dim: freq})
+    return _temporal_block_extreme(da, freq, time_dim, min_periods, keep_time, "max")
 
-    maxima = resampler.max(dim=time_dim, keep_attrs=True)
-    if min_periods is not None:
-        # Mask blocks with insufficient data.
-        counts = resampler.count(dim=time_dim)
-        maxima = maxima.where(counts >= min_periods)
 
-    if keep_time:
-        na = _na_for(np.asarray(da[time_dim].values).dtype)
+def temporal_block_minima(
+    da: xr.DataArray,
+    freq: str | int,
+    time_dim: str = "time",
+    min_periods: int | None = None,
+    keep_time: bool = False,
+) -> xr.DataArray:
+    """
+    Extract temporal block minimum values from an xarray DataArray.
 
-        def _arg_time(block: xr.DataArray) -> xr.DataArray:
-            stamps = xr.DataArray(np.asarray(block[time_dim].values), dims=[time_dim])
-            return _argmax_coord(block, stamps, [time_dim], na)
+    The twin of `temporal_block_maxima`: the minimum over each temporal block,
+    for the lower tail (cold extremes, droughts, or the maxima of ``-da``).
 
-        arg_time = da.resample({time_dim: freq}).map(_arg_time)
-        # Align NaT with the maxima's own NaNs (e.g. min_periods masking).
-        arg_time = arg_time.where(maxima.notnull())
-        maxima = maxima.assign_coords({f"{time_dim}_of_max": arg_time})
+    Parameters
+    ----------
+    da : xr.DataArray
+        Input data array
+    freq : str or int
+        The block: a frequency string (e.g., 'YS', 'MS', '7D'), or a number of
+        time steps per block, counted from the first step, with a trailing
+        partial block dropped, each labelled by its first time.
+    time_dim : str, default 'time'
+        Name of the time dimension
+    min_periods : int, optional
+        Minimum number of observations required for a valid minimum.
+        If None, all blocks are used regardless of missing data.
+    keep_time : bool, default False
+        If True, attach a ``f"{time_dim}_of_min"`` coordinate holding the
+        original timestamp at which each block minimum occurred.
 
-    return maxima
+    Returns
+    -------
+    xr.DataArray
+        Temporal block minimum values.
+
+    Examples
+    --------
+    >>> # Annual minima
+    >>> annual_min = temporal_block_minima(da, 'YS')
+
+    >>> # Minima of blocks of 365 steps
+    >>> yearly_min = temporal_block_minima(da, 365)
+    """
+    return _temporal_block_extreme(da, freq, time_dim, min_periods, keep_time, "min")
 
 
 def spatial_block_maxima(
