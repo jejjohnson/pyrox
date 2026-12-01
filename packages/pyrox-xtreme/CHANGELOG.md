@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.2](https://github.com/jejjohnson/pyrox/compare/pyrox-xtreme-v0.0.1...pyrox-xtreme-v0.0.2) (2026-12-01)
+
+
+### Features
+
+* **xtreme:** exceedance counts and rates per block, and blocks of steps in temporal block extremes ([#600](https://github.com/jejjohnson/pyrox/issues/600)) ([9152bc4](https://github.com/jejjohnson/pyrox/commit/9152bc4e8fd202fad504d27afff23253d8d672b2))
+
 ## [0.0.1](https://github.com/jejjohnson/pyrox/compare/pyrox-xtreme-v0.0.4...pyrox-xtreme-v0.0.1) (2026-11-20)
 
 
