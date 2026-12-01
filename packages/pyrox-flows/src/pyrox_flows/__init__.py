@@ -13,6 +13,6 @@ from pyrox_flows._guide import FlowGuide
 from pyrox_flows._numpyro_base import NumpyroBase
 
 
-__version__ = "0.1.0"  # x-release-please-version
+__version__ = "0.0.1"  # x-release-please-version
 
 __all__ = ["FlowGuide", "NumpyroBase", "flow_to_numpyro"]

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.1](https://github.com/jejjohnson/pyrox/compare/pyrox-gauss-v0.1.0...pyrox-gauss-v0.1.1) (2026-12-01)
+
+
+### Features
+
+* **gp:** stochastic site variances from gaussx 0.8.4 for posterior linearisation, EP and Laplace ([#584](https://github.com/jejjohnson/pyrox/issues/584)) ([5c51534](https://github.com/jejjohnson/pyrox/commit/5c51534bb5979d6e4fe329c5587f8369818673e0))
+* **pyrox-flows:** add the NumPyro bridges for gauss_flows flows ([#595](https://github.com/jejjohnson/pyrox/issues/595)) ([3e7f34f](https://github.com/jejjohnson/pyrox/commit/3e7f34f08011dd8e73a734e18f134e0639b6f1e3))
+
 ## 0.1.0 (2026-11-19)
 
 

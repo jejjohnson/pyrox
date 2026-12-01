@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/jejjohnson/pyrox/compare/pyrox-v0.3.1...pyrox-v0.3.2) (2026-12-01)
+
+
+### Features
+
+* **pyrox-flows:** add the NumPyro bridges for gauss_flows flows ([#595](https://github.com/jejjohnson/pyrox/issues/595)) ([3e7f34f](https://github.com/jejjohnson/pyrox/commit/3e7f34f08011dd8e73a734e18f134e0639b6f1e3))
+
 ## [0.3.1](https://github.com/jejjohnson/pyrox/compare/pyrox-v0.3.0...pyrox-v0.3.1) (2026-11-19)
 
 
