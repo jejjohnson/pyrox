@@ -16,6 +16,7 @@ resolution-markers = [
 [manifest]
 members = [
     "pyrox",
+    "pyrox-flows",
     "pyrox-gauss",
     "pyrox-gp",
     "pyrox-lgm",
@@ -2418,6 +2419,29 @@ requires-dist = [
 provides-extras = ["optax", "colab"]
 
 [[package]]
+name = "pyrox-flows"
+version = "0.1.0"
+source = { editable = "packages/pyrox-flows" }
+dependencies = [
+    { name = "equinox" },
+    { name = "flowjax" },
+    { name = "gauss-flows" },
+    { name = "jax" },
+    { name = "jaxtyping" },
+    { name = "numpyro" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "equinox", specifier = ">=0.13.8" },
+    { name = "flowjax", specifier = ">=0.9" },
+    { name = "gauss-flows", git = "https://github.com/jejjohnson/gauss_flows.git?rev=bdb23f076ebaaf1ba042aa52ea593487cef3204e" },
+    { name = "jax", specifier = ">=0.10.1" },
+    { name = "jaxtyping", specifier = ">=0.2.36" },
+    { name = "numpyro", specifier = ">=0.21" },
+]
+
+[[package]]
 name = "pyrox-gauss"
 version = "0.1.0"
 source = { editable = "packages/pyrox-gauss" }
@@ -2539,6 +2563,7 @@ dev = [
     { name = "pandas" },
     { name = "pre-commit" },
     { name = "pyrox" },
+    { name = "pyrox-flows" },
     { name = "pyrox-gauss" },
     { name = "pyrox-gp" },
     { name = "pyrox-lgm" },
@@ -2582,6 +2607,7 @@ dev = [
     { name = "pandas", specifier = ">=3.0.3" },
     { name = "pre-commit", specifier = ">=4.6.0" },
     { name = "pyrox", editable = "packages/pyrox" },
+    { name = "pyrox-flows", editable = "packages/pyrox-flows" },
     { name = "pyrox-gauss", editable = "packages/pyrox-gauss" },
     { name = "pyrox-gp", editable = "packages/pyrox-gp" },
     { name = "pyrox-lgm", editable = "packages/pyrox-lgm" },

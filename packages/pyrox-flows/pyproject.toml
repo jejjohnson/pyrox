@@ -1,0 +1,47 @@
+[project]
+name = "pyrox-flows"
+version = "0.1.0"
+description = "NumPyro bridges for gauss_flows' normalizing flows: a NumPyro distribution as a flowjax base, a flow as a NumPyro distribution, and a flow-based SVI guide."
+authors = [
+    {name="J. Emmanuel Johnson", email="jemanjohnson34@gmail.com"},
+]
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+keywords = ["jax", "equinox", "numpyro", "flowjax", "normalizing-flows", "variational-inference"]
+requires-python = ">=3.12"
+classifiers = [
+    "Topic :: Scientific/Engineering",
+    "Topic :: Software Development :: Libraries",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Natural Language :: English",
+    "Intended Audience :: Science/Research",
+    "Development Status :: 2 - Pre-Alpha",
+]
+# No pyrox: the bridges take every argument they need and use nothing from the
+# bridge (tests/test_flows_import_guard.py).
+dependencies = [
+    "numpyro>=0.21",
+    "flowjax>=0.9",
+    "equinox>=0.13.8",
+    "jax>=0.10.1",
+    "jaxtyping>=0.2.36",
+    # Not on PyPI yet; pinned by the commit of the v0.1.9 tag, the same URL
+    # pyrox-gp and pyrox-ssm use, so the workspace resolves one source.
+    "gauss-flows @ git+https://github.com/jejjohnson/gauss_flows.git@bdb23f076ebaaf1ba042aa52ea593487cef3204e",
+]
+
+[project.urls]
+Repository = "https://github.com/jejjohnson/pyrox"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+# gauss-flows is pinned by a direct URL until it ships to PyPI.
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pyrox_flows"]
