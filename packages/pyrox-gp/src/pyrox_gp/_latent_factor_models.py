@@ -621,9 +621,7 @@ def latent_total_correlation(Z: Float[Array, "N Q"]) -> Float[Array, ""]:
     Returns:
         Scalar total correlation, zero for exactly independent factors.
     """
-    from gauss_flows import (  # ty: ignore[unresolved-import]
-        gaussian_total_correlation,
-    )
+    from gauss_flows import gaussian_total_correlation
 
     # jnp.cov collapses to a scalar for a single factor; the total-
     # correlation routine needs a (Q, Q) matrix (and returns zero there).
