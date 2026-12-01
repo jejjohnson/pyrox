@@ -60,7 +60,7 @@ from pyrox_ssm._markov_sites import _pushforward_moments
 def _require_flows() -> ModuleType:
     """Import ``gauss_flows``, with an install hint when it is absent."""
     try:
-        import gauss_flows  # ty: ignore[unresolved-import]
+        import gauss_flows
     except ImportError as exc:
         raise ImportError(
             "A non-None warp on NormalizingKalmanPrior requires the flows "

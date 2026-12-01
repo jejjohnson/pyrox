@@ -37,6 +37,7 @@ pyrox-nn = { workspace = true }
 pyrox-lgm = { workspace = true }
 pyrox-ssm = { workspace = true }
 pyrox-gauss = { workspace = true }
+pyrox-flows = { workspace = true }
 pyrox-xtreme = { workspace = true }
 
 [build-system]
@@ -60,6 +61,7 @@ dev = [
     # With the ensemble extra, so pyrox_ssm.ensemble's tests run in CI.
     "pyrox-ssm[ensemble]",
     "pyrox-gauss",
+    "pyrox-flows",
     # With the threshold extra, so the quantile-regression tests run in CI.
     "pyrox-xtreme[threshold]",
     # Optional-extra backends exercised by the test suites.
@@ -148,6 +150,7 @@ ignore = ["E402", "E721", "E731", "E741"]
 "packages/pyrox-lgm/src/pyrox_lgm/**" = ["F722", "RUF001", "RUF002", "RUF003"]
 "packages/pyrox-ssm/src/pyrox_ssm/**" = ["F722", "RUF001", "RUF002", "RUF003"]
 "packages/pyrox-gauss/src/pyrox_gauss/**" = ["F722", "RUF001", "RUF002", "RUF003"]
+"packages/pyrox-flows/src/pyrox_flows/**" = ["F722", "RUF001", "RUF002", "RUF003"]
 # RUF012: NumPyro's Distribution interface needs class-level dict and list
 # attributes (`arg_constraints`, `reparametrized_params`).
 "packages/pyrox-xtreme/src/pyrox_xtreme/**" = ["F722", "RUF001", "RUF002", "RUF003", "RUF012"]
@@ -157,6 +160,7 @@ ignore = ["E402", "E721", "E731", "E741"]
 "packages/pyrox-lgm/tests/**" = ["F722", "RUF001", "RUF002", "RUF003"]
 "packages/pyrox-ssm/tests/**" = ["F722", "RUF001", "RUF002", "RUF003"]
 "packages/pyrox-gauss/tests/**" = ["F722", "RUF001", "RUF002", "RUF003"]
+"packages/pyrox-flows/tests/**" = ["F722", "RUF001", "RUF002", "RUF003"]
 "packages/pyrox-xtreme/tests/**" = ["F722", "RUF001", "RUF002", "RUF003", "RUF012"]
 "docs/notebooks/**" = [
     "F722",
@@ -213,6 +217,19 @@ invalid-assignment = "ignore"
 # `(self, x)` rather than the constructor and flags two-argument construction.
 too-many-positional-arguments = "ignore"
 
+# pyrox-flows keeps the code it moved from gauss_flows as it was: NumPyro's
+# Distribution annotates `sample` and `log_prob` narrower than the arrays they
+# return, and NumpyroBase's optional fields are narrowed at runtime by its
+# constructor, which ty does not follow.
+[[tool.ty.overrides]]
+include = ["packages/pyrox-flows/src/**"]
+
+[tool.ty.overrides.rules]
+invalid-attribute-override = "ignore"
+invalid-method-override = "ignore"
+invalid-return-type = "ignore"
+invalid-argument-type = "ignore"
+
 [tool.pytest.ini_options]
 testpaths = [
     "packages/pyrox/tests",
@@ -221,6 +238,7 @@ testpaths = [
     "packages/pyrox-lgm/tests",
     "packages/pyrox-ssm/tests",
     "packages/pyrox-gauss/tests",
+    "packages/pyrox-flows/tests",
     "packages/pyrox-xtreme/tests",
 ]
 addopts = "--cov --cov-report=term-missing --cov-report=xml:coverage.xml"
@@ -237,6 +255,7 @@ source = [
     "packages/pyrox-lgm/src",
     "packages/pyrox-ssm/src",
     "packages/pyrox-gauss/src",
+    "packages/pyrox-flows/src",
     "packages/pyrox-xtreme/src",
 ]
 omit = ["**/tests/*"]

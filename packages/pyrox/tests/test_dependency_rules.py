@@ -35,6 +35,10 @@ PACKAGES: dict[str, tuple[str, tuple[str, ...]]] = {
         "packages/pyrox/pyproject.toml",
         ("packages/pyrox/src/pyrox",),
     ),
+    "pyrox-flows": (
+        "packages/pyrox-flows/pyproject.toml",
+        ("packages/pyrox-flows/src/pyrox_flows",),
+    ),
     "pyrox-gauss": (
         "packages/pyrox-gauss/pyproject.toml",
         ("packages/pyrox-gauss/src/pyrox_gauss",),
@@ -99,6 +103,7 @@ ALLOWED: dict[str, str] = {
     "pipekit_ops": "pipekit-ops",
     "pipekit_train": "pipekit-train",
     "pyrox": "pyrox",
+    "pyrox_flows": "pyrox-flows",
     "pyrox_gauss": "pyrox-gauss",
     "pyrox_gp": "pyrox-gp",
     "pyrox_lgm": "pyrox-lgm",

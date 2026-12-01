@@ -67,6 +67,8 @@ jobs:
               - packages/pyrox-ssm/**
             gauss:
               - packages/pyrox-gauss/**
+            flows:
+              - packages/pyrox-flows/**
             xtreme:
               - packages/pyrox-xtreme/**
               - plugins/pyrox-xtreme/**
@@ -83,9 +85,10 @@ jobs:
           LGM: ${{ steps.filter.outputs.lgm }}
           SSM: ${{ steps.filter.outputs.ssm }}
           GAUSS: ${{ steps.filter.outputs.gauss }}
+          FLOWS: ${{ steps.filter.outputs.flows }}
           XTREME: ${{ steps.filter.outputs.xtreme }}
         run: |
-          all="pyrox pyrox-gp pyrox-nn pyrox-lgm pyrox-ssm pyrox-gauss pyrox-xtreme"
+          all="pyrox pyrox-gp pyrox-nn pyrox-lgm pyrox-ssm pyrox-gauss pyrox-flows pyrox-xtreme"
           if [[ "$EVENT" != "pull_request" ]]; then
             packages="$all"
             pythons="3.12 3.13"
@@ -99,6 +102,7 @@ jobs:
             [[ "$LGM" == "true" ]] && packages+=" pyrox-lgm"
             [[ "$SSM" == "true" ]] && packages+=" pyrox-ssm"
             [[ "$GAUSS" == "true" ]] && packages+=" pyrox-gauss"
+            [[ "$FLOWS" == "true" ]] && packages+=" pyrox-flows"
             [[ "$XTREME" == "true" ]] && packages+=" pyrox-xtreme"
             if [[ -n "$packages" || "$CORE_CHECKS" == "true" ]]; then
               packages="pyrox $packages"

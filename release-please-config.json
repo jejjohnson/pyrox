@@ -112,6 +112,22 @@
         }
       ]
     },
+    "packages/pyrox-flows": {
+      "release-type": "python",
+      "package-name": "pyrox-flows",
+      "component": "pyrox-flows",
+      "changelog-path": "CHANGELOG.md",
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true,
+      "extra-files": [
+        "src/pyrox_flows/__init__.py",
+        {
+          "type": "toml",
+          "path": "/uv.lock",
+          "jsonpath": "$.package[?(@.name.value=='pyrox-flows')].version"
+        }
+      ]
+    },
     "packages/pyrox-xtreme": {
       "release-type": "python",
       "package-name": "pyrox-xtreme",
