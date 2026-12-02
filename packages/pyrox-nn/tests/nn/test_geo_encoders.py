@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import einx.errors
 import equinox as eqx
 import jax
 import jax.numpy as jnp
@@ -16,7 +17,6 @@ from pyrox_nn import (
     LonLatScale,
     SphericalHarmonicEncoder,
     cyclic_encode,
-    deg2rad,
     lonlat_scale,
 )
 
@@ -41,13 +41,6 @@ def _array_leaves(tree: object) -> list[jax.Array]:
         for leaf in jax.tree_util.tree_leaves(eqx.filter(tree, eqx.is_array))
         if leaf is not None
     ]
-
-
-def test_deg2rad_matches_numpy():
-    x1 = jnp.array([0.0, 90.0, 180.0], dtype=jnp.float32)
-    x2 = jnp.array([[45.0, 180.0], [-90.0, 270.0]], dtype=jnp.float32)
-    np.testing.assert_allclose(np.asarray(deg2rad(x1)), np.deg2rad(np.asarray(x1)))
-    np.testing.assert_allclose(np.asarray(deg2rad(x2)), np.deg2rad(np.asarray(x2)))
 
 
 def test_lonlat_scale_maps_to_minus_one_one():
@@ -208,7 +201,8 @@ def test_encoders_composition_end_to_end():
 
 
 def test_encoders_reject_bad_shapes():
-    with pytest.raises(ValueError, match="lonlat"):
+    # geonnax's LonLatScale checks the shape with einx, which raises its own error.
+    with pytest.raises(einx.errors.RankError):
         LonLatScale()(jnp.zeros((3, 3), dtype=jnp.float32))
     with pytest.raises(ValueError, match="lonlat"):
         Cartesian3DEncoder()(jnp.zeros((3, 3), dtype=jnp.float32))

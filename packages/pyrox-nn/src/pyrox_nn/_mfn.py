@@ -19,7 +19,7 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 import numpyro.distributions as dist
-from geonnax import FourierFilter, FourierNet, GaborFilter, GaborNet
+from geonnax.fields import FourierFilter, FourierNet, GaborFilter, GaborNet
 from jaxtyping import Array, Float, PRNGKeyArray
 from pyrox._core.pyrox_module import PyroxModule, pyrox_method
 

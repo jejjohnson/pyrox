@@ -19,9 +19,8 @@ After the ``geonnax`` split, ``pyrox_nn`` consists of:
 ``equinox.nn.Linear`` directly.
 """
 
-from geonnax.geo import (
+from geonnax.encoders import (
     cyclic_encode,
-    deg2rad,
     lonlat_scale,
     spherical_harmonic_encode,
 )
@@ -80,7 +79,6 @@ from pyrox_nn._geonnax import (
     ConditionedINR,
     CyclicEncoder,
     Deg2Rad,
-    FiLM,
     FourierFilter,
     FourierNet,
     GaborFilter,
@@ -145,7 +143,6 @@ __all__ = [
     "DenseReparameterization",
     "DenseVariational",
     "DenseVariationalDropout",
-    "FiLM",
     "FourierFeatures",
     "FourierFilter",
     "FourierNet",
@@ -188,7 +185,6 @@ __all__ = [
     "VariationalFourierFeatures",
     "__version__",
     "cyclic_encode",
-    "deg2rad",
     "fourier_features",
     "interaction_features",
     "last_layer_laplace",

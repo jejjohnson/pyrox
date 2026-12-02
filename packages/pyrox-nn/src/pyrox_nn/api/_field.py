@@ -690,10 +690,12 @@ class NeuralFieldEstimator(eqx.Module):
 
     Examples:
         >>> import jax.numpy as jnp
-        >>> import geonnax
+        >>> import geonnax.encoders
         >>> from pyrox_nn import BayesianSIREN
         >>> from pyrox_nn.api import NeuralFieldEstimator
-        >>> enc = geonnax.SphericalHarmonicEncoder(l_max=3, input_mode="lonlat")
+        >>> enc = geonnax.encoders.SphericalHarmonicEncoder(
+        ...     l_max=3, input_mode="lonlat"
+        ... )
         >>> est = NeuralFieldEstimator(
         ...     model_fn=lambda: BayesianSIREN.init(16, 32, 1, depth=3),
         ...     encoder=enc, ensemble_size=2, num_epochs=10,

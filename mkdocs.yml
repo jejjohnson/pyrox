@@ -72,13 +72,13 @@ plugins:
             filters: ["!^_"]
             # The SSM API re-exports several gaussx symbols (SDEKernel,
             # MaternSDE, ConstantSDE, …), and ``pyrox_nn`` re-exports
-            # deterministic NN primitives from geonnax (SIREN, MFN,
-            # conditioners, encoders, etc.) and feature bases from functax
+            # deterministic NN primitives from geonnax (SIREN, MFN, encoders,
+            # etc.), the conditioners from gauss_flows_maps, and feature bases from functax
             # (fourier_features, seasonal_features, seasonal_frequencies).
             # griffe must preload these external packages to resolve those
             # aliases; without this the render path raises
             # AliasResolutionError and the deploy fails.
-            preload_modules: [gaussx, geonnax, functax]
+            preload_modules: [gaussx, geonnax, functax, gauss_flows_maps]
 
 nav:
   - Overview: index.md

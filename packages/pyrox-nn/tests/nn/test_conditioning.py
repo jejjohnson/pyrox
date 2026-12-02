@@ -26,7 +26,6 @@ from pyrox_nn import (
     ConcatConditioner,
     ConditionedINR,
     ConditionedRFFNet,
-    FiLM,
     HyperFourierFeatures,
     HyperLinear,
     HyperSIREN,
@@ -104,13 +103,8 @@ def test_affine_modulation_identity_at_init_with_zero_z():
     )
 
 
-def test_film_alias_is_affine_modulation():
-    """``FiLM`` is a backwards-compat alias for ``AffineModulation``."""
-    assert FiLM is AffineModulation
-
-
 # ---------------------------------------------------------------------------
-# 4. AffineModulation.log_det only valid for gamma_activation='exp'
+# 4. AffineModulation.log_det needs a positive scale map
 # ---------------------------------------------------------------------------
 
 
@@ -127,9 +121,11 @@ def test_affine_modulation_log_det_exp_matches_sum_raw_gamma():
     )
 
 
-def test_affine_modulation_log_det_raises_when_not_exp():
-    cond = AffineModulation.init(num_features=4, cond_dim=2, key=jr.key(0))
-    with pytest.raises(NotImplementedError, match="exp"):
+def test_affine_modulation_log_det_raises_for_identity_scale():
+    cond = AffineModulation.init(
+        num_features=4, cond_dim=2, key=jr.key(0), gamma_activation="identity"
+    )
+    with pytest.raises(NotImplementedError, match="identity"):
         cond.log_det(jnp.zeros((2,)))
 
 
@@ -214,6 +210,99 @@ def test_bayesian_concat_conditioner_registers_two_sites():
     with handlers.seed(rng_seed=0), handlers.trace() as tr:
         cond(jnp.ones((4, 8)), jnp.ones((4, 3)))
     assert len(tr) == 2
+
+
+def test_bayesian_affine_modulation_trunk_sizes_gen_w_from_trunk_width():
+    """A depth-2 trunk core: ``gen_W`` takes the trunk width as its input size."""
+    cond = BayesianAffineModulation.init(
+        num_features=8,
+        cond_dim=3,
+        key=jr.key(0),
+        trunk_width=5,
+        trunk_depth=2,
+    )
+    assert cond.core.trunk is not None
+    with handlers.seed(rng_seed=0), handlers.trace() as tr:
+        y = cond(jnp.ones((4, 8)), jnp.ones((4, 3)))
+    assert y.shape == (4, 8)
+    gen_w = next(site for name, site in tr.items() if name.endswith(".gen_W"))
+    gen_b = next(site for name, site in tr.items() if name.endswith(".gen_b"))
+    assert gen_w["value"].shape == (16, 5)
+    assert gen_b["value"].shape == (16,)
+    # The trunk gets no prior: only the two generator sites are registered.
+    assert len(tr) == 2
+
+
+def test_bayesian_affine_modulation_takes_gamma_map_or_shorthand():
+    from gauss_flows_maps.reparam import Reparametrised
+
+    by_map = BayesianAffineModulation.init(
+        num_features=4,
+        cond_dim=2,
+        gamma_activation=Reparametrised("softplus"),
+    )
+    by_name = BayesianAffineModulation.init(
+        num_features=4, cond_dim=2, gamma_activation="softplus"
+    )
+    assert by_map.core.gamma_activation == by_name.core.gamma_activation
+    with pytest.raises(ValueError, match="gamma_activation"):
+        BayesianAffineModulation.init(
+            num_features=4, cond_dim=2, gamma_activation="relu"
+        )
+
+
+def test_bayesian_conditioners_reject_bad_prior_std_and_dims():
+    with pytest.raises(ValueError, match="prior_std"):
+        BayesianConcatConditioner.init(num_features=4, cond_dim=2, prior_std=0.0)
+    with pytest.raises(ValueError, match="num_features"):
+        BayesianAffineModulation.init(num_features=0, cond_dim=2)
+    with pytest.raises(ValueError, match="target_in"):
+        BayesianHyperLinear.init(target_in=0, target_out=2, cond_dim=2)
+
+
+def test_bayesian_conditioner_checks_shapes_through_the_core():
+    cond = BayesianAffineModulation.init(num_features=8, cond_dim=3)
+    with handlers.seed(rng_seed=0):
+        with pytest.raises(ValueError, match="num_features"):
+            cond(jnp.ones((4, 7)), jnp.ones((4, 3)))
+        with pytest.raises(ValueError, match="cond_dim"):
+            cond(jnp.ones((4, 8)), jnp.ones((4, 4)))
+
+
+def test_bayesian_conditioner_sample_sites_keep_their_names():
+    sites = {}
+    for cond, args in (
+        (BayesianConcatConditioner.init(8, 3), (jnp.ones((2, 8)), jnp.ones(3))),
+        (BayesianAffineModulation.init(8, 3), (jnp.ones((2, 8)), jnp.ones(3))),
+        (BayesianHyperLinear.init(4, 6, 3), (jnp.ones((2, 4)), jnp.ones(3))),
+    ):
+        with handlers.seed(rng_seed=0), handlers.trace() as tr:
+            cond(*args)
+        sites[type(cond).__name__] = sorted(n.rsplit(".", 1)[-1] for n in tr)
+    assert sites == {
+        "BayesianConcatConditioner": ["proj_W", "proj_b"],
+        "BayesianAffineModulation": ["gen_W", "gen_b"],
+        "BayesianHyperLinear": ["gen_W", "gen_b"],
+    }
+
+
+def test_conditioned_inr_builds_with_a_bayesian_conditioner():
+    """``ConditionedINR.init`` threads ``key`` into the Bayesian conditioner's init.
+
+    ``mode="input"`` builds one head, so the two sites of its scope are unique.
+    """
+    inner = SIREN.init(2, 8, 1, depth=3, key=jr.key(0))
+    wrapped = ConditionedINR.init(
+        inner,
+        conditioner_cls=BayesianAffineModulation,
+        cond_dim=3,
+        key=jr.key(1),
+        mode="input",
+    )
+    with handlers.seed(rng_seed=0), handlers.trace() as tr:
+        y = wrapped(jnp.zeros(2), jnp.zeros(3))
+    assert y.shape == (1,)
+    assert sorted(n.rsplit(".", 1)[-1] for n in tr) == ["gen_W", "gen_b"]
 
 
 # ---------------------------------------------------------------------------

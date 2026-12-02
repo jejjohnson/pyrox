@@ -35,8 +35,8 @@ import jax.numpy as jnp
 import jax.random as jr
 import numpyro.distributions as dist
 from functax.basis.features import fourier_features, seasonal_features
-from geonnax import NeuralFieldMLP
-from geonnax.basis import interaction_features
+from geonnax.encoders import interaction_features
+from geonnax.fields import NeuralFieldMLP
 from jaxtyping import Array, Float
 from pyrox._core.pyrox_module import PyroxModule, pyrox_method
 
@@ -290,7 +290,7 @@ class BayesianNeuralField(PyroxModule):
     Examples:
         >>> import jax.numpy as jnp
         >>> from numpyro import handlers
-        >>> from geonnax import SphericalHarmonicEncoder
+        >>> from geonnax.encoders import SphericalHarmonicEncoder
         >>> bnf = BayesianNeuralField(
         ...     input_scales=(1.0, 1.0, 1.0), fourier_degrees=(0, 0, 0),
         ...     interactions=(), seasonality_periods=(365.25,),

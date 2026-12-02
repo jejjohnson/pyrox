@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import einx
 import equinox as eqx
-import geonnax
+import geonnax.uncertainty
 import jax
 import jax.numpy as jnp
 import numpyro.distributions as dist
@@ -100,7 +100,7 @@ class RandomFeatureGaussianProcess(PyroxModule):
         Awareness.* NeurIPS.
     """
 
-    core: geonnax.RandomFeatureGaussianProcess
+    core: geonnax.uncertainty.RandomFeatureGaussianProcess
     pyrox_name: str | None = None
 
     @classmethod
@@ -120,7 +120,7 @@ class RandomFeatureGaussianProcess(PyroxModule):
         """Construct an SNGP head with frozen RFF freqs and an empty precision."""
         # geonnax validates positive dims and init_lengthscale > 0;
         # momentum / ridge constraints are validated inside the LRFC init.
-        core = geonnax.RandomFeatureGaussianProcess.init(
+        core = geonnax.uncertainty.RandomFeatureGaussianProcess.init(
             in_features=in_features,
             num_features=num_features,
             out_features=out_features,
@@ -163,10 +163,10 @@ class RandomFeatureGaussianProcess(PyroxModule):
         return self.core.output_linear
 
     @property
-    def covariance(self) -> geonnax.LaplaceRandomFeatureCovariance:
+    def covariance(self) -> geonnax.uncertainty.LaplaceRandomFeatureCovariance:
         return self.core.covariance
 
-    def _swap_feature_core(self) -> geonnax.RandomFeatureGaussianProcess:
+    def _swap_feature_core(self) -> geonnax.uncertainty.RandomFeatureGaussianProcess:
         """Register the RFF-map params and swap them into the core.
 
         Only the frequency/bias/lengthscale arrays are needed for the

@@ -53,8 +53,6 @@ centre.
 
 ## Pure-JAX helper functions
 
-::: pyrox_nn.deg2rad
-
 ::: pyrox_nn.lonlat_scale
 
 ::: pyrox_nn.lonlat_to_cartesian3d

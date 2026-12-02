@@ -6,7 +6,7 @@ This module hosts two related groups:
    `seasonal_frequencies`, `seasonal_features`,
    `interaction_features`, `standardize`,
    `unstandardize`. Stateless functions re-exported from
-   `functax.basis.features` (the first three) and `geonnax.basis`
+   `functax.basis.features` (the first three) and `geonnax.encoders`
    (the rest), where the implementations moved with the package
    split, for the deterministic coordinate-encoder layers.
 2. *Bayesian random-feature layers* — `RBFFourierFeatures`,
@@ -55,7 +55,7 @@ from functax.basis.features import (
 from functax.basis.fourier import fourier_basis
 from functax.basis.sphere import harmonic_degrees, real_spherical_harmonics
 from functax.geometry import lonlat_to_unit
-from geonnax.basis import (
+from geonnax.encoders import (
     interaction_features as interaction_features,
     standardize as standardize,
     unstandardize as unstandardize,
