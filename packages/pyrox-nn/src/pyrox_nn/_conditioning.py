@@ -31,14 +31,12 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 import numpyro.distributions as dist
-from geonnax import (
+from gauss_flows_maps.conditioning import (
+    _GAMMA_ACTIVATIONS,
     AffineModulation as _GxAffineModulation,
     ConcatConditioner as _GxConcatConditioner,
-    HyperLinear as _GxHyperLinear,
-)
-from geonnax.conditioning import (  # type: ignore[attr-defined]
-    _GAMMA_ACTIVATIONS,
     GammaActivation,
+    HyperLinear as _GxHyperLinear,
 )
 from jaxtyping import Array, Float
 from pyrox._core.pyrox_module import PyroxModule, pyrox_method
@@ -52,18 +50,18 @@ from pyrox_nn._batching import vmap_over_flat_batch
 
 
 class BayesianConcatConditioner(PyroxModule):
-    """`geonnax.ConcatConditioner` with Normal priors on the projection.
+    """`ConcatConditioner` of gauss-flows-maps with Normal priors on the projection.
 
     Registers two NumPyro sample sites — ``{scope}.proj_W`` and
     ``{scope}.proj_b`` — under ``Normal(0, prior_std)``. Total of two
     sites per forward call; nothing is sampled from the inner ``h`` or
     the context ``z``.
 
-    Holds a frozen `geonnax.ConcatConditioner` core whose
+    Holds a frozen `gauss_flows_maps.conditioning.ConcatConditioner` core whose
     ``proj`` weights are swapped with the sampled arrays each call.
 
     Attributes:
-        core: Frozen `geonnax.ConcatConditioner` carrying the
+        core: Frozen `gauss_flows_maps.conditioning.ConcatConditioner` carrying the
             single-example forward.
         num_features: Output channels.
         cond_dim: Context dimension.
@@ -157,18 +155,18 @@ class BayesianConcatConditioner(PyroxModule):
 
 
 class BayesianAffineModulation(PyroxModule):
-    """`geonnax.AffineModulation` with Normal priors on the FiLM generator.
+    """`AffineModulation` of gauss-flows-maps with Normal priors on the FiLM generator.
 
     Registers two sites — ``{scope}.gen_W`` and ``{scope}.gen_b`` —
     under ``Normal(0, prior_std)``. The ``γ`` activation is fixed by
     construction (default ``"one_plus_tanh"``) so the prior over the raw
     generator output induces a well-defined prior over ``γ``, ``β``.
 
-    Holds a frozen `geonnax.AffineModulation` core whose
+    Holds a frozen `gauss_flows_maps.conditioning.AffineModulation` core whose
     ``generator`` weights are swapped with the sampled arrays each call.
 
     Attributes:
-        core: Frozen `geonnax.AffineModulation` carrying the
+        core: Frozen `gauss_flows_maps.conditioning.AffineModulation` carrying the
             single-example forward.
         num_features: Output channels.
         cond_dim: Context dimension.
@@ -262,7 +260,7 @@ class BayesianAffineModulation(PyroxModule):
 
 
 class BayesianHyperLinear(PyroxModule):
-    """`geonnax.HyperLinear` with Normal priors on the generator only.
+    """`HyperLinear` of gauss-flows-maps with Normal priors on the generator only.
 
     Two sites: ``{scope}.gen_W`` and ``{scope}.gen_b``. The target
     weights ``(W_target, b_target)`` are *generated* — not sampled — so
@@ -272,7 +270,7 @@ class BayesianHyperLinear(PyroxModule):
     Bayesian amortised inference via hypernetworks.
 
     Attributes:
-        core: Frozen `geonnax.HyperLinear` carrying the
+        core: Frozen `gauss_flows_maps.conditioning.HyperLinear` carrying the
             single-example forward.
         target_in: Inner ``Linear``'s input dim ``C_in``.
         target_out: Inner ``Linear``'s output dim ``C_out``.

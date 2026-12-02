@@ -12,42 +12,38 @@ from __future__ import annotations
 from typing import Literal
 
 from functax.geometry import lonlat_to_unit
-from geonnax import (
-    SIREN,
+from gauss_flows_maps.conditioning import (
     AbstractConditioner,
     AffineModulation,
-    Cartesian3DEncoder,
     ConcatConditioner,
-    ConditionedINR,
+    HyperLinear,
+)
+from geonnax.conditioning import ConditionedINR, HyperSIREN
+from geonnax.encoders import (
+    Cartesian3DEncoder,
     CyclicEncoder,
     Deg2Rad,
-    FiLM,
+    HybridSphericalSlepianEncoder,
+    LonLatScale,
+    OrthogonalRandomFeatures,
+    SlepianEncoder,
+    SphericalHarmonicEncoder,
+    cyclic_encode,
+    lonlat_scale,
+    spherical_harmonic_encode,
+)
+from geonnax.fields import (
+    SIREN,
     FourierFilter,
     FourierNet,
     GaborFilter,
     GaborNet,
-    GeoFNO,
-    HybridSphericalSlepianEncoder,
-    HyperLinear,
-    HyperSIREN,
-    LaplaceRandomFeatureCovariance,
-    LearnedDeformation,
-    LonLatScale,
-    ManifoldNO,
-    NCPContinuousPerturb,
-    OrthogonalRandomFeatures,
     SirenDense,
-    SlepianEncoder,
-    SphericalHarmonicEncoder,
     mfn_forward,
 )
-from geonnax.geo import (
-    cyclic_encode,
-    deg2rad,
-    lonlat_scale,
-    spherical_harmonic_encode,
-)
 from geonnax.layers import BasisTransform
+from geonnax.operators import GeoFNO, LearnedDeformation, ManifoldNO
+from geonnax.uncertainty import LaplaceRandomFeatureCovariance, NCPContinuousPerturb
 from jaxtyping import Array, Float
 
 
@@ -88,7 +84,6 @@ __all__ = [
     "ConditionedINR",
     "CyclicEncoder",
     "Deg2Rad",
-    "FiLM",
     "FourierFilter",
     "FourierNet",
     "GaborFilter",
@@ -107,7 +102,6 @@ __all__ = [
     "SlepianEncoder",
     "SphericalHarmonicEncoder",
     "cyclic_encode",
-    "deg2rad",
     "lonlat_scale",
     "lonlat_to_cartesian3d",
     "mfn_forward",

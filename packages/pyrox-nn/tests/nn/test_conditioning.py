@@ -26,7 +26,6 @@ from pyrox_nn import (
     ConcatConditioner,
     ConditionedINR,
     ConditionedRFFNet,
-    FiLM,
     HyperFourierFeatures,
     HyperLinear,
     HyperSIREN,
@@ -102,11 +101,6 @@ def test_affine_modulation_identity_at_init_with_zero_z():
     np.testing.assert_allclose(
         np.asarray(jax.vmap(cond)(h, z)), np.asarray(h), atol=1e-6
     )
-
-
-def test_film_alias_is_affine_modulation():
-    """``FiLM`` is a backwards-compat alias for ``AffineModulation``."""
-    assert FiLM is AffineModulation
 
 
 # ---------------------------------------------------------------------------

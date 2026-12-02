@@ -15,7 +15,7 @@ import einx
 import equinox as eqx
 import jax.numpy as jnp
 import numpyro.distributions as dist
-from geonnax import SirenLayerSpec, build_siren_specs, siren_W_limit
+from geonnax.fields import SirenLayerSpec, build_siren_specs, siren_W_limit
 from jaxtyping import Array, Float
 from pyrox._core.pyrox_module import PyroxModule, pyrox_method
 

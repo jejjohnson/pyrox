@@ -105,13 +105,15 @@ We have not put pyrox-nn on PyPI, and the name `pyrox` there belongs to an unrel
 uv add "pyrox-nn @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-nn"
 ```
 
-kernellib v0.0.22 pins geonnax v0.0.8 and argminax v0.0.11 pins gaussx v0.8.3 by a URL that uv treats as a different source, while pyrox-nn needs geonnax v0.0.11 and gaussx v0.8.4, so add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
+kernellib v0.0.22 pins geonnax v0.0.8 and imports a module geonnax 0.1 removed, and argminax v0.0.11 pins gaussx v0.8.3 by a URL that uv treats as a different source, while pyrox-nn needs geonnax main (0.1), kernellib main, functax v0.0.15 and gaussx v0.8.4, so add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
 
 ```toml
 [tool.uv]
 override-dependencies = [
     "gaussx @ git+https://github.com/jejjohnson/gaussx.git@v0.8.4",
-    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.0.11",
+    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@8a82cbd5bc0362f188b9cd8507b90aa5b8941478",
+    "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.15",
+    "kernellib @ git+https://github.com/jejjohnson/kernellib.git@564ae00ccc09354bb297bc6c24438c6655a5ad6f",
 ]
 ```
 

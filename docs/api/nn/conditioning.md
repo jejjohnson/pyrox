@@ -52,8 +52,6 @@ For a hands-on walkthrough see the [Conditional Neural Fields notebook](../../co
 
 ::: pyrox_nn.AffineModulation
 
-::: pyrox_nn.FiLM
-
 ::: pyrox_nn.HyperLinear
 
 ## Bayesian variants

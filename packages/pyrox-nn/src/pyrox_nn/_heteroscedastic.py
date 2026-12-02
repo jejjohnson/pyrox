@@ -27,7 +27,7 @@ import math
 from typing import Self, cast
 
 import equinox as eqx
-import geonnax
+import geonnax.uncertainty
 import jax
 import jax.numpy as jnp
 import numpyro
@@ -42,7 +42,7 @@ from pyrox_nn._batching import vmap_over_flat_batch
 class _HeteroscedasticBase(PyroxModule):
     """Shared state and init for the FA-noise heteroscedastic layers."""
 
-    core: geonnax.HeteroscedasticHead
+    core: geonnax.uncertainty.HeteroscedasticHead
     pyrox_name: str | None = eqx.field(static=True, default=None)
 
     @classmethod
@@ -74,7 +74,7 @@ class _HeteroscedasticBase(PyroxModule):
         return cls(core=core, pyrox_name=pyrox_name)
 
     @classmethod
-    def _core_cls(cls) -> type[geonnax.HeteroscedasticHead]:
+    def _core_cls(cls) -> type[geonnax.uncertainty.HeteroscedasticHead]:
         raise NotImplementedError
 
     # Convenience read-only attribute access — keeps the pre-refactor
@@ -100,7 +100,7 @@ class _HeteroscedasticBase(PyroxModule):
     def diag_init_bias(self) -> float:
         return self.core.diag_init_bias
 
-    def _swap_core(self) -> geonnax.HeteroscedasticHead:
+    def _swap_core(self) -> geonnax.uncertainty.HeteroscedasticHead:
         """Register weight arrays as ``pyrox_param`` sites and swap into the core.
 
         Each of the six arrays (``W_loc``/``b_loc``/``W_scale``/
@@ -122,7 +122,7 @@ class _HeteroscedasticBase(PyroxModule):
 
 
 def _batched_logits(
-    new_core: geonnax.HeteroscedasticHead, x: Float[Array, "N D_in"]
+    new_core: geonnax.uncertainty.HeteroscedasticHead, x: Float[Array, "N D_in"]
 ) -> Float[Array, "S N C"]:
     """Run ``geonnax.hetero_noisy_logits`` over a batch of inputs.
 
@@ -138,7 +138,7 @@ def _batched_logits(
     key = cast(JaxArray, numpyro.prng_key())
     keys = jax.random.split(key, N)
     per_example = jax.vmap(
-        lambda xi, ki: geonnax.hetero_noisy_logits(new_core, xi, key=ki)
+        lambda xi, ki: geonnax.uncertainty.hetero_noisy_logits(new_core, xi, key=ki)
     )(x, keys)
     # (N, S, C) -> (S, N, C)
     return jnp.swapaxes(per_example, 0, 1)
@@ -210,8 +210,8 @@ class MCSoftmaxDenseFA(_HeteroscedasticBase):
     """
 
     @classmethod
-    def _core_cls(cls) -> type[geonnax.HeteroscedasticHead]:
-        return geonnax.MCSoftmaxDenseFA
+    def _core_cls(cls) -> type[geonnax.uncertainty.HeteroscedasticHead]:
+        return geonnax.uncertainty.MCSoftmaxDenseFA
 
     @pyrox_method
     def __call__(self, x: Float[Array, "N D_in"]) -> Float[Array, "N C"]:
@@ -240,8 +240,8 @@ class MCSigmoidDenseFA(_HeteroscedasticBase):
     """
 
     @classmethod
-    def _core_cls(cls) -> type[geonnax.HeteroscedasticHead]:
-        return geonnax.MCSigmoidDenseFA
+    def _core_cls(cls) -> type[geonnax.uncertainty.HeteroscedasticHead]:
+        return geonnax.uncertainty.MCSigmoidDenseFA
 
     @pyrox_method
     def __call__(self, x: Float[Array, "N D_in"]) -> Float[Array, "N C"]:
@@ -325,7 +325,7 @@ class GaussianRegressionHead(PyroxModule):
         variance of the target probability distribution.* ICNN.
     """
 
-    core: geonnax.GaussianRegressionHead
+    core: geonnax.uncertainty.GaussianRegressionHead
     prior_std: float = eqx.field(static=True, default=1.0)
     log_scale_prior_std: float = eqx.field(static=True, default=0.1)
     pyrox_name: str | None = eqx.field(static=True, default=None)
@@ -381,7 +381,7 @@ class GaussianRegressionHead(PyroxModule):
         # The weights are sampled, so the core only carries the prior
         # locations; it is built directly (no key, no random draw).
         log_sigma_init = math.log(sigma_init)
-        core = geonnax.GaussianRegressionHead(
+        core = geonnax.uncertainty.GaussianRegressionHead(
             W_loc=jnp.zeros((in_features, out_features)),
             b_loc=jnp.zeros(out_features),
             W_log_scale=jnp.zeros((in_features, out_features)),

@@ -18,11 +18,11 @@ from __future__ import annotations
 
 import einx
 import equinox as eqx
-import geonnax
+import geonnax.uncertainty
 import jax
 import jax.numpy as jnp
 import numpyro.distributions as dist
-from geonnax import Rank1ProjInit
+from geonnax.uncertainty import Rank1ProjInit
 from jaxtyping import Array, Float, PRNGKeyArray
 from pyrox._core.pyrox_module import PyroxModule, pyrox_method
 
@@ -126,7 +126,7 @@ class DenseRank1(PyroxModule):
         Bayesian Neural Nets with Rank-1 Factors.* ICML.
     """
 
-    core: geonnax.DenseRank1
+    core: geonnax.uncertainty.DenseRank1
     bayesian: bool = eqx.field(static=True, default=False)
     prior_scale: float = 0.5
     pyrox_name: str | None = None
@@ -153,7 +153,7 @@ class DenseRank1(PyroxModule):
                 f"prior_scale must be > 0 when bayesian=True; got {prior_scale}."
             )
         # geonnax handles positive-dim / init_scale validation.
-        core = geonnax.DenseRank1.init(
+        core = geonnax.uncertainty.DenseRank1.init(
             key,
             in_features=in_features,
             out_features=out_features,
@@ -263,7 +263,7 @@ class LayerNormEnsemble(PyroxModule):
         (3, 5, 4)
     """
 
-    core: geonnax.LayerNormEnsemble
+    core: geonnax.uncertainty.LayerNormEnsemble
     pyrox_name: str | None = eqx.field(static=True, default=None)
 
     def __init__(
@@ -273,14 +273,14 @@ class LayerNormEnsemble(PyroxModule):
         eps: float = 1e-5,
         pyrox_name: str | None = None,
         *,
-        core: geonnax.LayerNormEnsemble | None = None,
+        core: geonnax.uncertainty.LayerNormEnsemble | None = None,
     ) -> None:
         # Keep the prior call signature (positional dims, kw eps / pyrox_name)
         # so existing callers don't need to know about the geonnax core
         # construction.
         if core is None:
             # geonnax validates positive ensemble_size / feature_dim / eps.
-            core = geonnax.LayerNormEnsemble.init(
+            core = geonnax.uncertainty.LayerNormEnsemble.init(
                 ensemble_size=ensemble_size,
                 feature_dim=feature_dim,
                 eps=eps,
@@ -403,7 +403,7 @@ class MultiHeadAttentionBE(PyroxModule):
         (3, 5, 8)
     """
 
-    core: geonnax.MultiHeadAttentionBE
+    core: geonnax.uncertainty.MultiHeadAttentionBE
     pyrox_name: str | None = eqx.field(static=True, default=None)
 
     @classmethod
@@ -420,7 +420,7 @@ class MultiHeadAttentionBE(PyroxModule):
     ) -> MultiHeadAttentionBE:
         """Construct an MHA-BE layer with random Q/K/V/O projection inits."""
         # geonnax validates positive dims, divisibility, init_scale.
-        core = geonnax.MultiHeadAttentionBE.init(
+        core = geonnax.uncertainty.MultiHeadAttentionBE.init(
             key,
             embed_dim=embed_dim,
             num_heads=num_heads,

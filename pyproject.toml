@@ -22,12 +22,13 @@ members = ["packages/*"]
 # override snippet users copy from README.md (Installation).
 # argminax v0.0.11 (pyrox-gp, pyrox-nn, pyrox-lgm, pyrox-ssm) pins gaussx v0.8.3 by its own URL; the same override moves it to v0.8.4 and keeps one source.
 # filterax v0.0.8 (pyrox-ssm's ensemble extra) pins gaussx v0.6.9 by URL; the same override replaces it.
-# functax is pinned here at the tag pyrox-gp, pyrox-nn and pyrox-lgm declare, so one
-# functax serves every member once an upstream (kernellib, geonnax) pins its own.
+# functax is pinned here at the tag geonnax main pins, so one functax serves every member once an upstream (kernellib, geonnax) pins its own.
+# kernellib v0.0.22 still imports `geonnax.geo`, which geonnax 0.1 removed; kernellib main (its functax-based bases, #306) imports against geonnax main, so it is pinned by commit until the next kernellib release.
 override-dependencies = [
     "gaussx @ git+https://github.com/jejjohnson/gaussx.git@v0.8.4",
-    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.0.11",
-    "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.7",
+    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@8a82cbd5bc0362f188b9cd8507b90aa5b8941478",
+    "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.15",
+    "kernellib @ git+https://github.com/jejjohnson/kernellib.git@564ae00ccc09354bb297bc6c24438c6655a5ad6f",
 ]
 
 [tool.uv.sources]

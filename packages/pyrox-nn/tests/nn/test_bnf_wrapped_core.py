@@ -17,7 +17,7 @@ import numpyro.distributions as dist
 import pytest
 from functax.basis.features import fourier_features, seasonal_features
 from geonnax import SphericalHarmonicEncoder
-from geonnax.basis import interaction_features
+from geonnax.encoders import interaction_features
 from jaxtyping import Array, Float
 from numpyro import handlers
 from numpyro.infer import Predictive

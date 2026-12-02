@@ -116,13 +116,15 @@ In your own project, add the package you want. Each one pulls in the others it n
 uv add "pyrox-gp @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-gp"
 ```
 
-kernellib v0.0.22 pins older tags of gaussx and geonnax than we need, and argminax v0.0.11 pins gaussx v0.8.3 by a URL that uv treats as a different source. So for `pyrox-gp`, `pyrox-nn`, `pyrox-lgm` and `pyrox-ssm` add this override to your `pyproject.toml` first, otherwise uv cannot resolve the install; `pyrox`, `pyrox-gauss` and `pyrox-xtreme` need none.
+kernellib v0.0.22 pins older tags of gaussx and geonnax than we need and imports a module geonnax 0.1 removed, and argminax v0.0.11 pins gaussx v0.8.3 by a URL that uv treats as a different source. So for `pyrox-gp`, `pyrox-nn`, `pyrox-lgm` and `pyrox-ssm` add this override to your `pyproject.toml` first, otherwise uv cannot resolve the install; `pyrox`, `pyrox-gauss` and `pyrox-xtreme` need none.
 
 ```toml
 [tool.uv]
 override-dependencies = [
     "gaussx @ git+https://github.com/jejjohnson/gaussx.git@v0.8.4",
-    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.0.11",
+    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@8a82cbd5bc0362f188b9cd8507b90aa5b8941478",
+    "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.15",
+    "kernellib @ git+https://github.com/jejjohnson/kernellib.git@564ae00ccc09354bb297bc6c24438c6655a5ad6f",
 ]
 ```
 
