@@ -21,6 +21,7 @@ members = ["packages/*"]
 # override snippet users copy from README.md (Installation).
 # argminax v0.0.11 (pyrox-gp, pyrox-nn, pyrox-lgm, pyrox-ssm) pins gaussx v0.8.3 by its own URL; the same override moves it to v0.8.4 and keeps one source.
 # filterax v0.0.8 (pyrox-ssm's ensemble extra) pins gaussx v0.6.9 by URL; the same override replaces it.
+# integrix v0.0.14 (pyrox-gp's kernel expectations) pins gaussx v0.8.5 by URL; the same override keeps v0.8.4, since integrix uses only gaussx API that v0.8.4 has.
 # geonnax is pinned by the commit of its PR #215 (geonnax on gauss-flows-maps 0.3.0), which becomes the geonnax v0.2.0 tag.
 override-dependencies = [
     "gaussx @ git+https://github.com/jejjohnson/gaussx.git@v0.8.4",

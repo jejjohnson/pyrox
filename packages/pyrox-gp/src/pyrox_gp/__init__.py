@@ -162,6 +162,13 @@ from pyrox_gp._solvers import (
     preconditioned_cg_solver,
 )
 from pyrox_gp._sparse import ConditionedSparseGP, SparseGPPrior
+from pyrox_gp._uncertain import (
+    uncertain_bgplvm_predict,
+    uncertain_gp_predict,
+    uncertain_gp_predict_mc,
+    uncertain_svgp_predict,
+    uncertain_vgp_predict,
+)
 from pyrox_gp._warped import (
     WarpedGaussianLikelihood,
     warped_predictive_moments,
@@ -318,6 +325,11 @@ __all__ = [
     "preconditioned_cg_solver",
     "svgp_elbo",
     "svgp_factor",
+    "uncertain_bgplvm_predict",
+    "uncertain_gp_predict",
+    "uncertain_gp_predict_mc",
+    "uncertain_svgp_predict",
+    "uncertain_vgp_predict",
     "warp_to_base",
     "warped_decoder_posterior",
     "warped_lfr_log_prob",

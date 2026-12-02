@@ -410,6 +410,16 @@ Currently supports RBF and Matern kernels. Point-inducing
 ::: pyrox_gp.DecoupledPathwiseSampler
 ::: pyrox_gp.PathwiseFunction
 
+## Predictions at uncertain inputs
+
+A GP's predictive moments at an uncertain input $x \sim \mathcal{N}(\mu_x, \Sigma_x)$ are linear in the kernel expectations $\Psi_0 = \mathbb{E}[k(x, x)]$, $\Psi_1 = \mathbb{E}[k(x, X)]$ and $\Psi_2 = \mathbb{E}[k(X, x) k(x, X)]$; for an exact GP with weights $\alpha = K^{-1} y$ the mean is $\Psi_1^\top \alpha$. These functions take the $\Psi$ statistics from `integrix.expect.kernel_expectations` with any gaussx integration rule (unscented, Gauss–Hermite, cubature, Taylor or Monte Carlo) and cover exact, sparse, dense variational and Bayesian GP-LVM models; `uncertain_gp_predict_mc` samples the input instead and combines the moments by the law of total variance. They moved here from gaussx (gaussx keeps the Gaussian and the rules).
+
+::: pyrox_gp.uncertain_gp_predict
+::: pyrox_gp.uncertain_svgp_predict
+::: pyrox_gp.uncertain_vgp_predict
+::: pyrox_gp.uncertain_bgplvm_predict
+::: pyrox_gp.uncertain_gp_predict_mc
+
 ## Component protocols
 
 Abstract pyrox-local bases for the orthogonal component stack — the
