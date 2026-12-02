@@ -374,3 +374,12 @@ def test_equal_to_gaussx():
     )
     for got, ref in zip(ours, theirs, strict=True):
         assert jnp.array_equal(got, ref)
+
+
+def test_mc_rejects_zero_particles():
+    """gaussx#753: zero particles raised nothing and returned NaN moments."""
+    state = GaussianState(jnp.zeros(2), lx.DiagonalLinearOperator(jnp.ones(2)))
+    with pytest.raises(ValueError, match="n_particles"):
+        uncertain_gp_predict_mc(
+            lambda x: (x[0], x[0] ** 2), state, n_particles=0, key=jr.key(0)
+        )

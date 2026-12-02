@@ -365,6 +365,10 @@ def uncertain_gp_predict_mc(
     Returns:
         Tuple ``(mean, variance)`` holding the scalar moments μ_* and σ²_*.
 
+    Raises:
+        ValueError: If ``n_particles`` is less than 1; zero particles would
+            give NaN moments.
+
     Examples:
         A constant predictor has no spread between the particles:
 
@@ -383,6 +387,8 @@ def uncertain_gp_predict_mc(
         >>> bool(jnp.allclose(mean, 1.0)), bool(jnp.allclose(variance, 0.5))
         (True, True)
     """
+    if n_particles < 1:
+        raise ValueError(f"n_particles must be at least 1; got {n_particles}.")
     input_mean = state.mean
     input_size = input_mean.shape[0]
 
