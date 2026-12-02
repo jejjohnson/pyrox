@@ -122,7 +122,7 @@ kernellib v0.0.23 pins older tags of gaussx and functax than we need, and argmin
 [tool.uv]
 override-dependencies = [
     "gaussx @ git+https://github.com/jejjohnson/gaussx.git@v0.8.4",
-    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@8937e127316c73a31a2566bc1453e0c022a1519a",
+    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.15",
     "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.23",
 ]

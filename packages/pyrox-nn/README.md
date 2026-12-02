@@ -111,7 +111,7 @@ kernellib v0.0.23 pins gaussx v0.6.5 and functax v0.0.6, and argminax v0.0.11 pi
 [tool.uv]
 override-dependencies = [
     "gaussx @ git+https://github.com/jejjohnson/gaussx.git@v0.8.4",
-    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@8937e127316c73a31a2566bc1453e0c022a1519a",
+    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.15",
     "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.23",
 ]
@@ -367,7 +367,7 @@ Each public name sits on one rung of the GeoStack role ladder, by the job it doe
 | `pyrox_nn.api` | `NeuralFieldEstimator`, `FittedNeuralField`, `BNFEstimator`, `BNFEstimatorMLE`, `BNFEstimatorVI`, `FittedBNF`, `EstimatorBase`, `FittedEstimator` | Fit and predict on arrays, pandas tables or xarray (the `bnf` or `xarray` extra) |
 | `pyrox_nn.preprocessing` | `fit_spatiotemporal`, `SpatiotemporalFit`, `encode_time_column`, `fit_standardization` | pandas tables to arrays for the Bayesian Neural Field (the `bnf` extra) |
 
-The geonnax row lists 14 of the 33 deterministic names re-exported from geonnax; the others are 14 encoders and conditioners (the conditioners come from `gauss_flows_maps.conditioning`, where `ConcatConditioner`, `AffineModulation`, `HyperLinear` and `AbstractConditioner` live: `SphericalHarmonicEncoder`, `SlepianEncoder`, `HybridSphericalSlepianEncoder`, `Cartesian3DEncoder`, `CyclicEncoder`, `LonLatScale`, `Deg2Rad`, `AbstractConditioner`, `ConcatConditioner`, `AffineModulation`, `FiLM`, `HyperLinear`, `HyperSIREN`, `ConditionedINR`) and five functions (`cyclic_encode`, `deg2rad`, `lonlat_scale`, `lonlat_to_cartesian3d`, `spherical_harmonic_encode`).
+The geonnax row lists 14 of the 31 deterministic names re-exported from geonnax; the others are 13 encoders and conditioners (the conditioners come from `gauss_flows_maps.conditioning`, where `ConcatConditioner`, `AffineModulation`, `HyperLinear` and `AbstractConditioner` live: `SphericalHarmonicEncoder`, `SlepianEncoder`, `HybridSphericalSlepianEncoder`, `Cartesian3DEncoder`, `CyclicEncoder`, `LonLatScale`, `Deg2Rad`, `AbstractConditioner`, `ConcatConditioner`, `AffineModulation`, `HyperLinear`, `HyperSIREN`, `ConditionedINR`) and four functions (`cyclic_encode`, `lonlat_scale`, `lonlat_to_cartesian3d`, `spherical_harmonic_encode`).
 
 ## 📓 Tutorials
 

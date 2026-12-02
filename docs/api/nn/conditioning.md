@@ -7,7 +7,7 @@ A *conditioner* is a layer `(h, c) → y` that transforms an inner activation `h
 | Pattern | Use when | Cost | Where it shows up |
 |---|---|---|---|
 | `ConcatConditioner` | You want a cheap baseline; `cond_dim` is small. | `(C + K) · C + C` per layer | DiffeqMLP-style CNF vector fields |
-| `AffineModulation` (`FiLM`) | Feature-wise modulation is enough; you want low generator cost regardless of `cond_dim`. | `2C · K + 2C` per layer | π-GAN, Modulated SIREN, conditional INRs |
+| `AffineModulation` (FiLM) | Feature-wise modulation is enough; you want low generator cost regardless of `cond_dim`. | `2C · K + 2C` per layer | π-GAN, Modulated SIREN, conditional INRs |
 | `HyperLinear` | You need the full target weight matrix to depend on `z`; want NIF/MetaSDF. | `K · (C·C_in + C)` per layer | NIF (Pan et al. 2023), MetaSDF, Ha et al. hypernets |
 
 The Bayesian variants put `Normal(0, prior_std)` priors on the **readout** weights only: the generator of `AffineModulation` and `HyperLinear`, the projection of `ConcatConditioner`. An `AffineModulation` core with an MLP trunk keeps the trunk deterministic, and its `gen_W` takes the trunk's width as input size. Posterior cost scales with the *readout* size, not the target network — that's the whole point of Bayesian amortised inference.

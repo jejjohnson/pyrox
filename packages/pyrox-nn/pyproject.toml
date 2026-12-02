@@ -24,7 +24,7 @@ dependencies = [
     "gaussx>=0.8.4",
     "kernellib>=0.0.23",
     "lineax>=0.1.1",
-    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@8937e127316c73a31a2566bc1453e0c022a1519a",
+    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.15",
     # The conditioners that pyrox_nn._conditioning wraps, at the tag geonnax pins.
     "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows.git@gauss-flows-maps-v0.3.0#subdirectory=packages/gauss-flows-maps",

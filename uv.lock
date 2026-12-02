@@ -28,7 +28,7 @@ members = [
 overrides = [
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.15" },
     { name = "gaussx", git = "https://github.com/jejjohnson/gaussx.git?rev=v0.8.4" },
-    { name = "geonnax", git = "https://github.com/jejjohnson/geonnax.git?rev=8937e127316c73a31a2566bc1453e0c022a1519a" },
+    { name = "geonnax", git = "https://github.com/jejjohnson/geonnax.git?rev=v0.2.0" },
     { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?rev=v0.0.23" },
 ]
 
@@ -882,8 +882,8 @@ dependencies = [
 
 [[package]]
 name = "geonnax"
-version = "0.1.0"
-source = { git = "https://github.com/jejjohnson/geonnax.git?rev=8937e127316c73a31a2566bc1453e0c022a1519a#8937e127316c73a31a2566bc1453e0c022a1519a" }
+version = "0.2.0"
+source = { git = "https://github.com/jejjohnson/geonnax.git?rev=v0.2.0#12e2c8dd36068632c191528fc47a2c0a05a6211c" }
 dependencies = [
     { name = "einops" },
     { name = "einx" },
@@ -2700,7 +2700,7 @@ requires-dist = [
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.15" },
     { name = "gauss-flows-maps", git = "https://github.com/jejjohnson/gauss_flows.git?subdirectory=packages%2Fgauss-flows-maps&rev=gauss-flows-maps-v0.3.0" },
     { name = "gaussx", git = "https://github.com/jejjohnson/gaussx.git?tag=v0.8.4" },
-    { name = "geonnax", git = "https://github.com/jejjohnson/geonnax.git?rev=8937e127316c73a31a2566bc1453e0c022a1519a" },
+    { name = "geonnax", git = "https://github.com/jejjohnson/geonnax.git?rev=v0.2.0" },
     { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.23" },
     { name = "lineax", specifier = ">=0.1.1" },
     { name = "matplotlib", marker = "extra == 'colab'", specifier = ">=3.10.9" },
