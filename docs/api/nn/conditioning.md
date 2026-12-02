@@ -1,6 +1,6 @@
 # Conditioning
 
-A *conditioner* is a layer `c(h, z) → y` that transforms an inner activation `h` based on a context vector `z`. `pyrox_nn` ships three concrete conditioners that cover the literature in one consistent API, plus Bayesian variants and a composite that wraps any inner network with per-layer conditioning.
+A *conditioner* is a layer `(h, c) → y` that transforms an inner activation `h` based on a context vector `c`. The three concrete conditioners (`ConcatConditioner`, `AffineModulation`, `HyperLinear`) live in `gauss_flows_maps.conditioning` and are re-exported here; `pyrox_nn` adds their Bayesian variants, which wrap those cores, and the `ConditionedINR` composite of geonnax wraps any inner network with per-layer conditioning.
 
 ## Decision rubric
 
@@ -10,7 +10,7 @@ A *conditioner* is a layer `c(h, z) → y` that transforms an inner activation `
 | `AffineModulation` (`FiLM`) | Feature-wise modulation is enough; you want low generator cost regardless of `cond_dim`. | `2C · K + 2C` per layer | π-GAN, Modulated SIREN, conditional INRs |
 | `HyperLinear` | You need the full target weight matrix to depend on `z`; want NIF/MetaSDF. | `K · (C·C_in + C)` per layer | NIF (Pan et al. 2023), MetaSDF, Ha et al. hypernets |
 
-The Bayesian variants put `Normal(0, prior_std)` priors on the **generator** weights only. Posterior cost scales with the *generator* size, not the target network — that's the whole point of Bayesian amortised inference.
+The Bayesian variants put `Normal(0, prior_std)` priors on the **readout** weights only: the generator of `AffineModulation` and `HyperLinear`, the projection of `ConcatConditioner`. An `AffineModulation` core with an MLP trunk keeps the trunk deterministic, and its `gen_W` takes the trunk's width as input size. Posterior cost scales with the *readout* size, not the target network — that's the whole point of Bayesian amortised inference.
 
 ## End-to-end use
 

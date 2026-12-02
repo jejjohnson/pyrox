@@ -1219,7 +1219,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 <!-- upstream -->
 
-Listed at gaussx 0.8.4, kernellib 0.0.22, geonnax 0.1.0, functax 0.0.15.
+Listed at gaussx 0.8.4, kernellib 0.0.23, geonnax 0.1.0, functax 0.0.15.
 
 ## Upstream: `gaussx`
 

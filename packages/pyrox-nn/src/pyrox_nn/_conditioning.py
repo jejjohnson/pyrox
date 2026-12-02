@@ -1,22 +1,24 @@
 """Bayesian conditioning primitives for ``pyrox_nn``.
 
 The deterministic conditioners (``ConcatConditioner``, ``AffineModulation``,
-``HyperLinear``) and the ``ConditionedINR`` / ``HyperSIREN`` composites now
-live in `geonnax` and are re-exported via `pyrox_nn._geonnax`.
+``HyperLinear``) live in `gauss_flows_maps.conditioning`, and the
+``ConditionedINR`` / ``HyperSIREN`` composites in `geonnax.conditioning`;
+both are re-exported via `pyrox_nn._geonnax`.
 This module keeps the Bayesian variants whose forward passes register
-NumPyro sample sites — those cannot live in ``geonnax`` because they
+NumPyro sample sites. Those cannot live upstream because they
 depend on the pyrox ``PyroxModule`` / ``pyrox_sample`` machinery.
 
 Bayesian variants (`BayesianConcatConditioner`,
 `BayesianAffineModulation`, `BayesianHyperLinear`) put
-Normal priors on the **generator** weights only — never on ``h``, ``z``,
-or the inner network — so prior cost scales with the generator size, not
-the target size. This is the architectural advantage of doing Bayesian
+Normal priors on the **readout** weights only (the ``proj`` of a concat
+conditioner, the ``generator`` of the other two) — never on ``h``, ``c``,
+the trunk or the inner network — so prior cost scales with the readout size,
+not the target size. This is the architectural advantage of doing Bayesian
 amortised inference via hypernetworks (NIF, MetaSDF) rather than directly
 over the target weights.
 
-Each Bayesian wrapper holds a frozen `geonnax` core, samples the
-generator's ``(W, b)`` once per ``model()`` call, swaps the sampled
+Each Bayesian wrapper holds a frozen `gauss_flows_maps.conditioning` core, samples the
+readout's ``(W, b)`` once per ``model()`` call, swaps the sampled
 arrays into the core's ``eqx.nn.Linear`` via `eqx.tree_at`, and
 then ``jax.vmap`` s the core forward across the batch axis. The
 `HyperFourierFeatures` and `ConditionedRFFNet` follow the
@@ -26,26 +28,28 @@ feature kernel.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import Literal
+
 import einx
 import equinox as eqx
 import jax
 import jax.numpy as jnp
 import numpyro.distributions as dist
 from gauss_flows_maps.conditioning import (
-    _GAMMA_ACTIVATIONS,
     AffineModulation as _GxAffineModulation,
     ConcatConditioner as _GxConcatConditioner,
-    GammaActivation,
     HyperLinear as _GxHyperLinear,
 )
-from jaxtyping import Array, Float
+from gauss_flows_maps.reparam import Composed, Reparametrised
+from jaxtyping import Array, Float, PRNGKeyArray
 from pyrox._core.pyrox_module import PyroxModule, pyrox_method
 
 from pyrox_nn._batching import vmap_over_flat_batch
 
 
 # ---------------------------------------------------------------------------
-# Bayesian variants — priors live on the generator only
+# Bayesian variants — priors live on the readout only
 # ---------------------------------------------------------------------------
 
 
@@ -55,10 +59,12 @@ class BayesianConcatConditioner(PyroxModule):
     Registers two NumPyro sample sites — ``{scope}.proj_W`` and
     ``{scope}.proj_b`` — under ``Normal(0, prior_std)``. Total of two
     sites per forward call; nothing is sampled from the inner ``h`` or
-    the context ``z``.
+    the context ``c``.
 
     Holds a frozen `gauss_flows_maps.conditioning.ConcatConditioner` core whose
-    ``proj`` weights are swapped with the sampled arrays each call.
+    ``proj`` weights are swapped with the sampled arrays each call. The core's
+    own init (the identity in ``h``) is therefore not the start of the prior:
+    the sampled ``proj`` replaces it.
 
     Attributes:
         core: Frozen `gauss_flows_maps.conditioning.ConcatConditioner` carrying the
@@ -81,6 +87,7 @@ class BayesianConcatConditioner(PyroxModule):
         num_features: int,
         cond_dim: int,
         *,
+        key: PRNGKeyArray | None = None,
         prior_std: float = 1.0,
         pyrox_name: str | None = None,
     ) -> BayesianConcatConditioner:
@@ -89,23 +96,22 @@ class BayesianConcatConditioner(PyroxModule):
         Args:
             num_features: Output channels.
             cond_dim: Context dimension.
+            key: PRNG key for the core's init, whose ``proj`` the sampled
+                arrays replace on every call. Defaults to ``jax.random.key(0)``.
             prior_std: Scale of the Normal priors.
             pyrox_name: Optional explicit scope name.
+
+        Raises:
+            ValueError: If ``num_features`` or ``cond_dim`` is non-positive (the
+                core's init checks) or ``prior_std`` is not positive.
         """
-        if num_features <= 0 or cond_dim <= 0:
-            raise ValueError(
-                "num_features and cond_dim must be positive; got "
-                f"num_features={num_features}, cond_dim={cond_dim}."
-            )
-        if prior_std <= 0:
-            raise ValueError(f"prior_std must be > 0; got {prior_std}.")
-        # Initialise the core with a dummy key — the proj weights are
-        # overwritten by sampled values on every forward.
         core = _GxConcatConditioner.init(
             num_features=num_features,
             cond_dim=cond_dim,
-            key=jax.random.key(0),
+            key=jax.random.key(0) if key is None else key,
         )
+        if prior_std <= 0:
+            raise ValueError(f"prior_std must be > 0; got {prior_std}.")
         return cls(
             core=core,
             num_features=num_features,
@@ -118,39 +124,29 @@ class BayesianConcatConditioner(PyroxModule):
     def __call__(
         self,
         h: Float[Array, "*batch C"],
-        z: Float[Array, "*batch K"] | Float[Array, " K"],
+        c: Float[Array, "*batch K"] | Float[Array, " K"],
     ) -> Float[Array, "*batch C"]:
-        if h.shape[-1] != self.num_features:
-            raise ValueError(
-                f"h.shape[-1]={h.shape[-1]} does not match "
-                f"num_features={self.num_features}."
-            )
-        if z.shape[-1] != self.cond_dim:
-            raise ValueError(
-                f"z.shape[-1]={z.shape[-1]} does not match cond_dim={self.cond_dim}."
-            )
-        in_dim = self.num_features + self.cond_dim
-        # eqx.nn.Linear stores weight as (out, in); match that shape.
+        # eqx.nn.Linear stores weight as (out, in); match the core's shape.
+        out_dim, in_dim = self.core.proj.weight.shape
         W = self.pyrox_sample(
             "proj_W",
-            dist.Normal(0.0, self.prior_std)
-            .expand([self.num_features, in_dim])
-            .to_event(2),
+            dist.Normal(0.0, self.prior_std).expand([out_dim, in_dim]).to_event(2),
         )
         b = self.pyrox_sample(
             "proj_b",
-            dist.Normal(0.0, self.prior_std).expand([self.num_features]).to_event(1),
+            dist.Normal(0.0, self.prior_std).expand([out_dim]).to_event(1),
         )
         new_proj = eqx.tree_at(lambda m: (m.weight, m.bias), self.core.proj, (W, b))
         new_core = eqx.tree_at(lambda m: m.proj, self.core, new_proj)
 
-        # Broadcast and batch via vmap; geonnax core expects single example.
+        # Broadcast and batch via vmap; the core expects a single example and
+        # checks the shapes of h and c.
         squeeze_h = h.ndim == 1
         if squeeze_h:
             h = h[None, :]
-        if z.ndim == 1:
-            z = jnp.broadcast_to(z, (h.shape[0], z.shape[-1]))
-        out = jax.vmap(new_core, in_axes=(0, 0))(h, z)
+        if c.ndim == 1:
+            c = jnp.broadcast_to(c, (h.shape[0], c.shape[-1]))
+        out = jax.vmap(new_core, in_axes=(0, 0))(h, c)
         return out[0] if squeeze_h else out
 
 
@@ -163,14 +159,19 @@ class BayesianAffineModulation(PyroxModule):
     generator output induces a well-defined prior over ``γ``, ``β``.
 
     Holds a frozen `gauss_flows_maps.conditioning.AffineModulation` core whose
-    ``generator`` weights are swapped with the sampled arrays each call.
+    ``generator`` weights are swapped with the sampled arrays each call. The
+    generator's input size is the core's: ``cond_dim``, or ``trunk_width`` when the
+    core has an MLP trunk, and ``gen_W`` is sampled with that shape. The trunk
+    gets no prior: priors live on the readout only, so the trunk's weights
+    stay deterministic parameters of the core.
 
     Attributes:
         core: Frozen `gauss_flows_maps.conditioning.AffineModulation` carrying the
             single-example forward.
         num_features: Output channels.
         cond_dim: Context dimension.
-        gamma_activation: Parameterisation of ``γ``.
+        gamma_activation: Parameterisation of ``γ``: a map of
+            `gauss_flows_maps.reparam` or one of the core's shorthand strings.
         prior_std: Scale of the Normal priors.
         pyrox_name: Optional explicit scope name.
     """
@@ -178,7 +179,9 @@ class BayesianAffineModulation(PyroxModule):
     core: _GxAffineModulation
     num_features: int = eqx.field(static=True)
     cond_dim: int = eqx.field(static=True)
-    gamma_activation: GammaActivation = eqx.field(static=True, default="one_plus_tanh")
+    gamma_activation: Reparametrised | Composed | str = eqx.field(
+        static=True, default="one_plus_tanh"
+    )
     prior_std: float = eqx.field(static=True, default=1.0)
     pyrox_name: str | None = eqx.field(static=True, default=None)
 
@@ -188,29 +191,50 @@ class BayesianAffineModulation(PyroxModule):
         num_features: int,
         cond_dim: int,
         *,
-        gamma_activation: GammaActivation = "one_plus_tanh",
+        key: PRNGKeyArray | None = None,
+        gamma_activation: Reparametrised
+        | Composed
+        | Literal["one_plus_tanh", "exp", "softplus", "identity"] = "one_plus_tanh",
+        trunk_width: int | None = None,
+        trunk_depth: int = 0,
+        trunk_activation: Callable[[Array], Array] = jax.nn.relu,
         prior_std: float = 1.0,
         pyrox_name: str | None = None,
     ) -> BayesianAffineModulation:
-        """Build a `BayesianAffineModulation`."""
-        if num_features <= 0 or cond_dim <= 0:
-            raise ValueError(
-                "num_features and cond_dim must be positive; got "
-                f"num_features={num_features}, cond_dim={cond_dim}."
-            )
-        if gamma_activation not in _GAMMA_ACTIVATIONS:
-            raise ValueError(
-                f"gamma_activation must be one of {_GAMMA_ACTIVATIONS}; "
-                f"got {gamma_activation!r}."
-            )
-        if prior_std <= 0:
-            raise ValueError(f"prior_std must be > 0; got {prior_std}.")
+        """Build a `BayesianAffineModulation`.
+
+        Args:
+            num_features: Output channels.
+            cond_dim: Context dimension.
+            key: PRNG key for the core's init: the trunk's weights, which stay
+                deterministic, and the generator, which the sampled arrays replace.
+                Defaults to ``jax.random.key(0)``.
+            gamma_activation: What `gauss_flows_maps.conditioning.AffineModulation.init`
+                takes: a `Reparametrised` or `Composed` map of
+                `gauss_flows_maps.reparam`, or one of its shorthand strings.
+            trunk_width: Width of the core's MLP trunk; needed when
+                ``trunk_depth > 0``.
+            trunk_depth: Number of linear layers in the trunk; ``0`` means no trunk.
+            trunk_activation: Activation after each trunk layer.
+            prior_std: Scale of the Normal priors on the generator.
+            pyrox_name: Optional explicit scope name.
+
+        Raises:
+            ValueError: If the core's init rejects ``num_features``, ``cond_dim``,
+                ``gamma_activation`` or the trunk arguments, or if ``prior_std``
+                is not positive.
+        """
         core = _GxAffineModulation.init(
             num_features=num_features,
             cond_dim=cond_dim,
-            key=jax.random.key(0),
+            key=jax.random.key(0) if key is None else key,
             gamma_activation=gamma_activation,
+            trunk_width=trunk_width,
+            trunk_depth=trunk_depth,
+            trunk_activation=trunk_activation,
         )
+        if prior_std <= 0:
+            raise ValueError(f"prior_std must be > 0; got {prior_std}.")
         return cls(
             core=core,
             num_features=num_features,
@@ -224,24 +248,14 @@ class BayesianAffineModulation(PyroxModule):
     def __call__(
         self,
         h: Float[Array, "*batch C"],
-        z: Float[Array, "*batch K"] | Float[Array, " K"],
+        c: Float[Array, "*batch K"] | Float[Array, " K"],
     ) -> Float[Array, "*batch C"]:
-        if h.shape[-1] != self.num_features:
-            raise ValueError(
-                f"h.shape[-1]={h.shape[-1]} does not match "
-                f"num_features={self.num_features}."
-            )
-        if z.shape[-1] != self.cond_dim:
-            raise ValueError(
-                f"z.shape[-1]={z.shape[-1]} does not match cond_dim={self.cond_dim}."
-            )
-        out_dim = 2 * self.num_features
-        # eqx.nn.Linear stores weight as (out, in); match that shape.
+        # eqx.nn.Linear stores weight as (out, in); the core's generator reads the
+        # trunk's width, or cond_dim without a trunk.
+        out_dim, in_dim = self.core.generator.weight.shape
         W = self.pyrox_sample(
             "gen_W",
-            dist.Normal(0.0, self.prior_std)
-            .expand([out_dim, self.cond_dim])
-            .to_event(2),
+            dist.Normal(0.0, self.prior_std).expand([out_dim, in_dim]).to_event(2),
         )
         b = self.pyrox_sample(
             "gen_b",
@@ -253,9 +267,9 @@ class BayesianAffineModulation(PyroxModule):
         squeeze_h = h.ndim == 1
         if squeeze_h:
             h = h[None, :]
-        if z.ndim == 1:
-            z = jnp.broadcast_to(z, (h.shape[0], z.shape[-1]))
-        out = jax.vmap(new_core, in_axes=(0, 0))(h, z)
+        if c.ndim == 1:
+            c = jnp.broadcast_to(c, (h.shape[0], c.shape[-1]))
+        out = jax.vmap(new_core, in_axes=(0, 0))(h, c)
         return out[0] if squeeze_h else out
 
 
@@ -295,24 +309,33 @@ class BayesianHyperLinear(PyroxModule):
         target_out: int,
         cond_dim: int,
         *,
+        key: PRNGKeyArray | None = None,
         prior_std: float = 1.0,
         pyrox_name: str | None = None,
     ) -> BayesianHyperLinear:
-        """Build a `BayesianHyperLinear`."""
-        if target_in <= 0 or target_out <= 0 or cond_dim <= 0:
-            raise ValueError(
-                "target_in, target_out, and cond_dim must all be positive; got "
-                f"target_in={target_in}, target_out={target_out}, "
-                f"cond_dim={cond_dim}."
-            )
-        if prior_std <= 0:
-            raise ValueError(f"prior_std must be > 0; got {prior_std}.")
+        """Build a `BayesianHyperLinear`.
+
+        Args:
+            target_in: Inner ``Linear``'s input dim.
+            target_out: Inner ``Linear``'s output dim.
+            cond_dim: Context dimension.
+            key: PRNG key for the core's init, whose generator the sampled
+                arrays replace on every call. Defaults to ``jax.random.key(0)``.
+            prior_std: Scale of the Normal priors on the generator.
+            pyrox_name: Optional explicit scope name.
+
+        Raises:
+            ValueError: If a dimension is non-positive (the core's init checks) or
+                ``prior_std`` is not positive.
+        """
         core = _GxHyperLinear.init(
             target_in=target_in,
             target_out=target_out,
             cond_dim=cond_dim,
-            key=jax.random.key(0),
+            key=jax.random.key(0) if key is None else key,
         )
+        if prior_std <= 0:
+            raise ValueError(f"prior_std must be > 0; got {prior_std}.")
         return cls(
             core=core,
             num_features=target_out,
@@ -327,23 +350,13 @@ class BayesianHyperLinear(PyroxModule):
     def __call__(
         self,
         x: Float[Array, "*batch C_in"],
-        z: Float[Array, "*batch K"] | Float[Array, " K"],
+        c: Float[Array, "*batch K"] | Float[Array, " K"],
     ) -> Float[Array, "*batch C_out"]:
-        if x.shape[-1] != self.target_in:
-            raise ValueError(
-                f"x.shape[-1]={x.shape[-1]} does not match target_in={self.target_in}."
-            )
-        if z.shape[-1] != self.cond_dim:
-            raise ValueError(
-                f"z.shape[-1]={z.shape[-1]} does not match cond_dim={self.cond_dim}."
-            )
-        flat_size = self.target_out * self.target_in + self.target_out
-        # eqx.nn.Linear stores weight as (out, in); match that shape.
+        # eqx.nn.Linear stores weight as (out, in); match the core's shape.
+        flat_size, in_dim = self.core.generator.weight.shape
         W = self.pyrox_sample(
             "gen_W",
-            dist.Normal(0.0, self.prior_std)
-            .expand([flat_size, self.cond_dim])
-            .to_event(2),
+            dist.Normal(0.0, self.prior_std).expand([flat_size, in_dim]).to_event(2),
         )
         b = self.pyrox_sample(
             "gen_b",
@@ -355,9 +368,9 @@ class BayesianHyperLinear(PyroxModule):
         squeeze_x = x.ndim == 1
         if squeeze_x:
             x = x[None, :]
-        if z.ndim == 1:
-            z = jnp.broadcast_to(z, (x.shape[0], z.shape[-1]))
-        out = jax.vmap(new_core, in_axes=(0, 0))(x, z)
+        if c.ndim == 1:
+            c = jnp.broadcast_to(c, (x.shape[0], c.shape[-1]))
+        out = jax.vmap(new_core, in_axes=(0, 0))(x, c)
         return out[0] if squeeze_x else out
 
 
