@@ -12,7 +12,6 @@ import jax.random as jr
 import lineax as lx
 import pytest
 from gaussx import CubatureIntegrator, GaussianState, MonteCarloIntegrator
-
 from pyrox_gp import (
     uncertain_bgplvm_predict,
     uncertain_gp_predict,
@@ -330,7 +329,6 @@ def test_mc_preserves_dtype(dtype):
         lambda x: (jnp.sum(x), jnp.sum(x**2)), state, n_particles=8, key=jr.key(5)
     )
     assert all(moment.dtype == dtype for moment in moments)
-
 
 
 @pytest.mark.skipif(
