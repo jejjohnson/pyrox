@@ -15,20 +15,18 @@ dependencies = []
 members = ["packages/*"]
 
 [tool.uv]
-# kernellib's own `[tool.uv.sources]` pins gaussx and geonnax to their git tags
-# (gaussx v0.6.5, geonnax v0.0.8 for kernellib v0.0.22; the override moves them to gaussx v0.8.4 (v0.7.0 was the first without NumPyro) and geonnax v0.0.11). uv honours that for a
+# kernellib v0.0.23's own `[tool.uv.sources]` pins gaussx to its git tag v0.6.5 and its `functax[jax]` dependency to v0.0.6. uv honours that for a
 # git dependency, which conflicts with the newer tags the workspace needs; the
-# override keeps one gaussx and one geonnax for every member. Move it in step with pyrox-gp's gaussx and geonnax sources, and with the
+# override keeps one gaussx, one functax and one geonnax for every member (gaussx v0.8.4 (v0.7.0 was the first without NumPyro), functax v0.0.15, geonnax at the commit below). Move it in step with pyrox-gp's gaussx and geonnax sources, and with the
 # override snippet users copy from README.md (Installation).
 # argminax v0.0.11 (pyrox-gp, pyrox-nn, pyrox-lgm, pyrox-ssm) pins gaussx v0.8.3 by its own URL; the same override moves it to v0.8.4 and keeps one source.
 # filterax v0.0.8 (pyrox-ssm's ensemble extra) pins gaussx v0.6.9 by URL; the same override replaces it.
-# functax is pinned here at the tag geonnax main pins, so one functax serves every member once an upstream (kernellib, geonnax) pins its own.
-# kernellib v0.0.22 still imports `geonnax.geo`, which geonnax 0.1 removed; kernellib main (its functax-based bases, #306) imports against geonnax main, so it is pinned by commit until the next kernellib release.
+# geonnax is pinned by the commit of its PR #215 (geonnax on gauss-flows-maps 0.3.0), which becomes the geonnax v0.2.0 tag.
 override-dependencies = [
     "gaussx @ git+https://github.com/jejjohnson/gaussx.git@v0.8.4",
-    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@8a82cbd5bc0362f188b9cd8507b90aa5b8941478",
+    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@8937e127316c73a31a2566bc1453e0c022a1519a",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.15",
-    "kernellib @ git+https://github.com/jejjohnson/kernellib.git@564ae00ccc09354bb297bc6c24438c6655a5ad6f",
+    "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.23",
 ]
 
 [tool.uv.sources]
