@@ -101,6 +101,17 @@ def _param_sites(kernel: Kernel, Z: Array, y: Array) -> dict[str, Any]:
     return {name: site for name, site in trace.items() if site["type"] == "param"}
 
 
+def _unconstrained_start(transform: Any, value: Any, dtype: Any) -> Array:
+    """Return T⁻¹(value), or the origin where the value is on the boundary.
+
+    A start on the support's boundary (a bias of 0 under ``nonnegative``) maps
+    to ±∞, which BFGS cannot leave; the unconstrained origin maps inside every
+    support.
+    """
+    u = transform.inv(jnp.asarray(value, dtype))
+    return jnp.where(jnp.isfinite(u), u, jnp.zeros_like(u))
+
+
 def surrogate_fit(
     kernel: Kernel,
     *,
@@ -192,7 +203,7 @@ def surrogate_fit(
             for name, site in sites.items()
         }
         free = {
-            name: transforms[name].inv(jnp.asarray(site["value"], dtype))
+            name: _unconstrained_start(transforms[name], site["value"], dtype)
             for name, site in sites.items()
         }
         if noise_var is None:

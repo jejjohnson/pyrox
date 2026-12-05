@@ -9,7 +9,7 @@ import kernellib as kl
 import numpy as np
 import numpyro.distributions as dist
 import pytest
-from pyrox_gp import RBF, Matern, SurrogateGP, surrogate_fit
+from pyrox_gp import RBF, Linear, Matern, SurrogateGP, surrogate_fit
 
 
 def _runs(n: int = 12):
@@ -72,6 +72,18 @@ def test_ard_lengthscales_are_fitted_per_input() -> None:
     assert lengthscale.shape == (2,)
     # y does not depend on the second input, so its lengthscale is longer
     assert bool(lengthscale[1] > lengthscale[0])
+
+
+def test_a_parameter_starting_on_its_boundary_is_fitted() -> None:
+    # Linear's bias starts at 0 under a nonnegative constraint, so its
+    # unconstrained start would be -inf; y = 2x + 3 needs a positive bias
+    X = jnp.linspace(0.0, 1.0, 10)[:, None]
+    surrogate = surrogate_fit(Linear())(X, 2.0 * X[:, 0] + 3.0)
+    assert all(bool(jnp.all(jnp.isfinite(v))) for v in surrogate.params.values())
+    assert bool(surrogate.params["Linear.bias"] > 0.0)
+    X_test = jnp.array([[0.25], [0.75]])
+    mean, _ = surrogate.predict(X_test)
+    np.testing.assert_allclose(mean, 2.0 * X_test[:, 0] + 3.0, atol=1e-2)
 
 
 def test_a_kernel_with_priors_is_rejected() -> None:
