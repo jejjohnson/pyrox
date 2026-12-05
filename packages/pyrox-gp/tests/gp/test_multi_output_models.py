@@ -15,13 +15,15 @@ import jax.random as jr
 import lineax as lx
 import numpyro.distributions as dist
 import pytest
-from gaussx import (
-    DenseFallbackWarning,
+from gaussx_infer import (
     GaussHermiteIntegrator,
-    is_block_diagonal,
     log_marginal_likelihood,
 )
-from gaussx._operators._sum_kronecker import _is_eigen_reducible
+from gaussx_linalg import (
+    DenseFallbackWarning,
+    is_block_diagonal,
+)
+from gaussx_linalg import is_eigen_reducible
 from numpyro import handlers
 from pyrox_gp import (
     RBF,
@@ -207,8 +209,8 @@ def test_mo_single_kronecker_structured_path_matches_dense(name, noise):
 
     operator = prior._noisy_operator(noise)
     assert not isinstance(operator, lx.MatrixLinearOperator)
-    assert _is_eigen_reducible(operator)
-    assert _is_eigen_reducible(prior._prior_operator())
+    assert is_eigen_reducible(operator)
+    assert is_eigen_reducible(prior._prior_operator())
 
     noisy = _dense_noisy(kernel, X, jitter, noise)
     # Only the operator is structured — every consumer must agree with dense.

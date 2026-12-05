@@ -9,7 +9,7 @@ tolerances are float64 round-off.
 
 from __future__ import annotations
 
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -65,7 +65,7 @@ def _closed_form_grad_hess(name, y):
 
 def _hermite_ell(log_density, y):
     """∑ᵢ 𝔼[ℓ(fᵢ, yᵢ)] for fᵢ ~ N(Fᵢ, VARᵢ) on a 20-node grid built by hand."""
-    points, weights = gaussx.gauss_hermite_points(20, dim=1)
+    points, weights = gaussx_infer.gauss_hermite_points(20, dim=1)
     nodes = F[None] + jnp.sqrt(VAR)[None] * points[:, 0][:, None]
     per_site = jax.vmap(jax.vmap(log_density))(nodes, jnp.broadcast_to(y, nodes.shape))
     return jnp.sum((weights / jnp.sqrt(2.0 * jnp.pi)) @ per_site)
@@ -90,9 +90,9 @@ def test_log_prob_matches_the_summed_likelihood(name) -> None:
 @pytest.mark.parametrize("name", sorted(SCALAR_LIKELIHOODS))
 def test_expected_log_likelihood_matches_a_hermite_grid(name) -> None:
     lik, y = SCALAR_LIKELIHOODS[name]
-    rule = gaussx.GaussHermiteIntegrator(order=20)
-    state = gaussx.GaussianState(F, lx.DiagonalLinearOperator(VAR))
-    got = gaussx.expected_log_likelihood(as_gaussx_likelihood(lik, y), state, rule)
+    rule = gaussx_infer.GaussHermiteIntegrator(order=20)
+    state = gaussx_infer.GaussianState(F, lx.DiagonalLinearOperator(VAR))
+    got = gaussx_infer.expected_log_likelihood(as_gaussx_likelihood(lik, y), state, rule)
     expected = _hermite_ell(lambda f, y_i: lik.log_prob(f[None], y_i[None]), y)
     assert jnp.allclose(got, expected, rtol=1e-6)
 
@@ -116,9 +116,9 @@ class _LegacyGaussian(Likelihood):
 def test_inputs_reach_only_a_likelihood_that_takes_them(lik) -> None:
     y = jnp.array([0.3, -1.2, 2.0, 0.0, -0.4])
     X = jnp.linspace(0.5, 2.0, 10).reshape(5, 2)
-    rule = gaussx.GaussHermiteIntegrator(order=20)
-    state = gaussx.GaussianState(F, lx.DiagonalLinearOperator(VAR))
-    got = gaussx.expected_log_likelihood(as_gaussx_likelihood(lik, y, X), state, rule)
+    rule = gaussx_infer.GaussHermiteIntegrator(order=20)
+    state = gaussx_infer.GaussianState(F, lx.DiagonalLinearOperator(VAR))
+    got = gaussx_infer.expected_log_likelihood(as_gaussx_likelihood(lik, y, X), state, rule)
     # Closed form: 𝔼[log N(y; f, s²)] = −½ log(2π s²) − ((y − m)² + v) / 2s²,
     # with s² = ‖Xᵢ‖² when the likelihood takes inputs and 1 otherwise.
     s2 = jnp.sum(X**2, axis=1) if isinstance(lik, _InputScaledGaussian) else 1.0
@@ -138,7 +138,7 @@ def test_adapter_rejects_a_multi_latent_likelihood(lik) -> None:
 
 @pytest.mark.parametrize(
     "rule",
-    [gaussx.GaussHermiteIntegrator(order=20), gaussx.UnscentedIntegrator(alpha=1.0)],
+    [gaussx_infer.GaussHermiteIntegrator(order=20), gaussx_infer.UnscentedIntegrator(alpha=1.0)],
     ids=["hermite", "unscented"],
 )
 @pytest.mark.parametrize("name", ["bernoulli", "poisson", "student_t"])

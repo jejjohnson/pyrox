@@ -24,6 +24,6 @@
 
 ## GMRFs
 
-The GMRF fields (`gaussx.GaussianMRF`, `IntrinsicGMRF`, `ConstrainedGMRF`, `BYM2GMRF`) stay in gaussx, because gaussx's Laplace and VB code and argminax use them as linear-algebra objects. `GMRFDistribution` hands one to `numpyro.sample`.
+The GMRF fields (`gaussx_infer.GaussianMRF`, `IntrinsicGMRF`, `ConstrainedGMRF`, `BYM2GMRF`) stay in gaussx, because gaussx's Laplace and VB code and argminax use them as linear-algebra objects. `GMRFDistribution` hands one to `numpyro.sample`.
 
 ::: pyrox_gauss.GMRFDistribution

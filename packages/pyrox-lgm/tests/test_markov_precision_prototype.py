@@ -3,8 +3,8 @@
 A Matérn-1/2 kernel on a regular grid is exactly a stationary AR(1): with
 variance $\\sigma^2$, lengthscale $\\ell$ and step $\\Delta$, the transition is
 $\\rho = e^{-\\Delta/\\ell}$ and the marginal precision is $\\tau = 1/\\sigma^2$. So
-the precision ``gaussx.ssm_to_naturals`` builds from the discretised kernel must
-equal `gaussx.ar1_precision` entry by entry, and ``inla()`` run on it must
+the precision ``gaussx_infer.ssm_to_naturals`` builds from the discretised kernel must
+equal `gaussx_linalg.ar1_precision` entry by entry, and ``inla()`` run on it must
 reproduce the `AR1` fit and the R-INLA ``ar1`` fixture.
 
 The kernel covers $\rho \in (0, 1)$ only, while `AR1`'s $\rho$ ranges over
@@ -17,7 +17,8 @@ import json
 from pathlib import Path
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -34,7 +35,7 @@ jax.config.update("jax_enable_x64", True)
 FIXTURE = Path(__file__).parent / "fixtures" / "rinla" / "ar1_gaussian.json"
 
 
-def _markov_precision(sde: gx.SDEKernel, times: Float[Array, " N"]) -> gx.BlockTriDiag:
+def _markov_precision(sde: gaussx_infer.SDEKernel, times: Float[Array, " N"]) -> gaussx_linalg.BlockTriDiag:
     """$\\Lambda$ of the discretised SDE on ``times``, ``(N d) x (N d)``.
 
     ``ssm_to_naturals`` returns $-\\tfrac12\\Lambda$, built from the
@@ -43,21 +44,21 @@ def _markov_precision(sde: gx.SDEKernel, times: Float[Array, " N"]) -> gx.BlockT
     """
     A, Q = sde.discretise_sequence(jnp.diff(times))
     d = sde.state_dim
-    _, neg_half_precision = gx.ssm_to_naturals(
+    _, neg_half_precision = gaussx_infer.ssm_to_naturals(
         A, Q, jnp.zeros(d), sde.initial_covariance()
     )
     return -2.0 * neg_half_precision
 
 
-def _ar1_sde(rho, tau, step: float) -> gx.MaternSDE:
+def _ar1_sde(rho, tau, step: float) -> gaussx_infer.MaternSDE:
     """The Matérn-1/2 kernel whose grid of spacing ``step`` is AR(1) with
     ``(rho, tau)``: $\\sigma^2 = 1/\\tau$ and $\\ell = -\\Delta / \\log\\rho$."""
-    return gx.MaternSDE(1.0 / tau, -step / jnp.log(rho), order=0)
+    return gaussx_infer.MaternSDE(1.0 / tau, -step / jnp.log(rho), order=0)
 
 
 class _MarkovAR1(AbstractComponent):
     """Throwaway component: `AR1`'s hyperparameters and priors, its precision
-    built through `_markov_precision` instead of `gaussx.ar1_precision`.
+    built through `_markov_precision` instead of `gaussx_linalg.ar1_precision`.
 
     ``inla()``'s mode search starts at $u = 0$, which is $\rho = 0$, and on
     the fixture steps as far as $\rho = -0.31$ before turning back (8 of its
@@ -93,7 +94,7 @@ class _MarkovAR1(AbstractComponent):
         rho = jnp.maximum(theta["rho"], 1e-6)
         sde = _ar1_sde(rho, theta["tau"], 1.0)
         precision = _markov_precision(sde, jnp.arange(self.n, dtype=float))
-        return gx.GaussianMRF(jnp.zeros(self.n), precision)
+        return gaussx_infer.GaussianMRF(jnp.zeros(self.n), precision)
 
 
 @pytest.mark.parametrize("rho", [0.05, 0.5, 0.9, 0.999])
@@ -102,11 +103,11 @@ class _MarkovAR1(AbstractComponent):
 def test_matern12_precision_is_the_ar1_precision(rho, tau, step):
     n = 30
     precision = _markov_precision(_ar1_sde(rho, tau, step), step * jnp.arange(n))
-    assert isinstance(precision, gx.BlockTriDiag)
+    assert isinstance(precision, gaussx_linalg.BlockTriDiag)
     assert precision.diagonal.shape == (n, 1, 1)
     assert precision.sub_diagonal.shape == (n - 1, 1, 1)
     ours = np.asarray(precision.as_matrix())
-    expected = np.asarray(gx.ar1_precision(n, rho, tau).as_matrix())
+    expected = np.asarray(gaussx_linalg.ar1_precision(n, rho, tau).as_matrix())
     scale = np.max(np.abs(expected))
     # Round-off only: measured at most 1.9e-13 of the largest entry over this
     # grid (at rho = 0.999, where 1 - rho^2 cancels), 1e-15 elsewhere.
@@ -115,7 +116,7 @@ def test_matern12_precision_is_the_ar1_precision(rho, tau, step):
 
 def test_matern12_marginal_variances_are_the_kernel_variance():
     sde = _ar1_sde(0.8, 4.0, 1.0)
-    gmrf = gx.GaussianMRF(jnp.zeros(20), _markov_precision(sde, jnp.arange(20.0)))
+    gmrf = gaussx_infer.GaussianMRF(jnp.zeros(20), _markov_precision(sde, jnp.arange(20.0)))
     # Round-off only: measured 1.7e-15 relative.
     np.testing.assert_allclose(gmrf.marginal_variances(), 0.25, rtol=1e-12)
 

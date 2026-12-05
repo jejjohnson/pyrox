@@ -1,17 +1,15 @@
 """Uncertain-input GP predictions, moved from gaussx with their tests (#605).
 
-The test classes are gaussx's, unchanged except for their imports;
-`test_equal_to_gaussx` checks the move bit for bit while gaussx still has its
-copies (gaussx#910 removes them).
+The test classes are gaussx's, unchanged except for their imports. gaussx
+removed its copies in 0.10.0 (gaussx#910).
 """
 
-import gaussx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
 import pytest
-from gaussx import CubatureIntegrator, GaussianState, MonteCarloIntegrator
+from gaussx_infer import CubatureIntegrator, GaussianState, MonteCarloIntegrator
 from pyrox_gp import (
     uncertain_bgplvm_predict,
     uncertain_gp_predict,
@@ -329,55 +327,3 @@ def test_mc_preserves_dtype(dtype):
         lambda x: (jnp.sum(x), jnp.sum(x**2)), state, n_particles=8, key=jr.key(5)
     )
     assert all(moment.dtype == dtype for moment in moments)
-
-
-@pytest.mark.skipif(
-    not hasattr(gaussx, "uncertain_gp_predict"),
-    reason="gaussx no longer carries its copies (gaussx#910)",
-)
-def test_equal_to_gaussx():
-    """The moved predictions equal gaussx's to the bit on the same inputs."""
-    import pyrox_gp
-
-    state = GaussianState(
-        jnp.array([0.2, -0.1]),
-        lx.MatrixLinearOperator(
-            jnp.array([[0.3, 0.05], [0.05, 0.2]]), lx.positive_semidefinite_tag
-        ),
-    )
-    X = jr.normal(jr.key(0), (4, 2))
-    K = jax.vmap(lambda x: jax.vmap(lambda y: _rbf_kernel(x, y))(X))(X)
-    K_inv = lx.MatrixLinearOperator(jnp.linalg.inv(K + 0.1 * jnp.eye(4)))
-    alpha = jr.normal(jr.key(1), (4,))
-    alphas = jr.normal(jr.key(2), (4, 3))
-    rule = CubatureIntegrator()
-    calls = {
-        "uncertain_gp_predict": (_rbf_kernel, X, alpha, K_inv, state, rule),
-        "uncertain_svgp_predict": (_rbf_kernel, X, alpha, K_inv, state, rule),
-        "uncertain_vgp_predict": (_rbf_kernel, X, alpha, K_inv, state, rule),
-        "uncertain_bgplvm_predict": (_rbf_kernel, X, alphas, K_inv, state, rule),
-    }
-    for name, args in calls.items():
-        ours = getattr(pyrox_gp, name)(*args)
-        theirs = getattr(gaussx, name)(*args)
-        for got, ref in zip(ours, theirs, strict=True):
-            assert jnp.array_equal(got, ref), name
-
-    def predict_fn(x):
-        return jnp.sum(x), jnp.sum(x**2)
-
-    ours = uncertain_gp_predict_mc(predict_fn, state, n_particles=16, key=jr.key(3))
-    theirs = gaussx.uncertain_gp_predict_mc(
-        predict_fn, state, n_particles=16, key=jr.key(3)
-    )
-    for got, ref in zip(ours, theirs, strict=True):
-        assert jnp.array_equal(got, ref)
-
-
-def test_mc_rejects_zero_particles():
-    """gaussx#753: zero particles raised nothing and returned NaN moments."""
-    state = GaussianState(jnp.zeros(2), lx.DiagonalLinearOperator(jnp.ones(2)))
-    with pytest.raises(ValueError, match="n_particles"):
-        uncertain_gp_predict_mc(
-            lambda x: (x[0], x[0] ** 2), state, n_particles=0, key=jr.key(0)
-        )

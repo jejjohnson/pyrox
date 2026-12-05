@@ -3,7 +3,7 @@
 These moved here from gaussx (pyrox#605): they are GP models, and gaussx is
 the Gaussian-algebra layer below. The Ψ statistics come from
 `integrix.expect.kernel_expectations`; the Gaussian input
-(`gaussx.GaussianState`), the integration rules (`gaussx.AbstractIntegrator`)
+(`gaussx_infer.GaussianState`), the integration rules (`gaussx_infer.AbstractIntegrator`)
 and the linear algebra stay gaussx's.
 """
 
@@ -15,7 +15,8 @@ import jax
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
-from gaussx import AbstractIntegrator, GaussianState, cholesky, trace_product
+from gaussx_infer import AbstractIntegrator, GaussianState
+from gaussx_linalg import cholesky, trace_product
 from integrix.expect import kernel_expectations
 from jaxtyping import Array, Float
 
@@ -61,11 +62,11 @@ def uncertain_gp_predict(
     Examples:
         >>> import jax.numpy as jnp
         >>> import lineax as lx
-        >>> import gaussx
+        >>> import gaussx_infer
         >>> def kernel_fn(x, x_prime):
         ...     return jnp.exp(-0.5 * jnp.sum((x - x_prime) ** 2))
         >>> covariance = lx.DiagonalLinearOperator(0.1 * jnp.ones(2))
-        >>> state = gaussx.GaussianState(jnp.zeros(2), covariance)
+        >>> state = gaussx_infer.GaussianState(jnp.zeros(2), covariance)
         >>> X_train = jnp.array([[0.0, 0.0], [1.0, 1.0]])
         >>> K_inv = lx.MatrixLinearOperator(jnp.eye(2))
         >>> mean, variance = uncertain_gp_predict(
@@ -74,7 +75,7 @@ def uncertain_gp_predict(
         ...     jnp.ones(2),
         ...     K_inv,
         ...     state,
-        ...     gaussx.CubatureIntegrator(),
+        ...     gaussx_infer.CubatureIntegrator(),
         ... )
         >>> mean.shape, bool(variance >= 0.0)
         ((), True)
@@ -118,7 +119,7 @@ def uncertain_svgp_predict(
 
     with Ψ taken over the inducing inputs X_ℐ, and
     Q = K_ℐℐ⁻¹ Σ_ℐ K_ℐℐ⁻¹ − K_ℐℐ⁻¹ the variance adjustment operator (see
-    `gaussx.svgp_variance_adjustment`). The exact uncertain GP trace correction
+    `gaussx_infer.svgp_variance_adjustment`). The exact uncertain GP trace correction
     is recovered by setting Q = −K_ℐℐ⁻¹; if X_ℐ equals the training inputs, this
     matches `uncertain_gp_predict`.
 
@@ -141,15 +142,15 @@ def uncertain_svgp_predict(
     Examples:
         >>> import jax.numpy as jnp
         >>> import lineax as lx
-        >>> import gaussx
+        >>> import gaussx_infer
         >>> def kernel_fn(x, x_prime):
         ...     return jnp.exp(-0.5 * jnp.sum((x - x_prime) ** 2))
         >>> covariance = lx.DiagonalLinearOperator(0.1 * jnp.ones(2))
-        >>> state = gaussx.GaussianState(jnp.zeros(2), covariance)
+        >>> state = gaussx_infer.GaussianState(jnp.zeros(2), covariance)
         >>> inducing = jnp.array([[0.0, 0.0], [1.0, 1.0]])
         >>> Q = lx.MatrixLinearOperator(-jnp.eye(2))
         >>> mean, variance = uncertain_svgp_predict(
-        ...     kernel_fn, inducing, jnp.ones(2), Q, state, gaussx.CubatureIntegrator()
+        ...     kernel_fn, inducing, jnp.ones(2), Q, state, gaussx_infer.CubatureIntegrator()
         ... )
         >>> mean.shape, bool(variance >= 0.0)
         ((), True)
@@ -215,15 +216,15 @@ def uncertain_vgp_predict(
     Examples:
         >>> import jax.numpy as jnp
         >>> import lineax as lx
-        >>> import gaussx
+        >>> import gaussx_infer
         >>> def kernel_fn(x, x_prime):
         ...     return jnp.exp(-0.5 * jnp.sum((x - x_prime) ** 2))
         >>> covariance = lx.DiagonalLinearOperator(0.1 * jnp.ones(2))
-        >>> state = gaussx.GaussianState(jnp.zeros(2), covariance)
+        >>> state = gaussx_infer.GaussianState(jnp.zeros(2), covariance)
         >>> X_train = jnp.array([[0.0, 0.0], [1.0, 1.0]])
         >>> Q = lx.MatrixLinearOperator(-jnp.eye(2))
         >>> mean, variance = uncertain_vgp_predict(
-        ...     kernel_fn, X_train, jnp.ones(2), Q, state, gaussx.CubatureIntegrator()
+        ...     kernel_fn, X_train, jnp.ones(2), Q, state, gaussx_infer.CubatureIntegrator()
         ... )
         >>> mean.shape, bool(variance >= 0.0)
         ((), True)
@@ -291,16 +292,16 @@ def uncertain_bgplvm_predict(
     Examples:
         >>> import jax.numpy as jnp
         >>> import lineax as lx
-        >>> import gaussx
+        >>> import gaussx_infer
         >>> def kernel_fn(x, x_prime):
         ...     return jnp.exp(-0.5 * jnp.sum((x - x_prime) ** 2))
         >>> covariance = lx.DiagonalLinearOperator(0.1 * jnp.ones(2))
-        >>> state = gaussx.GaussianState(jnp.zeros(2), covariance)
+        >>> state = gaussx_infer.GaussianState(jnp.zeros(2), covariance)
         >>> X_train = jnp.array([[0.0, 0.0], [1.0, 1.0]])
         >>> K_inv = lx.MatrixLinearOperator(jnp.eye(2))
         >>> mean, variance = uncertain_bgplvm_predict(
         ...     kernel_fn, X_train, jnp.ones((2, 3)), K_inv, state,
-        ...     gaussx.CubatureIntegrator(),
+        ...     gaussx_infer.CubatureIntegrator(),
         ... )
         >>> mean.shape, variance.shape
         ((3,), (3,))
@@ -375,9 +376,9 @@ def uncertain_gp_predict_mc(
         >>> import jax.numpy as jnp
         >>> import jax.random as jr
         >>> import lineax as lx
-        >>> import gaussx
+        >>> import gaussx_infer
         >>> covariance = lx.DiagonalLinearOperator(jnp.ones(2))
-        >>> state = gaussx.GaussianState(jnp.zeros(2), covariance)
+        >>> state = gaussx_infer.GaussianState(jnp.zeros(2), covariance)
         >>> mean, variance = uncertain_gp_predict_mc(
         ...     lambda x: (jnp.ones(()), 0.5 * jnp.ones(())),
         ...     state,

@@ -66,7 +66,7 @@ from typing import Any, NamedTuple
 
 import cyclopts
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -202,28 +202,28 @@ def make_run(problem: Problem, matrix_free: bool) -> Run:
 def build_solver(config: str, key: jax.Array, problem: Problem) -> Any:
     """The solver of one configuration, its randomness drawn from ``key``."""
     sketch_key, probe_key = jr.split(key)
-    cg = gx.CGSolver(rtol=1e-4, throw=False)
+    cg = gaussx_linalg.CGSolver(rtol=1e-4, throw=False)
     if config == "dense":
         return None
     # a rank above N only arises in the smoke test
     rank = min(config_rank(config) or RANK, problem.X.shape[0])
     if config == "cg":
-        return gx.KeyedSolver(cg, probe_key)
+        return gaussx_linalg.KeyedSolver(cg, probe_key)
     if config in ("cg-nystrom", "cg-nystrom-fixedP"):
         if config == "cg-nystrom":
-            preconditioner = gx.NystromPreconditioner.lazy(rank, key=sketch_key)
+            preconditioner = gaussx_linalg.NystromPreconditioner.lazy(rank, key=sketch_key)
         else:
             # built once at the evaluation point: P has no gradient, so the
             # control variate of gaussx#826 contributes none
             operator = KernelOperator(_kernel(problem.theta), problem.X)
             shift = jnp.exp(problem.theta[2]) + JITTER
-            preconditioner = gx.NystromPreconditioner.from_operator(
+            preconditioner = gaussx_linalg.NystromPreconditioner.from_operator(
                 operator, rank, shift=shift, key=sketch_key
             )
-        composed = gx.compose_solver(
-            cg, preconditioner=preconditioner, logdet=gx.SLQLogdet(num_probes=50)
+        composed = gaussx_linalg.compose_solver(
+            cg, preconditioner=preconditioner, logdet=gaussx_linalg.SLQLogdet(num_probes=50)
         )
-        return gx.KeyedSolver(composed, probe_key)
+        return gaussx_linalg.KeyedSolver(composed, probe_key)
     if config in ("matfree", "matfree-r50", "matfree-r800"):
         return px.matfree_solver(rank=rank, key=key, throw=False)
     if config == "matfree-fitc":
@@ -331,7 +331,7 @@ def effective_dimension(theta: jax.Array, X: jax.Array, d: jax.Array) -> float:
     A = K + jnp.diag(jnp.broadcast_to(d, X.shape[:1]))
     system = lx.MatrixLinearOperator(A, lx.positive_semidefinite_tag)
     # diag(A⁻¹), exact through the dense Cholesky at every N of the plan
-    diag_inv = gx.diag_inv(system, method="cholesky")
+    diag_inv = gaussx_linalg.diag_inv(system, method="cholesky")
     return float(X.shape[0] - jnp.sum(d * diag_inv))
 
 

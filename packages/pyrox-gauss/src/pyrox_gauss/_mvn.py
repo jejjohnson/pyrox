@@ -11,14 +11,16 @@ import math
 import jax
 import jax.numpy as jnp
 import lineax as lx
-from gaussx import (
+from gaussx_infer import (
+    gaussian_entropy,
+    gaussian_log_prob,
+    sample_mvn,
+)
+from gaussx_linalg import (
     AbstractSolverStrategy,
     AutoSolver,
     diag as _diag,
-    gaussian_entropy,
-    gaussian_log_prob,
     inv as _inv,
-    sample_mvn,
 )
 from jaxtyping import Array, Float
 from numpyro.distributions.util import lazy_property
@@ -110,7 +112,7 @@ class MultivariateNormal(AbstractMultivariateNormal):
 
     @property
     def precision_operator(self) -> lx.AbstractLinearOperator:
-        """The precision Λ = Σ⁻¹: the lazy `gaussx.inv` of ``cov_operator``."""
+        """The precision Λ = Σ⁻¹: the lazy `gaussx_linalg.inv` of ``cov_operator``."""
         return _inv(self.cov_operator)
 
     def _log_prob_single(self, residual: Float[Array, " N"]) -> Float[Array, ""]:
@@ -134,11 +136,11 @@ class MultivariateNormal(AbstractMultivariateNormal):
         key: jax.Array | None,
         sample_shape: tuple[int, ...] = (),
     ) -> Float[Array, "*batch N"]:
-        """Draw x = μ + Σ^½ z with z ~ 𝒩(0, I), through `gaussx.sample_mvn`.
+        """Draw x = μ + Σ^½ z with z ~ 𝒩(0, I), through `gaussx_infer.sample_mvn`.
 
             x = μ + Σ^½ z,   z ~ 𝒩(0, I)
 
-        `gaussx.sample_mvn` dispatches on the structure of Σ (Kronecker,
+        `gaussx_infer.sample_mvn` dispatches on the structure of Σ (Kronecker,
         low-rank, scalar multiples, …) and takes a symmetric square root at
         the dense fallback, so a semi-definite Σ gives exact finite draws
         instead of a NaN Cholesky.

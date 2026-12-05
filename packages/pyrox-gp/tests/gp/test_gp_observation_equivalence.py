@@ -13,7 +13,7 @@ site derivatives on these inputs).
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -149,7 +149,7 @@ def test_log_prob_is_build_with_x_in_data(name) -> None:
     f = _latents(jr.key(3))
     X = jr.normal(jr.key(4), (N, 2))
     built = new.build(y, {}, {"X": X})
-    assert isinstance(built, gx.AbstractLikelihood)
+    assert isinstance(built, gaussx_infer.AbstractLikelihood)
     assert type(built).__name__ == type(new).__name__
     assert jnp.allclose(new.log_prob(f, y, X), built.log_prob(f), rtol=RTOL, atol=0.0)
 
@@ -221,7 +221,7 @@ def test_expected_log_likelihood_equals_the_old_implementation(name) -> None:
     mean = _latents(jr.key(12))
     var = jnp.exp(jr.normal(jr.key(13), (N,)) - 1.0)
     X = jr.normal(jr.key(14), (N, 2))
-    rule = gx.GaussHermiteIntegrator(order=20)
+    rule = gaussx_infer.GaussHermiteIntegrator(order=20)
     got = _ell_numerical(new, y, mean, var, rule, X)
     expected = _ell_numerical(old, y, mean, var, rule, X)
     assert jnp.allclose(got, expected, rtol=RTOL, atol=0.0)
@@ -232,7 +232,7 @@ def test_cvi_site_gradients_equal_the_old_implementation(name) -> None:
     new, old, y = _case(name)
     mean = _latents(jr.key(15))
     var = jnp.exp(jr.normal(jr.key(16), (N,)) - 1.0)
-    cvi = ConjugateVI(integrator=gx.GaussHermiteIntegrator(order=20))
+    cvi = ConjugateVI(integrator=gaussx_infer.GaussHermiteIntegrator(order=20))
     got = cvi._site_gradients(new, y, mean, var, jnp.zeros((N, 1)))
     expected = cvi._site_gradients(old, y, mean, var)
     for a, b in zip(got, expected, strict=True):
@@ -274,7 +274,7 @@ def test_svgp_elbo_equals_the_old_implementation() -> None:
     )
     guide = FullRankGuide.init(num_inducing=5)
     y = jr.poisson(jr.key(17), 2.0, (N,)).astype(jnp.float64)
-    rule = gx.GaussHermiteIntegrator(order=20)
+    rule = gaussx_infer.GaussHermiteIntegrator(order=20)
     got = svgp_elbo(prior, guide, PoissonLikelihood(), X, y, integrator=rule)
     expected = svgp_elbo(prior, guide, _OldPoisson(), X, y, integrator=rule)
     assert jnp.allclose(got, expected, rtol=RTOL, atol=0.0)
@@ -295,7 +295,7 @@ class _InputNoiseGaussian(AbstractObservation):
 
     def build(self, y, theta, data):
         std = self.noise_std(data["X"])
-        return gx.CallableLikelihood(
+        return gaussx_infer.CallableLikelihood(
             lambda f_i, d: nd.Normal(f_i, d["std"]).log_prob(d["y"]),
             {"y": y, "std": std},
         )
@@ -321,7 +321,7 @@ def test_heteroscedastic_model_gets_each_site_its_input_in_the_ell() -> None:
     mean = jnp.zeros_like(y)
     var = 0.4 * jnp.ones_like(y)
     std = lik.noise_std(X)
-    got = _ell_numerical(lik, y, mean, var, gx.GaussHermiteIntegrator(order=10), X)
+    got = _ell_numerical(lik, y, mean, var, gaussx_infer.GaussHermiteIntegrator(order=10), X)
     # E[log N(y; f, s²)] = log N(y; m, s²) - v / (2 s²), per site
     expected = (nd.Normal(mean, std).log_prob(y) - var / (2.0 * std**2)).sum()
     assert jnp.allclose(got, expected, rtol=1e-12, atol=0.0)

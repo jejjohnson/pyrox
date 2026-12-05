@@ -119,13 +119,13 @@ def test_negative_binomial_sites_are_stable_where_the_mean_underflows():
 
 def test_a_custom_observation_without_site_distribution_still_builds():
     import equinox as eqx
-    import gaussx as gx
+    import gaussx_infer
 
     class Custom(lgm.AbstractObservation):
         name: str = eqx.field(static=True, default="lik")
 
         def build(self, y, theta, data):
-            return gx.PoissonLikelihood(y)
+            return gaussx_infer.PoissonLikelihood(y)
 
     obs = Custom()  # instantiable: only the diagnostics need site_distribution
     with pytest.raises(NotImplementedError, match="site_distribution"):

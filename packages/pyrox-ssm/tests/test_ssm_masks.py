@@ -23,7 +23,7 @@ import jax.random as jr
 import numpyro
 import numpyro.distributions as dist
 import pytest
-from gaussx import GaussHermiteIntegrator
+from gaussx_infer import GaussHermiteIntegrator
 from numpyro import handlers
 from numpyro.infer import MCMC, NUTS
 from pyrox.likelihoods import GaussianLikelihood

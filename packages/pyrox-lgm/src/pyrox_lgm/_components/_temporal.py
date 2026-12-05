@@ -18,7 +18,8 @@ $\tau$ mean the same for every ``n`` (Sørbye & Rue, 2014).
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax.numpy as jnp
 import lineax as lx
 import numpyro.distributions as dist
@@ -78,9 +79,9 @@ class IID(AbstractComponent):
         *,
         constraint: Constraint = "hard",
         soft_constraint_scale: float = 1e-3,
-    ) -> gx.GaussianMRF:
+    ) -> gaussx_infer.GaussianMRF:
         del constraint, soft_constraint_scale  # proper
-        return gx.GaussianMRF(jnp.zeros(self.n), gx.iid_precision(self.n, theta["tau"]))
+        return gaussx_infer.GaussianMRF(jnp.zeros(self.n), gaussx_linalg.iid_precision(self.n, theta["tau"]))
 
 
 class _IntrinsicWalk(AbstractComponent):
@@ -110,10 +111,10 @@ class _IntrinsicWalk(AbstractComponent):
         *,
         constraint: Constraint = "hard",
         soft_constraint_scale: float = 1e-3,
-    ) -> gx.IntrinsicGMRF:
+    ) -> gaussx_infer.IntrinsicGMRF:
         # tau * (s R): scale the precision, not the operator, so the
         # structure keeps its banded solver.
-        return gx.IntrinsicGMRF(
+        return gaussx_infer.IntrinsicGMRF(
             jnp.zeros(self.n_nodes),
             theta["tau"] * self.scale,
             self.structure,
@@ -165,10 +166,10 @@ class RW1(_IntrinsicWalk):
         self.n = int(n)
         self.name = name
         self.tau_prior = _tau_prior(tau_prior)
-        self.structure = gx.rw1_structure(self.n, cyclic=cyclic)
+        self.structure = gaussx_linalg.rw1_structure(self.n, cyclic=cyclic)
         self.null_space = jnp.ones((self.n, 1)) / jnp.sqrt(self.n)
         self.scale = (
-            gx.generalized_variance_scale(self.structure, self.null_space)
+            gaussx_linalg.generalized_variance_scale(self.structure, self.null_space)
             if scale_model
             else jnp.asarray(1.0)
         )
@@ -224,14 +225,14 @@ class RW2(_IntrinsicWalk):
         self.n = int(n)
         self.name = name
         self.tau_prior = _tau_prior(tau_prior)
-        self.structure = gx.rw2_structure(self.n)
+        self.structure = gaussx_linalg.rw2_structure(self.n)
         N = self.structure.in_size()
         t = jnp.arange(self.n, dtype=float)
         basis = jnp.zeros((N, 2)).at[: self.n, 0].set(1.0)
         basis = basis.at[: self.n, 1].set(t - t.mean())
         self.null_space, _ = jnp.linalg.qr(basis)  # zero on the padding row
         if scale_model:
-            s_all = gx.generalized_variance_scale(self.structure, self.null_space)
+            s_all = gaussx_linalg.generalized_variance_scale(self.structure, self.null_space)
             # The padding node has unit variance under R, so it pulls the
             # geometric mean over all N nodes towards 1: undo it to get the
             # scale over the n real nodes, s_n = s_N^(N/n).
@@ -304,7 +305,7 @@ class AR1(AbstractComponent):
         *,
         constraint: Constraint = "hard",
         soft_constraint_scale: float = 1e-3,
-    ) -> gx.GaussianMRF:
+    ) -> gaussx_infer.GaussianMRF:
         del constraint, soft_constraint_scale  # proper
-        Q = gx.ar1_precision(self.n, theta["rho"], theta["tau"])
-        return gx.GaussianMRF(jnp.zeros(self.n), Q)
+        Q = gaussx_linalg.ar1_precision(self.n, theta["rho"], theta["tau"])
+        return gaussx_infer.GaussianMRF(jnp.zeros(self.n), Q)

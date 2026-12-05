@@ -3,13 +3,13 @@
 ``predict_gradient`` / ``predict_var_gradient`` / ``predict_mean_hessian``
 against autodiff of the value predictive, finite differences, closed forms
 and a dense joint-Gaussian reference built from kernellib's
-``DerivativeIndexed`` and ``gaussx.conditional``.
+``DerivativeIndexed`` and ``gaussx_infer.conditional``.
 """
 
 from __future__ import annotations
 
 import einx
-import gaussx as gx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -158,7 +158,7 @@ def _dense_reference(cond, X_star):
         ]
     )
     K = K + jnp.diag(noise)
-    mean, cov = gx.conditional(
+    mean, cov = gaussx_infer.conditional(
         jnp.zeros(rows.shape[0]),
         lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag),
         jnp.arange(n),

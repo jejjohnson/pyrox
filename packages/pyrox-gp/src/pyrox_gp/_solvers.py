@@ -3,8 +3,8 @@ r"""The linear-algebra choices of a GP prior, and two ready-made sets of them.
 A prior carries three separate choices (pyrox#550): the ``solver`` that
 applies $A^{-1}$, the ``preconditioner`` that speeds it up, and the
 ``logdet`` that estimates $\log \det A$. `compose_solver_fields` turns
-them into the one `gaussx.AbstractSolverStrategy` every entry point uses,
-through `gaussx.compose_solver`.
+them into the one `gaussx_linalg.AbstractSolverStrategy` every entry point uses,
+through `gaussx_linalg.compose_solver`.
 
 `matfree_solver` and `bbmm_solver` (pyrox#557) are the two families people
 know, as one call each, on the system $A = K_{XX} + \mathrm{diag}(d)$:
@@ -31,7 +31,7 @@ from __future__ import annotations
 import warnings
 from typing import Literal
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.random as jr
 
@@ -48,35 +48,35 @@ def _field_name(value: object) -> str:
 
 def compose_solver_fields(
     owner: str,
-    solver: gx.AbstractSolveStrategy | None,
-    preconditioner: gx.AbstractPreconditioner | None,
-    logdet: gx.AbstractLogdetStrategy | None,
-) -> gx.AbstractSolverStrategy:
+    solver: gaussx_linalg.AbstractSolveStrategy | None,
+    preconditioner: gaussx_linalg.AbstractPreconditioner | None,
+    logdet: gaussx_linalg.AbstractLogdetStrategy | None,
+) -> gaussx_linalg.AbstractSolverStrategy:
     """One strategy from a prior's ``solver``, ``preconditioner`` and ``logdet``.
 
-    All three ``None`` is `gaussx.DenseSolver`, and a ``solver`` alone is
+    All three ``None`` is `gaussx_linalg.DenseSolver`, and a ``solver`` alone is
     returned unchanged, so a prior that sets none of the new fields keeps
     its strategy exactly. The checks are on types only, so this runs under
     ``jit``.
 
     Args:
         owner: The class whose fields these are, named in the error.
-        solver: The solve strategy; ``None`` is `gaussx.DenseSolver`.
+        solver: The solve strategy; ``None`` is `gaussx_linalg.DenseSolver`.
         preconditioner: The preconditioner of the solve and, for a
-            `gaussx.BBMMSolver`, of its log-determinant.
+            `gaussx_linalg.BBMMSolver`, of its log-determinant.
         logdet: A separate log-determinant strategy; ``None`` keeps the
             solver's own.
 
     Returns:
-        The composed `gaussx.AbstractSolverStrategy`.
+        The composed `gaussx_linalg.AbstractSolverStrategy`.
 
     Raises:
-        ValueError: For a combination `gaussx.compose_solver` rejects (a
+        ValueError: For a combination `gaussx_linalg.compose_solver` rejects (a
             preconditioner with an exact solver, two preconditioners, ...),
             naming the three fields.
     """
     try:
-        return gx.compose_solver(solver, preconditioner=preconditioner, logdet=logdet)
+        return gaussx_linalg.compose_solver(solver, preconditioner=preconditioner, logdet=logdet)
     except ValueError as error:
         raise ValueError(
             f"{owner}(solver={_field_name(solver)}, "
@@ -106,16 +106,16 @@ def _matfree_solver(
     throw: bool,
     shift: float | None,
     key: jax.Array,
-) -> gx.AbstractSolverStrategy:
+) -> gaussx_linalg.AbstractSolverStrategy:
     if logdet not in ("slq", "nystrom"):
         raise ValueError(f"logdet must be 'slq' or 'nystrom', got {logdet!r}")
     _check_preconditioner(preconditioner)
-    built: gx.AbstractPreconditioner
+    built: gaussx_linalg.AbstractPreconditioner
     if preconditioner == "fitc":
         built = _SystemFITCPreconditioner(rank, key)
     else:
         built = _NoiseSplitPreconditioner(preconditioner, rank, shift, key)
-    cg = gx.CGSolver(
+    cg = gaussx_linalg.CGSolver(
         rtol=rtol,
         atol=atol,
         max_steps=max_steps,
@@ -125,13 +125,13 @@ def _matfree_solver(
     )
     if logdet == "slq":
         # CG's own SLQ on the system, unpreconditioned
-        return gx.compose_solver(cg, preconditioner=built)
+        return gaussx_linalg.compose_solver(cg, preconditioner=built)
     # the same key as the preconditioner's sketch, so the estimate is a
     # fixed function of the hyperparameters (common random numbers)
     nystrom_logdet = _NoiseSplitNystromLogdet(
         rank, shift, num_probes, lanczos_order, key
     )
-    return gx.compose_solver(cg, preconditioner=built, logdet=nystrom_logdet)
+    return gaussx_linalg.compose_solver(cg, preconditioner=built, logdet=nystrom_logdet)
 
 
 def matfree_solver(
@@ -146,7 +146,7 @@ def matfree_solver(
     max_steps: int = 1000,
     throw: bool = True,
     key: jax.Array,
-) -> gx.AbstractSolverStrategy:
+) -> gaussx_linalg.AbstractSolverStrategy:
     r"""CG and a matfree-backed log-determinant, preconditioned (pyrox#557).
 
     The solve is lineax conjugate gradients, preconditioned by a rank-``rank``
@@ -158,7 +158,7 @@ def matfree_solver(
     so "matfree" here means lineax CG plus gaussx's matfree-backed
     log-determinant.
 
-    The preconditioner reads the system with `gaussx.split_diagonal`: the
+    The preconditioner reads the system with `gaussx_linalg.split_diagonal`: the
     scalar noise of ``GPPrior(..., matrix_free=True)`` exactly, or a
     per-point $d$ by gaussx's symmetric scaling. A system that is one dense
     matrix does not split, and raises at solve time. Building it costs
@@ -175,14 +175,14 @@ def matfree_solver(
         preconditioner: ``"nystrom"`` (randomized Nyström, one batched
             matvec per build), ``"rpcholesky"`` (randomly pivoted partial
             Cholesky, one matvec per pivot) or ``"fitc"``
-            (`gaussx.FITCPreconditioner`: the Nyström approximation at
+            (`gaussx_linalg.FITCPreconditioner`: the Nyström approximation at
             ``rank`` training inputs drawn by ``key``, plus the prior
             variance it misses on the diagonal, so $P$ matches $A$ there;
             only $K_{ZZ}$, $K_{XZ}$ and $\mathrm{diag}(K)$ are evaluated).
             To choose the inducing inputs yourself, pass
-            ``gaussx.FITCPreconditioner.from_kernel(...)`` as the prior's
+            ``gaussx_linalg.FITCPreconditioner.from_kernel(...)`` as the prior's
             ``preconditioner`` instead.
-        logdet: ``"nystrom"`` (the default, `gaussx.NystromLogdet` with the
+        logdet: ``"nystrom"`` (the default, `gaussx_linalg.NystromLogdet` with the
             same shift: the exact $\log \det P$ plus SLQ on the
             near-identity $P^{-1/2} A P^{-1/2}$, the more accurate at equal
             rank) or ``"slq"`` (CG's own SLQ on the system, with probes from
@@ -200,10 +200,10 @@ def matfree_solver(
             posterior (pyrox#550).
 
     Returns:
-        One ordinary `gaussx.AbstractSolverStrategy` (a `gaussx.CGSolver`
-        for ``logdet="slq"``, a `gaussx.ComposedSolver` for
-        ``logdet="nystrom"``), so `gaussx.compose_solver` and
-        `gaussx.KeyedSolver` work on it.
+        One ordinary `gaussx_linalg.AbstractSolverStrategy` (a `gaussx_linalg.CGSolver`
+        for ``logdet="slq"``, a `gaussx_linalg.ComposedSolver` for
+        ``logdet="nystrom"``), so `gaussx_linalg.compose_solver` and
+        `gaussx_linalg.KeyedSolver` work on it.
 
     Raises:
         ValueError: For an unknown ``preconditioner`` or ``logdet``.
@@ -252,12 +252,12 @@ def bbmm_solver(
     max_steps: int = 1000,
     throw: bool = True,
     key: jax.Array,
-) -> gx.AbstractSolverStrategy:
+) -> gaussx_linalg.AbstractSolverStrategy:
     r"""BBMM with a low-rank preconditioner (pyrox#557).
 
-    `gaussx.BBMMSolver` with a rank-``rank`` preconditioner of the kind
+    `gaussx_linalg.BBMMSolver` with a rank-``rank`` preconditioner of the kind
     `matfree_solver` takes (Nyström by default in both): gaussx's lazy
-    `gaussx.NystromPreconditioner` or `gaussx.PartialCholeskyPreconditioner`,
+    `gaussx_linalg.NystromPreconditioner` or `gaussx_linalg.PartialCholeskyPreconditioner`,
     rebuilt from $A = K + \mathrm{diag}(d)$ at every solve by symmetric
     scaling, so its $P$ is at the scale of $A$. The solve is CG with
     $P^{-1}$, and the log-determinant comes from one modified batched CG
@@ -285,13 +285,13 @@ def bbmm_solver(
         max_steps: CG iteration cap.
         throw: Raise when CG does not converge within ``max_steps``.
         key: PRNG key, split into the preconditioner's sketch and the probes
-            (bound with `gaussx.KeyedSolver`), so the estimate is a fixed,
+            (bound with `gaussx_linalg.KeyedSolver`), so the estimate is a fixed,
             reproducible function of the hyperparameters. Inside NUTS a fixed
             key means the sampler targets a fixed approximation of the
             posterior (pyrox#550).
 
     Returns:
-        A `gaussx.KeyedSolver` around the preconditioned `gaussx.BBMMSolver`.
+        A `gaussx_linalg.KeyedSolver` around the preconditioned `gaussx_linalg.BBMMSolver`.
 
     Raises:
         ValueError: For an unknown ``preconditioner``.
@@ -319,24 +319,24 @@ def bbmm_solver(
     sketch_key, probe_key = jr.split(key)
     # gaussx's lazy preconditioners, which read A = K + diag(d) per solve and
     # give P at the scale of A (the shared pass draws its probes from P)
-    built: gx.AbstractPreconditioner
+    built: gaussx_linalg.AbstractPreconditioner
     if preconditioner == "nystrom":
-        built = gx.NystromPreconditioner.lazy(rank, key=sketch_key)
+        built = gaussx_linalg.NystromPreconditioner.lazy(rank, key=sketch_key)
     elif preconditioner == "fitc":
         # P = U Uᵀ + diag(r + d) matches A on the diagonal, at its scale
         built = _SystemFITCPreconditioner(rank, sketch_key)
     else:
-        built = gx.PartialCholeskyPreconditioner(
+        built = gaussx_linalg.PartialCholeskyPreconditioner(
             rank=rank, shift=None, pivoting="random", key=sketch_key
         )
-    bbmm = gx.BBMMSolver(
+    bbmm = gaussx_linalg.BBMMSolver(
         rtol=rtol,
         max_steps=max_steps,
         lanczos_order=lanczos_order,
         num_probes=num_probes,
         throw=throw,
     )
-    return gx.KeyedSolver(gx.compose_solver(bbmm, preconditioner=built), probe_key)
+    return gaussx_linalg.KeyedSolver(gaussx_linalg.compose_solver(bbmm, preconditioner=built), probe_key)
 
 
 def preconditioned_cg_solver(
@@ -351,7 +351,7 @@ def preconditioned_cg_solver(
     max_steps: int = 1000,
     num_probes: int = 20,
     lanczos_order: int = 30,
-) -> gx.AbstractSolverStrategy:
+) -> gaussx_linalg.AbstractSolverStrategy:
     """Deprecated alias of `matfree_solver`, with its old arguments and defaults.
 
     Kept for one release (pyrox#557). It builds exactly the strategy it

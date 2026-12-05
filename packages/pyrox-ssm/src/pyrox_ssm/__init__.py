@@ -50,7 +50,7 @@ import warnings
 
 # State-space (SDE) kernels live in gaussx; re-export them so a Markov GP
 # needs one import.
-from gaussx import (
+from gaussx_infer import (
     ConstantSDE,
     CosineSDE,
     IntegratedWienerSDE,

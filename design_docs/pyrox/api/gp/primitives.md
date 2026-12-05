@@ -338,7 +338,7 @@ Valid for stationary kernels only. The returned function is a JAX-compatible PyT
 
 Compute the Matheron update correction: $\Delta f(x_*) = K(x_*, X)\,K_{XX}^{-1}\,(y - f_\text{prior}(X))$.
 
-Wraps `gaussx.matheron_update` with GP-specific reshaping. The $O(M^3)$ Cholesky $L$ is pre-computed during training.
+Wraps `gaussx_infer.matheron_update` with GP-specific reshaping. The $O(M^3)$ Cholesky $L$ is pre-computed during training.
 
 **Complexity:** $O(M \cdot N_*)$ per sample.
 

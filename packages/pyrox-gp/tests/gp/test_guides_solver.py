@@ -10,7 +10,8 @@ factor, and its KL is against N(0, I)).
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -32,7 +33,7 @@ from pyrox_gp import (
 from pyrox_gp._guides import _svgp_predict_unwhitened
 
 
-class Raising(gx.AbstractSolverStrategy):
+class Raising(gaussx_linalg.AbstractSolverStrategy):
     """A solver that fails on any use: the issue's reproducer."""
 
     def solve(self, operator, vector):
@@ -86,9 +87,9 @@ def test_default_unchanged(cls) -> None:
     mean, variance = guide.predict(K_xz, K_zz_op, K_xx_diag)
     if cls is DeltaGuide:
         m_size = guide.loc.shape[0]
-        L_zz = gx.cholesky(K_zz_op)
+        L_zz = gaussx_linalg.cholesky(K_zz_op)
         white = jnp.linalg.solve(L_zz.as_matrix(), guide.loc)
-        want = gx.whitened_svgp_predict(
+        want = gaussx_infer.whitened_svgp_predict(
             K_zz_op, K_xz, white, jnp.zeros((m_size, m_size)), K_xx_diag
         )
         # the same factor, solved by lineax in the guide and jnp here
@@ -109,7 +110,7 @@ def test_dense_solver_form_matches_the_cholesky_route(cls) -> None:
     _, _, (K_zz_op, K_xz, K_xx_diag) = _blocks()
     default = _random_guide(cls, 8, jr.key(2))
     explicit = eqx.tree_at(
-        lambda g: g.solver, default, gx.DenseSolver(), is_leaf=lambda x: x is None
+        lambda g: g.solver, default, gaussx_linalg.DenseSolver(), is_leaf=lambda x: x is None
     )
     for got, want in zip(
         explicit.predict(K_xz, K_zz_op, K_xx_diag),
@@ -139,17 +140,17 @@ def _solvers():
     the KL by half that, about 3e-4 of the ELBO. The exact log-determinant
     leaves only the solves, which are what pyrox#560 routes.
     """
-    exact = gx.DenseLogdet()
-    cg = gx.CGSolver(rtol=1e-10, atol=1e-10, max_steps=2000)
+    exact = gaussx_linalg.DenseLogdet()
+    cg = gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10, max_steps=2000)
     return {
-        "cg": gx.compose_solver(cg, logdet=exact),
-        "pcg": gx.compose_solver(
+        "cg": gaussx_linalg.compose_solver(cg, logdet=exact),
+        "pcg": gaussx_linalg.compose_solver(
             cg,
-            preconditioner=gx.PartialCholeskyPreconditioner(rank=10, shift=1e-4),
+            preconditioner=gaussx_linalg.PartialCholeskyPreconditioner(rank=10, shift=1e-4),
             logdet=exact,
         ),
-        "bbmm": gx.compose_solver(
-            gx.BBMMSolver(rtol=1e-10, atol=1e-10, max_steps=2000), logdet=exact
+        "bbmm": gaussx_linalg.compose_solver(
+            gaussx_linalg.BBMMSolver(rtol=1e-10, atol=1e-10, max_steps=2000), logdet=exact
         ),
     }
 
@@ -192,7 +193,7 @@ def test_float32_variance_is_never_negative() -> None:
     # the same points in float64 (a float64 draw from the same key differs)
     prior64, _, _ = _elbo_problem()
     blocks64 = prior64.predictive_blocks(X.astype(jnp.float64))
-    solver = gx.CGSolver(rtol=1e-6, atol=1e-6, max_steps=2000)
+    solver = gaussx_linalg.CGSolver(rtol=1e-6, atol=1e-6, max_steps=2000)
     for cls in _UNWHITENED:
         reference = _small_guide(cls, jr.key(5))
         _, variance64 = reference.predict(blocks64[1], blocks64[0], blocks64[2])
@@ -251,7 +252,7 @@ def test_conjugate_vi_step_uses_the_prior_solver() -> None:
     raising, _, _ = _elbo_problem(solver=Raising())
     with pytest.raises(RuntimeError, match="solver used"):
         ConjugateVI(damping=0.5).step(raising, guide, likelihood, X, y)
-    cg = gx.CGSolver(rtol=1e-12, atol=1e-12, max_steps=2000)
+    cg = gaussx_linalg.CGSolver(rtol=1e-12, atol=1e-12, max_steps=2000)
     with_cg, _, _ = _elbo_problem(solver=cg)
     got = ConjugateVI(damping=0.5).step(with_cg, guide, likelihood, X, y)
     # CG at 1e-12 on K_ZZ (condition number 6e4) against its Cholesky

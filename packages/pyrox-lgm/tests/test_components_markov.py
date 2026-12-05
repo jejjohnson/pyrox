@@ -7,7 +7,8 @@ space of an integrated Wiener process.
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -48,7 +49,7 @@ def _u(model, theta):
 @pytest.mark.parametrize(("range_", "sigma"), [(0.5, 0.3), (3.0, 1.0), (40.0, 2.5)])
 def test_matern12_markov_gp_is_ar1(range_, sigma):
     n, step = 25, 0.7
-    mgp = lgm.MarkovGP(gx.MaternSDE(1.0, 1.0, order=0), step * jnp.arange(n))
+    mgp = lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=0), step * jnp.arange(n))
     ours = mgp.prior({"range_sigma": jnp.array([range_, sigma])}).precision
     # practical range 2 ell, so rho = exp(-step / ell) = exp(-2 step / range)
     ar1 = lgm.AR1(n).prior(
@@ -63,10 +64,10 @@ def test_matern12_markov_gp_is_ar1(range_, sigma):
 
 def test_matern32_covariance_of_f_is_the_gram():
     t = _irregular_times(30)
-    mgp = lgm.MarkovGP(gx.MaternSDE(1.0, 1.0, order=1), t)
+    mgp = lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=1), t)
     range_, sigma = 4.0, 1.5
     gmrf = mgp.prior({"range_sigma": jnp.array([range_, sigma])})
-    assert isinstance(gmrf.precision, gx.BlockTriDiag)
+    assert isinstance(gmrf.precision, gaussx_linalg.BlockTriDiag)
     cov = np.linalg.inv(np.asarray(gmrf.precision.as_matrix()))[::2, ::2]
     gram = _matern32_gram(t, sigma**2, range_ / 2.0)
     # Measured 1.9e-14 of sigma^2 for the covariance and 5.8e-14 relative for
@@ -78,7 +79,7 @@ def test_matern32_covariance_of_f_is_the_gram():
 def test_integrated_wiener_null_space_is_the_polynomials():
     t = _irregular_times(20, seed=1)
     order = 2
-    mgp = lgm.MarkovGP(gx.IntegratedWienerSDE(1.0, order=order), t)
+    mgp = lgm.MarkovGP(gaussx_infer.IntegratedWienerSDE(1.0, order=order), t)
     d = order + 1
     S = np.asarray(mgp.structure.as_matrix())
     V = np.asarray(mgp.null_space)
@@ -101,9 +102,9 @@ def test_integrated_wiener_null_space_is_the_polynomials():
 
 def test_integrated_wiener_precision_scales_with_tau():
     t = _irregular_times(10)
-    mgp = lgm.MarkovGP(gx.IntegratedWienerSDE(1.0, order=1), t)
+    mgp = lgm.MarkovGP(gaussx_infer.IntegratedWienerSDE(1.0, order=1), t)
     gmrf = mgp.prior({"tau": jnp.asarray(4.0)})
-    assert isinstance(gmrf, gx.IntrinsicGMRF)
+    assert isinstance(gmrf, gaussx_infer.IntrinsicGMRF)
     # Q_k is linear in the diffusion, so the precision is tau times the
     # structure at diffusion 1. Measured exact (0.0).
     np.testing.assert_allclose(
@@ -118,7 +119,7 @@ def test_integrated_wiener_precision_scales_with_tau():
 
 def test_projector_reads_f_at_each_time():
     t = _irregular_times(12)
-    mgp = lgm.MarkovGP(gx.MaternSDE(1.0, 1.0, order=2), t, name="trend")
+    mgp = lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=2), t, name="trend")
     x = jax.random.normal(jax.random.key(0), (mgp.n_nodes,))
     index = np.array([0, 3, 3, 11, 7])
     f = np.asarray(x).reshape(12, 3)[:, 0]
@@ -131,7 +132,7 @@ def test_projector_reads_f_at_each_time():
 
 def test_replicate_and_kronecker_read_the_inner_field():
     t = _irregular_times(6)
-    mgp = lgm.MarkovGP(gx.MaternSDE(1.0, 1.0, order=1), t, name="trend")
+    mgp = lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=1), t, name="trend")
     rep = lgm.Replicate(mgp, 3)
     assert (rep.n_nodes, rep.n_index) == (36, 18)
     x = jax.random.normal(jax.random.key(1), (rep.n_nodes,))
@@ -169,32 +170,32 @@ def test_kronecker_with_an_odd_rw2_reads_past_its_padding_node():
 def test_markov_gp_validates_its_inputs():
     t = jnp.arange(5.0)
     with pytest.raises(TypeError, match=r"MaternSDE or gaussx\.IntegratedWienerSDE"):
-        lgm.MarkovGP(gx.PeriodicSDE(1.0, 1.0, 2.0), t)
+        lgm.MarkovGP(gaussx_infer.PeriodicSDE(1.0, 1.0, 2.0), t)
     with pytest.raises(ValueError, match="strictly increasing"):
-        lgm.MarkovGP(gx.MaternSDE(1.0, 1.0, order=1), jnp.array([0.0, 2.0, 1.0]))
+        lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=1), jnp.array([0.0, 2.0, 1.0]))
     with pytest.raises(ValueError, match="at least 2"):
-        lgm.MarkovGP(gx.MaternSDE(1.0, 1.0, order=1), jnp.array([0.0]))
+        lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=1), jnp.array([0.0]))
     with pytest.raises(ValueError, match="pass prior="):
         lgm.MarkovGP(
-            gx.MaternSDE(1.0, 1.0, order=1), t, tau_prior=lgm.PCPrecision(1.0, 0.01)
+            gaussx_infer.MaternSDE(1.0, 1.0, order=1), t, tau_prior=lgm.PCPrecision(1.0, 0.01)
         )
     with pytest.raises(ValueError, match="pass tau_prior="):
-        lgm.MarkovGP(gx.IntegratedWienerSDE(1.0), t, prior=lgm.PCMatern(d=1))
+        lgm.MarkovGP(gaussx_infer.IntegratedWienerSDE(1.0), t, prior=lgm.PCMatern(d=1))
 
 
 def test_default_priors_and_formula():
     t = jnp.linspace(0.0, 50.0, 11)
-    mgp = lgm.MarkovGP(gx.MaternSDE(1.0, 1.0, order=1), t)
+    mgp = lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=1), t)
     (key,) = mgp.theta_spec()
     prior = mgp.theta_spec()[key][0]
     assert key == "range_sigma" and isinstance(prior, lgm.PCMatern)
     assert (float(prior.range0), prior.d) == (10.0, 1)  # span / 5, in 1-D
-    assert list(lgm.MarkovGP(gx.IntegratedWienerSDE(1.0), t).theta_spec()) == ["tau"]
+    assert list(lgm.MarkovGP(gaussx_infer.IntegratedWienerSDE(1.0), t).theta_spec()) == ["tau"]
     pc = lgm.PCMatern(5.0, 0.1, 2.0, 0.05, d=1)
     comp = lgm.f(
         "day",
         "markov",
-        sde=gx.MaternSDE(1.0, 1.0, order=1),
+        sde=gaussx_infer.MaternSDE(1.0, 1.0, order=1),
         times=t,
         hyper={"range_sigma": pc},
     )
@@ -204,8 +205,8 @@ def test_default_priors_and_formula():
 def test_numpyro_face_samples_theta_and_returns_f():
     t = _irregular_times(8)
     for sde, keys in (
-        (gx.MaternSDE(1.0, 1.0, order=1), ["trend_range_sigma", "trend"]),
-        (gx.IntegratedWienerSDE(1.0, order=1), ["trend_tau", "trend"]),
+        (gaussx_infer.MaternSDE(1.0, 1.0, order=1), ["trend_range_sigma", "trend"]),
+        (gaussx_infer.IntegratedWienerSDE(1.0, order=1), ["trend_tau", "trend"]),
     ):
         mgp = lgm.MarkovGP(sde, t, name="trend")
         tr = handlers.trace(handlers.seed(mgp.sample, 0)).get_trace()
@@ -231,7 +232,7 @@ def test_matern12_evidence_equals_ar1_at_matched_theta():
     fixed, lik = lgm.FixedEffects(("intercept",)), lgm.Gaussian()
     ar1 = lgm.LGM((lgm.AR1(n, name="t"),), fixed, lik)
     mgp = lgm.LGM(
-        (lgm.MarkovGP(gx.MaternSDE(1.0, 1.0, order=0), jnp.arange(n), name="t"),),
+        (lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=0), jnp.arange(n), name="t"),),
         fixed,
         lik,
     )
@@ -247,7 +248,7 @@ def test_matern12_evidence_equals_ar1_at_matched_theta():
 @pytest.mark.slow
 def test_replicated_markov_gp_fits_in_inla():
     t = _irregular_times(40, seed=5)
-    mgp = lgm.MarkovGP(gx.MaternSDE(1.0, 1.0, order=1), t, name="trend")
+    mgp = lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=1), t, name="trend")
     truth = mgp.prior({"range_sigma": jnp.array([6.0, 1.0])})
     keys = jax.random.split(jax.random.key(6), 3)
     f = np.stack([np.asarray(mgp.field_at(truth.sample(k))) for k in keys])
@@ -289,7 +290,7 @@ def test_poisson_markov_gp_agrees_with_nuts():
     from numpyro.infer import MCMC, NUTS
 
     t = _irregular_times(50, seed=8)
-    mgp = lgm.MarkovGP(gx.MaternSDE(1.0, 1.0, order=1), t, name="trend")
+    mgp = lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=1), t, name="trend")
     truth = mgp.prior({"range_sigma": jnp.array([8.0, 0.7])})
     f = np.asarray(mgp.field_at(truth.sample(jax.random.key(9))))
     y = np.random.default_rng(10).poisson(np.exp(1.0 + f))
@@ -327,13 +328,13 @@ def test_poisson_markov_gp_agrees_with_nuts():
 
 def test_float32_times_stay_float32():
     t = jnp.arange(6, dtype=jnp.float32)
-    mgp = lgm.MarkovGP(gx.MaternSDE(1.0, 1.0, order=1), t)
+    mgp = lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=1), t)
     assert mgp.times.dtype == mgp.observation_row.dtype == jnp.float32
     gmrf = mgp.prior({"range_sigma": jnp.array([2.0, 1.0], dtype=jnp.float32)})
     assert gmrf.loc.dtype == gmrf.precision.diagonal.dtype == jnp.float32
-    spline = lgm.MarkovGP(gx.IntegratedWienerSDE(1.0, order=1), t)
+    spline = lgm.MarkovGP(gaussx_infer.IntegratedWienerSDE(1.0, order=1), t)
     assert spline.structure.diagonal.dtype == spline.null_space.dtype == jnp.float32
     # Integer times take the default float dtype.
-    assert lgm.MarkovGP(gx.MaternSDE(1.0, 1.0, order=0), jnp.arange(6)).times.dtype == (
+    assert lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=0), jnp.arange(6)).times.dtype == (
         jnp.float64
     )

@@ -2,13 +2,13 @@ r"""Areal (graph) components: Besag (ICAR), BYM2, proper CAR and Leroux (P7).
 
 All take a kernellib graph (`kernellib.Graph` from edges or polygons'
 contiguity, or a `kernellib.GridGraph`) and keep its structure: a
-`gaussx.SparseOperator` precision on a general graph (sparse Cholesky), a
-`gaussx.KroneckerSum` on a face-connected grid where the model allows it.
+`gaussx_linalg.SparseOperator` precision on a general graph (sparse Cholesky), a
+`gaussx_linalg.KroneckerSum` on a face-connected grid where the model allows it.
 
 | Component | Precision | Hyperparameters |
 |---|---|---|
 | `Besag` | $\tau R$, intrinsic | $\tau$ |
-| `BYM2` | `gaussx.BYM2GMRF` on $(b, u_\ast)$ | $\tau$, $\phi$ (`PCBYM2Phi`) |
+| `BYM2` | `gaussx_infer.BYM2GMRF` on $(b, u_\ast)$ | $\tau$, $\phi$ (`PCBYM2Phi`) |
 | `CAR` | $\tau(D - \rho W)$ | $\tau$, $\rho \in (0, 1)$ |
 | `Leroux` | $\tau(\rho R + (1-\rho) I)$ | $\tau$, $\rho \in (0, 1)$ |
 
@@ -24,7 +24,8 @@ from __future__ import annotations
 from typing import Literal
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax.numpy as jnp
 import kernellib as kl
 import lineax as lx
@@ -55,21 +56,21 @@ def _rho_prior(prior: dist.Distribution | None) -> dist.Distribution:
     return dist.Uniform(0.0, 1.0) if prior is None else prior
 
 
-def _sparse_laplacian(graph: kl.AbstractGraph) -> gx.SparseOperator:
+def _sparse_laplacian(graph: kl.AbstractGraph) -> gaussx_linalg.SparseOperator:
     """The Laplacian as a `SparseOperator`, also for a `GridGraph`."""
     if isinstance(graph, kl.GridGraph):
         graph = kl.Graph(graph.topology, graph.weights)
     L = graph.laplacian_operator()
-    if not isinstance(L, gx.SparseOperator):
+    if not isinstance(L, gaussx_linalg.SparseOperator):
         raise TypeError(f"expected a SparseOperator Laplacian, got {type(L)}")
     return L
 
 
-def _diag_mask(op: gx.SparseOperator) -> Array:
+def _diag_mask(op: gaussx_linalg.SparseOperator) -> Array:
     return jnp.asarray(np.asarray(op.pattern.rows) == np.asarray(op.pattern.cols))
 
 
-def _affine_sparse(op: gx.SparseOperator, a, b) -> gx.SparseOperator:
+def _affine_sparse(op: gaussx_linalg.SparseOperator, a, b) -> gaussx_linalg.SparseOperator:
     """``a * op + b * I`` on the stored pattern (which holds the diagonal)."""
     values = a * op.values + jnp.where(_diag_mask(op), b, 0.0)
     return eqx.tree_at(lambda o: o.values, op, values)
@@ -80,11 +81,11 @@ def _affine_kronecker_sum(op, a, b):
 
     ``a (A ⊕ B) + b I = (a A + b I) ⊕ a B``, recursively on ``A``.
     """
-    if isinstance(op, gx.KroneckerSum):
-        return gx.KroneckerSum(
+    if isinstance(op, gaussx_linalg.KroneckerSum):
+        return gaussx_linalg.KroneckerSum(
             _affine_kronecker_sum(op.A, a, b), _affine_kronecker_sum(op.B, a, 0.0)
         )
-    if isinstance(op, gx.SparseOperator):
+    if isinstance(op, gaussx_linalg.SparseOperator):
         return _affine_sparse(op, a, b)
     return lx.MatrixLinearOperator(
         a * op.as_matrix() + b * jnp.eye(op.in_size()), lx.positive_semidefinite_tag
@@ -156,8 +157,8 @@ class Besag(AbstractComponent):
         *,
         constraint: Constraint = "hard",
         soft_constraint_scale: float = 1e-3,
-    ) -> gx.IntrinsicGMRF:
-        return gx.IntrinsicGMRF(
+    ) -> gaussx_infer.IntrinsicGMRF:
+        return gaussx_infer.IntrinsicGMRF(
             jnp.zeros(self.n_nodes),
             theta["tau"],
             self.structure,
@@ -174,7 +175,7 @@ class BYM2(AbstractComponent):
     unstructured and $u_\ast$ a scaled ICAR, so $\tau$ is the total
     precision of $b$ and $\phi$ the fraction of its variance that is spatially
     structured. The field is the pair $(b, u_\ast)$ (``n_nodes = 2n``),
-    distributed as `gaussx.BYM2GMRF` with its exact constrained density;
+    distributed as `gaussx_infer.BYM2GMRF` with its exact constrained density;
     observations see $b$ only (``n_index = n``). The PC prior on $\phi$
     needs the spectrum of $R_\ast^{+}$, computed once here
     (`structure_spectrum`), as is $\log|R_\ast|_+$ for the normaliser.
@@ -229,7 +230,7 @@ class BYM2(AbstractComponent):
             else scaled
         )
         self.null_space = kl.graph_null_space(graph)
-        self.log_pdet = gx.pseudo_logdet(self.structure, structure="laplacian")
+        self.log_pdet = gaussx_linalg.pseudo_logdet(self.structure, structure="laplacian")
         self.name = name
         self.tau_prior = _tau_prior(tau_prior)
         if phi_prior is None:
@@ -259,8 +260,8 @@ class BYM2(AbstractComponent):
         *,
         constraint: Constraint = "hard",
         soft_constraint_scale: float = 1e-3,
-    ) -> gx.BYM2GMRF:
-        return gx.BYM2GMRF(
+    ) -> gaussx_infer.BYM2GMRF:
+        return gaussx_infer.BYM2GMRF(
             self.structure,
             theta["tau"],
             theta["phi"],
@@ -314,7 +315,7 @@ class CAR(_ProperAreal):
     """
 
     graph: kl.AbstractGraph
-    laplacian: gx.SparseOperator
+    laplacian: gaussx_linalg.SparseOperator
     log_degree: Float[Array, ""]
     spectrum: Float[Array, " n"] | None
     name: str = eqx.field(static=True)
@@ -356,7 +357,7 @@ class CAR(_ProperAreal):
         *,
         constraint: Constraint = "hard",
         soft_constraint_scale: float = 1e-3,
-    ) -> gx.GaussianMRF:
+    ) -> gaussx_infer.GaussianMRF:
         del constraint, soft_constraint_scale  # proper
         tau, rho = theta["tau"], theta["rho"]
         # tau (D - rho W) = tau ((1 - rho) D + rho L): degrees on the
@@ -379,7 +380,7 @@ class CAR(_ProperAreal):
                 + self.log_degree
                 + jnp.sum(jnp.log1p(-rho * self.spectrum))
             )
-        return gx.GaussianMRF(jnp.zeros(self.n_nodes), Q, log_det_precision=log_det)
+        return gaussx_infer.GaussianMRF(jnp.zeros(self.n_nodes), Q, log_det_precision=log_det)
 
 
 class Leroux(_ProperAreal):
@@ -387,8 +388,8 @@ class Leroux(_ProperAreal):
 
     Interpolates between independent effects ($\rho = 0$) and the ICAR
     ($\rho \to 1$). On a face-connected `kernellib.GridGraph` the precision
-    stays a `gaussx.KroneckerSum` (exact eigen-structured solves and
-    log-determinant); elsewhere it is a `gaussx.SparseOperator`, with
+    stays a `gaussx_linalg.KroneckerSum` (exact eigen-structured solves and
+    log-determinant); elsewhere it is a `gaussx_linalg.SparseOperator`, with
     $\log|Q| = n\log\tau + \sum_i \log(\rho\lambda_i + 1 - \rho)$ from the
     Laplacian spectrum $\lambda_i$ cached at construction (``n ≤ 10⁴``).
 
@@ -410,7 +411,7 @@ class Leroux(_ProperAreal):
     """
 
     graph: kl.AbstractGraph
-    structure: gx.KroneckerSum | gx.SparseOperator
+    structure: gaussx_linalg.KroneckerSum | gaussx_linalg.SparseOperator
     spectrum: Float[Array, " n"] | None
     name: str = eqx.field(static=True)
     tau_prior: dist.Distribution
@@ -427,11 +428,11 @@ class Leroux(_ProperAreal):
     ) -> None:
         self.graph = graph
         R = kl.structure_matrix(graph, scaled=scale_model)
-        if not isinstance(R, gx.KroneckerSum | gx.SparseOperator):
+        if not isinstance(R, gaussx_linalg.KroneckerSum | gaussx_linalg.SparseOperator):
             raise TypeError(f"unsupported structure type {type(R)}")
         self.structure = R
         n = R.in_size()
-        if isinstance(R, gx.KroneckerSum) or n <= _DENSE_SPECTRUM_MAX:
+        if isinstance(R, gaussx_linalg.KroneckerSum) or n <= _DENSE_SPECTRUM_MAX:
             self.spectrum = _dense_eigvals(R)
         else:
             self.spectrum = None
@@ -449,10 +450,10 @@ class Leroux(_ProperAreal):
         *,
         constraint: Constraint = "hard",
         soft_constraint_scale: float = 1e-3,
-    ) -> gx.GaussianMRF:
+    ) -> gaussx_infer.GaussianMRF:
         del constraint, soft_constraint_scale  # proper
         tau, rho = theta["tau"], theta["rho"]
-        if isinstance(self.structure, gx.KroneckerSum):
+        if isinstance(self.structure, gaussx_linalg.KroneckerSum):
             Q = _affine_kronecker_sum(self.structure, tau * rho, tau * (1.0 - rho))
         else:
             Q = _affine_sparse(self.structure, tau * rho, tau * (1.0 - rho))
@@ -461,4 +462,4 @@ class Leroux(_ProperAreal):
             log_det = self.n_nodes * jnp.log(tau) + jnp.sum(
                 jnp.log(rho * self.spectrum + 1.0 - rho)
             )
-        return gx.GaussianMRF(jnp.zeros(self.n_nodes), Q, log_det_precision=log_det)
+        return gaussx_infer.GaussianMRF(jnp.zeros(self.n_nodes), Q, log_det_precision=log_det)

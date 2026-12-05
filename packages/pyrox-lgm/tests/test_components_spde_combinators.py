@@ -6,7 +6,7 @@ BYM2 Poisson model under NUTS has no divergences.
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import kernellib as kl
@@ -40,8 +40,8 @@ def test_spde_grid_is_gaussx_grid_precision():
     spde = lgm.SPDE(grid=(6, 5), spacing=0.5)
     range_, sigma = 2.0, 1.5
     Q = spde.prior({"range_sigma": jnp.array([range_, sigma])}).precision
-    kappa, tau, alpha = gx.matern_spde_params(range_, sigma, 1.0, 2)
-    ref = gx.spde_precision_grid((6, 5), kappa, tau, alpha, spacing=0.5)
+    kappa, tau, alpha = gaussx_linalg.matern_spde_params(range_, sigma, 1.0, 2)
+    ref = gaussx_linalg.spde_precision_grid((6, 5), kappa, tau, alpha, spacing=0.5)
     assert np.allclose(Q.as_matrix(), ref.as_matrix())
 
 
@@ -50,9 +50,9 @@ def test_spde_mesh_is_gaussx_fem_precision():
     spde = lgm.SPDE(mesh=(V, T))
     range_, sigma = 0.4, 2.0
     Q = spde.prior({"range_sigma": jnp.array([range_, sigma])}).precision
-    C, G = gx.fem_matrices(V, T)
-    kappa, tau, alpha = gx.matern_spde_params(range_, sigma, 1.0, 2)
-    ref = gx.spde_precision(C, G, kappa, tau, alpha)
+    C, G = gaussx_linalg.fem_matrices(V, T)
+    kappa, tau, alpha = gaussx_linalg.matern_spde_params(range_, sigma, 1.0, 2)
+    ref = gaussx_linalg.spde_precision(C, G, kappa, tau, alpha)
     assert np.allclose(Q.as_matrix(), ref.as_matrix())
     assert spde.n_nodes == V.shape[0]
 
@@ -78,7 +78,7 @@ def test_grid_spde_assembles_to_the_exact_sparse_precision(shape, alpha, spacing
     theta = {"range_sigma": jnp.array([2.5, 1.3])}
     gmrf = spde.prior(theta)
     Q = spde.assembly_precision(theta, gmrf)
-    assert isinstance(Q, gx.SparseOperator)
+    assert isinstance(Q, gaussx_linalg.SparseOperator)
     assert np.allclose(Q.as_matrix(), gmrf.precision.as_matrix())
 
 
@@ -94,7 +94,7 @@ def test_spde_grid_projector_interpolates_affine_functions_exactly(shape, spacin
     extent = (np.asarray(shape) - 1) * spacing
     pts = np.random.default_rng(0).uniform(0.0, extent, size=(25, len(shape)))
     A = spde.project_points(pts)
-    assert isinstance(A, gx.SparseOperator)
+    assert isinstance(A, gaussx_linalg.SparseOperator)
     A = np.asarray(A.as_matrix())
     assert A.shape == (25, spde.n_nodes)
     # Multilinear weights: 2^d taps per row, a partition of unity, and exact

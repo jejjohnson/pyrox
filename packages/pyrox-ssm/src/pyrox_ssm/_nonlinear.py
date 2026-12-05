@@ -2,7 +2,7 @@ r"""A nonlinear state-space model: its prior, its factor and its posterior.
 
 `NonlinearGaussianSSMPrior` holds a state-space model with nonlinear
 dynamics or observations and runs the moment-matched Gaussian filter
-`gaussx.nonlinear_kalman_filter` and smoother `gaussx.nonlinear_rts_smoother`
+`gaussx_infer.nonlinear_kalman_filter` and smoother `gaussx_infer.nonlinear_rts_smoother`
 over a series; `condition` returns `ConditionedNonlinearGaussianSSM`, the
 smoothed states and each observation's predictive moments.
 `nonlinear_ssm_factor` adds the filter's log likelihood to a NumPyro model,
@@ -18,12 +18,13 @@ from collections.abc import Callable
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import lineax as lx
 import numpyro
-from gaussx import AbstractIntegrator, AbstractSolverStrategy, FilterState
+from gaussx_infer import AbstractIntegrator, FilterState
+from gaussx_linalg import AbstractSolverStrategy
 from jaxtyping import Array, Bool, Float
 
 from pyrox_ssm._lgssm import _as_float
@@ -58,8 +59,8 @@ def _check_observations(
 
 
 def _default_integrator() -> AbstractIntegrator:
-    """``gaussx.UnscentedIntegrator(alpha=1.0)``, gaussx's filter default."""
-    return gaussx.UnscentedIntegrator(alpha=1.0)
+    """``gaussx_infer.UnscentedIntegrator(alpha=1.0)``, gaussx's filter default."""
+    return gaussx_infer.UnscentedIntegrator(alpha=1.0)
 
 
 class NonlinearGaussianSSMPrior(eqx.Module):
@@ -75,10 +76,10 @@ class NonlinearGaussianSSMPrior(eqx.Module):
     $$
 
     for $k = 1, \dots, T$, with row $k - 1$ of ``y`` holding step $k$: the
-    convention of `gaussx.nonlinear_kalman_filter` and of
+    convention of `gaussx_infer.nonlinear_kalman_filter` and of
     `pyrox_ssm.LinearGaussianSSMPrior`, which predict before every update.
 
-    `filter` runs `gaussx.nonlinear_kalman_filter`, which pushes the Gaussian
+    `filter` runs `gaussx_infer.nonlinear_kalman_filter`, which pushes the Gaussian
     belief through $f$ and $h$ by the integrator's moment transform, and
     `log_marginal` is its prediction-error sum
 
@@ -91,17 +92,17 @@ class NonlinearGaussianSSMPrior(eqx.Module):
     $S_k = \operatorname{Cov}[h(x_k)] + R_k$ under the predicted Gaussian of
     $x_k$. In gaussx's words this is "a moment-matched surrogate, not the
     exact marginal likelihood"; it is exact when $f$ and $h$ are affine.
-    `smooth` runs `gaussx.nonlinear_rts_smoother` backwards with the same
+    `smooth` runs `gaussx_infer.nonlinear_rts_smoother` backwards with the same
     integrator, whose gain uses the cross-covariance of $x_k$ and
     $f(x_k)$; for affine $f$ it is the Kalman RTS smoother. A Monte Carlo
     integrator makes the filter and the smoother stochastic; the tests use
     the deterministic rules.
 
-    The integrator picks the filter: `gaussx.TaylorIntegrator` (EKF),
-    `gaussx.UnscentedIntegrator` (UKF, the default),
-    `gaussx.CubatureIntegrator` (CKF),
-    `gaussx.FifthOrderCubatureIntegrator`, `gaussx.GaussHermiteIntegrator`
-    or `gaussx.MonteCarloIntegrator`.
+    The integrator picks the filter: `gaussx_infer.TaylorIntegrator` (EKF),
+    `gaussx_infer.UnscentedIntegrator` (UKF, the default),
+    `gaussx_infer.CubatureIntegrator` (CKF),
+    `gaussx_infer.FifthOrderCubatureIntegrator`, `gaussx_infer.GaussHermiteIntegrator`
+    or `gaussx_infer.MonteCarloIntegrator`.
 
     Every method that reads observations takes an optional ``mask``, per
     step ``(T,)`` (a masked step runs the predict only) or per entry
@@ -124,9 +125,9 @@ class NonlinearGaussianSSMPrior(eqx.Module):
         init_mean: Mean $m_0$ of the initial state, ``(D,)``.
         init_cov: Covariance $P_0$ of the initial state, ``(D, D)``.
         integrator: The gaussx moment-matching rule. ``None`` is
-            ``gaussx.UnscentedIntegrator(alpha=1.0)``, the default of
-            `gaussx.nonlinear_kalman_filter`: derivative-free and exact for
-            affine maps. `gaussx.UnscentedIntegrator`'s own ``alpha=1e-3``
+            ``gaussx_infer.UnscentedIntegrator(alpha=1.0)``, the default of
+            `gaussx_infer.nonlinear_kalman_filter`: derivative-free and exact for
+            affine maps. `gaussx_infer.UnscentedIntegrator`'s own ``alpha=1e-3``
             loses about six digits to cancellation.
         joseph: Use the Joseph-form covariance update. Default ``True``.
         solver: Solver strategy for $S_k$, passed through to gaussx.
@@ -180,7 +181,7 @@ class NonlinearGaussianSSMPrior(eqx.Module):
                 observed.
 
         Returns:
-            The `gaussx.FilterState`: filtered and predicted means ``(T, D)``
+            The `gaussx_infer.FilterState`: filtered and predicted means ``(T, D)``
             and covariances ``(T, D, D)``, row $k - 1$ holding step $k$, and
             the scalar surrogate ``log_likelihood``.
 
@@ -200,7 +201,7 @@ class NonlinearGaussianSSMPrior(eqx.Module):
             (3, 1)
         """
         y, mask = _check_observations(y, mask)
-        return gaussx.nonlinear_kalman_filter(
+        return gaussx_infer.nonlinear_kalman_filter(
             self.dynamics,
             self.obs_fn,
             self.process_noise,
@@ -259,7 +260,7 @@ class NonlinearGaussianSSMPrior(eqx.Module):
         r"""Run the filter and the moment-matched RTS smoother.
 
         Returns the moments of $p(x_k \mid y_{1:T})$ for $k = 1, \dots, T$
-        (row $k - 1$), from `gaussx.nonlinear_rts_smoother` with the
+        (row $k - 1$), from `gaussx_infer.nonlinear_rts_smoother` with the
         filter's integrator. The smoother gain is
         $G_k = \operatorname{Cov}[x_k, f(x_k)] (P_{k+1}^-)^{-1}$; for affine
         $f(x) = A x$ it is the Kalman gain $P_k A^\top (P_{k+1}^-)^{-1}$.
@@ -286,7 +287,7 @@ class NonlinearGaussianSSMPrior(eqx.Module):
             ((3, 1), (3, 1, 1))
         """
         state = self.filter(y, mask=mask)
-        m_smooth, P_smooth = gaussx.nonlinear_rts_smoother(
+        m_smooth, P_smooth = gaussx_infer.nonlinear_rts_smoother(
             state, self.dynamics, integrator=self._integrator(), solver=self.solver
         )
         return m_smooth, P_smooth, state.log_likelihood
@@ -362,7 +363,7 @@ class ConditionedNonlinearGaussianSSM(eqx.Module):
         r"""Mean and variance of each observation channel at every step.
 
         The smoothed Gaussian of $x_k$ is pushed through $h$ by the prior's
-        integrator, `gaussx.moment_transform`,
+        integrator, `gaussx_infer.moment_transform`,
 
         $$
         \mathbb{E}[h(x_k) \mid y_{\mathrm{obs}}], \qquad
@@ -399,7 +400,7 @@ class ConditionedNonlinearGaussianSSM(eqx.Module):
         integrator = self.prior._integrator()
 
         def step(m, P):
-            mean, cov, _ = gaussx.moment_transform(
+            mean, cov, _ = gaussx_infer.moment_transform(
                 self.prior.obs_fn, m, P, integrator=integrator
             )
             return mean, jnp.diagonal(cov)
@@ -444,12 +445,12 @@ def nonlinear_ssm_factor(
 
     for $k = 1, \dots, T$, with $f$ the ``dynamics`` and $h$ the
     ``obs_fn``, and row $k - 1$ of ``y`` holds step $k$. This is the
-    convention of `gaussx.nonlinear_kalman_filter` (and of
+    convention of `gaussx_infer.nonlinear_kalman_filter` (and of
     `pyrox_ssm.LinearGaussianSSMPrior`), which predicts before every
     update: the first observation ``y[0]`` is $y_1$, scored against
     $f(x_0) + \eta_1$, not against $x_0$.
 
-    `gaussx.nonlinear_kalman_filter` pushes the Gaussian belief through $f$
+    `gaussx_infer.nonlinear_kalman_filter` pushes the Gaussian belief through $f$
     and $h$ by the integrator's moment transform. With
     $m_k^-, P_k^-$ the predicted moments of $x_k$ given $y_{1:k-1}$, the
     update matches
@@ -477,12 +478,12 @@ def nonlinear_ssm_factor(
 
     | integrator | filter |
     |---|---|
-    | `gaussx.TaylorIntegrator` | extended Kalman filter (EKF) |
-    | `gaussx.UnscentedIntegrator` | unscented Kalman filter (UKF), the default |
-    | `gaussx.CubatureIntegrator` | cubature Kalman filter (CKF) |
-    | `gaussx.FifthOrderCubatureIntegrator` | degree-5 cubature Kalman filter |
-    | `gaussx.GaussHermiteIntegrator` | Gauss-Hermite Kalman filter (GHKF) |
-    | `gaussx.MonteCarloIntegrator` | Monte Carlo Kalman filter |
+    | `gaussx_infer.TaylorIntegrator` | extended Kalman filter (EKF) |
+    | `gaussx_infer.UnscentedIntegrator` | unscented Kalman filter (UKF), the default |
+    | `gaussx_infer.CubatureIntegrator` | cubature Kalman filter (CKF) |
+    | `gaussx_infer.FifthOrderCubatureIntegrator` | degree-5 cubature Kalman filter |
+    | `gaussx_infer.GaussHermiteIntegrator` | Gauss-Hermite Kalman filter (GHKF) |
+    | `gaussx_infer.MonteCarloIntegrator` | Monte Carlo Kalman filter |
 
     Masked entries of ``y`` are replaced by zero before the filter runs, so
     a ``NaN`` placeholder there reaches neither the value nor a gradient. A
@@ -511,21 +512,21 @@ def nonlinear_ssm_factor(
         init_mean: Mean $m_0$ of the initial state $x_0$, shaped ``(D,)``.
         init_cov: Covariance $P_0$ of $x_0$, shaped ``(D, D)``.
         integrator: The gaussx moment-matching rule. ``None`` (the default)
-            is ``gaussx.UnscentedIntegrator(alpha=1.0)``, the default of
-            `gaussx.nonlinear_kalman_filter`: derivative-free and exact for
-            affine maps. `gaussx.UnscentedIntegrator`'s own default
+            is ``gaussx_infer.UnscentedIntegrator(alpha=1.0)``, the default of
+            `gaussx_infer.nonlinear_kalman_filter`: derivative-free and exact for
+            affine maps. `gaussx_infer.UnscentedIntegrator`'s own default
             ``alpha=1e-3`` recovers the moments by cancellation and loses
             about six digits, which float32 cannot afford.
         mask: Optional boolean mask, ``(T,)`` per step or ``(T, M)`` per
             entry, ``True`` where observed. ``None`` observes everything.
         joseph: Use the Joseph-form covariance update, passed through to
-            `gaussx.nonlinear_kalman_filter`. Defaults to ``True``.
+            `gaussx_infer.nonlinear_kalman_filter`. Defaults to ``True``.
         solver: Solver strategy for $S_k$, passed through to
-            `gaussx.nonlinear_kalman_filter`. ``None`` factorises $S_k$ once
+            `gaussx_infer.nonlinear_kalman_filter`. ``None`` factorises $S_k$ once
             by Cholesky.
 
     Returns:
-        The `gaussx.FilterState`: filtered and predicted means ``(T, D)``
+        The `gaussx_infer.FilterState`: filtered and predicted means ``(T, D)``
         and covariances ``(T, D, D)``, row $k - 1$ holding step $k$, and the
         scalar ``log_likelihood`` registered as the factor.
 

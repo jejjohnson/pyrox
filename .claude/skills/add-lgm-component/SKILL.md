@@ -24,8 +24,8 @@ component here wraps it with hyperparameters and constraints.
   `rho_prior` → `PCAR1Rho`, `phi_prior` → `PCBYM2Phi`).
 - Provide `n_nodes`, `theta_spec() -> {key: (prior, transform)}` (transform
   from `default_transform`) and `prior(theta, *, constraint="hard" | "soft"
-  | "none", soft_constraint_scale=1e-3)` returning `gx.GaussianMRF` /
-  `gx.IntrinsicGMRF`. Override `n_index`, `assembly_precision` (keep it a
+  | "none", soft_constraint_scale=1e-3)` returning `gaussx_infer.GaussianMRF` /
+  `gaussx_infer.IntrinsicGMRF`. Override `n_index`, `assembly_precision` (keep it a
   `SparseOperator`: `scale_operator`), `constraint_basis` or `projector` only
   when needed.
 - Exemplars: `IID` (proper) and `_IntrinsicWalk` / `RW1` (intrinsic) in
@@ -50,7 +50,7 @@ counterpart in the header of `tests/fixtures/rinla/make_fixtures.R`.
 ## 2c. An observation model (`src/pyrox_lgm/_likelihood.py`)
 
 Subclass `AbstractObservation`: `name`, `theta_spec`, `build(y, theta,
-data) -> gx.AbstractLikelihood` (a gaussx likelihood), and
+data) -> gaussx_infer.AbstractLikelihood` (a gaussx likelihood), and
 `site_distribution` if diagnostics should support it. Exemplar: `Gaussian`.
 
 ## 3. Docs

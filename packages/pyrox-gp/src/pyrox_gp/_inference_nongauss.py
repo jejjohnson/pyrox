@@ -49,12 +49,8 @@ import lineax as lx
 import numpyro
 import optimistix as optx
 from argminax.solve import laplace_mode_covariance, site_fixed_point
-from gaussx import (
+from gaussx_infer import (
     AbstractIntegrator,
-    AbstractLogdetStrategy,
-    AbstractPreconditioner,
-    AbstractSolverStrategy,
-    DenseSolver,
     GaussHermiteIntegrator,
     PredictionCache,
     SitePosterior,
@@ -63,9 +59,15 @@ from gaussx import (
     ep_tilted_moments,
     newton_update,
     predict_variance,
-    safe_cholesky,
     site_log_evidence,
     site_posterior,
+)
+from gaussx_linalg import (
+    AbstractLogdetStrategy,
+    AbstractPreconditioner,
+    AbstractSolverStrategy,
+    DenseSolver,
+    safe_cholesky,
     symmetrize,
 )
 from jaxtyping import Array, Bool, Float, Int, PyTree
@@ -91,7 +93,7 @@ _VARIANCE_METHODS = ("auto", "exact", "stochastic")
 _VarianceEstimator = Literal["auto", "sbpv", "spv"]
 _VARIANCE_ESTIMATORS = ("auto", "sbpv", "spv")
 # The size above which gaussx's "auto" variance turns stochastic for an
-# iterative solver (`gaussx.SitePosterior.variance`, `gaussx.diag_inv`).
+# iterative solver (`gaussx_infer.SitePosterior.variance`, `gaussx_linalg.diag_inv`).
 _EXACT_VARIANCE_MAX_SIZE = 2048
 # The cavity clamps of a stochastic variance (pyrox#552): at most
 # (1 − 10⁻³) / λ, so that the cavity precision 1 / σ² − λ stays positive,
@@ -106,7 +108,7 @@ class _MarginalVariance(eqx.Module):
 
     ``method`` is ``"exact"`` (a dense Cholesky, or $N$ solves in batches of
     ``batch_size``) or ``"stochastic"`` (the ``estimator`` of
-    `gaussx.SitePosterior.variance_and_error` over ``num_probes`` solves,
+    `gaussx_infer.SitePosterior.variance_and_error` over ``num_probes`` solves,
     with one ``key`` for the whole fit, so the estimate is a fixed function
     of the sites).
     """
@@ -204,7 +206,7 @@ def _marginal_variance(
     """The strategy's ``variance`` and ``estimator``, resolved for this prior.
 
     ``"auto"`` is exact for a dense solver, and for an iterative one up to
-    N = 2048; stochastic above, as in `gaussx.SitePosterior.variance`. The
+    N = 2048; stochastic above, as in `gaussx_infer.SitePosterior.variance`. The
     ``"auto"`` estimator is SBPV (the more accurate) for a prior that is one
     dense matrix, whose draws need no extra densifying, and SPV otherwise,
     which needs only products with K and so keeps a matrix-free prior
@@ -238,7 +240,7 @@ class ConditionedNonGaussGP(eqx.Module):
 
     Equivalent role to `pyrox_gp.ConditionedGP` but the posterior over
     training latents is the Gaussian of diagonal sites, a
-    `gaussx.SitePosterior`: any site-based approximation of $p(f \mid y)$
+    `gaussx_infer.SitePosterior`: any site-based approximation of $p(f \mid y)$
     looks like a Gaussian-likelihood regression with per-point noise
     variance $d_n = 1 / \lambda_n$ and targets
     $\mu_{\text{site},n} = \lambda^{(1)}_n / \lambda_n$, so with
@@ -262,7 +264,7 @@ class ConditionedNonGaussGP(eqx.Module):
     Attributes:
         prior: The `GPPrior` the fit was given.
         y: Training targets (kept for round-trip / diagnostics).
-        site_posterior: The `gaussx.SitePosterior` of the fitted sites: the
+        site_posterior: The `gaussx_infer.SitePosterior` of the fitted sites: the
             prior covariance, the sites, the weights $w$, the posterior mean
             and the solver (with the Cholesky factor of $A$ on the dense
             path).
@@ -278,7 +280,7 @@ class ConditionedNonGaussGP(eqx.Module):
             plain kernellib kernel (``frozen()``); a kernel that cannot be
             frozen is kept as it is and evaluated once per ``predict``.
         marginal_variance: How `q_var` is computed: exactly, or by the
-            stochastic estimate of `gaussx.SitePosterior.variance` with the
+            stochastic estimate of `gaussx_infer.SitePosterior.variance` with the
             fit's estimator, probes and key (gaussx#827).
     """
 
@@ -332,7 +334,7 @@ class ConditionedNonGaussGP(eqx.Module):
         factor on the dense path, $N$ solves (``batch_size`` at a time) with
         an iterative solver, or, for a fit whose ``variance`` resolved to
         ``"stochastic"``, ``num_probes`` solves and the estimate of
-        `gaussx.SitePosterior.variance`, clamped at zero.
+        `gaussx_infer.SitePosterior.variance`, clamped at zero.
 
         Raises:
             ValueError: For stochastic variances of a fit given no ``key``.
@@ -463,9 +465,9 @@ def _psd_operator(M: Float[Array, "N N"]) -> lx.AbstractLinearOperator:
 
 
 def _psd_safe_cholesky(M: Float[Array, "N N"]) -> Float[Array, "N N"]:
-    """Symmetrize ``M`` then call `gaussx.safe_cholesky`.
+    """Symmetrize ``M`` then call `gaussx_linalg.safe_cholesky`.
 
-    ``gaussx.safe_cholesky`` runs an adaptive ``while_loop`` that
+    ``gaussx_linalg.safe_cholesky`` runs an adaptive ``while_loop`` that
     multiplies a diagonal jitter from ``1e-8`` to ``1e-2`` until the
     Cholesky succeeds (or returns NaNs after 5 retries). It does not
     symmetrize its input, so we do that here before wrapping ``M`` as
@@ -529,7 +531,7 @@ def _strategy_solver(
 
     ``solver``, ``preconditioner`` and ``logdet`` fall back one by one to
     the prior's fields, and the three are composed by
-    `gaussx.compose_solver`; none set on either is `gaussx.DenseSolver`.
+    `gaussx_linalg.compose_solver`; none set on either is `gaussx_linalg.DenseSolver`.
     """
     return compose_solver_fields(
         type(strategy).__name__,
@@ -568,7 +570,7 @@ def _newton_fit(
     $A = K + \\mathrm{diag}(1 / \\lambda)$ goes through the composed solver,
     on the prior's own operator, so a matrix-free prior with an iterative
     solver never forms $K$. The sites, the posterior and the evidence
-    (`gaussx.site_log_evidence`) at the mode come from argminax too; the
+    (`gaussx_infer.site_log_evidence`) at the mode come from argminax too; the
     marginal variances wait until `ConditionedNonGaussGP.q_var` is read,
     exact or stochastic as the strategy's ``variance`` resolves.
     """
@@ -634,7 +636,7 @@ class LaplaceInference(eqx.Module):
     never forms the $N \times N$ kernel matrix (pyrox#551).
 
     The reported ``log_marginal_approx`` is the Laplace evidence
-    `gaussx.site_log_evidence` at the mode,
+    `gaussx_infer.site_log_evidence` at the mode,
 
     $$
     \log p(y) \approx \sum_n \log p(y_n \mid m_n)
@@ -644,9 +646,9 @@ class LaplaceInference(eqx.Module):
 
     with $m$ the posterior mean of the sites at the mode, computed without
     $K^{-1}$. A dense solver (the default) gives it exactly; a stochastic
-    log-determinant (CG's own SLQ, `gaussx.BBMMSolver`) gives the equal
+    log-determinant (CG's own SLQ, `gaussx_linalg.BBMMSolver`) gives the equal
     pseudo-observation form, an estimate whose probes come from the ``key``
-    of `fit`. Pass ``logdet=gaussx.DenseLogdet()`` beside CG for an exact
+    of `fit`. Pass ``logdet=gaussx_linalg.DenseLogdet()`` beside CG for an exact
     evidence at moderate $N$.
 
     With an iterative solver, give it a tolerance at least ten times tighter
@@ -670,12 +672,12 @@ class LaplaceInference(eqx.Module):
         solver: The solve of $A$; ``None`` takes the prior's ``solver``.
         preconditioner: The preconditioner of an iterative ``solver``;
             ``None`` takes the prior's. A lazy one
-            (``gaussx.NystromPreconditioner.lazy``) reads the site variances
+            (``gaussx_linalg.NystromPreconditioner.lazy``) reads the site variances
             from the system at every Newton step.
         logdet: The log-determinant of the evidence; ``None`` takes the
             prior's (and, if that is unset too, the solver's own). The three
-            are composed by `gaussx.compose_solver`; none set on either side
-            is `gaussx.DenseSolver`.
+            are composed by `gaussx_linalg.compose_solver`; none set on either side
+            is `gaussx_linalg.DenseSolver`.
         adjoint: How the mode is differentiated, an
             ``optimistix.ImplicitAdjoint``; ``None`` is argminax's
             matrix-free GMRES tangent solve.
@@ -683,7 +685,7 @@ class LaplaceInference(eqx.Module):
             variances, ``"auto"``, ``"exact"`` or ``"stochastic"``.
             ``"auto"`` is exact for a dense solver, and for an iterative one
             up to $N = 2048$; above, it is the stochastic estimate of
-            `gaussx.SitePosterior.variance` (gaussx#827), which needs the
+            `gaussx_infer.SitePosterior.variance` (gaussx#827), which needs the
             ``key`` of `fit`. The Newton loop itself needs no variances.
         estimator: The stochastic estimator, ``"auto"``, ``"sbpv"`` or
             ``"spv"``. ``"auto"`` is SBPV (draws from the prior and the
@@ -727,7 +729,7 @@ class LaplaceInference(eqx.Module):
             likelihood: A scalar-latent `Likelihood`.
             y: Observations, shape ``(N,)``.
             key: PRNG key of a stochastic log-determinant in the evidence
-                (CG's SLQ, `gaussx.BBMMSolver`); ``None`` uses the solver's
+                (CG's SLQ, `gaussx_linalg.BBMMSolver`); ``None`` uses the solver's
                 own seed. Ignored by an exact log-determinant. Stochastic
                 marginal variances use ``fold_in(key, 1)``, and without a
                 key `ConditionedNonGaussGP.q_var` raises for them.
@@ -736,7 +738,8 @@ class LaplaceInference(eqx.Module):
             The `ConditionedNonGaussGP` at the mode.
 
         Examples:
-            >>> import gaussx as gx
+            >>> import gaussx_infer
+            >>> import gaussx_linalg
             >>> import jax
             >>> import jax.numpy as jnp
             >>> import jax.random as jr
@@ -747,7 +750,7 @@ class LaplaceInference(eqx.Module):
             >>> # CG on a matrix-free prior: K is never formed, and the
             >>> # evidence is CG's stochastic Lanczos estimate from the key
             >>> prior = GPPrior(kernel=RBF(), X=X, matrix_free=True)
-            >>> strategy = LaplaceInference(solver=gx.CGSolver(rtol=1e-10, atol=1e-10))
+            >>> strategy = LaplaceInference(solver=gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10))
             >>> fit = jax.jit(
             ...     lambda labels: strategy.fit(
             ...         prior, BernoulliLikelihood(), labels, key=jr.key(0)
@@ -872,8 +875,8 @@ def _fit_cavity_sites(
     The first update forms its cavities from the prior marginals, with every
     site at ``(0, precision_floor)``; every later one, inside
     `argminax.solve.site_fixed_point`, from the site posterior of the
-    current sites (`gaussx.site_posterior`). The evidence is
-    `gaussx.site_log_evidence` at the posterior mean.
+    current sites (`gaussx_infer.site_posterior`). The evidence is
+    `gaussx_infer.site_log_evidence` at the posterior mean.
 
     Stochastic marginal variances use one key for the whole fit, so the
     update is a fixed function of the sites and the stopping test can pass;
@@ -982,13 +985,13 @@ class PosteriorLinearization(eqx.Module):
     statistical-linearization moments
     $\bar g = E_{\rm cav}[\partial_f \log p]$ and
     $\bar h = E_{\rm cav}[\partial^2_f \log p]$ via the integrator,
-    update the site naturals via `gaussx.newton_update` with
+    update the site naturals via `gaussx_infer.newton_update` with
     a damping factor, recompute the global posterior, repeat. This is
     PL/CVI in the sense of Adam/Garcia-Fernandez/Sarkka — equivalent
     in the Gaussian-cavity limit to taking one EP-style step but using
     derivative expectations instead of moment matching.
 
-    The posterior of the sites is `gaussx.site_posterior` through the
+    The posterior of the sites is `gaussx_infer.site_posterior` through the
     strategy's solver, and the loop is `argminax.solve.site_fixed_point`, so
     ``fit`` runs under ``jax.jit`` and ``jax.vmap`` and its gradient in the
     kernel hyperparameters is implicit at the fixed point; close over the
@@ -998,12 +1001,12 @@ class PosteriorLinearization(eqx.Module):
     $A = K + \mathrm{diag}(1 / \Lambda)$ with a dense solver, $N$ solves
     with an iterative one, or ``num_probes`` solves for the stochastic
     estimate (``variance``). The reported ``log_marginal_approx`` is the
-    Laplace-type approximation `gaussx.site_log_evidence` at the posterior
+    Laplace-type approximation `gaussx_infer.site_log_evidence` at the posterior
     mean, not the EP evidence.
 
     Attributes:
         integrator: Cavity integrator. Default
-            ``gaussx.GaussHermiteIntegrator(order=20)``.
+            ``gaussx_infer.GaussHermiteIntegrator(order=20)``.
         max_iter: Iterations. Default ``40`` (``20`` before pyrox#552,
             whose stopping test on the posterior mean let a fit stop a few
             iterations earlier: on a 16-point Bernoulli problem the site test
@@ -1018,12 +1021,12 @@ class PosteriorLinearization(eqx.Module):
             ``None`` takes the prior's.
         logdet: The log-determinant of the evidence; ``None`` takes the
             prior's (and, if that is unset too, the solver's own). The three
-            are composed by `gaussx.compose_solver`; none set on either side
-            is `gaussx.DenseSolver`.
+            are composed by `gaussx_linalg.compose_solver`; none set on either side
+            is `gaussx_linalg.DenseSolver`.
         variance: How the marginal variances are computed, ``"auto"``,
             ``"exact"`` or ``"stochastic"``. ``"auto"`` is exact for a dense
             solver, and for an iterative one up to $N = 2048$; above, it is
-            the stochastic estimate of `gaussx.SitePosterior.variance_and_error`
+            the stochastic estimate of `gaussx_infer.SitePosterior.variance_and_error`
             (gaussx#827), $N$-independent in its solve count, which needs the
             ``key`` of `fit`. A stochastic estimate is clamped for the
             cavities to $[10^{-6} K_{nn}, (1 - 10^{-3}) / \lambda_n]$, so
@@ -1122,7 +1125,7 @@ class PosteriorLinearization(eqx.Module):
             likelihood: A scalar-latent `Likelihood`.
             y: Observations, shape ``(N,)``.
             key: PRNG key of a stochastic log-determinant in the evidence
-                (for example `gaussx.BBMMSolver`) and, as
+                (for example `gaussx_linalg.BBMMSolver`) and, as
                 ``fold_in(key, 1)``, of stochastic marginal variances, one
                 key for every iteration; ignored otherwise.
 
@@ -1134,7 +1137,8 @@ class PosteriorLinearization(eqx.Module):
                 ``variance``) and ``key`` is ``None``.
 
         Examples:
-            >>> import gaussx as gx
+            >>> import gaussx_infer
+            >>> import gaussx_linalg
             >>> import jax
             >>> import jax.numpy as jnp
             >>> from pyrox_gp import RBF, BernoulliLikelihood, GPPrior
@@ -1142,7 +1146,7 @@ class PosteriorLinearization(eqx.Module):
             >>> X = jnp.linspace(-2.0, 2.0, 10)[:, None]
             >>> y = (X[:, 0] > 0.0).astype(X.dtype)
             >>> prior = GPPrior(kernel=RBF(), X=X)
-            >>> strategy = PosteriorLinearization(solver=gx.CGSolver())
+            >>> strategy = PosteriorLinearization(solver=gaussx_linalg.CGSolver())
             >>> # return arrays: a fit passed out of a transform rebuilds its
             >>> # kernel without the parameter registry, so predict outside it
             >>> q_mean = jax.jit(
@@ -1169,13 +1173,13 @@ def _require_gauss_hermite(integrator: AbstractIntegrator) -> GaussHermiteIntegr
         The same rule, narrowed.
 
     Raises:
-        TypeError: If ``integrator`` is not a `gaussx.GaussHermiteIntegrator`.
+        TypeError: If ``integrator`` is not a `gaussx_infer.GaussHermiteIntegrator`.
     """
     if not isinstance(integrator, GaussHermiteIntegrator):
         raise TypeError(
             "Expectation propagation takes its tilted moments from "
-            "gaussx.ep_tilted_moments, a Gauss-Hermite rule, so it needs a "
-            f"gaussx.GaussHermiteIntegrator; got {type(integrator).__name__}."
+            "gaussx_infer.ep_tilted_moments, a Gauss-Hermite rule, so it needs a "
+            f"gaussx_infer.GaussHermiteIntegrator; got {type(integrator).__name__}."
         )
     return integrator
 
@@ -1192,20 +1196,20 @@ class ExpectationPropagation(eqx.Module):
     On a non-log-concave likelihood EP can cycle, and ``converged`` is the
     only signal of it.
 
-    The posterior of the sites is `gaussx.site_posterior` through the
+    The posterior of the sites is `gaussx_infer.site_posterior` through the
     strategy's solver, and the loop is `argminax.solve.site_fixed_point`, so
     ``fit`` runs under ``jax.jit`` and ``jax.vmap`` and its gradient is
     implicit at the fixed point. As for `PosteriorLinearization`, the
     cavities need the marginal variances at every iteration (one Cholesky
     with a dense solver, $N$ solves with an iterative one, ``num_probes``
     for the stochastic estimate), and
-    ``log_marginal_approx`` is the Laplace-type `gaussx.site_log_evidence`
+    ``log_marginal_approx`` is the Laplace-type `gaussx_infer.site_log_evidence`
     at the EP mean, not the EP evidence with the cavity normalisers.
 
     Attributes:
         integrator: Cavity integrator. Default
-            ``gaussx.GaussHermiteIntegrator(order=20)``. EP reads only its
-            ``order``, for `gaussx.ep_tilted_moments`, so any other rule
+            ``gaussx_infer.GaussHermiteIntegrator(order=20)``. EP reads only its
+            ``order``, for `gaussx_infer.ep_tilted_moments`, so any other rule
             raises ``TypeError``.
         max_iter: Iterations. Default ``40``.
         damping: Damping in (0, 1]. Default ``0.5``.
@@ -1302,7 +1306,7 @@ class ExpectationPropagation(eqx.Module):
             likelihood: A scalar-latent `Likelihood`.
             y: Observations, shape ``(N,)``.
             key: PRNG key of a stochastic log-determinant in the evidence
-                (for example `gaussx.BBMMSolver`) and, as
+                (for example `gaussx_linalg.BBMMSolver`) and, as
                 ``fold_in(key, 1)``, of stochastic marginal variances, one
                 key for every iteration; ignored otherwise.
 

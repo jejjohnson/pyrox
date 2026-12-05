@@ -179,7 +179,7 @@ ALLOWED_SHARED_NAMES: dict[str, str] = {
     ),
     "Kronecker": (
         "pyrox_lgm.Kronecker is the R-INLA `group` component combinator; it"
-        " builds a gaussx.Kronecker precision"
+        " builds a gaussx_linalg.Kronecker precision"
     ),
     "OrthogonalRandomFeatures": (
         "pyrox_nn re-exports geonnax's feature layer; kernellib's is its"

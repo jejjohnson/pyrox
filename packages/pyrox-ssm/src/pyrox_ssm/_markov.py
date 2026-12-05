@@ -28,12 +28,13 @@ from typing import TYPE_CHECKING, Literal, Protocol
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
 import numpyro
-from gaussx import FilterState, SDEKernel
+from gaussx_infer import FilterState, SDEKernel
 from jaxtyping import Array, Bool, Float, PRNGKeyArray
 from numpyro import distributions as dist
 from pyrox.likelihoods import Likelihood
@@ -84,7 +85,7 @@ def _kalman_filter(
     enters the state). ``R_seq`` is the per-step observation variance.
 
     Delegates to `pyrox_ssm.LinearGaussianSSMPrior.filter`, the one
-    `gaussx.kalman_filter` call site, with the scalar observation lifted to
+    `gaussx_infer.kalman_filter` call site, with the scalar observation lifted to
     ``(N, 1)`` and a zero initial mean. ``F`` is unused, since the predict
     comes from the discretised ``A_seq``; it is kept so the call sites and
     the existing test signature don't shift. ``parallel`` is the prior's
@@ -116,7 +117,7 @@ def _filter_tuple(
     Float[Array, "N d d"],
     Float[Array, ""],
 ]:
-    """Unpack a `gaussx.FilterState` into the tuple the Markov helpers use."""
+    """Unpack a `gaussx_infer.FilterState` into the tuple the Markov helpers use."""
     return (
         state.predicted_means,
         state.predicted_covs,
@@ -135,8 +136,8 @@ def _rts_smoother(
 ) -> tuple[Float[Array, "N d"], Float[Array, "N d d"]]:
     """Backward Rauch-Tung-Striebel smoother.
 
-    Delegates to `gaussx.rts_smoother`. Reconstructs a
-    `gaussx.FilterState` from the unpacked per-step arrays so call
+    Delegates to `gaussx_infer.rts_smoother`. Reconstructs a
+    `gaussx_infer.FilterState` from the unpacked per-step arrays so call
     sites that wire the filter and smoother together (passing tuples)
     don't have to change shape.
     """
@@ -147,7 +148,7 @@ def _rts_smoother(
         predicted_covs=P_pred_seq,
         log_likelihood=jnp.zeros((), dtype=m_filt_seq.dtype),
     )
-    return gaussx.rts_smoother(filter_state, A_seq)
+    return gaussx_infer.rts_smoother(filter_state, A_seq)
 
 
 def _require_stationary(
@@ -156,12 +157,12 @@ def _require_stationary(
 ) -> Float[Array, "d d"]:
     r"""Narrow ``sde_params().P_inf`` to an array, or raise.
 
-    `gaussx.SDEParams` types ``P_inf`` as optional for two different
+    `gaussx_infer.SDEParams` types ``P_inf`` as optional for two different
     reasons, and the message says which applies. Some compositions have
     no *closed form* for the stationary covariance (a
-    `gaussx.ProductSDE` over a factor without one) and fall back to
+    `gaussx_infer.ProductSDE` over a factor without one) and fall back to
     matrix-fraction discretisation; a non-stationary kernel such as
-    `gaussx.IntegratedWienerSDE` has no stationary covariance at all.
+    `gaussx_infer.IntegratedWienerSDE` has no stationary covariance at all.
 
     Used by the surfaces that genuinely need $P_\infty$ — the
     stationary marginal variance and the dense Gram. The Kalman
@@ -190,7 +191,7 @@ def _is_stationary(sde_kernel: SDEKernel) -> bool:
     """Whether ``sde_kernel`` declares itself stationary.
 
     ``stationary`` arrived on the gaussx kernel protocol alongside
-    `gaussx.IntegratedWienerSDE`; a hand-rolled kernel predating it is
+    `gaussx_infer.IntegratedWienerSDE`; a hand-rolled kernel predating it is
     read as stationary, which is what every kernel was before.
     """
     return bool(getattr(sde_kernel, "stationary", True))
@@ -201,7 +202,7 @@ def _kernel_initial_covariance(
 ) -> Float[Array, "d d"]:
     r"""Ask the kernel where the filter should start.
 
-    `gaussx.SDEKernel.initial_covariance` returns $P_\infty$ for a
+    `gaussx_infer.SDEKernel.initial_covariance` returns $P_\infty$ for a
     stationary kernel — today's behaviour, unchanged — and an explicit
     (diffuse by default) covariance for a non-stationary one. Falls back
     to reading ``P_inf`` for a kernel that predates the method.
@@ -286,7 +287,7 @@ class MarkovGPPrior(eqx.Module):
             ``initial_covariance()``, which is $P_\infty$ for a stationary
             kernel — so nothing changes for the kernels that have one — and
             an explicit diffuse covariance for a non-stationary one such as
-            `gaussx.IntegratedWienerSDE`. Supply it to state what is known
+            `gaussx_infer.IntegratedWienerSDE`. Supply it to state what is known
             about the level (and its derivatives) before the first
             observation. Worth supplying for the site-based non-Gaussian
             strategies in particular: `pyrox_ssm.PosteriorLinearizationMarkov`
@@ -296,7 +297,7 @@ class MarkovGPPrior(eqx.Module):
             — as a stationary kernel with an equally large variance does.
         parallel: Run every Kalman filter over this prior (`log_marginal`,
             `filter`, `smooth`, `condition`, and each iteration of the
-            non-Gaussian strategies) as `gaussx.parallel_kalman_filter`.
+            non-Gaussian strategies) as `gaussx_infer.parallel_kalman_filter`.
             Default ``False``. The results agree with the sequential filter
             to round-off; the RTS smoother stays sequential. Measured on CPU
             (Matérn state of dimension 2 to 3):
@@ -334,7 +335,7 @@ class MarkovGPPrior(eqx.Module):
     Notes:
         The solver-strategy plumbing used by `pyrox_gp.GPPrior` does
         not apply here — Kalman filtering is its own linear-algebra path
-        and does not factor through ``gaussx.AbstractSolverStrategy``.
+        and does not factor through ``gaussx_linalg.AbstractSolverStrategy``.
     """
 
     sde_kernel: SDEKernel
@@ -695,7 +696,7 @@ class MarkovGPPrior(eqx.Module):
         """
         K = _dense_sde_gram(self.sde_kernel, self.times)
         cov_op = lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag)
-        return gaussx.gaussian_log_prob(self.mean(self.times), cov_op, f)
+        return gaussx_infer.gaussian_log_prob(self.mean(self.times), cov_op, f)
 
 
 def _dense_sde_gram(
@@ -732,7 +733,7 @@ def _dense_sde_gram(
     # einx.id is typed as possibly returning a tuple (multi-output
     # patterns); narrow back to a single array for the typechecker.
     K_grid = jnp.asarray(einx.id("(i j) -> i j", K_flat, i=times.shape[0]))
-    K = gaussx.symmetrize(K_grid)
+    K = gaussx_linalg.symmetrize(K_grid)
     return K.at[jnp.diag_indices_from(K)].add(1e-8)
 
 
@@ -848,7 +849,7 @@ class ConditionedMarkovGP(eqx.Module):
     ) -> Float[Array, "S M"]:
         r"""Joint draws of the latent path $f(t_*) \mid y$.
 
-        Backward sampling (`gaussx.rts_sample`) through the filter of
+        Backward sampling (`gaussx_infer.rts_sample`) through the filter of
         `MarkovGPPrior.as_lgssm`: the last state from its filtered
         distribution, then each state given the next with the smoother's
         gain, and $f(t) = H x(t) + \mu(t)$ read off. Each draw is a whole
@@ -890,7 +891,7 @@ class ConditionedMarkovGP(eqx.Module):
         if t_star is None:
             lgssm = prior.as_lgssm(self.noise_var)
             state = lgssm.filter(self.y, mask=self.mask)
-            states = gaussx.rts_sample(state, lgssm.transition, key, n_paths)
+            states = gaussx_infer.rts_sample(state, lgssm.transition, key, n_paths)
             # f(t) = H x(t) + μ(t)
             return einx.dot("s n d, o d -> s n o", states, H)[..., 0] + prior.mean(
                 times
@@ -911,7 +912,7 @@ class ConditionedMarkovGP(eqx.Module):
         merged_prior = eqx.tree_at(lambda p: p.times, prior, merged[order])
         lgssm = merged_prior.as_lgssm(self.noise_var)
         state = lgssm.filter(merged_y, mask=merged_mask)
-        states = gaussx.rts_sample(state, lgssm.transition, key, n_paths)
+        states = gaussx_infer.rts_sample(state, lgssm.transition, key, n_paths)
         test_rows = jnp.argsort(order, stable=True)[n_train:]
         # f(t_*) = H x(t_*) + μ(t_*)
         f_test = einx.dot("s m d, o d -> s m o", states[:, test_rows], H)[..., 0]
@@ -998,14 +999,14 @@ def _covariance_root(
 ) -> Float[Array, "d d"]:
     r"""A square root $L$ of one state covariance, $L L^\top = \Sigma$.
 
-    ``"cholesky"`` factors $\Sigma + \beta I$ with `gaussx.cholesky`, so
+    ``"cholesky"`` factors $\Sigma + \beta I$ with `gaussx_linalg.cholesky`, so
     $L L^\top = \Sigma + \beta I$; ``"eigh"`` takes the symmetric root
     $Q \operatorname{diag}(\sqrt{\max(\gamma, 0)}) Q^\top$ with
-    `gaussx.sqrt`, exact for a singular $\Sigma$ and with finite gradients
+    `gaussx_linalg.sqrt`, exact for a singular $\Sigma$ and with finite gradients
     at repeated eigenvalues.
     """
     if sqrt == "cholesky":
-        # Σ + βI added to the matrix, not with gaussx.add_jitter: under pmap
+        # Σ + βI added to the matrix, not with gaussx_linalg.add_jitter: under pmap
         # (NumPyro's parallel chains) the jitter diagonal add_jitter builds
         # carries a sharding the covariance operator's structure lacks, and
         # lineax rejects the sum as incompatible.
@@ -1013,9 +1014,9 @@ def _covariance_root(
         jittered = lx.MatrixLinearOperator(
             cov + jitter * eye, lx.positive_semidefinite_tag
         )
-        return gaussx.cholesky(jittered).as_matrix()
+        return gaussx_linalg.cholesky(jittered).as_matrix()
     op = lx.MatrixLinearOperator(cov, lx.positive_semidefinite_tag)
-    return gaussx.sqrt(op).as_matrix()
+    return gaussx_linalg.sqrt(op).as_matrix()
 
 
 def markov_gp_from_innovations(
@@ -1045,7 +1046,7 @@ def markov_gp_from_innovations(
     with $M M^\top = K$ the prior covariance of the path, so for a
     stationary kernel $f$ has the law `markov_gp_sample` draws from. Time
     is $O(N d^3)$ and memory $O(N d^2)$: no $N \times N$ array is formed,
-    and a non-stationary kernel such as `gaussx.IntegratedWienerSDE` works
+    and a non-stationary kernel such as `gaussx_infer.IntegratedWienerSDE` works
     as well as a stationary one.
 
     Use it as a non-centred parameterisation of the latent path: sample
@@ -1057,10 +1058,10 @@ def markov_gp_from_innovations(
     The square roots are taken by ``sqrt``. $Q_k$ is only positive
     *semi*-definite when $\Delta t_k$ is small (it is computed as a
     difference, and its round-off can be slightly indefinite) and, for
-    `gaussx.IntegratedWienerSDE`, close to singular whenever $\Delta t_k$
+    `gaussx_infer.IntegratedWienerSDE`, close to singular whenever $\Delta t_k$
     is small.
 
-    * ``"cholesky"`` (the default): `gaussx.cholesky` of
+    * ``"cholesky"`` (the default): `gaussx_linalg.cholesky` of
       $\Sigma + \beta I$ with $\beta$ = ``jitter``, so each covariance is
       inflated by $\beta I$. Cheapest; fine in float64 for the default
       $\beta = 10^{-10}$ unless the round-off in $Q_k$ exceeds $\beta$
@@ -1068,7 +1069,7 @@ def markov_gp_from_innovations(
       ``NaN``.
     * ``"eigh"``: the symmetric root
       $Q \operatorname{diag}(\sqrt{\max(\gamma, 0)}) Q^\top$ from
-      `gaussx.sqrt` (a dense ``eigh`` with a Sylvester-equation
+      `gaussx_linalg.sqrt` (a dense ``eigh`` with a Sylvester-equation
       derivative). It clips negative round-off, needs no jitter and is
       exact for a singular $Q_k$, so it is the one that handles a $Q_k$
       that is only positive semi-definite, and the one to use in float32.
@@ -1175,7 +1176,7 @@ def markov_gp_innovations_sample(
     The ``sqrt`` and ``jitter`` options are those of
     `markov_gp_from_innovations`; ``"eigh"`` handles a process noise $Q_k$
     that is only positive semi-definite (closely spaced times,
-    `gaussx.IntegratedWienerSDE`).
+    `gaussx_infer.IntegratedWienerSDE`).
 
     It registers two sites, unscoped like `markov_gp_sample`'s:
 

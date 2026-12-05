@@ -174,12 +174,12 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 | Name | Kind | What it does |
 |---|---|---|
-| `BernoulliLikelihood` | class | Binary classification likelihood with logit link, over `gaussx.BernoulliLikelihood`. |
-| `GaussianLikelihood` | class | Gaussian observation model $p(y \mid f) = N(y \mid f, \sigma^2)$, over `gaussx.GaussianLikelihood`. |
-| `HeteroscedasticGaussianLikelihood` | class | Gaussian regression with input-dependent noise, over `gaussx.HeteroscedasticGaussianLikelihood`. |
-| `PoissonLikelihood` | class | Count likelihood with log link, over `gaussx.PoissonLikelihood`. |
-| `SoftmaxLikelihood` | class | Multi-class classification likelihood with softmax link, over `gaussx.SoftmaxLikelihood`. |
-| `StudentTLikelihood` | class | Heavy-tailed regression $p(y \mid f) = \mathrm{StudentT}(\nu, f, \sigma)$, over `gaussx.StudentTLikelihood`. |
+| `BernoulliLikelihood` | class | Binary classification likelihood with logit link, over `gaussx_infer.BernoulliLikelihood`. |
+| `GaussianLikelihood` | class | Gaussian observation model $p(y \mid f) = N(y \mid f, \sigma^2)$, over `gaussx_infer.GaussianLikelihood`. |
+| `HeteroscedasticGaussianLikelihood` | class | Gaussian regression with input-dependent noise, over `gaussx_infer.HeteroscedasticGaussianLikelihood`. |
+| `PoissonLikelihood` | class | Count likelihood with log link, over `gaussx_infer.PoissonLikelihood`. |
+| `SoftmaxLikelihood` | class | Multi-class classification likelihood with softmax link, over `gaussx_infer.SoftmaxLikelihood`. |
+| `StudentTLikelihood` | class | Heavy-tailed regression $p(y \mid f) = \mathrm{StudentT}(\nu, f, \sigma)$, over `gaussx_infer.StudentTLikelihood`. |
 
 #### Model-facing GP entry points — ``GPPrior``, ``ConditionedGP``, and NumPyro hooks. (`pyrox_gp._models`)
 
@@ -1422,7 +1422,7 @@ Structured linear algebra and Gaussians: solve / logdet / Cholesky on structured
 | `discrepancy_step_size` | function | Adaptive EKI tempering step: the data misfit controller. |
 | `discrete_lyapunov_solve` | function | Solve the discrete Lyapunov equation X − A X Aᵀ = B by diagonalising A. |
 | `discretize_mfd` | function | Discretise a linear SDE by matrix-fraction decomposition. |
-| `discretize_mfd_sequence` | function | Vectorised `gaussx.discretize_mfd` over a stack of steps Δt_1:T. |
+| `discretize_mfd_sequence` | function | Vectorised `gaussx_infer.discretize_mfd` over a stack of steps Δt_1:T. |
 | `eig` | function | Eigenvalues and eigenvectors of A, with structural dispatch. |
 | `eigh_generalized` | function | Generalised eigenproblem A v = γ B v, A symmetric and B symmetric PSD. |
 | `eigvals` | function | Eigenvalues of A only, with structural dispatch. |
@@ -1513,7 +1513,7 @@ Structured linear algebra and Gaussians: solve / logdet / Cholesky on structured
 | `localization_matrix` | function | Pairwise Gaspari-Cohn taper ρ(d(aₙ, bₘ); c). |
 | `localized_kalman_gain` | function | Ensemble Kalman gain with Hadamard (Schur-product) localization. |
 | `log_likelihood_expectation` | function | Expected log-likelihood of a callable under a Gaussian, by integration. |
-| `log_marginal_likelihood` | function | GP log marginal likelihood, by way of `gaussx.gaussian_log_prob`. |
+| `log_marginal_likelihood` | function | GP log marginal likelihood, by way of `gaussx_infer.gaussian_log_prob`. |
 | `log_partition` | function | Log-partition of a Gaussian in natural form, normaliser included. |
 | `logdet` | function | Log-determinant log ∣det A∣ with structural dispatch on the operator type. |
 | `love_cache` | function | Precompute a Lanczos approximation of Σ_y⁻¹ for fast GP variances. |

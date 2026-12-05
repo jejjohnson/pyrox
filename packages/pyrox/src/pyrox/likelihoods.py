@@ -10,7 +10,7 @@ observation-model base that declares its own hyperparameters and builds a
 gaussx likelihood holding the data; pyrox-lgm's observation models subclass
 it. `DistLikelihood` is an observation model over any NumPyro distribution:
 its `build` returns the per-site log density and data that
-`gaussx.CallableLikelihood` takes, which the gaussx-backed packages wrap.
+`gaussx_infer.CallableLikelihood` takes, which the gaussx-backed packages wrap.
 
 The module carries no linear algebra and imports no gaussx: the numerical
 work on a likelihood (expectations, per-site derivatives) happens in the
@@ -85,7 +85,7 @@ class Likelihood(eqx.Module):
 
     Implements the conditional ``p(y | f)``, summed over points. The advanced
     inference strategies in pyrox-gp integrate ``log p(y | f)`` against a
-    Gaussian cavity via any `gaussx.AbstractIntegrator`. Concrete
+    Gaussian cavity via any `gaussx_infer.AbstractIntegrator`. Concrete
     scalar-latent likelihoods (`GaussianLikelihood` here;
     `BernoulliLikelihood`, `PoissonLikelihood`, `StudentTLikelihood` in
     pyrox-gp) and multi-latent ones (`SoftmaxLikelihood`,
@@ -129,7 +129,7 @@ class GaussianLikelihood(Likelihood):
 
     The only likelihood with a closed-form expected log-likelihood,
     enabling the analytical Titsias ELBO via
-    `gaussx.variational_elbo_gaussian`.
+    `gaussx_infer.variational_elbo_gaussian`.
 
     Attributes:
         noise_var: Observation noise variance $\sigma^2$.
@@ -175,9 +175,9 @@ class AbstractObservation(eqx.Module):
 
     The class registers no NumPyro sites, and the core imports no gaussx:
     `build` is annotated ``Any``, and a subclass returns a
-    `gaussx.AbstractLikelihood`. The one exception is the core's own
+    `gaussx_infer.AbstractLikelihood`. The one exception is the core's own
     `DistLikelihood`, whose `build` returns the two arguments of
-    `gaussx.CallableLikelihood` for the gaussx-backed packages to wrap.
+    `gaussx_infer.CallableLikelihood` for the gaussx-backed packages to wrap.
 
     Attributes:
         name: Prefix of the hyperparameter names, which join $\theta$ as
@@ -199,8 +199,8 @@ class AbstractObservation(eqx.Module):
         ...     def latent_dim(self):
         ...         return 2
         ...     def build(self, y, theta, data):
-        ...         import gaussx as gx
-        ...         return gx.HeteroscedasticGaussianLikelihood(y)
+        ...         import gaussx_infer
+        ...         return gaussx_infer.HeteroscedasticGaussianLikelihood(y)
         ...     def site_distribution(self, eta, theta, data):
         ...         return dist.Normal(eta[:, 0], jax.nn.softplus(eta[:, 1]))
         >>> obs = Heteroscedastic()
@@ -238,10 +238,10 @@ class AbstractObservation(eqx.Module):
                 inputs).
 
         Returns:
-            A `gaussx.AbstractLikelihood` over the ``N`` sites (annotated
+            A `gaussx_infer.AbstractLikelihood` over the ``N`` sites (annotated
             ``Any``, because the core imports no gaussx); for
             `DistLikelihood`, the ``(log_density, data)`` pair that
-            `gaussx.CallableLikelihood` takes.
+            `gaussx_infer.CallableLikelihood` takes.
         """
 
     def site_distribution(
@@ -344,7 +344,7 @@ class _DistSiteLogDensity(eqx.Module):
     r"""One site's $\ell(\eta_i, d_i) = \log p(y_i \mid \eta_i, \theta, d_i)$.
 
     An `equinox.Module` rather than a closure, so $\theta$ stays a leaf of
-    the pytree that holds it (a `gaussx.CallableLikelihood` downstream).
+    the pytree that holds it (a `gaussx_infer.CallableLikelihood` downstream).
     Site $i$'s data is ``{"y": y_i, "data": data_i}``.
     """
 
@@ -384,12 +384,12 @@ class DistLikelihood(AbstractObservation, Likelihood):
 
     The core imports no gaussx, so `build` does not return a gaussx
     likelihood, unlike other observation models: it returns the pair
-    ``(log_density, data)`` that `gaussx.CallableLikelihood` takes, where
+    ``(log_density, data)`` that `gaussx_infer.CallableLikelihood` takes, where
     ``log_density(eta_i, d_i)`` is $\ell$ and ``data`` is
     ``{"y": y, "data": data}``, every leaf with a leading site axis of
     length $N$. pyrox-gp's inference and pyrox-ssm's strategies recognise a
     `DistLikelihood` and wrap the pair as
-    ``gaussx.CallableLikelihood(*lik.build(y, theta, data))``, which gives
+    ``gaussx_infer.CallableLikelihood(*lik.build(y, theta, data))``, which gives
     the per-site derivatives and expectations. ``log_prob(f, y, X)`` and the
     per-site diagnostics (`site_distribution`) call ``make_dist`` on every
     site at once, so ``make_dist`` must broadcast over a leading site axis,
@@ -428,7 +428,7 @@ class DistLikelihood(AbstractObservation, Likelihood):
         A zero-inflated Poisson with gate $\pi$, and the gaussx likelihood a
         gaussx-backed package wraps it into:
 
-        >>> import gaussx as gx
+        >>> import gaussx_infer
         >>> import jax.numpy as jnp
         >>> import numpyro.distributions as dist
         >>> from pyrox.likelihoods import DistLikelihood
@@ -439,7 +439,7 @@ class DistLikelihood(AbstractObservation, Likelihood):
         ...     theta={"pi": 0.2},
         ... )
         >>> y = jnp.array([0.0, 2.0, 1.0])
-        >>> site_lik = gx.CallableLikelihood(*zip_lik.build(y, {}, {}))
+        >>> site_lik = gaussx_infer.CallableLikelihood(*zip_lik.build(y, {}, {}))
         >>> g, h = site_lik.site_derivatives(jnp.zeros(3))
         >>> g.shape, h.shape
         ((3,), (3,))
@@ -512,7 +512,7 @@ class DistLikelihood(AbstractObservation, Likelihood):
     def build(
         self, y: Array, theta: dict[str, Array], data: Mapping[str, ArrayLike]
     ) -> tuple[Callable[[Float[Array, ""], PyTree], Float[Array, ""]], PyTree]:
-        r"""The per-site log density and data that `gaussx.CallableLikelihood` takes.
+        r"""The per-site log density and data that `gaussx_infer.CallableLikelihood` takes.
 
         Args:
             y: Observations, ``(N,)``.

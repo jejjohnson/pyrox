@@ -16,7 +16,7 @@ The contracts:
 
 from __future__ import annotations
 
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -46,11 +46,11 @@ Y = jr.normal(jr.key(0), (T, 2))
 # cancellation costs about six digits.
 _INTEGRATORS = {
     "default": (None, 1e-10),
-    "unscented-alpha1e-3": (gaussx.UnscentedIntegrator(), 1e-6),
-    "taylor": (gaussx.TaylorIntegrator(), 1e-10),
-    "cubature": (gaussx.CubatureIntegrator(), 1e-10),
-    "fifth-order-cubature": (gaussx.FifthOrderCubatureIntegrator(), 1e-10),
-    "gauss-hermite": (gaussx.GaussHermiteIntegrator(), 1e-10),
+    "unscented-alpha1e-3": (gaussx_infer.UnscentedIntegrator(), 1e-6),
+    "taylor": (gaussx_infer.TaylorIntegrator(), 1e-10),
+    "cubature": (gaussx_infer.CubatureIntegrator(), 1e-10),
+    "fifth-order-cubature": (gaussx_infer.FifthOrderCubatureIntegrator(), 1e-10),
+    "gauss-hermite": (gaussx_infer.GaussHermiteIntegrator(), 1e-10),
 }
 
 

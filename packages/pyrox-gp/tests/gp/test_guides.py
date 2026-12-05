@@ -20,11 +20,13 @@ import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
 import numpyro.distributions as nd
-from gaussx import (
-    DenseSolver,
+from gaussx_infer import (
     damped_natural_update,
     mean_cov_to_natural,
     natural_to_mean_cov,
+)
+from gaussx_linalg import (
+    DenseSolver,
 )
 from pyrox_gauss import MultivariateNormalPrecision
 from pyrox_gp import (
@@ -41,7 +43,7 @@ from pyrox_gp import (
 def _moments_to_natural_arrays(
     m: jnp.ndarray, S: jnp.ndarray
 ) -> tuple[jnp.ndarray, jnp.ndarray]:
-    """Array-form wrapper around :func:`gaussx.mean_cov_to_natural`."""
+    """Array-form wrapper around :func:`gaussx_infer.mean_cov_to_natural`."""
     S_op = lx.MatrixLinearOperator(S, lx.positive_semidefinite_tag)
     eta1, eta2_op = mean_cov_to_natural(m, S_op)
     return eta1, eta2_op.as_matrix()
@@ -50,7 +52,7 @@ def _moments_to_natural_arrays(
 def _natural_to_moments_arrays(
     eta1: jnp.ndarray, eta2: jnp.ndarray
 ) -> tuple[jnp.ndarray, jnp.ndarray]:
-    """Array-form wrapper around :func:`gaussx.natural_to_mean_cov`."""
+    """Array-form wrapper around :func:`gaussx_infer.natural_to_mean_cov`."""
     eta2_op = lx.MatrixLinearOperator(eta2, lx.negative_semidefinite_tag)
     m, S_op = natural_to_mean_cov(eta1, eta2_op)
     return m, S_op.as_matrix()
@@ -297,7 +299,7 @@ def _toy_moments(M: int = 4, seed: int = 0) -> tuple[jnp.ndarray, jnp.ndarray]:
 
 
 def test_gaussx_natural_round_trip_through_pyrox_wrappers():
-    """``gaussx.natural_to_mean_cov(gaussx.mean_cov_to_natural(m, S)) == (m, S)``.
+    """``gaussx_infer.natural_to_mean_cov(gaussx_infer.mean_cov_to_natural(m, S)) == (m, S)``.
 
     Sanity check that the gaussx primitives :class:`NaturalGuide`
     delegates to round-trip cleanly via the operator-form API. The
@@ -345,7 +347,7 @@ def test_natural_init_returns_zero_mean_unit_scale_in_moment_space():
 
 def test_natural_mean_and_covariance_recover_moments():
     """``mean`` / ``covariance`` properties round-trip through
-    :func:`gaussx.natural_to_mean_cov`."""
+    :func:`gaussx_infer.natural_to_mean_cov`."""
     m, S = _toy_moments(M=4, seed=5)
     eta1, eta2 = _moments_to_natural_arrays(m, S)
     g = NaturalGuide(nat1=eta1, nat2=eta2)
@@ -458,7 +460,7 @@ def test_natural_update_is_convex_combination_in_natural_space():
 
 def test_natural_update_matches_gaussx_damped_natural_update():
     """``NaturalGuide.natural_update`` is a pyrox-side adapter — its
-    output must match :func:`gaussx.damped_natural_update` called
+    output must match :func:`gaussx_infer.damped_natural_update` called
     directly on the same arrays."""
     M = 4
     m_a, S_a = _toy_moments(M=M, seed=14)
@@ -545,9 +547,9 @@ def test_delta_predict_variance_is_exact_prior_conditional_no_jitter():
     jitter term.
 
     Routing the zero variational covariance through
-    :func:`gaussx.safe_cholesky` would inject a tiny PSD perturbation
+    :func:`gaussx_linalg.safe_cholesky` would inject a tiny PSD perturbation
     that survives into the predictive variance. ``DeltaGuide.predict``
-    bypasses that path by calling :func:`gaussx.whitened_svgp_predict`
+    bypasses that path by calling :func:`gaussx_infer.whitened_svgp_predict`
     directly with a zero whitened Cholesky factor, so the predictive
     variance equals the prior conditional ``k(x, x) - K_xz K_zz^{-1}
     K_zx`` to working precision."""
@@ -590,7 +592,7 @@ def test_delta_kl_with_zero_loc_is_just_log_normalizer():
 
 def test_all_guides_default_solver_to_none():
     """Every guide accepts an optional ``solver`` field that defaults to
-    ``None`` — the user opts in to a custom :class:`gaussx.AbstractSolverStrategy`
+    ``None`` — the user opts in to a custom :class:`gaussx_linalg.AbstractSolverStrategy`
     by passing one to the constructor or to ``init``."""
     M = 4
     assert FullRankGuide.init(num_inducing=M).solver is None
@@ -664,7 +666,7 @@ def test_natural_guide_log_prob_invariant_to_dense_solver_choice():
 
 def test_delta_guide_kl_invariant_to_dense_solver_choice():
     """``DeltaGuide.kl_divergence`` passes the solver to
-    :func:`gaussx.gaussian_log_prob` — explicit
+    :func:`gaussx_infer.gaussian_log_prob` — explicit
     :class:`DenseSolver` matches the default resolution."""
     _, _, _, K_zz_op, _, _ = _toy_setup()
     M = K_zz_op.in_size()
@@ -679,7 +681,7 @@ def test_delta_guide_kl_invariant_to_dense_solver_choice():
 
 
 def test_fullrank_log_prob_invariant_to_dense_solver_choice():
-    """``FullRankGuide.log_prob`` delegates to :func:`gaussx.gaussian_log_prob`
+    """``FullRankGuide.log_prob`` delegates to :func:`gaussx_infer.gaussian_log_prob`
     — explicit :class:`DenseSolver` matches the default."""
     M = 4
     key = jr.PRNGKey(501)
@@ -693,7 +695,7 @@ def test_fullrank_log_prob_invariant_to_dense_solver_choice():
 
 def test_meanfield_log_prob_invariant_to_dense_solver_choice():
     """``MeanFieldGuide.log_prob`` routes through
-    :func:`gaussx.gaussian_log_prob` with a diagonal operator —
+    :func:`gaussx_infer.gaussian_log_prob` with a diagonal operator —
     explicit :class:`DenseSolver` matches the default."""
     M = 4
     scale = jnp.array([0.5, 1.0, 1.5, 2.0])
@@ -705,7 +707,7 @@ def test_meanfield_log_prob_invariant_to_dense_solver_choice():
 
 
 def test_whitened_log_prob_invariant_to_dense_solver_choice():
-    """``WhitenedGuide.log_prob`` delegates to :func:`gaussx.gaussian_log_prob`
+    """``WhitenedGuide.log_prob`` delegates to :func:`gaussx_infer.gaussian_log_prob`
     — explicit :class:`DenseSolver` matches the default."""
     M = 4
     key = jr.PRNGKey(701)

@@ -23,7 +23,8 @@ from typing import TYPE_CHECKING
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -51,9 +52,9 @@ class _ConditionedLatent(eqx.Module):
     null_space: Float[Array, "n k"] | None
 
     @property
-    def posterior(self) -> gx.GaussianMRF | gx.ConstrainedGMRF:
+    def posterior(self) -> gaussx_infer.GaussianMRF | gaussx_infer.ConstrainedGMRF:
         """The latent vector's posterior as a gaussx field, hard constraints kriged."""
-        field = gx.GaussianMRF(self.fit.mode, self.fit.hessian)
+        field = gaussx_infer.GaussianMRF(self.fit.mode, self.fit.hessian)
         if self.constraints is None:
             return field
         # Vᵀ x = 0
@@ -74,7 +75,7 @@ class _ConditionedLatent(eqx.Module):
         return self.fit.mode, self.posterior.marginal_variances()
 
     def _predict(
-        self, new_data: Mapping[str, ArrayLike], projector: gx.SparseOperator | None
+        self, new_data: Mapping[str, ArrayLike], projector: gaussx_linalg.SparseOperator | None
     ) -> tuple[Float[Array, " M"], Float[Array, " M"]]:
         A = self.prior.projector(new_data) if projector is None else projector
         mean = A.mv(self.fit.mode)
@@ -83,7 +84,7 @@ class _ConditionedLatent(eqx.Module):
             mean = mean + offset
         return mean, self._predictor_variance(A)
 
-    def _predictor_variance(self, A: gx.SparseOperator) -> Float[Array, " M"]:
+    def _predictor_variance(self, A: gaussx_linalg.SparseOperator) -> Float[Array, " M"]:
         r"""$a_i^\top \Sigma a_i$ for every row of ``A``, one solve per row.
 
         A new row may couple nodes that no observation couples, so the
@@ -117,7 +118,7 @@ class _ConditionedLatent(eqx.Module):
         n_samples: int = 1,
         new_data: Mapping[str, ArrayLike] | None = None,
         *,
-        projector: gx.SparseOperator | None = None,
+        projector: gaussx_linalg.SparseOperator | None = None,
     ) -> Float[Array, "S n"] | Float[Array, "S M"]:
         r"""Joint posterior draws of the latent vector, or of $\eta$ at ``new_data``.
 
@@ -189,7 +190,7 @@ class ConditionedLGM(_ConditionedLatent):
         self,
         new_data: Mapping[str, ArrayLike],
         *,
-        projector: gx.SparseOperator | None = None,
+        projector: gaussx_linalg.SparseOperator | None = None,
         include_noise: bool = False,
     ) -> tuple[Float[Array, " M"], Float[Array, " M"]]:
         r"""Mean and variance of the linear predictor $\eta = A x + o$ at ``new_data``.
@@ -251,7 +252,7 @@ class ConditionedNonGaussLGM(_ConditionedLatent):
         self,
         new_data: Mapping[str, ArrayLike],
         *,
-        projector: gx.SparseOperator | None = None,
+        projector: gaussx_linalg.SparseOperator | None = None,
     ) -> tuple[Float[Array, " M"], Float[Array, " M"]]:
         r"""Mean and variance of the linear predictor $\eta = A x + o$ at ``new_data``.
 
@@ -270,7 +271,7 @@ class ConditionedNonGaussLGM(_ConditionedLatent):
         return self._predict(new_data, projector)
 
 
-def row_entries(A: gx.SparseOperator) -> tuple[Int[Array, "M k"], Float[Array, "M k"]]:
+def row_entries(A: gaussx_linalg.SparseOperator) -> tuple[Int[Array, "M k"], Float[Array, "M k"]]:
     """Columns and values of each row of ``A``, padded with zeros to one length.
 
     The layout is host work on the static pattern; the values stay traced.
@@ -310,4 +311,4 @@ def constraint_kriging(
     S = einx.dot("n a, n b -> a b", V, W)
     S_op = lx.MatrixLinearOperator(S, lx.positive_semidefinite_tag)
     # G = W S⁻¹
-    return W, gx.solve_columns(S_op, W.T).T
+    return W, gaussx_linalg.solve_columns(S_op, W.T).T

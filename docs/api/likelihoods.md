@@ -16,12 +16,12 @@ pyrox-gp's likelihoods are observation models too: each one's `build(y, theta, d
 
 | pyrox name | gaussx likelihood it builds |
 |---|---|
-| `pyrox_gp.GaussianLikelihood` | `gaussx.GaussianLikelihood` |
-| `pyrox_gp.BernoulliLikelihood` | `gaussx.BernoulliLikelihood` |
-| `pyrox_gp.PoissonLikelihood` | `gaussx.PoissonLikelihood` |
-| `pyrox_gp.StudentTLikelihood` | `gaussx.StudentTLikelihood` |
-| `pyrox_gp.SoftmaxLikelihood` | `gaussx.SoftmaxLikelihood` |
-| `pyrox_gp.HeteroscedasticGaussianLikelihood` | `gaussx.HeteroscedasticGaussianLikelihood` |
+| `pyrox_gp.GaussianLikelihood` | `gaussx_infer.GaussianLikelihood` |
+| `pyrox_gp.BernoulliLikelihood` | `gaussx_infer.BernoulliLikelihood` |
+| `pyrox_gp.PoissonLikelihood` | `gaussx_infer.PoissonLikelihood` |
+| `pyrox_gp.StudentTLikelihood` | `gaussx_infer.StudentTLikelihood` |
+| `pyrox_gp.SoftmaxLikelihood` | `gaussx_infer.SoftmaxLikelihood` |
+| `pyrox_gp.HeteroscedasticGaussianLikelihood` | `gaussx_infer.HeteroscedasticGaussianLikelihood` |
 
 ::: pyrox.likelihoods.AbstractObservation
 
@@ -40,7 +40,7 @@ zip_lik = DistLikelihood(
 )
 ```
 
-Its log density is the distribution's `log_prob`, site by site. The core imports no gaussx, so `build(y, theta, data)` does not return a gaussx likelihood as the other observation models do: it returns the per-site log density and data that `gaussx.CallableLikelihood` takes. pyrox-gp's inference (Laplace, Gauss-Newton, posterior linearisation, EP, the SVGP expected log likelihood, CVI) and pyrox-ssm's Markov strategies wrap that pair as `gaussx.CallableLikelihood(*zip_lik.build(y, {}, data))`, so they take its site derivatives and expectations from gaussx. The inputs reach `make_dist` as `data_i["X"]`.
+Its log density is the distribution's `log_prob`, site by site. The core imports no gaussx, so `build(y, theta, data)` does not return a gaussx likelihood as the other observation models do: it returns the per-site log density and data that `gaussx_infer.CallableLikelihood` takes. pyrox-gp's inference (Laplace, Gauss-Newton, posterior linearisation, EP, the SVGP expected log likelihood, CVI) and pyrox-ssm's Markov strategies wrap that pair as `gaussx_infer.CallableLikelihood(*zip_lik.build(y, {}, data))`, so they take its site derivatives and expectations from gaussx. The inputs reach `make_dist` as `data_i["X"]`.
 
 `theta` holds arrays that are leaves of the module, so they receive gradients and can be NumPyro sample values: inside a model, `DistLikelihood(make_dist, theta={"pi": numpyro.sample("pi", dist.Beta(2.0, 4.0))})` passed to `pyrox_ssm.markov_laplace_factor` puts the gate under NUTS. `make_dist` itself is a static field, so a parameter it closes over never trains. `make_dist` must return one site's distribution for one site's inputs, and `log_prob(f, y, X)` calls it on every site at once, so it should broadcast over a leading site axis as NumPyro distributions do.
 

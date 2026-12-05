@@ -11,7 +11,7 @@ core (`pyrox.likelihoods`) and is re-exported here.
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import numpyro.distributions as dist
@@ -36,7 +36,7 @@ class Gaussian(AbstractObservation):
         return {"prec": (self.prec_prior, default_transform(self.prec_prior))}
 
     def build(self, y, theta, data):
-        return gx.GaussianLikelihood(y, 1.0 / theta["prec"])
+        return gaussx_infer.GaussianLikelihood(y, 1.0 / theta["prec"])
 
     def site_distribution(self, eta, theta, data):
         return dist.Normal(eta, jax.lax.rsqrt(theta["prec"]))
@@ -48,7 +48,7 @@ class Poisson(AbstractObservation):
     name: str = eqx.field(static=True, default="lik")
 
     def build(self, y, theta, data):
-        return gx.PoissonLikelihood(y)
+        return gaussx_infer.PoissonLikelihood(y)
 
     def site_distribution(self, eta, theta, data):
         return _Poisson(jnp.exp(eta))
@@ -60,7 +60,7 @@ class Bernoulli(AbstractObservation):
     name: str = eqx.field(static=True, default="lik")
 
     def build(self, y, theta, data):
-        return gx.BernoulliLikelihood(y)
+        return gaussx_infer.BernoulliLikelihood(y)
 
     def site_distribution(self, eta, theta, data):
         return _Binomial(jnp.ones_like(eta), eta)
@@ -72,7 +72,7 @@ class Binomial(AbstractObservation):
     name: str = eqx.field(static=True, default="lik")
 
     def build(self, y, theta, data):
-        return gx.BinomialLikelihood(y, jnp.asarray(data["n_trials"]))
+        return gaussx_infer.BinomialLikelihood(y, jnp.asarray(data["n_trials"]))
 
     def site_distribution(self, eta, theta, data):
         return _Binomial(_per_site(data["n_trials"], eta), eta)
@@ -90,7 +90,7 @@ class NegativeBinomial(AbstractObservation):
         return {"size": (self.size_prior, default_transform(self.size_prior))}
 
     def build(self, y, theta, data):
-        return gx.NegativeBinomialLikelihood(y, theta["size"])
+        return gaussx_infer.NegativeBinomialLikelihood(y, theta["size"])
 
     def site_distribution(self, eta, theta, data):
         return _NegativeBinomial(eta, theta["size"])

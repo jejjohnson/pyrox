@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import dataclasses
 
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import pytest
@@ -132,7 +132,7 @@ def test_markov_laplace_matches_dense_laplace_on_matern12() -> None:
     assert jnp.allclose(markov_cond.q_var, dense_var, atol=1e-3)
 
     # The dense Laplace evidence at the mode (#553): the Kalman marginal of the
-    # pseudo-observations plus gaussx.site_evidence_correction must equal
+    # pseudo-observations plus gaussx_infer.site_evidence_correction must equal
     # log p(y | f̂) − ½ f̂ᵀ K⁻¹ f̂ − ½ log det(I + W^½ K W^½).
     W = p * (1.0 - p)
     root = jnp.sqrt(W)
@@ -251,7 +251,7 @@ def _assert_same_fit(first, second) -> None:
 @pytest.mark.parametrize("strategy", _MARKOV_STRATEGIES)
 def test_default_integrator_is_gauss_hermite_order_20(strategy) -> None:
     built = strategy()
-    assert isinstance(built.integrator, gaussx.GaussHermiteIntegrator)
+    assert isinstance(built.integrator, gaussx_infer.GaussHermiteIntegrator)
     assert built.integrator.order == 20
     assert built.deg is None
 
@@ -262,7 +262,7 @@ def test_deg_warns_and_matches_the_integrator(strategy) -> None:
     with pytest.warns(DeprecationWarning, match=r"GaussHermiteIntegrator\(order=10\)"):
         from_deg = strategy(deg=10, max_iter=3)
     from_integrator = strategy(
-        integrator=gaussx.GaussHermiteIntegrator(order=10), max_iter=3
+        integrator=gaussx_infer.GaussHermiteIntegrator(order=10), max_iter=3
     )
     _assert_same_fit(
         from_deg.fit(prior, BernoulliLikelihood(), y),
@@ -285,7 +285,7 @@ def test_positional_arguments_keep_their_meaning(strategy) -> None:
 @pytest.mark.parametrize("strategy", _MARKOV_STRATEGIES)
 def test_deg_and_integrator_together_raise(strategy) -> None:
     with pytest.raises(ValueError, match="not both"):
-        strategy(deg=10, integrator=gaussx.GaussHermiteIntegrator(order=10))
+        strategy(deg=10, integrator=gaussx_infer.GaussHermiteIntegrator(order=10))
 
 
 @pytest.mark.parametrize("strategy", _MARKOV_STRATEGIES)
@@ -304,12 +304,12 @@ def test_posterior_linearization_cavity_expectations_match_the_old_grid() -> Non
     grad_lp = jax.grad(lp)
     mean = jnp.linspace(-1.0, 1.0, y.shape[0])
     var = jnp.linspace(0.2, 1.5, y.shape[0])
-    points, weights = gaussx.gauss_hermite_points(20, dim=1)
+    points, weights = gaussx_infer.gauss_hermite_points(20, dim=1)
     grid = mean[None] + jnp.sqrt(var)[None] * points[:, 0][:, None]
     per_node = jax.vmap(jax.vmap(grad_lp, in_axes=(0, 0)), in_axes=(0, None))(grid, y)
     expected = (weights / jnp.sqrt(2.0 * jnp.pi))[None] @ per_node
     got = site_expectation(
-        gaussx.GaussHermiteIntegrator(order=20), grad_lp, mean, var, y
+        gaussx_infer.GaussHermiteIntegrator(order=20), grad_lp, mean, var, y
     )
     assert jnp.allclose(got, expected[0], rtol=1e-12, atol=1e-12)
 
@@ -318,7 +318,7 @@ def test_posterior_linearization_converges_with_an_unscented_rule() -> None:
     prior, _, y = _make_bernoulli_timeseries(8)
     tol = 1e-6
     unscented = PosteriorLinearizationMarkov(
-        integrator=gaussx.UnscentedIntegrator(alpha=1.0), max_iter=200, tol=tol
+        integrator=gaussx_infer.UnscentedIntegrator(alpha=1.0), max_iter=200, tol=tol
     ).fit(prior, BernoulliLikelihood(), y)
     hermite = PosteriorLinearizationMarkov(max_iter=200, tol=tol).fit(
         prior, BernoulliLikelihood(), y
@@ -330,13 +330,13 @@ def test_posterior_linearization_converges_with_an_unscented_rule() -> None:
 
 def test_expectation_propagation_rejects_other_rules() -> None:
     with pytest.raises(TypeError, match="GaussHermiteIntegrator"):
-        ExpectationPropagationMarkov(integrator=gaussx.UnscentedIntegrator())
+        ExpectationPropagationMarkov(integrator=gaussx_infer.UnscentedIntegrator())
 
 
 def _pl_sites(cav_mean, cav_var, y):
     """PL's target sites: the cavity-averaged Newton step, by hand."""
     lp = lambda f_n, y_n: BernoulliLikelihood().log_prob(f_n[None], y_n[None])
-    rule = gaussx.GaussHermiteIntegrator(order=20)
+    rule = gaussx_infer.GaussHermiteIntegrator(order=20)
     g = site_expectation(rule, jax.grad(lp), cav_mean, cav_var, y)
     h = site_expectation(rule, jax.grad(jax.grad(lp)), cav_mean, cav_var, y)
     # λ = ḡ − h̄ m_c,  Λ = −h̄
@@ -345,7 +345,7 @@ def _pl_sites(cav_mean, cav_var, y):
 
 def _ep_sites(cav_mean, cav_var, y):
     """EP's target sites: tilted moments minus the cavity, by hand."""
-    points, weights = gaussx.gauss_hermite_points(20, dim=1)
+    points, weights = gaussx_infer.gauss_hermite_points(20, dim=1)
     weights = weights / jnp.sqrt(2.0 * jnp.pi)
     f = cav_mean[None] + jnp.sqrt(cav_var)[None] * points[:, 0][:, None]
     # p(yₙ | f) at every node, for a logit link

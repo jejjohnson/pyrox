@@ -11,8 +11,8 @@ version: 0.1.0
 >
 > | This document | New home |
 > |---|---|
-> | Layer 0, `pyrox.gp._src.fem` (mesh, FEM matrices) | `gaussx.fem_matrices`, `gaussx.fem_projector`, `gaussx.spde_precision` |
-> | Layer 1, `SPDESolver` | `gaussx.GaussianMRF` with `gaussx.SparseCholeskySolver` |
+> | Layer 0, `pyrox.gp._src.fem` (mesh, FEM matrices) | `gaussx_linalg.fem_matrices`, `gaussx_linalg.fem_projector`, `gaussx_linalg.spde_precision` |
+> | Layer 1, `SPDESolver` | `gaussx_infer.GaussianMRF` with `gaussx_linalg.SparseCholeskySolver` |
 > | Layer 2, `spde_gp_factor` | the `pyrox_lgm.SPDE` component and its NumPyro face |
 >
 > Non-stationary and rational-$\alpha$ extensions (section 8) remain

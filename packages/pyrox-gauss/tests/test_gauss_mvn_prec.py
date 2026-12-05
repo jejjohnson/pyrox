@@ -11,7 +11,7 @@ import jax
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
-from gaussx._testing import (
+from gaussx_linalg._testing import (
     assert_sample_moments,
     psd_operator,
     random_pd_matrix,
@@ -289,7 +289,7 @@ class TestJIT:
 
 
 def _scaled_kronecker_precision():
-    from gaussx import Kronecker
+    from gaussx_linalg import Kronecker
 
     A = psd_operator([[2.0, 0.5], [0.5, 1.0]])
     B = psd_operator([[1.0, 0.2, 0.0], [0.2, 1.5, 0.3], [0.0, 0.3, 1.2]])
@@ -343,7 +343,7 @@ def test_precision_sample_under_jit():
 
 def _sparse_precision():
     import numpy as np
-    from gaussx import SparseOperator
+    from gaussx_linalg import SparseOperator
 
     rows = np.array([0, 1, 2, 0, 1, 1, 2])
     cols = np.array([0, 1, 2, 1, 0, 2, 1])
@@ -356,7 +356,7 @@ def _sparse_precision():
 def test_scaled_composite_with_a_sparse_block_still_samples():
     """gh-298 review: 2 * BlockDiag(sparse, dense) must not be unwrapped into
     BlockDiag's Cholesky, which cannot hold a sparse factor."""
-    from gaussx import BlockDiag
+    from gaussx_linalg import BlockDiag
 
     dense = lx.MatrixLinearOperator(2 * jnp.eye(2), lx.positive_semidefinite_tag)
     precision = 2.0 * BlockDiag(_sparse_precision(), dense)

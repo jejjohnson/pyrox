@@ -22,7 +22,7 @@ import jax
 import jax.numpy as jnp
 import numpyro
 import numpyro.distributions as dist
-from gaussx import SDEKernel
+from gaussx_infer import SDEKernel
 from jaxtyping import Array, Bool, Float
 
 from pyrox_ssm._hierarchical import _site_axes

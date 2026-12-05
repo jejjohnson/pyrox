@@ -7,19 +7,19 @@ Kalman-based Markov GP moved to pyrox-ssm (``pyrox_ssm.SDEKernel``,
 ``pyrox_ssm.MarkovGPPrior``).
 
 Solver strategies intentionally live in `gaussx`, not here. Use
-``gaussx.AbstractSolverStrategy`` (combined solve + logdet),
+``gaussx_linalg.AbstractSolverStrategy`` (combined solve + logdet),
 ``AbstractSolveStrategy``, or ``AbstractLogdetStrategy`` — with concretes
-like ``gaussx.DenseSolver``, ``gaussx.CGSolver``, ``gaussx.BBMMSolver``,
-and ``gaussx.ComposedSolver``. The pyrox model entry points
+like ``gaussx_linalg.DenseSolver``, ``gaussx_linalg.CGSolver``, ``gaussx_linalg.BBMMSolver``,
+and ``gaussx_linalg.ComposedSolver``. The pyrox model entry points
 (``GPPrior``, ``gp_factor``, ``gp_sample``) accept any solver strategy.
 A prior takes the linear-algebra choices as three separate fields,
-``solver``, ``preconditioner`` (a ``gaussx.AbstractPreconditioner``) and
-``logdet`` (a ``gaussx.AbstractLogdetStrategy``), which its
+``solver``, ``preconditioner`` (a ``gaussx_linalg.AbstractPreconditioner``) and
+``logdet`` (a ``gaussx_linalg.AbstractLogdetStrategy``), which its
 ``solver_strategy()`` composes into one strategy with
-``gaussx.compose_solver`` (pyrox#550).
+``gaussx_linalg.compose_solver`` (pyrox#550).
 
 Gaussian-expectation integrators live in `gaussx` too — use
-``gaussx.AbstractIntegrator`` (and its concretes
+``gaussx_infer.AbstractIntegrator`` (and its concretes
 ``GaussHermiteIntegrator``, ``MonteCarloIntegrator``,
 ``UnscentedIntegrator``, ``TaylorIntegrator``) wherever pyrox needs to
 take expectations against a ``GaussianState``.

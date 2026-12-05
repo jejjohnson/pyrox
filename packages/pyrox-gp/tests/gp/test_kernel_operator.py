@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -46,11 +46,11 @@ def test_lineax_structure_functions():
 
 
 SOLVERS = {
-    "cg": gx.CGSolver(rtol=1e-8, atol=1e-8),
-    "minres": gx.MINRESSolver(rtol=1e-8, atol=1e-8),
-    "lsmr": gx.LSMRSolver(atol=1e-10, btol=1e-10, max_steps=4000),
-    "bbmm": gx.BBMMSolver(rtol=1e-8, atol=1e-8),
-    "preconditioned_cg": gx.PreconditionedCGSolver(
+    "cg": gaussx_linalg.CGSolver(rtol=1e-8, atol=1e-8),
+    "minres": gaussx_linalg.MINRESSolver(rtol=1e-8, atol=1e-8),
+    "lsmr": gaussx_linalg.LSMRSolver(atol=1e-10, btol=1e-10, max_steps=4000),
+    "bbmm": gaussx_linalg.BBMMSolver(rtol=1e-8, atol=1e-8),
+    "preconditioned_cg": gaussx_linalg.PreconditionedCGSolver(
         preconditioner_rank=20, shift=0.1, rtol=1e-8, atol=1e-8
     ),
 }

@@ -22,10 +22,11 @@ classifiers = [
 dependencies = [
     "pyrox",
     "argminax>=0.0.11",
-    "gaussx>=0.9.0",
+    "gaussx-infer>=0.10.0",
+    "gaussx-linalg>=0.10.0",
     "integrix>=0.0.16",
     "pyrox-gauss",
-    "kernellib>=0.0.23",
+    "kernellib>=0.0.24",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.7",
     "lineax>=0.1.1",
     "optimistix>=0.1.0",
@@ -63,10 +64,12 @@ Repository = "https://github.com/jejjohnson/pyrox"
 # (gaussx#884) that the non-Gaussian fits, the presets and the guides use.
 # v0.9.0, the tag pinned, drops gaussx's copies of the uncertain-input
 # predictions (gaussx#910), which live here, and is what filterax needs.
-gaussx = { git = "https://github.com/jejjohnson/gaussx.git", tag = "v0.9.0" }
+# One tag for every gaussx package: they import each other from the same commit.
+gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-infer" }
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-linalg" }
 # kernellib is not yet on PyPI either; same pattern. 0.0.5 carries the
 # spectral methods and RFF draws `_basis` delegates to, and needs gaussx >= 0.2.0.
-kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.23" }
+kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.24" }
 # The Newton loop of `LaplaceInference` and `GaussNewtonInference`
 # (`argminax.solve.laplace_mode_covariance`, which takes a gaussx solver and
 # stays matrix-free with an iterative one from v0.0.11), and the site loop of

@@ -41,7 +41,7 @@ def _gaussx_deprecations_are_errors():
     is imported after the x64 flag above and only when it is installed.
     """
     try:
-        from gaussx._deprecation import GaussxDeprecationWarning
+        from gaussx_linalg import GaussxDeprecationWarning
     except ImportError:
         yield
         return

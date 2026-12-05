@@ -9,7 +9,7 @@ three steps:
    $u$;
 2. an integration design $\{u_k, w_k\}$ around it: by default R-INLA's own
    (`_rinla_design`: its fixed grid for $m \le 2$, a CCD above, both
-   stretched by the skewness corrections), or `gaussx.theta_design`'s
+   stretched by the skewness corrections), or `gaussx_infer.theta_design`'s
    ``"grid"``, ``"ccd"`` or ``"eb"`` on request;
 3. per design point, the Gaussian approximation of $x\mid y, \theta_k$
    (mode, Takahashi marginal variances kriged onto the hard constraints,
@@ -26,7 +26,7 @@ from collections.abc import Mapping
 from typing import Literal, cast
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -214,7 +214,7 @@ def _fit_point(model, A, data, u, n_iter, subspace, sla=False):
     if subspace:
         # gaussx types the correction's input as its own LaplaceResult, whose
         # fields argminax's result has: rebuild it, no numerics change.
-        laplace = gx.LaplaceResult(
+        laplace = gaussx_infer.LaplaceResult(
             mode=fit.mode,
             hessian=fit.hessian,
             factor=fit.factor,
@@ -222,7 +222,7 @@ def _fit_point(model, A, data, u, n_iter, subspace, sla=False):
             n_iter=fit.n_iter,
             converged=fit.converged,
         )
-        mean = gx.vb_mean_correction(
+        mean = gaussx_infer.vb_mean_correction(
             laplace,
             prior,
             lik,
@@ -468,7 +468,7 @@ def inla(
             binomial model), the node index of each observation per
             component, and the fixed-effect covariates.
         strategy: ``"vb"`` (default, as R-INLA since 22.11) corrects the
-            Gaussian approximation's mean by `gaussx.vb_mean_correction` in
+            Gaussian approximation's mean by `gaussx_infer.vb_mean_correction` in
             the span of R-INLA's nodes (`_vb_subspace`: the fixed effects,
             every node of a component with at most 30, 30 evenly spaced
             nodes of a larger one);
@@ -490,7 +490,7 @@ def inla(
             stretch's Jacobian, its two-hyperparameter grid scaled by
             $f_0\sqrt2$ integrates a Gaussian's variance as 0.87, and the
             range limit drops the tails that wide design points add.
-            ``"grid"`` and ``"ccd"`` are `gaussx.theta_design`'s unstretched
+            ``"grid"`` and ``"ccd"`` are `gaussx_infer.theta_design`'s unstretched
             designs, summarised as plain mixtures (``"grid"`` refined by
             ``grid_step`` and ``grid_threshold`` converges to the exact
             integral); ``"eb"`` is the mode alone. Under every design but
@@ -657,7 +657,7 @@ def _inla_once(
         log_jac = jnp.asarray(np.sum(np.log(stretch), axis=1))
     elif m:
         method = cast(Literal["eb", "grid", "ccd"], integration)
-        points, log_w = gx.theta_design(
+        points, log_w = gaussx_infer.theta_design(
             log_post,
             u_star,
             method=method,
@@ -925,11 +925,11 @@ def _hyperpar_summaries(model, u_star, cov_u, marginals=None) -> dict[str, Summa
             sd_u = jnp.sqrt(jnp.diagonal(cov_u)[i : i + size])
             qs = [to_user(u_star[i : i + size] + zq * sd_u) for zq in z]
             # (𝔼[g(u)], Cov[g(u)], ·) for u ~ N(u*, Σᵤ), g = to_user flattened
-            mean, cov, _ = gx.moment_transform(
+            mean, cov, _ = gaussx_infer.moment_transform(
                 lambda u: jnp.ravel(to_user(u)),
                 u_star[i : i + size],
                 cov_u[i : i + size, i : i + size],
-                integrator=gx.GaussHermiteIntegrator(order=_EB_ORDER),
+                integrator=gaussx_infer.GaussHermiteIntegrator(order=_EB_ORDER),
             )
             mean = mean.reshape(qs[0].shape)
             # sd = √diag(Cov[g(u)])
