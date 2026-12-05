@@ -22,8 +22,8 @@ classifiers = [
 dependencies = [
     "pyrox",
     "argminax>=0.0.11",
-    "gaussx>=0.8.4",
-    "integrix>=0.0.14",
+    "gaussx>=0.9.0",
+    "integrix>=0.0.16",
     "pyrox-gauss",
     "kernellib>=0.0.23",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.7",
@@ -61,7 +61,9 @@ Repository = "https://github.com/jejjohnson/pyrox"
 # v0.8.4 carries the stochastic site variances (`SitePosterior.variance`,
 # gaussx#827), `FITCPreconditioner` (gaussx#824) and `gaussian_kl(solver=)`
 # (gaussx#884) that the non-Gaussian fits, the presets and the guides use.
-gaussx = { git = "https://github.com/jejjohnson/gaussx.git", tag = "v0.8.4" }
+# v0.9.0, the tag pinned, drops gaussx's copies of the uncertain-input
+# predictions (gaussx#910), which live here, and is what filterax needs.
+gaussx = { git = "https://github.com/jejjohnson/gaussx.git", tag = "v0.9.0" }
 # kernellib is not yet on PyPI either; same pattern. 0.0.5 carries the
 # spectral methods and RFF draws `_basis` delegates to, and needs gaussx >= 0.2.0.
 kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.23" }
@@ -73,10 +75,11 @@ kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.2
 # pyrox-lgm, pyrox-nn and pyrox-ssm.
 argminax = { git = "https://github.com/jejjohnson/argminax.git", tag = "v0.0.11" }
 # integrix is not yet on PyPI either. v0.0.14 carries the kernel expectations
+# (v0.0.16, the tag pinned, adds the resamplers filterax's particle filter uses)
 # Ψ₀, Ψ₁ and Ψ₂ (`integrix.expect.kernel_expectations`, integrix#121) that the
 # uncertain-input predictions in `_uncertain.py` are built on. It pins gaussx
 # and functax by URL; the root override keeps the workspace's one source of each.
-integrix = { git = "https://github.com/jejjohnson/integrix.git", tag = "v0.0.14" }
+integrix = { git = "https://github.com/jejjohnson/integrix.git", tag = "v0.0.16" }
 
 [build-system]
 requires = ["hatchling>=1.27"]
