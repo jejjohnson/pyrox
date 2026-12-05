@@ -2862,7 +2862,7 @@ provides-extras = ["optax", "bnf", "xarray", "colab"]
 
 [[package]]
 name = "pyrox-ssm"
-version = "0.2.4"
+version = "0.2.5"
 source = { editable = "packages/pyrox-ssm" }
 dependencies = [
     { name = "argminax" },

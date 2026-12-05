@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.5](https://github.com/jejjohnson/pyrox/compare/pyrox-ssm-v0.2.4...pyrox-ssm-v0.2.5) (2026-12-05)
+
+
+### Features
+
+* **ssm:** particle_factor adds a filterax particle filter's log-evidence to a NumPyro model ([#618](https://github.com/jejjohnson/pyrox/issues/618)) ([7e58ff4](https://github.com/jejjohnson/pyrox/commit/7e58ff4dee917780cf522cd44b2ae6ae4888f9c6)), closes [#611](https://github.com/jejjohnson/pyrox/issues/611)
+
 ## [0.2.4](https://github.com/jejjohnson/pyrox/compare/pyrox-ssm-v0.2.3...pyrox-ssm-v0.2.4) (2026-12-05)
 
 

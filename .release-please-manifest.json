@@ -3,7 +3,7 @@
   "packages/pyrox-gp": "0.4.1",
   "packages/pyrox-nn": "0.3.1",
   "packages/pyrox-lgm": "0.2.1",
-  "packages/pyrox-ssm": "0.2.4",
+  "packages/pyrox-ssm": "0.2.5",
   "packages/pyrox-gauss": "0.1.2",
   "packages/pyrox-flows": "0.0.1",
   "packages/pyrox-xtreme": "0.0.4"
