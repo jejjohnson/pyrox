@@ -77,8 +77,10 @@ plugins:
             # (fourier_features, seasonal_features, seasonal_frequencies).
             # griffe must preload these external packages to resolve those
             # aliases; without this the render path raises
-            # AliasResolutionError and the deploy fails.
-            preload_modules: [gaussx, geonnax, functax, gauss_flows_maps]
+            # AliasResolutionError and the deploy fails. Since gaussx 0.10.0
+            # the gaussx names are star-imports from gaussx_infer, gaussx_linalg
+            # and gaussx_sketch, so those are preloaded too.
+            preload_modules: [gaussx, gaussx_infer, gaussx_linalg, gaussx_sketch, geonnax, functax, gauss_flows_maps]
 
 nav:
   - Overview: index.md
