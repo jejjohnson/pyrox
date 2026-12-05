@@ -1,7 +1,7 @@
 """Tests for the Normalizing Kalman Filter model surface.
 
 Load-bearing facts pinned here: ``warp=None`` reduces *exactly* to a
-direct ``gaussx.kalman_filter`` call (the test that catches a mis-wired
+direct ``gaussx_infer.kalman_filter`` call (the test that catches a mis-wired
 warp default); the warped marginal equals both ``gauss_flows``'
 ``normalizing_kalman_filter`` density and the dense ``(TM, TM)`` joint
 change-of-variables; masking agrees with the exact marginal over
@@ -25,7 +25,7 @@ from __future__ import annotations
 import sys
 
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -121,7 +121,7 @@ def _dense_log_marginal(base, y, warp=None, mask=None):
 
 
 def test_warp_none_reduces_to_direct_kalman_filter():
-    """``warp=None`` must equal a direct ``gaussx.kalman_filter`` call
+    """``warp=None`` must equal a direct ``gaussx_infer.kalman_filter`` call
     exactly — this is the test that catches a mis-wired warp default."""
     base = _base()
 
@@ -131,7 +131,7 @@ def test_warp_none_reduces_to_direct_kalman_filter():
     prior = NormalizingKalmanPrior(base, mean_fn=mean_fn)
     y = base.sample(jr.key(0)) + mean_fn(jnp.arange(T, dtype=jnp.float64))
 
-    direct = gaussx.kalman_filter(
+    direct = gaussx_infer.kalman_filter(
         base.A,
         base.H,
         base.Q,
@@ -305,8 +305,10 @@ def test_ensemble_map_over_seeds_is_finite():
 
 def _rts_reference(base, z):
     """Warped-space observation moments straight from gaussx."""
-    state = gaussx.kalman_filter(base.A, base.H, base.Q, base.R, z, base.m0, base.P0)
-    m_smooth, P_smooth = gaussx.rts_smoother(state, base.A)
+    state = gaussx_infer.kalman_filter(
+        base.A, base.H, base.Q, base.R, z, base.m0, base.P0
+    )
+    m_smooth, P_smooth = gaussx_infer.rts_smoother(state, base.A)
     mz = m_smooth @ base.H.T
     vz = jax.vmap(lambda P: jnp.diag(base.H @ P @ base.H.T))(P_smooth) + jnp.diag(
         base.R
@@ -531,10 +533,10 @@ def test_condition_holds_the_smoothed_moments_and_the_last_filtered_state():
     y = base.sample(jr.key(40))
     cond = NormalizingKalmanPrior(base).condition(y)
     assert isinstance(cond, ConditionedNormalizingKalman)
-    state = gaussx.kalman_filter(
+    state = gaussx_infer.kalman_filter(
         base.A, base.H, base.Q, base.R, y, base.m0, base.P0, mask=None
     )
-    m_smooth, P_smooth = gaussx.rts_smoother(state, base.A)
+    m_smooth, P_smooth = gaussx_infer.rts_smoother(state, base.A)
     assert jnp.array_equal(cond.smoothed_means, m_smooth)
     assert jnp.array_equal(cond.smoothed_covs, P_smooth)
     assert jnp.array_equal(cond.last_filtered_mean, state.filtered_means[-1])

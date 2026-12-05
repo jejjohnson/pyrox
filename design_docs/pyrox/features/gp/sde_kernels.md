@@ -245,7 +245,7 @@ $$H_{\Sigma} = [H_1, \ldots, H_K], \qquad P_{\infty,\Sigma} = \text{blkdiag}(P_{
 
 The total state dimension is $d_\Sigma = \sum_i d_i$.
 
-**Complexity:** State dimension $d = \sum_i d_i$. Per-step cost $O(d^2)$ (exploiting block-diagonal structure via `gaussx.BlockDiag`). Total: $O(Nd^2)$.
+**Complexity:** State dimension $d = \sum_i d_i$. Per-step cost $O(d^2)$ (exploiting block-diagonal structure via `gaussx_linalg.BlockDiag`). Total: $O(Nd^2)$.
 
 ```python
 class SumSDE(eqx.Module):
@@ -488,13 +488,13 @@ and share the same downstream Kalman machinery:
 | Matrix exponential | `jax.scipy.linalg.expm` / `gaussx.matrix_exp` (planned) | $A_k = \exp(F \Delta t)$ |
 | Continuous Lyapunov solver | `gaussx.solve_lyapunov` (planned) | $P_\infty$ from $FP + PF^\top + LQ_cL^\top = 0$ |
 | Discrete process noise | $Q_k = P_\infty - A_k P_\infty A_k^\top$ | Avoids matrix-fraction decomposition |
-| Kalman filter | `gaussx.kalman_filter` | Sequential $O(Nd^3)$ forward pass |
-| RTS smoother | `gaussx.rts_smoother` | Backward pass |
-| Parallel Kalman | `gaussx.parallel_kalman_filter`, `gaussx.parallel_rts_smoother` | Associative-scan $O(\log N)$ depth |
-| SpInGP (precision-based) | `gaussx.spingp_posterior` (planned) | Sparse precision Kalman |
-| DARE (steady-state) | `gaussx.dare` (planned) | Uniform-$\Delta t$ shortcut |
-| Block-diagonal operators | `gaussx.BlockDiag` | Efficient sum-kernel structure |
-| Kronecker operators | `gaussx.Kronecker` | Efficient product-kernel structure |
+| Kalman filter | `gaussx_infer.kalman_filter` | Sequential $O(Nd^3)$ forward pass |
+| RTS smoother | `gaussx_infer.rts_smoother` | Backward pass |
+| Parallel Kalman | `gaussx_infer.parallel_kalman_filter`, `gaussx_infer.parallel_rts_smoother` | Associative-scan $O(\log N)$ depth |
+| SpInGP (precision-based) | `gaussx_infer.spingp_posterior` (planned) | Sparse precision Kalman |
+| DARE (steady-state) | `gaussx_infer.dare` (planned) | Uniform-$\Delta t$ shortcut |
+| Block-diagonal operators | `gaussx_linalg.BlockDiag` | Efficient sum-kernel structure |
+| Kronecker operators | `gaussx_linalg.Kronecker` | Efficient product-kernel structure |
 
 ---
 

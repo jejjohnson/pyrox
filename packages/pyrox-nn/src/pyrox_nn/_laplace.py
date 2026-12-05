@@ -15,7 +15,7 @@ import argminax.curvature
 import argminax.diagnose
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -113,14 +113,14 @@ class LastLayerLaplace(eqx.Module):
     prior_precision: Float[Array, ""]
     structure: Literal["full", "diag"] = eqx.field(static=True)
     jitter: float = eqx.field(static=True)
-    solver: gaussx.AbstractSolverStrategy | None = None
+    solver: gaussx_linalg.AbstractSolverStrategy | None = None
 
     def _lam(self, prior_precision: Array | float | None) -> Array:
         if prior_precision is None:
             return self.prior_precision
         return jnp.asarray(prior_precision, dtype=self.w_map.dtype)
 
-    def _strategy(self) -> gaussx.AbstractSolverStrategy | None:
+    def _strategy(self) -> gaussx_linalg.AbstractSolverStrategy | None:
         """The solver for H_λ, or ``None`` for structural dispatch."""
         return None if self.structure == "diag" else self.solver
 
@@ -145,7 +145,9 @@ class LastLayerLaplace(eqx.Module):
         if self.structure == "diag":
             return lx.DiagonalLinearOperator(self.ggn + shift)
         p = self.w_map.shape[0]
-        h = gaussx.symmetrize(self.ggn) + shift * jnp.eye(p, dtype=self.ggn.dtype)
+        h = gaussx_linalg.symmetrize(self.ggn) + shift * jnp.eye(
+            p, dtype=self.ggn.dtype
+        )
         return lx.MatrixLinearOperator(h, lx.positive_semidefinite_tag)
 
     def _posterior(
@@ -180,7 +182,7 @@ class LastLayerLaplace(eqx.Module):
         strategy = self._strategy()
         if strategy is None:
             # w_λ = H_λ⁻¹ (G w⋆ + b)
-            return gaussx.solve(self.precision(prior_precision), rhs)
+            return gaussx_linalg.solve(self.precision(prior_precision), rhs)
         # w_λ = H_λ⁻¹ (G w⋆ + b), by the posterior's solver
         return strategy.solve(self.precision(prior_precision), rhs)
 
@@ -212,15 +214,15 @@ class LastLayerLaplace(eqx.Module):
         strategy = self._strategy()
         if self.structure == "diag":
             # H⁻¹ is diagonal: Var = Σ_p J_*² / h_p.
-            var = einx.sum("[p] m", jac_t * gaussx.solve_columns(h, jac_t))
+            var = einx.sum("[p] m", jac_t * gaussx_linalg.solve_columns(h, jac_t))
         elif strategy is not None:
             # H⁻¹ J_*ᵀ, one solve per output point
-            solved = gaussx.solve_columns(h, jac_t, solver=strategy)
+            solved = gaussx_linalg.solve_columns(h, jac_t, solver=strategy)
             # Var = diag(J_* H⁻¹ J_*ᵀ)
             var = einx.sum("[p] m", jac_t * solved)
         else:
             # H = L Lᵀ, so J_* H⁻¹ J_*ᵀ has diagonal Σ_p (L⁻¹ J_*ᵀ)².
-            v = gaussx.solve_columns(gaussx.cholesky(h), jac_t)
+            v = gaussx_linalg.solve_columns(gaussx_linalg.cholesky(h), jac_t)
             var = einx.sum("[p] m", v**2)
         mean = f_map + jnp.reshape(shift, f_map.shape)
         return mean, jnp.reshape(var, f_map.shape)
@@ -248,7 +250,7 @@ class LastLayerLaplace(eqx.Module):
         $\mathcal{N}(0, \lambda^{-1} I)$ and the Gaussian normaliser
         carried by $\ell^*$. With a ``solver`` (``structure="full"``),
         $\log\det H_\lambda$ is the solver's own (``solver.logdet``,
-        stochastic for `gaussx.CGSolver`: fix its ``seed`` when comparing
+        stochastic for `gaussx_linalg.CGSolver`: fix its ``seed`` when comparing
         values of $\lambda$), since ``argminax.diagnose.evidence`` always
         takes the exact one.
 
@@ -275,7 +277,7 @@ class LastLayerLaplace(eqx.Module):
         # log |Sₐ| = −P log λ
         prior_cov_logdet = -p * jnp.log(lam)
         if self._strategy() is not None:
-            # argminax.diagnose.evidence takes gaussx.logdet, not the
+            # argminax.diagnose.evidence takes gaussx_linalg.logdet, not the
             # posterior's solver; the same formula with the solver's logdet,
             # log p(y) ≈ −𝒥 − ½ (log det H_λ + log |Sₐ|)
             logdet = posterior.logdet_precision()
@@ -336,9 +338,9 @@ class LastLayerLaplace(eqx.Module):
             g = self.ggn
             d, beta = self.w_map, self.loglik_grad
         else:
-            g, q = gaussx.eig(
+            g, q = gaussx_linalg.eig(
                 lx.MatrixLinearOperator(
-                    gaussx.symmetrize(self.ggn), lx.positive_semidefinite_tag
+                    gaussx_linalg.symmetrize(self.ggn), lx.positive_semidefinite_tag
                 )
             )
             d = einx.dot("p k, p -> k", q, self.w_map)
@@ -377,7 +379,7 @@ def last_layer_laplace(
     prior_precision: Float[Array, ""] | float = 1.0,
     structure: Literal["full", "diag"] = "full",
     jitter: float = 1e-8,
-    solver: gaussx.AbstractSolverStrategy | None = None,
+    solver: gaussx_linalg.AbstractSolverStrategy | None = None,
 ) -> LastLayerLaplace:
     r"""Fit a post-hoc GGN Laplace posterior over a parameter group.
 
@@ -419,12 +421,12 @@ def last_layer_laplace(
             array leaves are considered.
         prior_precision: Isotropic prior precision $\lambda$.
         structure: ``"full"`` keeps $J^\top J$; ``"diag"`` keeps its
-            diagonal (``gaussx.ggn_diagonal``).
+            diagonal (``gaussx_linalg.ggn_diagonal``).
         jitter: Added to the diagonal of the GGN (so of the precision)
             before factorizing, consistently in every use.
         solver: Optional gaussx solver strategy for the precision
             $H_\lambda$ with ``structure="full"``, e.g.
-            ``gaussx.CGSolver(rtol=1e-6)``: the mode, the predictive
+            ``gaussx_linalg.CGSolver(rtol=1e-6)``: the mode, the predictive
             variance (one solve per output point) and the evidence's
             log-determinant go through it, and it is passed to the argminax
             posterior. ``None`` keeps gaussx's dense dispatch. ``"diag"``
@@ -474,9 +476,9 @@ def last_layer_laplace(
     jac = jax.jacfwd(f)(w)  # (N, P)
     f_map = f(w)
     if structure == "diag":
-        ggn = gaussx.ggn_diagonal(jac) / sigma**2
+        ggn = gaussx_linalg.ggn_diagonal(jac) / sigma**2
     else:
-        # The dense P x P GGN, not gaussx.gauss_newton_precision's Woodbury
+        # The dense P x P GGN, not gaussx_linalg.gauss_newton_precision's Woodbury
         # form: optimize_prior_precision eigendecomposes G once to search
         # lambda in O(P) per step, and storing G (P^2) instead of J (N P)
         # is what lets N, the number of field samples, far exceed P.

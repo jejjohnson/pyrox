@@ -78,7 +78,7 @@ starts from the block-diagonal of its components' initial covariances.
 
 ## Linear-Gaussian state-space models
 
-`LinearGaussianSSMPrior` is the general Gaussian state-space model, given directly by its transitions `A_k`, observation matrices `H_k`, process and observation noise covariances `Q_k` and `R_k`, an initial state `N(m_0, P_0)` and an optional known observation offset `b_k`, so that `x_k = A_k x_{k-1} + eta_k` and `y_k = H_k x_k + b_k + eps_k` for `k = 1, …, T`. Use it when the dynamics are known as matrices rather than as a GP kernel: a local-level model, a multi-output state, a discretised physical model whose matrices carry priors. It follows the `gaussx.kalman_filter` convention of predicting before every update, so `y[0]` is scored against `A_1 x_0`; set `transition[0] = I` and `process_noise[0] = 0` to observe the initial state itself.
+`LinearGaussianSSMPrior` is the general Gaussian state-space model, given directly by its transitions `A_k`, observation matrices `H_k`, process and observation noise covariances `Q_k` and `R_k`, an initial state `N(m_0, P_0)` and an optional known observation offset `b_k`, so that `x_k = A_k x_{k-1} + eta_k` and `y_k = H_k x_k + b_k + eps_k` for `k = 1, …, T`. Use it when the dynamics are known as matrices rather than as a GP kernel: a local-level model, a multi-output state, a discretised physical model whose matrices carry priors. It follows the `gaussx_infer.kalman_filter` convention of predicting before every update, so `y[0]` is scored against `A_1 x_0`; set `transition[0] = I` and `process_noise[0] = 0` to observe the initial state itself.
 
 Observations are `(T, M)` (a flat `(T,)` series is accepted when `M = 1`), and every method takes a `mask=` either per step, `(T,)`, or per entry, `(T, M)`; a masked entry is marginalised out exactly and may hold `NaN`. `log_marginal`, `smooth` and `condition` give the prediction-error log marginal and the RTS-smoothed state moments, and `lgssm_factor` adds the log marginal to a NumPyro model:
 
@@ -104,7 +104,7 @@ def local_level(y, mask):
 
 After `condition(y, mask=mask)`, [`predict()`][pyrox_ssm.ConditionedLinearGaussianSSM.predict] returns each channel's posterior mean `H_k m_{k|T} + b_k` and variance `diag(H_k P_{k|T} H_kᵀ)` at every step, `(T, M)` each, and `include_noise=True` adds `diag(R_k)` for the band a new observation should fall in. The model is indexed by step, so to forecast or fill a gap, extend the matrices over the extra steps and mask them.
 
-`cond.sample(key, n_paths)` draws whole state paths $x_{1:T}$ from the posterior by backward sampling (`gaussx.rts_sample`), shaped `(S, T, D)`, for any quantity of several steps that the marginals cannot give (a maximum, a run length, a sum); `prior.sample(key, n)` simulates `(x, y)` from the model itself.
+`cond.sample(key, n_paths)` draws whole state paths $x_{1:T}$ from the posterior by backward sampling (`gaussx_infer.rts_sample`), shaped `(S, T, D)`, for any quantity of several steps that the marginals cannot give (a maximum, a run length, a sum); `prior.sample(key, n)` simulates `(x, y)` from the model itself.
 
 ::: pyrox_ssm.LinearGaussianSSMPrior
 ::: pyrox_ssm.ConditionedLinearGaussianSSM
@@ -112,7 +112,7 @@ After `condition(y, mask=mask)`, [`predict()`][pyrox_ssm.ConditionedLinearGaussi
 
 ## Nonlinear state-space models
 
-`nonlinear_ssm_factor` scores a series under nonlinear dynamics `x_k = f(x_{k-1}) + eta_k` and observations `y_k = h(x_k) + eps_k` with `gaussx.nonlinear_kalman_filter`, adds its log likelihood to the NumPyro model and returns the `gaussx.FilterState`; the gaussx integrator picks the filter (`TaylorIntegrator` for the EKF, `UnscentedIntegrator` for the UKF and the default, `CubatureIntegrator` for the CKF, `GaussHermiteIntegrator`, `MonteCarloIntegrator`). The log likelihood is gaussx's moment-matched surrogate, exact only when `f` and `h` are affine, and the time convention and the `mask=` are those of `LinearGaussianSSMPrior`:
+`nonlinear_ssm_factor` scores a series under nonlinear dynamics `x_k = f(x_{k-1}) + eta_k` and observations `y_k = h(x_k) + eps_k` with `gaussx_infer.nonlinear_kalman_filter`, adds its log likelihood to the NumPyro model and returns the `gaussx_infer.FilterState`; the gaussx integrator picks the filter (`TaylorIntegrator` for the EKF, `UnscentedIntegrator` for the UKF and the default, `CubatureIntegrator` for the CKF, `GaussHermiteIntegrator`, `MonteCarloIntegrator`). The log likelihood is gaussx's moment-matched surrogate, exact only when `f` and `h` are affine, and the time convention and the `mask=` are those of `LinearGaussianSSMPrior`:
 
 ```python
 import jax.numpy as jnp
@@ -128,7 +128,7 @@ def log_emission(y):  # x_k = a x_{k-1} + eta_k,  y_k = exp(x_k) + eps_k
     )
 ```
 
-`NonlinearGaussianSSMPrior` holds the same model, `(f, h, Q, R, m_0, P_0)` and the integrator, as a prior, as `LinearGaussianSSMPrior` does for the linear case: `filter`, `log_marginal` (the value the factor registers), `smooth`, which runs `gaussx.nonlinear_rts_smoother` with the same integrator, and `condition`. The `ConditionedNonlinearGaussianSSM` it returns holds the smoothed states and gives `predict()`, each channel's mean and variance at every step, pushed through `h` by the integrator (`include_noise=True` adds `diag(R_k)`). The factor builds this prior, so the two cannot drift apart. With affine `f` and `h` every deterministic integrator reproduces `LinearGaussianSSMPrior`.
+`NonlinearGaussianSSMPrior` holds the same model, `(f, h, Q, R, m_0, P_0)` and the integrator, as a prior, as `LinearGaussianSSMPrior` does for the linear case: `filter`, `log_marginal` (the value the factor registers), `smooth`, which runs `gaussx_infer.nonlinear_rts_smoother` with the same integrator, and `condition`. The `ConditionedNonlinearGaussianSSM` it returns holds the smoothed states and gives `predict()`, each channel's mean and variance at every step, pushed through `h` by the integrator (`include_noise=True` adds `diag(R_k)`). The factor builds this prior, so the two cannot drift apart. With affine `f` and `h` every deterministic integrator reproduces `LinearGaussianSSMPrior`.
 
 ```python
 prior = pss.NonlinearGaussianSSMPrior(
@@ -371,9 +371,9 @@ the Kalman filter / RTS smoother in `O(N d^3)` instead of a dense
 `ConditionedNonGaussMarkovGP` with the same `predict` API as the
 Gaussian-likelihood `ConditionedMarkovGP`. `PosteriorLinearizationMarkov` and
 `ExpectationPropagationMarkov` take the same `integrator` as their dense twins;
-expectation propagation accepts only a `gaussx.GaussHermiteIntegrator`.
+expectation propagation accepts only a `gaussx_infer.GaussHermiteIntegrator`.
 
-Each strategy runs its site updates on `argminax.solve.site_fixed_point`, the site loop pyrox-gp's posterior linearisation and EP share, and reports the evidence as the Kalman marginal of its sites plus `gaussx.site_evidence_correction`, so a fit and its `log_marginal_approx` trace under `jax.jit` and differentiate with respect to the kernel hyperparameters (the `adjoint` field). `LaplaceMarkovInference` differentiates through the iterations that ran by default, and the other strategies use the implicit function theorem at the fixed point, `markov_implicit_adjoint`; the `adjoint` attribute of `LaplaceMarkovInference` sets out the trade-off. `converged` and `n_iter` are arrays, traced under `jit`; the gradient is that of a fixed point only when `converged` is true. `markov_laplace_factor` adds the approximate evidence to a NumPyro model, so NUTS or SVI can run over the hyperparameters with the latent path marginalised out; `reject_unconverged=True` makes the factor `-inf` where the fit did not converge.
+Each strategy runs its site updates on `argminax.solve.site_fixed_point`, the site loop pyrox-gp's posterior linearisation and EP share, and reports the evidence as the Kalman marginal of its sites plus `gaussx_infer.site_evidence_correction`, so a fit and its `log_marginal_approx` trace under `jax.jit` and differentiate with respect to the kernel hyperparameters (the `adjoint` field). `LaplaceMarkovInference` differentiates through the iterations that ran by default, and the other strategies use the implicit function theorem at the fixed point, `markov_implicit_adjoint`; the `adjoint` attribute of `LaplaceMarkovInference` sets out the trade-off. `converged` and `n_iter` are arrays, traced under `jit`; the gradient is that of a fixed point only when `converged` is true. `markov_laplace_factor` adds the approximate evidence to a NumPyro model, so NUTS or SVI can run over the hyperparameters with the latent path marginalised out; `reject_unconverged=True` makes the factor `-inf` where the fit did not converge.
 
 ```python
 import numpyro

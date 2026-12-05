@@ -218,7 +218,7 @@ alpha = jax.scipy.linalg.cho_solve((L, True), y)
 op = lx.MatrixLinearOperator(
     K + noise * jnp.eye(n, dtype=K.dtype), lx.positive_semidefinite_tag
 )
-alpha = gaussx.solve(op, y)
+alpha = gaussx_linalg.solve(op, y)
 ```
 
 ---

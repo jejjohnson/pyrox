@@ -129,7 +129,7 @@ def test_bnf_estimator_rejects_unsupported_observation_model():
         width=4,
         depth=2,
     )
-    with pytest.raises(NotImplementedError, match="gaussx"):
+    with pytest.raises(NotImplementedError, match="mixture quantile"):
         est.fit(df_train, seed=0)
 
 

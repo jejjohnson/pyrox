@@ -78,9 +78,9 @@ fails under a handler, a transform or a second instance.
 | `numpyro.sample` / `numpyro.param` inside a module | `self.pyrox_sample` / `self.pyrox_param` in a `@pyrox_method` (scoped, cached, guarded) |
 | A raw `numpyro.factor` / `deterministic` inside a module | name it `self._pyrox_fullname("<site>")` |
 | Constrained hyperparameters with priors and per-parameter guides | `Parameterized` (`register_param`, `set_prior`, `autoguide`, `set_mode`, `get_param`) |
-| `jnp.linalg.solve` / `cho_solve` / `solve_triangular` / `slogdet` on a covariance | `gaussx.solve`, `cholesky`, `logdet`, `solve_columns`, `cholesky_logdet` on a PSD-tagged operator |
-| A Gaussian log-density, KL, whitening, conditioning | `gaussx.gaussian_log_prob`, `gaussian_kl`, `whitened_svgp_predict`, `whiten_covariance`, `conditional` |
-| A Kalman filter / RTS smoother / SDE autocovariance | `gaussx.kalman_filter`, `rts_smoother`, `sde_autocovariance`; the `MarkovGPPrior` family in `pyrox_ssm` |
+| `jnp.linalg.solve` / `cho_solve` / `solve_triangular` / `slogdet` on a covariance | `gaussx_linalg.solve`, `cholesky`, `logdet`, `solve_columns`, `cholesky_logdet` on a PSD-tagged operator |
+| A Gaussian log-density, KL, whitening, conditioning | `gaussx_infer.gaussian_log_prob`, `gaussian_kl`, `whitened_svgp_predict`, `whiten_covariance`, `conditional` |
+| A Kalman filter / RTS smoother / SDE autocovariance | `gaussx_infer.kalman_filter`, `rts_smoother`, `sde_autocovariance`; the `MarkovGPPrior` family in `pyrox_ssm` |
 | A kernel function | `kernellib.functional`; as a module with priors, the `pyrox_gp` kernels |
 | Calling one module several times in one model (Gram + diag, several blocks) | `with pyrox._core.call_context(kernel):` (`call_contexts` for several) |
 | Resolving a kernel's priors once, for code that takes a plain kernellib kernel | `pyrox._core.freeze(kernel)` |

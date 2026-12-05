@@ -114,15 +114,19 @@ We have not put pyrox-ssm on PyPI, and the name `pyrox` there belongs to an unre
 uv add "pyrox-ssm @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-ssm"
 ```
 
-argminax v0.0.11 pins gaussx v0.8.3 by a URL that uv treats as a different source while pyrox-ssm needs gaussx 0.10.0 (the package that re-exports gaussx-linalg, gaussx-infer and gaussx-sketch) and integrix v0.0.17 from one source each, so add this override to your project's `pyproject.toml`; without it uv cannot resolve the install. filterax v0.0.10, behind the `ensemble` extra, also pins integrix, kernellib, functax and geophysix by URLs that uv treats as different sources, so with that extra keep the last three lines too.
+gaussx 0.10.0 is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`) and a thin `gaussx` that re-exports them, all cut from the one tag `gaussx-v0.10.0`. pyrox-ssm declares the split packages, while the argminax release it installs (v0.0.11) still declares the one-package `gaussx` at an older tag, and uv refuses two refs of one package. The `ensemble` extra's filterax v0.0.10 pins geophysix v0.0.12 while its diagnostix pins v0.0.11, hence the geophysix line. So add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
 
 ```toml
 [tool.uv]
 override-dependencies = [
+    "gaussx-sketch @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx-sketch",
+    "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx-linalg",
+    "gaussx-infer @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx-infer",
     "gaussx @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx",
-    "integrix @ git+https://github.com/jejjohnson/integrix.git@v0.0.17",
-    "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.24",
+    "integrix @ git+https://github.com/jejjohnson/integrix.git@v0.0.18",
+    "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
+    "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.24",
     "geophysix @ git+https://github.com/jejjohnson/geophysix.git@v0.0.12",
 ]
 ```

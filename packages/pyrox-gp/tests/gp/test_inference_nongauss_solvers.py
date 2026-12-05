@@ -5,14 +5,14 @@ matrix, ignore the prior's ``solver`` and refuse ``GPPrior(matrix_free=True)``
 (#549). They now take ``solver``, ``preconditioner`` and ``logdet`` (falling
 back to the prior's), fit through ``argminax.solve.laplace_mode_covariance``
 with that solver on the prior's own operator, and keep the fit as a
-``gaussx.SitePosterior`` whose weights and hyperparameters `predict` reuses.
+``gaussx_infer.SitePosterior`` whose weights and hyperparameters `predict` reuses.
 The dense default is checked against frozen values in
 ``test_inference_nongauss.py::test_dense_prior_is_unchanged``.
 """
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -37,7 +37,7 @@ from pyrox_gp import (
 
 
 # CG well below the Newton tolerance (1e-6), so the loop can resolve its step
-_CG = gx.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500)
+_CG = gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500)
 
 
 def _smooth_problem(n: int, seed: int = 0, dtype=jnp.float64):
@@ -91,12 +91,14 @@ def _configurations(key):
     return {
         "cg-dense-prior": (
             {},
-            LaplaceInference(solver=_CG, logdet=gx.DenseLogdet()),
+            LaplaceInference(solver=_CG, logdet=gaussx_linalg.DenseLogdet()),
         ),
         "cg-nystrom-matrix-free": (
             {
-                "solver": gx.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500),
-                "preconditioner": gx.NystromPreconditioner.lazy(rank=150, key=key),
+                "solver": gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500),
+                "preconditioner": gaussx_linalg.NystromPreconditioner.lazy(
+                    rank=150, key=key
+                ),
                 "matrix_free": True,
             },
             LaplaceInference(),
@@ -204,7 +206,7 @@ def _matrix_free_fit_shapes(n: int, solver, *, block_size: int = 256):
 
 def _solvers(name: str):
     if name == "cg":
-        return gx.CGSolver(rtol=1e-8, atol=1e-8, max_steps=50)
+        return gaussx_linalg.CGSolver(rtol=1e-8, atol=1e-8, max_steps=50)
     return bbmm_solver(rank=20, num_probes=4, lanczos_order=10, key=jr.key(0))
 
 
@@ -247,14 +249,14 @@ def test_inherits_from_prior_and_overrides() -> None:
     prior = GPPrior(RBF(), X, solver=_CG)
     inherited = LaplaceInference().fit(prior, BernoulliLikelihood(), y)
     assert inherited.solver is _CG
-    dense = LaplaceInference(solver=gx.DenseSolver()).fit(
+    dense = LaplaceInference(solver=gaussx_linalg.DenseSolver()).fit(
         prior, BernoulliLikelihood(), y
     )
     # a dense fit keeps its Cholesky factor and predicts by it
     assert dense.solver is None and dense.site_posterior.factor is not None
-    exact = gx.DenseLogdet()
+    exact = gaussx_linalg.DenseLogdet()
     composed = GaussNewtonInference(logdet=exact).fit(prior, BernoulliLikelihood(), y)
-    assert isinstance(composed.solver, gx.ComposedSolver)
+    assert isinstance(composed.solver, gaussx_linalg.ComposedSolver)
     assert composed.solver.solve_strategy is _CG
     assert composed.solver.logdet_strategy is exact
     np.testing.assert_allclose(inherited.q_mean, dense.q_mean, rtol=1e-7)
@@ -263,7 +265,7 @@ def test_inherits_from_prior_and_overrides() -> None:
         composed.log_marginal_approx, dense.log_marginal_approx, rtol=1e-8
     )
     # a preconditioner needs an iterative solver, and the error names the fields
-    lazy = gx.NystromPreconditioner.lazy(rank=4, key=jr.key(0))
+    lazy = gaussx_linalg.NystromPreconditioner.lazy(rank=4, key=jr.key(0))
     with pytest.raises(ValueError, match=r"LaplaceInference\(solver=None"):
         LaplaceInference(preconditioner=lazy).fit(
             GPPrior(RBF(), X), BernoulliLikelihood(), y
@@ -273,7 +275,7 @@ def test_inherits_from_prior_and_overrides() -> None:
 def test_inner_solve_failure_is_not_converged() -> None:
     """CG that stops at two steps makes ``converged`` false, without raising."""
     X, y, kernel = _smooth_problem(40)
-    solver = gx.CGSolver(rtol=1e-10, atol=1e-10, max_steps=2, throw=False)
+    solver = gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10, max_steps=2, throw=False)
     prior = GPPrior(kernel, X, solver=solver, matrix_free=True)
     fit = LaplaceInference().fit(prior, BernoulliLikelihood(), y, key=jr.key(0))
     assert not bool(fit.converged)
@@ -282,7 +284,7 @@ def test_inner_solve_failure_is_not_converged() -> None:
 def test_key_reaches_the_evidence() -> None:
     """BBMM's evidence depends on the key of condition_nongauss and the factor."""
     X, y, kernel = _smooth_problem(30)
-    solver = gx.BBMMSolver(rtol=1e-10, atol=1e-10, num_probes=4)
+    solver = gaussx_linalg.BBMMSolver(rtol=1e-10, atol=1e-10, num_probes=4)
     prior = GPPrior(kernel, X, solver=solver, matrix_free=True)
     strategy = LaplaceInference()
 
@@ -397,11 +399,13 @@ def test_gradient_matches_finite_differences(name) -> None:
     """
     X, y, _ = _smooth_problem(40)
     cls = GaussNewtonInference if name.startswith("gauss-newton") else LaplaceInference
-    cg = gx.CGSolver(rtol=1e-12, atol=1e-12, max_steps=500)
+    cg = gaussx_linalg.CGSolver(rtol=1e-12, atol=1e-12, max_steps=500)
     if name == "dense":
         strategy = cls(max_iter=50, tol=1e-10)
     else:
-        strategy = cls(max_iter=50, tol=1e-10, solver=cg, logdet=gx.DenseLogdet())
+        strategy = cls(
+            max_iter=50, tol=1e-10, solver=cg, logdet=gaussx_linalg.DenseLogdet()
+        )
     evidence = _evidence_and_convergence(strategy, X, y)
     (_, converged), grad = jax.value_and_grad(evidence, has_aux=True)(0.3)
     assert bool(converged)
@@ -418,10 +422,12 @@ def test_iterative_gradient_matches_dense_at_200() -> None:
     The issue's tolerance is rtol 1e-3; CG at 1e-12 lands far inside it.
     """
     X, y, _ = _smooth_problem(200)
-    cg = gx.CGSolver(rtol=1e-12, atol=1e-12, max_steps=1000)
+    cg = gaussx_linalg.CGSolver(rtol=1e-12, atol=1e-12, max_steps=1000)
     dense = _evidence_and_convergence(LaplaceInference(max_iter=50, tol=1e-10), X, y)
     iterative = _evidence_and_convergence(
-        LaplaceInference(max_iter=50, tol=1e-10, solver=cg, logdet=gx.DenseLogdet()),
+        LaplaceInference(
+            max_iter=50, tol=1e-10, solver=cg, logdet=gaussx_linalg.DenseLogdet()
+        ),
         X,
         y,
     )
@@ -438,7 +444,9 @@ def test_float32_matrix_free_stays_finite(x64) -> None:
         X = jnp.linspace(-3.0, 3.0, 60, dtype=jnp.float32)[:, None]
         y = (jnp.sin(2.0 * X[:, 0]) > 0.0).astype(jnp.float32)
         kernel = RBF(init_lengthscale=0.6, init_variance=1.5)
-        solver = gx.CGSolver(rtol=1e-6, atol=1e-6, max_steps=200, throw=False)
+        solver = gaussx_linalg.CGSolver(
+            rtol=1e-6, atol=1e-6, max_steps=200, throw=False
+        )
         prior = GPPrior(kernel, X, solver=solver, matrix_free=True)
         fit = LaplaceInference(max_iter=50).fit(
             prior, BernoulliLikelihood(), y, key=jr.key(0)

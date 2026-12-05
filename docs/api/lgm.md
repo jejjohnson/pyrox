@@ -28,7 +28,7 @@ NumPyro distribution, usable under NUTS as well as in `inla()`.
 ### Structure spectra
 
 `PCBYM2Phi` needs the spectrum of the scaled structure's generalised inverse,
-computed once per graph: exactly for a grid (`gaussx.KroneckerSum`) or
+computed once per graph: exactly for a grid (`gaussx_linalg.KroneckerSum`) or
 `n ≤ 5000`, else by deflated stochastic Lanczos quadrature.
 
 ::: pyrox_lgm.structure_spectrum

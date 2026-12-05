@@ -1,6 +1,6 @@
 [project]
 name = "pyrox-gauss"
-version = "0.1.1"
+version = "0.1.2"
 description = "Gaussian NumPyro distributions on gaussx's structured operators: multivariate normals, linear-Gaussian state-space models, Markov chains and the GMRF wrapper."
 authors = [
     {name="J. Emmanuel Johnson", email="jemanjohnson34@gmail.com"},
@@ -22,7 +22,8 @@ classifiers = [
 # No pyrox: the distributions take every argument they need and use nothing
 # from the bridge (tests/test_gauss_import_guard.py).
 dependencies = [
-    "gaussx>=0.10.0",
+    "gaussx-infer>=0.10.0",
+    "gaussx-linalg>=0.10.0",
     "numpyro>=0.21",
     "jax>=0.10.1",
     "equinox>=0.13.8",
@@ -37,7 +38,9 @@ Repository = "https://github.com/jejjohnson/pyrox"
 [tool.uv.sources]
 # Not on PyPI yet; resolve the release tag from GitHub, in step with the
 # other members' sources (one version per package across the workspace).
-gaussx = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx" }
+# One tag for every gaussx package: they import each other from the same commit.
+gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-infer" }
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-linalg" }
 
 [build-system]
 requires = ["hatchling>=1.27"]

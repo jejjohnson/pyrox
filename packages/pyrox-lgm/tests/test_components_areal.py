@@ -70,12 +70,12 @@ def test_leroux_density_matches_dense(graph, tau, rho):
 
 
 def test_leroux_stays_a_kronecker_sum_on_a_grid():
-    import gaussx as gx
+    import gaussx_linalg
 
     gmrf = lgm.Leroux(kl.grid_graph((3, 4))).prior(
         {"tau": jnp.asarray(1.0), "rho": jnp.asarray(0.5)}
     )
-    assert isinstance(gmrf.precision, gx.KroneckerSum)
+    assert isinstance(gmrf.precision, gaussx_linalg.KroneckerSum)
 
 
 def test_car_rejects_isolated_nodes():

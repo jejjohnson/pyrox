@@ -64,7 +64,7 @@ import jax.numpy as jnp
 import lineax as lx
 import numpyro
 import optimistix as optx
-from gaussx import (
+from gaussx_infer import (
     AbstractIntegrator,
     CallableLikelihood,
     GaussHermiteIntegrator,
@@ -721,7 +721,7 @@ def _resolve_integrator(
         )
     warnings.warn(
         "deg is deprecated; use "
-        f"integrator=gaussx.GaussHermiteIntegrator(order={deg}).",
+        f"integrator=gaussx_infer.GaussHermiteIntegrator(order={deg}).",
         DeprecationWarning,
         stacklevel=4,
     )
@@ -825,11 +825,11 @@ class PosteriorLinearizationMarkov(eqx.Module):
         damping: Step-size in (0, 1]. Default ``0.5``.
         precision_floor: Floor on the diagonal precision. Default ``1e-6``.
         deg: Deprecated. ``deg=k`` warns and means
-            ``integrator=gaussx.GaussHermiteIntegrator(order=k)``; passing
+            ``integrator=gaussx_infer.GaussHermiteIntegrator(order=k)``; passing
             both raises ``ValueError``. Reads as ``None`` once resolved.
         integrator: Rule for the cavity expectations, any
-            `gaussx.AbstractIntegrator`. Default
-            ``gaussx.GaussHermiteIntegrator(order=20)``.
+            `gaussx_infer.AbstractIntegrator`. Default
+            ``gaussx_infer.GaussHermiteIntegrator(order=20)``.
         adjoint: How gradients pass through the loop. Default
             `markov_implicit_adjoint`; `LaplaceMarkovInference` sets out
             the trade-off against ``optimistix.RecursiveCheckpointAdjoint()``.
@@ -940,11 +940,11 @@ class ExpectationPropagationMarkov(eqx.Module):
         damping: Damping in (0, 1]. Default ``0.5``.
         precision_floor: Floor on the diagonal precision. Default ``1e-6``.
         deg: Deprecated. ``deg=k`` warns and means
-            ``integrator=gaussx.GaussHermiteIntegrator(order=k)``; passing
+            ``integrator=gaussx_infer.GaussHermiteIntegrator(order=k)``; passing
             both raises ``ValueError``. Reads as ``None`` once resolved.
         integrator: Rule for the tilted moments. Default
-            ``gaussx.GaussHermiteIntegrator(order=20)``. EP reads only its
-            ``order``, for `gaussx.ep_tilted_moments`, so any other rule
+            ``gaussx_infer.GaussHermiteIntegrator(order=20)``. EP reads only its
+            ``order``, for `gaussx_infer.ep_tilted_moments`, so any other rule
             raises ``TypeError``.
         adjoint: How gradients pass through the loop. Default
             `markov_implicit_adjoint`; `LaplaceMarkovInference` sets out
@@ -982,7 +982,7 @@ class ExpectationPropagationMarkov(eqx.Module):
         )
         assert isinstance(cav_var, jax.Array)  # diagonal path in, diagonal out
 
-        # ``gaussx.ep_tilted_moments`` requires ``log_lik_fn(f)`` with the
+        # ``gaussx_infer.ep_tilted_moments`` requires ``log_lik_fn(f)`` with the
         # per-site target baked in; close over the site data ``d_n`` via vmap
         # to recover the (N,) shape contract.
         order = _require_gauss_hermite(self.integrator).order

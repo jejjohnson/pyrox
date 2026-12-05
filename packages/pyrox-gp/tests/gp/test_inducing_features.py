@@ -3,7 +3,7 @@
 The single most load-bearing test in this file is
 :func:`test_vff_k_uu_is_diagonal_and_survives_dispatch` — the entire
 scalability claim of the inducing-feature path depends on
-``K_uu`` reaching :func:`gaussx.solve` as a
+``K_uu`` reaching :func:`gaussx_linalg.solve` as a
 :class:`lineax.DiagonalLinearOperator`. If that ever regresses to a
 dense fallback, every other test in the suite still passes while the
 ``O(M^3)`` bottleneck silently returns.
@@ -11,7 +11,7 @@ dense fallback, every other test in the suite still passes while the
 
 from __future__ import annotations
 
-import gaussx
+import gaussx_linalg
 import jax.numpy as jnp
 import kernellib as kl
 import lineax as lx
@@ -43,8 +43,8 @@ def test_vff_k_uu_is_diagonal_and_survives_dispatch():
 
     1. ``inducing_operator()`` returns a ``DiagonalLinearOperator``
        (jitter folded into the diagonal vector, not added as ``jnp.eye``).
-    2. ``gaussx.cholesky`` of that operator is itself diagonal.
-    3. ``gaussx.solve`` against it equals elementwise division.
+    2. ``gaussx_linalg.cholesky`` of that operator is itself diagonal.
+    3. ``gaussx_linalg.solve`` against it equals elementwise division.
 
     Without this gate, future refactors (e.g. ``+ lx.IdentityLinearOperator``,
     ``.as_matrix()``) would silently revert the operator to dense and
@@ -60,15 +60,15 @@ def test_vff_k_uu_is_diagonal_and_survives_dispatch():
         "scalability claim broken."
     )
 
-    L = gaussx.cholesky(K_uu_op)
+    L = gaussx_linalg.cholesky(K_uu_op)
     assert isinstance(L, lx.DiagonalLinearOperator), (
-        f"gaussx.cholesky lost diagonal structure — got {type(L).__name__}."
+        f"gaussx_linalg.cholesky lost diagonal structure — got {type(L).__name__}."
     )
 
     diag = jnp.asarray(K_uu_op.diagonal)
     rhs = jnp.ones(features.num_features)
     expected = rhs / diag
-    out = gaussx.solve(K_uu_op, rhs)
+    out = gaussx_linalg.solve(K_uu_op, rhs)
     np.testing.assert_allclose(np.asarray(out), np.asarray(expected), rtol=1e-6)
 
 

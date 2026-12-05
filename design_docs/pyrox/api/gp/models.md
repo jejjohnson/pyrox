@@ -153,7 +153,7 @@ class PathwiseSampler(eqx.Module):
       prior_draw(x) + update(x)
 
     where the prior is represented via kernel features (RFF) and
-    the update uses gaussx.matheron_update with the pre-computed
+    the update uses gaussx_infer.matheron_update with the pre-computed
     training Cholesky.
     """
 
@@ -199,8 +199,8 @@ class DecoupledPathwiseSampler(eqx.Module):
     """
 ```
 
-**gaussX dependency:** Uses `gaussx.matheron_update` for the conditioning
-step and `gaussx.sample_joint_conditional` for joint prior draws.
+**gaussX dependency:** Uses `gaussx_infer.matheron_update` for the conditioning
+step and `gaussx_infer.sample_joint_conditional` for joint prior draws.
 See [gaussx/features/gp_pathwise_sampling.md](../../gaussx/features/gp_pathwise_sampling.md).
 
 ---

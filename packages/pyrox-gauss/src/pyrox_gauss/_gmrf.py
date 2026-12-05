@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import jax
 import numpyro.distributions as dist
-from gaussx import (
+from gaussx_infer import (
     BYM2GMRF,
     ConstrainedGMRF,
     GaussianMRF,
@@ -44,12 +44,12 @@ class GMRFDistribution(dist.Distribution):
         >>> import jax.numpy as jnp
         >>> import lineax as lx
         >>> import numpyro
-        >>> import gaussx as gx
+        >>> import gaussx_infer
         >>> import pyrox_gauss as pg
         >>> precision = lx.MatrixLinearOperator(
         ...     2.0 * jnp.eye(4), lx.positive_semidefinite_tag
         ... )
-        >>> field = gx.GaussianMRF(jnp.zeros(4), precision)
+        >>> field = gaussx_infer.GaussianMRF(jnp.zeros(4), precision)
         >>> def model():
         ...     return numpyro.sample("x", pg.GMRFDistribution(field))
         >>> numpyro.handlers.seed(model, 0)().shape

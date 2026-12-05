@@ -1,6 +1,6 @@
 [project]
 name = "pyrox-gp"
-version = "0.4.0"
+version = "0.4.1"
 description = "Gaussian process building blocks on top of pyrox: kernels, guides, likelihoods, sparse GPs, and pathwise sampling."
 authors = [
     {name="J. Emmanuel Johnson", email="jemanjohnson34@gmail.com"},
@@ -22,7 +22,8 @@ classifiers = [
 dependencies = [
     "pyrox",
     "argminax>=0.0.11",
-    "gaussx>=0.10.0",
+    "gaussx-infer>=0.10.0",
+    "gaussx-linalg>=0.10.0",
     "integrix>=0.0.16",
     "pyrox-gauss",
     "kernellib>=0.0.24",
@@ -58,14 +59,10 @@ Repository = "https://github.com/jejjohnson/pyrox"
 [tool.uv.sources]
 # gaussx is not yet on PyPI; resolve the release tag from GitHub. The
 # `>=` floor in `dependencies` is what a PyPI release will satisfy later.
-# v0.8.4 carries the stochastic site variances (`SitePosterior.variance`,
-# gaussx#827), `FITCPreconditioner` (gaussx#824) and `gaussian_kl(solver=)`
-# (gaussx#884) that the non-Gaussian fits, the presets and the guides use.
-# v0.9.0 drops gaussx's copies of the uncertain-input predictions
-# (gaussx#910), which live here. 0.10.0, the tag pinned, is the package that
-# re-exports gaussx-linalg, gaussx-infer and gaussx-sketch, whose operators
-# kernellib v0.0.24 and filterax v0.0.10 build.
-gaussx = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx" }
+# 0.10.0 is the first release cut as gaussx-sketch, gaussx-linalg and gaussx-infer.
+# One tag for every gaussx package: they import each other from the same commit.
+gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-infer" }
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-linalg" }
 # kernellib is not yet on PyPI either; same pattern. 0.0.5 carries the
 # spectral methods and RFF draws `_basis` delegates to, and needs gaussx >= 0.2.0.
 kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.24" }
@@ -82,7 +79,7 @@ argminax = { git = "https://github.com/jejjohnson/argminax.git", tag = "v0.0.11"
 # resamplers filterax's particle filter uses, and v0.0.17, the tag pinned, the
 # `VolterraOperator` that pyrox-xtreme's Hawkes process runs on. It pins gaussx
 # and functax by URL; the root override keeps the workspace's one source of each.
-integrix = { git = "https://github.com/jejjohnson/integrix.git", tag = "v0.0.17" }
+integrix = { git = "https://github.com/jejjohnson/integrix.git", tag = "v0.0.18" }
 
 [build-system]
 requires = ["hatchling>=1.27"]

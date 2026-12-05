@@ -5,7 +5,7 @@ field with smoothness $\nu$ in dimension $d$ as the solution of
 $(\kappa^2 - \Delta)^{\alpha/2}(\tau x) = \mathcal W$, $\alpha = \nu + d/2$,
 whose finite-element discretisation is a sparse GMRF. The component is
 parameterised by the interpretable practical range $\rho$ and marginal
-standard deviation $\sigma$ (`gaussx.matern_spde_params`), with the joint PC
+standard deviation $\sigma$ (`gaussx_linalg.matern_spde_params`), with the joint PC
 prior `PCMatern` (R-INLA's ``inla.spde2.pcmatern``).
 """
 
@@ -16,8 +16,10 @@ import math
 import equinox as eqx
 import functax.geometry as fgeo
 import functax.interp as finterp
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax.numpy as jnp
+import kernellib
 import lineax as lx
 import numpy as np
 import numpyro.distributions as dist
@@ -41,12 +43,12 @@ class SPDE(AbstractComponent):
     - ``mesh=(vertices, triangles)``: P1 finite elements on a triangulated
       surface (``vertices`` of shape ``(V, 2)`` or ``(V, 3)`` on a manifold),
       with lumped mass ``C̃`` and stiffness ``G`` from
-      `gaussx.fem_matrices`; the precision is `gaussx.spde_precision`
+      `kernellib.mesh_fem_matrices`; the precision is `gaussx_linalg.spde_precision`
       (sparse). Nodes are the vertices; `project_points` builds the
       barycentric projector for arbitrary locations. The field is 2-D
       (``d = 2``).
     - ``grid=shape``: the finite-difference SPDE on a regular lattice with
-      ``spacing`` (`gaussx.spde_precision_grid`, diagonalised exactly by its
+      ``spacing`` (`gaussx_linalg.spde_precision_grid`, diagonalised exactly by its
       Kronecker structure). Nodes are the grid cells in C order, node
       ``(i_1, ..., i_d)`` at ``(i_1, ..., i_d) * spacing``; `project_points`
       builds the multilinear projector for locations inside the grid (a
@@ -84,7 +86,7 @@ class SPDE(AbstractComponent):
     vertices: Float[Array, "V D"] | None
     triangles: Int[Array, "T 3"] | None
     mass: lx.DiagonalLinearOperator | None
-    stiffness: gx.SparseOperator | None
+    stiffness: gaussx_linalg.SparseOperator | None
     name: str = eqx.field(static=True)
     prior_range_sigma: dist.Distribution
 
@@ -109,7 +111,7 @@ class SPDE(AbstractComponent):
             V = jnp.asarray(mesh[0])
             T = jnp.asarray(mesh[1])
             self.vertices, self.triangles = V, T
-            self.mass, self.stiffness = gx.fem_matrices(V, T)
+            self.mass, self.stiffness = kernellib.mesh_fem_matrices(V, T)
             self.shape = None
             self.d = 2
             extent = np.asarray(V.max(axis=0) - V.min(axis=0))
@@ -152,30 +154,36 @@ class SPDE(AbstractComponent):
         *,
         constraint: Constraint = "hard",
         soft_constraint_scale: float = 1e-3,
-    ) -> gx.GaussianMRF:
+    ) -> gaussx_infer.GaussianMRF:
         del constraint, soft_constraint_scale  # proper
         range_, sigma = theta["range_sigma"][0], theta["range_sigma"][1]
-        kappa, tau, alpha = gx.matern_spde_params(range_, sigma, self.nu, self.d)
+        kappa, tau, alpha = gaussx_linalg.matern_spde_params(
+            range_, sigma, self.nu, self.d
+        )
         if self.shape is not None:
-            Q = gx.spde_precision_grid(
+            Q = gaussx_linalg.spde_precision_grid(
                 self.shape, kappa, tau, alpha, spacing=self.spacing
             )
         else:
             assert self.mass is not None and self.stiffness is not None
-            Q = gx.spde_precision(self.mass, self.stiffness, kappa, tau, alpha)
-        return gx.GaussianMRF(jnp.zeros(self.n_nodes), Q)
+            Q = gaussx_linalg.spde_precision(
+                self.mass, self.stiffness, kappa, tau, alpha
+            )
+        return gaussx_infer.GaussianMRF(jnp.zeros(self.n_nodes), Q)
 
     def assembly_precision(self, theta, gmrf):
-        """The grid precision as a `gaussx.SparseOperator` (mesh: unchanged).
+        """The grid precision as a `gaussx_linalg.SparseOperator` (mesh: unchanged).
 
         ``Q = tau^2 h^d (kappa^2 I + h^-2 L)^alpha``, ``L`` the Kronecker sum
-        of the axes' path-graph Laplacians, exactly `gaussx.spde_precision_grid`
+        of the axes' path-graph Laplacians, exactly `gaussx_linalg.spde_precision_grid`
         written entry-wise: ``alpha`` sparse products on a theta-free pattern.
         """
         if self.shape is None:
             return gmrf.precision
         range_, sigma = theta["range_sigma"][0], theta["range_sigma"][1]
-        kappa, tau, alpha = gx.matern_spde_params(range_, sigma, self.nu, self.d)
+        kappa, tau, alpha = gaussx_linalg.matern_spde_params(
+            range_, sigma, self.nu, self.d
+        )
         h = self.spacing
         laplacian = _path_laplacians(self.shape)
         r, c, v = full_coo(laplacian)
@@ -187,9 +195,13 @@ class SPDE(AbstractComponent):
             jnp.concatenate([v / h**2, jnp.full(n, kappa**2)]),
         )
         rows, cols, vals = coo_power(base, alpha, n)
-        return gx.SparseOperator.from_coo(rows, cols, tau**2 * h**self.d * vals, (n, n))
+        return gaussx_linalg.SparseOperator.from_coo(
+            rows, cols, tau**2 * h**self.d * vals, (n, n)
+        )
 
-    def project_points(self, points: Float[ArrayLike, "n D"]) -> gx.SparseOperator:
+    def project_points(
+        self, points: Float[ArrayLike, "n D"]
+    ) -> gaussx_linalg.SparseOperator:
         r"""The ``(n, N)`` projector $A$ from the field's nodes to ``points``.
 
         Row $k$ holds the weights $\psi_i(s_k)$ of the nodes around location
@@ -197,7 +209,7 @@ class SPDE(AbstractComponent):
         field $w$; each row sums to one and reproduces affine fields exactly.
 
         - On a mesh, $\psi_i$ are the P1 hat functions: the barycentric
-          weights of the triangle holding $s_k$ (`gaussx.fem_projector`,
+          weights of the triangle holding $s_k$ (`kernellib.mesh_fem_projector`,
           ``N = V``).
         - On a grid, $\psi_i$ are the multilinear hat functions of the
           lattice, $2^d$ entries per row (a functax `Linear` plan onto the
@@ -208,7 +220,7 @@ class SPDE(AbstractComponent):
                 or ``(n, 3)`` on a mesh, ``(n, d)`` on a grid.
 
         Returns:
-            $A$, a `gaussx.SparseOperator` of shape ``(n, N)``.
+            $A$, a `gaussx_linalg.SparseOperator` of shape ``(n, N)``.
 
         Raises:
             ValueError: If a location lies outside the mesh or the grid, or if
@@ -227,12 +239,12 @@ class SPDE(AbstractComponent):
         if self.shape is not None:
             return _grid_projector(self.shape, self.spacing, points)
         assert self.vertices is not None and self.triangles is not None
-        return gx.fem_projector(self.vertices, self.triangles, points)
+        return kernellib.mesh_fem_projector(self.vertices, self.triangles, points)
 
 
 def _grid_projector(
     shape: tuple[int, ...], spacing: float, points: Float[ArrayLike, "n d"]
-) -> gx.SparseOperator:
+) -> gaussx_linalg.SparseOperator:
     """Multilinear ``(n, prod(shape))`` projector from C-ordered grid nodes."""
     pts = jnp.asarray(points)
     if not jnp.issubdtype(pts.dtype, jnp.floating):
@@ -251,7 +263,7 @@ def _grid_projector(
     indices, weights = plan.to_gaussx()  # (n, 2^d) node indices and weights
     n_points, taps = indices.shape
     rows = np.repeat(np.arange(n_points), taps)
-    return gx.SparseOperator.from_coo(
+    return gaussx_linalg.SparseOperator.from_coo(
         rows, np.asarray(indices).ravel(), weights.ravel(), (n_points, math.prod(shape))
     )
 
@@ -259,12 +271,12 @@ def _grid_projector(
 def _path_laplacians(shape: tuple[int, ...]) -> lx.AbstractLinearOperator:
     """``L_1 ⊕ ... ⊕ L_d`` of path-graph Laplacians (natural boundary)."""
 
-    def path(n: int) -> gx.SparseOperator:
+    def path(n: int) -> gaussx_linalg.SparseOperator:
         deg = np.full(n, 2.0)
         deg[0] -= 1.0  # one neighbour at each end; a single node has none
         deg[-1] -= 1.0
         i = np.arange(n - 1)
-        return gx.SparseOperator.from_coo(
+        return gaussx_linalg.SparseOperator.from_coo(
             np.concatenate([np.arange(n), i + 1, i]),
             np.concatenate([np.arange(n), i, i + 1]),
             jnp.asarray(np.concatenate([deg, -np.ones(2 * (n - 1))])),
@@ -274,5 +286,5 @@ def _path_laplacians(shape: tuple[int, ...]) -> lx.AbstractLinearOperator:
     ops = [path(n) for n in shape]
     out = ops[-1]
     for op in reversed(ops[:-1]):
-        out = gx.KroneckerSum(op, out)
+        out = gaussx_linalg.KroneckerSum(op, out)
     return out

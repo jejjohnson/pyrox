@@ -53,7 +53,7 @@ When all latent GPs share a single kernel $k$, this simplifies to a single
 
 $$\text{Cov}[\text{vec}(\mathbf{F})] = B \otimes K, \qquad B = W W^\top \in \mathbb{R}^{P \times P}$$
 
-This is the key structural property that gaussx exploits: `gaussx.Kronecker`
+This is the key structural property that gaussx exploits: `gaussx_linalg.Kronecker`
 handles the full $NP \times NP$ covariance without materializing it, providing
 $O(N^3 + P^3)$ solves and log-determinants instead of $O((NP)^3)$.
 
@@ -64,7 +64,7 @@ With i.i.d. Gaussian noise $\epsilon \sim \mathcal{N}(0, \sigma^2 I_{NP})$:
 $$K_y = B \otimes K + \sigma^2 I_{NP}$$
 
 When noise varies per output, $\Sigma_\epsilon = \text{diag}(\sigma_1^2, \ldots, \sigma_P^2) \otimes I_N$,
-this remains Kronecker-structured and `gaussx.Kronecker` still applies.
+this remains Kronecker-structured and `gaussx_linalg.Kronecker` still applies.
 
 ---
 
@@ -83,9 +83,9 @@ The full covariance is:
 
 $$K_{\text{full}} = \sum_{q=1}^{Q} B^{(q)} \otimes K_q$$
 
-**gaussx factorization:** Each term $B^{(q)} \otimes K_q$ is a `gaussx.Kronecker` operator.
-The sum is a `gaussx.LowRankUpdate` or materialized sum. When $Q = 1$, it is a
-single `gaussx.Kronecker`. When all $K_q$ are identical, the sum collapses to
+**gaussx factorization:** Each term $B^{(q)} \otimes K_q$ is a `gaussx_linalg.Kronecker` operator.
+The sum is a `gaussx_linalg.LowRankUpdate` or materialized sum. When $Q = 1$, it is a
+single `gaussx_linalg.Kronecker`. When all $K_q$ are identical, the sum collapses to
 $(\sum_q B^{(q)}) \otimes K = B \otimes K$.
 
 **Inducing point structure:** Shared inducing points $Z \in \mathbb{R}^{M \times d}$ across
@@ -133,9 +133,9 @@ coregionalization matrix (with optional diagonal "nugget" $\kappa$ for per-outpu
 This is the simplest Kronecker structure: the full $NP \times NP$ covariance is
 a single Kronecker product.
 
-**gaussx factorization:** Single `gaussx.Kronecker(B_op, K_op)` where `B_op` is a
+**gaussx factorization:** Single `gaussx_linalg.Kronecker(B_op, K_op)` where `B_op` is a
 dense $P \times P$ operator and `K_op` is the $N \times N$ input kernel matrix.
-If $\kappa \neq 0$, the diagonal correction is a `gaussx.LowRankUpdate` on the
+If $\kappa \neq 0$, the diagonal correction is a `gaussx_linalg.LowRankUpdate` on the
 output side.
 
 **Inducing point structure:** Shared $Z \in \mathbb{R}^{M \times d}$.
@@ -162,7 +162,7 @@ class ICMKernel(eqx.Module):
     def full_covariance(
         self, X: Float[Array, "N D"]
     ) -> Kronecker:
-        """B x K(X, X) as a gaussx.Kronecker operator."""
+        """B x K(X, X) as a gaussx_linalg.Kronecker operator."""
         ...
 ```
 
@@ -190,8 +190,8 @@ No Kronecker product is needed at inference time -- the mixing matrix $W$
 projects the data, and inference proceeds with $Q$ independent GPs.
 
 **gaussx factorization:** At construction, the covariance is $K_{\text{full}} = W \text{diag}(K_1, \ldots, K_Q) W^\top + \sigma^2 I$.
-This is a `gaussx.LowRankUpdate`: the low-rank part is $W$ applied to a
-`gaussx.BlockDiag` of the $Q$ kernel matrices. At inference time, after
+This is a `gaussx_linalg.LowRankUpdate`: the low-rank part is $W$ applied to a
+`gaussx_linalg.BlockDiag` of the $Q$ kernel matrices. At inference time, after
 projection, each GP uses a standard dense operator -- no special gaussx structure.
 
 **Inducing point structure:** Each latent GP $g_q$ has its own inducing points
@@ -237,24 +237,24 @@ $QM$-dimensional space. Three strategies:
 
 $$K_{uu} = I_Q \otimes k(Z, Z) \in \mathbb{R}^{QM \times QM}$$
 
-This is a `gaussx.BlockDiag` of $Q$ identical blocks. Solves and log-determinants
+This is a `gaussx_linalg.BlockDiag` of $Q$ identical blocks. Solves and log-determinants
 cost $O(QM^3)$.
 
 **(b) Separate inducing points.** Each latent GP has its own $Z_q \in \mathbb{R}^{M_q \times d}$:
 
 $$K_{uu} = \text{BlockDiag}\bigl(k_1(Z_1, Z_1), \ldots, k_Q(Z_Q, Z_Q)\bigr)$$
 
-This is a `gaussx.BlockDiag` of $Q$ heterogeneous blocks. Solves cost $O(\sum_q M_q^3)$.
+This is a `gaussx_linalg.BlockDiag` of $Q$ heterogeneous blocks. Solves cost $O(\sum_q M_q^3)$.
 
 **(c) Mixed inducing points (GPflow SharedIndependent/SeparateIndependent).**
 Some outputs share points, others have separate. The block structure is
-still exploitable via `gaussx.BlockDiag` with appropriate grouping.
+still exploitable via `gaussx_linalg.BlockDiag` with appropriate grouping.
 
 **Cross-covariance:** For shared $Z$ with an ICM kernel:
 
 $$K_{uf} = W^\top \otimes k(Z, X) \in \mathbb{R}^{QM \times NP}$$
 
-This is a `gaussx.Kronecker` operator, so the SVGP prediction
+This is a `gaussx_linalg.Kronecker` operator, so the SVGP prediction
 $\mu = K_{fu} K_{uu}^{-1} m$ and the ELBO trace term both exploit
 Kronecker-BlockDiag structure.
 
@@ -271,7 +271,7 @@ class SharedInducingPoints(eqx.Module):
     def K_uu(
         self, kernels: tuple[Kernel, ...]
     ) -> BlockDiag:
-        """I_Q x k(Z, Z) as gaussx.BlockDiag."""
+        """I_Q x k(Z, Z) as gaussx_linalg.BlockDiag."""
         ...
 
 class SeparateInducingPoints(eqx.Module):
@@ -319,7 +319,7 @@ structure is lost. Two strategies:
 
 1. **Padding to isotopic:** Pad each $X_p$ to a common superset $X_\cup$ with
    masked likelihood. Restores Kronecker structure at the cost of extra
-   observations. Use `gaussx.Kronecker` with masking.
+   observations. Use `gaussx_linalg.Kronecker` with masking.
 
 2. **Block-structured solve:** Assemble the $P \times P$ block matrix directly.
    Each block is $N_p \times N_{p'}$. When $P$ is small, direct block
@@ -442,10 +442,10 @@ operators to avoid materializing large $NP \times NP$ matrices.
 
 | gaussx Operator | Multi-Output Role | Complexity Gain |
 |---|---|---|
-| `gaussx.Kronecker` | $B \otimes K$ for ICM / LMC with shared kernel. Provides `solve`, `logdet`, `trace` via eigendecompositions of the two factors. | $O(N^3 + P^3)$ vs $O((NP)^3)$ |
-| `gaussx.BlockDiag` | $K_{uu} = \text{BlockDiag}(k_1(Z_1,Z_1), \ldots, k_Q(Z_Q,Z_Q))$ for independent latent GP inducing covariances. Block-diagonal solves and log-dets. | $O(\sum_q M_q^3)$ vs $O((QM)^3)$ |
-| `gaussx.LowRankUpdate` | $K_y = B \otimes K + \sigma^2 I$ via Woodbury. Also for OILMM: $W K_g W^\top + \sigma^2 I$ where $K_g$ is block-diagonal. | Woodbury inversion: $O(N^3 + Q^3)$ |
-| `gaussx.KroneckerSum` | Noise models where $K_y = B \otimes I + I \otimes \Lambda$ (output correlation + input-diagonal noise). Eigendecomposition of both factors. | $O(N^3 + P^3)$ |
+| `gaussx_linalg.Kronecker` | $B \otimes K$ for ICM / LMC with shared kernel. Provides `solve`, `logdet`, `trace` via eigendecompositions of the two factors. | $O(N^3 + P^3)$ vs $O((NP)^3)$ |
+| `gaussx_linalg.BlockDiag` | $K_{uu} = \text{BlockDiag}(k_1(Z_1,Z_1), \ldots, k_Q(Z_Q,Z_Q))$ for independent latent GP inducing covariances. Block-diagonal solves and log-dets. | $O(\sum_q M_q^3)$ vs $O((QM)^3)$ |
+| `gaussx_linalg.LowRankUpdate` | $K_y = B \otimes K + \sigma^2 I$ via Woodbury. Also for OILMM: $W K_g W^\top + \sigma^2 I$ where $K_g$ is block-diagonal. | Woodbury inversion: $O(N^3 + Q^3)$ |
+| `gaussx_linalg.KroneckerSum` | Noise models where $K_y = B \otimes I + I \otimes \Lambda$ (output correlation + input-diagonal noise). Eigendecomposition of both factors. | $O(N^3 + P^3)$ |
 | `gaussx.DiagonalLinearOperator` | Per-output noise $\Sigma_\epsilon = \text{diag}(\sigma_1^2, \ldots, \sigma_P^2)$. Also diagonal $K_{uu}$ for spectral inducing features (see inducing_features.md). | $O(M)$ |
 
 ### Integration pattern
@@ -453,10 +453,10 @@ operators to avoid materializing large $NP \times NP$ matrices.
 The typical multi-output SVGP assembly is:
 
 ```
-kernel_matrix = gaussx.Kronecker(B_op, K_op)       # B x K
-inducing_cov  = gaussx.BlockDiag(K_uu_blocks)      # block-diag K_uu
+kernel_matrix = gaussx_linalg.Kronecker(B_op, K_op)       # B x K
+inducing_cov  = gaussx_linalg.BlockDiag(K_uu_blocks)      # block-diag K_uu
 noise         = gaussx.DiagonalLinearOperator(...)  # per-output noise
-full_cov      = gaussx.LowRankUpdate(kernel_matrix, noise)
+full_cov      = gaussx_linalg.LowRankUpdate(kernel_matrix, noise)
 ```
 
 All downstream operations (`solve`, `logdet`, `trace`, `sqrt`) dispatch through

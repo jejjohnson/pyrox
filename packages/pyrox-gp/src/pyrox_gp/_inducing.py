@@ -29,8 +29,8 @@ All concretions implement the `InducingFeatures` protocol so that
 **Diagonal-structure invariant.** ``K_uu`` for the diagonal cases is
 constructed via `lineax.DiagonalLinearOperator` and jitter is
 folded into the diagonal vector — *never* added as ``jnp.eye``. This
-preserves the structural dispatch in `gaussx.solve` /
-`gaussx.cholesky`, which short-circuits diagonal operators to O(M)
+preserves the structural dispatch in `gaussx_linalg.solve` /
+`gaussx_linalg.cholesky`, which short-circuits diagonal operators to O(M)
 elementwise ops. Test ``test_inducing_features.test_vff_k_uu_is_diagonal``
 guards this end-to-end.
 """
@@ -111,7 +111,7 @@ def _diagonal_with_jitter(
     """Build a ``DiagonalLinearOperator`` with jitter folded into the vector.
 
     Critical for scalability: adding jitter via ``+ jnp.eye(M)`` would
-    densify the operator and silently revert `gaussx.solve` to its
+    densify the operator and silently revert `gaussx_linalg.solve` to its
     O(M^3) fallback. Folding into the diagonal vector keeps dispatch in
     the elementwise-divide short-circuit.
     """

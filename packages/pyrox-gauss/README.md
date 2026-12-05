@@ -38,7 +38,7 @@ is computed with the structure the operator carries, where $`\mathbf{x} \in \mat
 
 # today (pyrox-gauss)
 # f ~ 𝒩(0, K_x ⊗ K_y), never forming the (D_x, D_x) matrix
-field = MultivariateNormal(jnp.zeros(D_x), gx.Kronecker(K_x, K_y))
+field = MultivariateNormal(jnp.zeros(D_x), gaussx_linalg.Kronecker(K_x, K_y))
 # today (pyrox-gauss)
 # x ~ 𝒩(0, Λ⁻¹) with a tridiagonal precision Λ: no solve in the log density
 walk = MultivariateNormalPrecision(jnp.zeros(T), Q_rw)
@@ -50,7 +50,7 @@ series = LGSSM(F, H, Q, R, m0, P0, T)
 f = numpyro.sample("f", field)
 ```
 
-None of it is new machinery. Every log-determinant, solve, sample, Kalman filter and GMRF field is [gaussx](https://github.com/jejjohnson/gaussx)'s, called through its public API on [lineax](https://github.com/patrick-kidger/lineax) operators; the distributions are [NumPyro](https://github.com/pyro-ppl/numpyro) `Distribution` subclasses and [Equinox](https://github.com/patrick-kidger/equinox) pytrees. The classes moved here from gaussx (#453) with their names, constructors and numerics unchanged, so moving to them is an import change; the GMRF fields themselves (`gaussx.GaussianMRF`, `IntrinsicGMRF`, `ConstrainedGMRF`, `BYM2GMRF`) stay in gaussx, because gaussx's Laplace and VB code and argminax use them as linear-algebra objects.
+None of it is new machinery. Every log-determinant, solve, sample, Kalman filter and GMRF field is [gaussx](https://github.com/jejjohnson/gaussx)'s, called through its public API on [lineax](https://github.com/patrick-kidger/lineax) operators; the distributions are [NumPyro](https://github.com/pyro-ppl/numpyro) `Distribution` subclasses and [Equinox](https://github.com/patrick-kidger/equinox) pytrees. The classes moved here from gaussx (#453) with their names, constructors and numerics unchanged, so moving to them is an import change; the GMRF fields themselves (`gaussx_infer.GaussianMRF`, `IntrinsicGMRF`, `ConstrainedGMRF`, `BYM2GMRF`) stay in gaussx, because gaussx's Laplace and VB code and argminax use them as linear-algebra objects.
 
 pyrox-gauss is one package of the pyrox workspace; the [workspace README](../../README.md) introduces the others.
 
@@ -98,7 +98,8 @@ uv add "pyrox-gauss @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=p
 Three densities, each built with structure and checked against NumPyro's dense `MultivariateNormal` on the same value: a field on a $`30 \times 40`$ grid whose covariance is the Kronecker product of two exponential kernels, $`\boldsymbol{\Sigma} = \mathbf{K}_x \otimes \mathbf{K}_y`$; a random walk of 500 steps whose precision is tridiagonal; and 200 noisy observations of a local-level model, $`x_t = x_{t-1} + \eta_t`$ and $`y_t = x_t + \varepsilon_t`$.
 
 ```python
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -127,7 +128,7 @@ K_y = lx.MatrixLinearOperator(
 )
 # today (pyrox-gauss)
 # f ~ 𝒩(0, K_x ⊗ K_y), the covariance kept as two factors
-field = pg.MultivariateNormal(jnp.zeros(1200), gx.Kronecker(K_x, K_y))
+field = pg.MultivariateNormal(jnp.zeros(1200), gaussx_linalg.Kronecker(K_x, K_y))
 # → (D_x,)
 f = field.sample(jr.key(0))
 ```
@@ -177,7 +178,7 @@ import numpyro.distributions as dist
 # Cov(y_t, y_t') = 1 + 0.1 min(t, t') + 0.5 δ_tt', the local level's
 steps = jnp.arange(1, 201)
 level = 1.0 + 0.1 * jnp.minimum(steps[:, None], steps[None, :]) + 0.5 * jnp.eye(200)
-kron = gx.Kronecker(K_x, K_y).as_matrix()
+kron = gaussx_linalg.Kronecker(K_x, K_y).as_matrix()
 checks = {
     "field": (field, f, dist.MultivariateNormal(jnp.zeros(1200), kron)),
     "walk": (

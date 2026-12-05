@@ -1,6 +1,6 @@
 """Time-invariant linear-Gaussian state-space models as sampleable densities.
 
-The notation is that of `gaussx.kalman_filter`: states x_t ∈ ℝ^{D_x} with
+The notation is that of `gaussx_infer.kalman_filter`: states x_t ∈ ℝ^{D_x} with
 transition F and model-noise covariance Σ_η, observations y_t ∈ ℝ^{D_y}
 with observation operator H and observation-noise covariance Σ_ε, a prior
 x₀ ~ 𝒩(μ_x,0, Σ_x,0) and t = 1, …, T. L_x,0, L_η and L_ε are the lower
@@ -17,7 +17,8 @@ import jax
 import jax.numpy as jnp
 import lineax as lx
 import numpyro.distributions as dist
-from gaussx import cholesky as _cholesky, diag as _diag, kalman_filter, sandwich
+from gaussx_infer import kalman_filter
+from gaussx_linalg import cholesky as _cholesky, diag as _diag, sandwich
 from jax.typing import ArrayLike
 from jaxtyping import Array, Bool, Float
 from numpyro.distributions.util import lazy_property, validate_sample
@@ -32,7 +33,7 @@ from pyrox_gauss._utils import (
 )
 
 
-# Operator-or-array unions mirroring ``gaussx.kalman_filter``'s contract.
+# Operator-or-array unions mirroring ``gaussx_infer.kalman_filter``'s contract.
 _Transition = Float[Array, "N N"] | lx.AbstractLinearOperator
 _Emission = Float[Array, "M N"] | lx.AbstractLinearOperator
 _StateCov = Float[Array, "N N"] | lx.AbstractLinearOperator
@@ -73,7 +74,7 @@ class LGSSM(dist.Distribution):
 
     with x₀ ~ 𝒩(μ_x,0, Σ_x,0), a state x_t of length D_x, an observation
     y_t of length D_y and t = 1, …, T. ``log_prob`` is the Kalman marginal
-    likelihood log p(y_1:T), delegated to `gaussx.kalman_filter`; ``sample``
+    likelihood log p(y_1:T), delegated to `gaussx_infer.kalman_filter`; ``sample``
     is ancestral forward simulation. ``event_shape`` is ``(T, M)``, so
     ``log_prob`` returns a scalar and no ``.to_event()`` wrapping is needed.
 
@@ -82,11 +83,11 @@ class LGSSM(dist.Distribution):
 
     ``A``, ``H``, ``Q`` and ``R`` each accept a dense array *or* a
     `lineax.AbstractLinearOperator`, exactly matching
-    `gaussx.kalman_filter`'s contract. Structured Σ_η and Σ_ε keep their
+    `gaussx_infer.kalman_filter`'s contract. Structured Σ_η and Σ_ε keep their
     structure through the Cholesky in ``sample``, H through the sandwich in
     ``variance``, and F and H apply via structural matvec rather than a
     dense matmul. μ_x,0 and Σ_x,0 are dense, as they are for
-    `gaussx.kalman_filter`.
+    `gaussx_infer.kalman_filter`.
 
     Args:
         A: Transition F, the same for every step.
@@ -103,7 +104,7 @@ class LGSSM(dist.Distribution):
 
         >>> import jax.numpy as jnp
         >>> import jax.random as jr
-        >>> from gaussx import LGSSM
+        >>> from pyrox_gauss import LGSSM
         >>> model = LGSSM(
         ...     0.9 * jnp.eye(2),
         ...     jnp.eye(2),
@@ -178,7 +179,7 @@ class LGSSM(dist.Distribution):
 
     @property
     def _obs_mask(self) -> Bool[Array, "T M"] | None:
-        """Observation mask handed to `gaussx.kalman_filter`."""
+        """Observation mask handed to `gaussx_infer.kalman_filter`."""
         return None
 
     def _log_prob_single(self, value: Float[Array, "T M"]) -> Float[Array, ""]:
@@ -224,7 +225,7 @@ class LGSSM(dist.Distribution):
             x_t = F x_t−1 + L_η z_η,t
             y_t = H x_t + L_ε z_ε,t
 
-        Cholesky factors go through the structural `gaussx.cholesky`
+        Cholesky factors go through the structural `gaussx_linalg.cholesky`
         primitive, so a Kronecker, block-diagonal or diagonal covariance is
         never materialised.
 
@@ -335,7 +336,7 @@ class LGSSM(dist.Distribution):
         The state recursion Σ_x,t = F Σ_x,t−1 Fᵀ + Σ_η runs on a dense Σ_x,t,
         the evolving quantity, so no input structure survives it. The
         observation step avoids forming H Σ_x,t Hᵀ: operators go through
-        `gaussx.sandwich` and `gaussx.diag`, arrays contract straight to
+        `gaussx_linalg.sandwich` and `gaussx_linalg.diag`, arrays contract straight to
         the diagonal.
         """
         transition = _materialise(self.A)
@@ -414,7 +415,7 @@ class MaskedLGSSM(LGSSM):
 
         >>> import jax.numpy as jnp
         >>> import jax.random as jr
-        >>> from gaussx import LGSSM, MaskedLGSSM
+        >>> from pyrox_gauss import LGSSM, MaskedLGSSM
         >>> params = (
         ...     0.9 * jnp.eye(2),
         ...     jnp.eye(2),
@@ -470,7 +471,7 @@ class MaskedLGSSM(LGSSM):
 
     @property
     def _obs_mask(self) -> Bool[Array, "T M"]:
-        """Observation mask handed to `gaussx.kalman_filter`."""
+        """Observation mask handed to `gaussx_infer.kalman_filter`."""
         return self.obs_mask
 
     def _validate_sample(self, value: ArrayLike) -> ArrayLike:
@@ -503,7 +504,7 @@ class LGSSMFactory(eqx.Module):
 
         >>> import jax.numpy as jnp
         >>> import jax.random as jr
-        >>> from gaussx import LGSSMFactory
+        >>> from pyrox_gauss import LGSSMFactory
         >>> factory = LGSSMFactory(
         ...     0.9 * jnp.eye(2),
         ...     jnp.eye(2),

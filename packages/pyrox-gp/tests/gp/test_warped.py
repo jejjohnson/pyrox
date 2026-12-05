@@ -23,7 +23,7 @@ import numpyro.distributions as nd
 import optax
 import pytest
 from flowjax.bijections import Exp, RationalQuadraticSpline
-from gaussx import GaussHermiteIntegrator
+from gaussx_infer import GaussHermiteIntegrator
 from pyrox_gp import (
     RBF,
     FullRankGuide,

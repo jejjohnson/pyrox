@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-import gaussx as gx
+import gaussx_linalg
 import jax.numpy as jnp
 import numpyro
 from jaxtyping import Array, ArrayLike, Float, Int
@@ -85,7 +85,7 @@ def lgm_factor(
     data: Mapping[str, ArrayLike],
     noise_var: Float[ArrayLike, ""],
     *,
-    projector: gx.SparseOperator | None = None,
+    projector: gaussx_linalg.SparseOperator | None = None,
 ) -> None:
     r"""Register an LGM's exact log marginal under Gaussian noise with NumPyro.
 
@@ -136,7 +136,7 @@ def lgm_laplace_factor(
     likelihood: AbstractObservation,
     data: Mapping[str, ArrayLike],
     *,
-    projector: gx.SparseOperator | None = None,
+    projector: gaussx_linalg.SparseOperator | None = None,
     max_newton: int = 50,
     reject_unconverged: bool = False,
 ) -> None:

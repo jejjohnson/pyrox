@@ -11,7 +11,7 @@ import jax
 import jax.numpy as jnp
 import lineax as lx
 import numpyro.distributions as dist
-from gaussx import AbstractSolverStrategy
+from gaussx_linalg import AbstractSolverStrategy
 from jaxtyping import Array, Float
 from numpyro.distributions.util import lazy_property, validate_sample
 
@@ -26,7 +26,7 @@ class AbstractMultivariateNormal(dist.Distribution):
 
     A subclass stores one native operator: the covariance Σ
     (`MultivariateNormal`) or the precision Λ (`MultivariateNormalPrecision`).
-    The other one is the lazy `gaussx.inv` of it. Code written against this
+    The other one is the lazy `gaussx_linalg.inv` of it. Code written against this
     base works for either parameterisation:
 
     - ``covariance_operator`` / ``precision_operator``: lineax operators,

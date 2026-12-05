@@ -207,7 +207,7 @@ pyrox's GP `Solver` protocol delegates to GaussX's `SolverStrategy` protocol and
 | `KroneckerSolver` | `gaussx.ops.solve` / `gaussx.ops.logdet` on `KroneckerOperator` | Per-factor decomposition |
 | `NystromSolver` | `gaussx.operators.LowRankUpdate` + Woodbury | Low-rank + diagonal structure |
 | `KalmanSolver` | Direct (state-space, not operator-based) | No GaussX dependency |
-| `PathwiseSampler` | `gaussx.matheron_update` + `gaussx.sample_joint_conditional` | Posterior function samples via Matheron's rule |
+| `PathwiseSampler` | `gaussx_infer.matheron_update` + `gaussx_infer.sample_joint_conditional` | Posterior function samples via Matheron's rule |
 
 ### CovarianceRepresentation -> GaussX Operator Mapping
 
@@ -228,7 +228,7 @@ pyrox's `CovarianceRepresentation` types map to GaussX operators:
 | `pyrox.nn` | `pyrox._core` | NN layers subclass `PyroxModule` or use `Parameterized` |
 | `pyrox.gp.kernels` | `pyrox._core` | GP kernels subclass `Parameterized` for prior/guide management |
 | `pyrox.gp.solvers` | `gaussx` | Solvers delegate to GaussX structured operators |
-| `pyrox.gp.sampling` | `gaussx` | PathwiseSampler uses `gaussx.matheron_update` |
+| `pyrox.gp.sampling` | `gaussx` | PathwiseSampler uses `gaussx_infer.matheron_update` |
 
 ---
 

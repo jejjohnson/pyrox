@@ -23,7 +23,8 @@ from __future__ import annotations
 import math
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -39,7 +40,7 @@ from pyrox_lgm._components._base import AbstractComponent, Constraint, probe_the
 _LOG_2PI = math.log(2.0 * math.pi)
 
 
-class KroneckerIntrinsicGMRF(gx.IntrinsicGMRF):
+class KroneckerIntrinsicGMRF(gaussx_infer.IntrinsicGMRF):
     r"""Intrinsic $\mathcal N(0, (s\,R \otimes Q)^+)$ with its exact normaliser.
 
     One factor is intrinsic ($R$, rank $r_R$, ``n_R`` nodes) and the other
@@ -70,19 +71,19 @@ class KroneckerIntrinsicGMRF(gx.IntrinsicGMRF):
         n_q = self.proper_op.in_size()
         rank_r = self.intrinsic_op.in_size() - self.intrinsic_null.shape[1]
         rank = rank_r * n_q
-        log_pdet = n_q * gx.pseudo_logdet(
+        log_pdet = n_q * gaussx_linalg.pseudo_logdet(
             self.intrinsic_op, null_space=self.intrinsic_null
-        ) + rank_r * gx.logdet(self.proper_op)
+        ) + rank_r * gaussx_linalg.logdet(self.proper_op)
         return super().log_prob(value) + 0.5 * log_pdet - 0.5 * rank * _LOG_2PI
 
 
 def _parts(
-    gmrf: gx.GaussianMRF | gx.IntrinsicGMRF,
+    gmrf: gaussx_infer.GaussianMRF | gaussx_infer.IntrinsicGMRF,
 ) -> tuple[lx.AbstractLinearOperator, Float[Array, "n c"] | None, Array]:
     """(operator, null space or None, scale) with precision = scale * operator."""
-    if isinstance(gmrf, gx.BYM2GMRF):
+    if isinstance(gmrf, gaussx_infer.BYM2GMRF):
         raise NotImplementedError("BYM2 cannot be a Kronecker / Replicate factor")
-    if isinstance(gmrf, gx.IntrinsicGMRF):
+    if isinstance(gmrf, gaussx_infer.IntrinsicGMRF):
         return gmrf.structure, gmrf.null_space, gmrf.precision_scale
     return gmrf.precision, None, jnp.asarray(1.0)
 
@@ -112,17 +113,17 @@ def _check_index(index: ArrayLike, n_index: int) -> np.ndarray:
 
 
 def _product(
-    left: gx.GaussianMRF | gx.IntrinsicGMRF,
-    right: gx.GaussianMRF | gx.IntrinsicGMRF,
+    left: gaussx_infer.GaussianMRF | gaussx_infer.IntrinsicGMRF,
+    right: gaussx_infer.GaussianMRF | gaussx_infer.IntrinsicGMRF,
     constraint: Constraint,
     soft_constraint_scale: float,
-) -> gx.GaussianMRF | gx.IntrinsicGMRF:
+) -> gaussx_infer.GaussianMRF | gaussx_infer.IntrinsicGMRF:
     op_l, V_l, s_l = _parts(left)
     op_r, V_r, s_r = _parts(right)
     n_l, n_r = op_l.in_size(), op_r.in_size()
     loc = jnp.zeros(n_l * n_r)
     if V_l is None and V_r is None:
-        return gx.GaussianMRF(loc, gx.Kronecker(op_l, op_r))
+        return gaussx_infer.GaussianMRF(loc, gaussx_linalg.Kronecker(op_l, op_r))
     if V_l is not None and V_r is not None:
         raise NotImplementedError(
             "a Kronecker product of two intrinsic fields is not supported"
@@ -137,7 +138,7 @@ def _product(
     return KroneckerIntrinsicGMRF(
         loc,
         s_l * s_r,
-        gx.Kronecker(op_l, op_r),
+        gaussx_linalg.Kronecker(op_l, op_r),
         null,
         *intrinsic,
         constraint=constraint,
@@ -198,10 +199,12 @@ class Kronecker(AbstractComponent):
     def n_index(self) -> int:
         return self.main.n_index * self.group.n_index
 
-    def projector(self, index: Int[ArrayLike, " n_obs"]) -> gx.SparseOperator:
+    def projector(
+        self, index: Int[ArrayLike, " n_obs"]
+    ) -> gaussx_linalg.SparseOperator:
         """Observation ``i * group.n_index + j`` reads main ``i`` and group ``j``."""
         i, j = np.divmod(_check_index(index, self.n_index), self.group.n_index)
-        return gx.row_kron(self.main.projector(i), self.group.projector(j))
+        return gaussx_linalg.row_kron(self.main.projector(i), self.group.projector(j))
 
     def field_at(self, x, index=None):
         X = x.reshape(self.main.n_nodes, self.group.n_nodes)
@@ -243,7 +246,7 @@ class Kronecker(AbstractComponent):
         *,
         constraint: Constraint = "hard",
         soft_constraint_scale: float = 1e-3,
-    ) -> gx.GaussianMRF | gx.IntrinsicGMRF:
+    ) -> gaussx_infer.GaussianMRF | gaussx_infer.IntrinsicGMRF:
         main, group = self._split(theta)
         return _product(
             self.main.prior(main, constraint=constraint),
@@ -292,12 +295,16 @@ class Replicate(AbstractComponent):
     def n_index(self) -> int:
         return self.n_rep * self.component.n_index
 
-    def projector(self, index: Int[ArrayLike, " n_obs"]) -> gx.SparseOperator:
+    def projector(
+        self, index: Int[ArrayLike, " n_obs"]
+    ) -> gaussx_linalg.SparseOperator:
         """Observation ``r * component.n_index + i`` reads node ``i`` of copy ``r``."""
         r, i = np.divmod(_check_index(index, self.n_index), self.component.n_index)
         m = r.shape[0]
-        copy = gx.SparseOperator.from_coo(np.arange(m), r, jnp.ones(m), (m, self.n_rep))
-        return gx.row_kron(copy, self.component.projector(i))
+        copy = gaussx_linalg.SparseOperator.from_coo(
+            np.arange(m), r, jnp.ones(m), (m, self.n_rep)
+        )
+        return gaussx_linalg.row_kron(copy, self.component.projector(i))
 
     def field_at(self, x, index=None):
         xs = x.reshape(self.n_rep, self.component.n_nodes)
@@ -317,9 +324,9 @@ class Replicate(AbstractComponent):
         *,
         constraint: Constraint = "hard",
         soft_constraint_scale: float = 1e-3,
-    ) -> gx.GaussianMRF | gx.IntrinsicGMRF:
-        identity = gx.GaussianMRF(
-            jnp.zeros(self.n_rep), gx.iid_precision(self.n_rep, 1.0)
+    ) -> gaussx_infer.GaussianMRF | gaussx_infer.IntrinsicGMRF:
+        identity = gaussx_infer.GaussianMRF(
+            jnp.zeros(self.n_rep), gaussx_linalg.iid_precision(self.n_rep, 1.0)
         )
         return _product(
             identity,

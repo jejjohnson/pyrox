@@ -7,8 +7,8 @@ Kronecker-style factors that later solvers can exploit.
 
 The ``*_operator`` methods return structure-preserving
 `lineax.AbstractLinearOperator` objects built from ``gaussx``
-primitives (`gaussx.Kronecker`, `gaussx.sum_operator`,
-`gaussx.BlockDiag`) so downstream solvers and log-determinant
+primitives (`gaussx_linalg.Kronecker`, `gaussx_linalg.sum_operator`,
+`gaussx_linalg.BlockDiag`) so downstream solvers and log-determinant
 strategies can exploit the block / Kronecker structure. Each method also
 exposes a dense counterpart (``cross_covariance``, ``K_uu``, ...) for
 users who want the materialized matrix.
@@ -24,7 +24,8 @@ import jax
 import jax.numpy as jnp
 import lineax as lx
 import numpy as np
-from gaussx import BlockDiag, Kronecker, oilmm_back_project, oilmm_project, sum_operator
+from gaussx_infer import oilmm_back_project, oilmm_project
+from gaussx_linalg import BlockDiag, Kronecker, sum_operator
 from jaxtyping import Array, Float
 from pyrox._core import call_context, call_contexts
 
@@ -373,7 +374,7 @@ class ICMKernel(eqx.Module):
         """Return ``Cov[vec(F(X1)), vec(F(X2))]`` as a ``Kronecker`` operator.
 
         The ``kron(B, K)`` structure lets downstream solvers apply
-        `gaussx.kronecker_mll` and related Kronecker-exact routines
+        `gaussx_infer.kronecker_mll` and related Kronecker-exact routines
         instead of materializing a ``(P*N1, P*N2)`` matrix.
         """
         B, K = self.kronecker_factors(X1, X2)
@@ -470,7 +471,7 @@ class OILMMKernel(eqx.Module):
     ) -> tuple[Float[Array, "N Q"], Float[Array, " Q"]]:
         """Project observations to latent space + per-latent noise variances.
 
-        Delegates to `gaussx.oilmm_project`. Returns
+        Delegates to `gaussx_infer.oilmm_project`. Returns
         ``(Y_latent, noise_latent)`` with shapes ``(N, Q)`` and ``(Q,)``;
         the per-latent noise is ``noise_latent = (W**2).T @ noise_var``.
         """
@@ -487,7 +488,7 @@ class OILMMKernel(eqx.Module):
     ) -> tuple[Float[Array, "N P"], Float[Array, "N P"]]:
         """Back-project latent GP predictive ``(means, vars)`` to output space.
 
-        Delegates to `gaussx.oilmm_back_project`.
+        Delegates to `gaussx_infer.oilmm_back_project`.
         """
         return oilmm_back_project(f_means, f_vars, self.mixing)
 

@@ -34,8 +34,8 @@ user-facing observations, means, and predictions all carry the natural
 ``(N, P)`` layout.
 
 As with the single-output entry points, all linear algebra delegates to
-``gaussx`` and every entry accepts any ``gaussx.AbstractSolverStrategy``
-(default ``gaussx.DenseSolver()``).
+``gaussx`` and every entry accepts any ``gaussx_linalg.AbstractSolverStrategy``
+(default ``gaussx_linalg.DenseSolver()``).
 """
 
 from __future__ import annotations
@@ -50,21 +50,23 @@ import jax
 import jax.numpy as jnp
 import lineax as lx
 import numpyro
-from gaussx import (
+from gaussx_infer import (
     AbstractIntegrator as GaussxIntegrator,
+    PredictionCache,
+    build_prediction_cache,
+    log_marginal_likelihood,
+    predict_mean,
+    predict_variance,
+    variational_elbo_gaussian,
+)
+from gaussx_linalg import (
     AbstractLogdetStrategy,
     AbstractPreconditioner,
     AbstractSolverStrategy,
     BlockDiag,
     DenseSolver,
     Kronecker,
-    PredictionCache,
-    build_prediction_cache,
-    log_marginal_likelihood,
-    predict_mean,
-    predict_variance,
     sum_operator,
-    variational_elbo_gaussian,
 )
 from jaxtyping import Array, Float
 from pyrox._core import call_contexts
@@ -202,7 +204,8 @@ class MultiOutputGPPrior(eqx.Module):
     `pyrox_gp.LMCKernel` with one latent — it is never materialized:
     the noisy covariance ``B ⊗ K + Σ`` (scalar or per-output ``Σ``)
     reaches gaussx as a two-term sum of Kronecker products, which
-    ``gaussx.solve`` / ``gaussx.logdet`` diagonalize per factor. Conditioning
+    ``gaussx_linalg.solve`` / ``gaussx_linalg.logdet`` diagonalize per factor.
+    Conditioning
     and the marginal likelihood then cost ``O(P^3 + N^3)`` time and
     ``O(P^2 + N^2 + PN)`` memory rather than ``O(P^3 N^3)`` and
     ``O(P^2 N^2)`` — the Kronecker-exact GP of Saatçi (2011). Prediction
@@ -215,12 +218,12 @@ class MultiOutputGPPrior(eqx.Module):
             ``cross_covariance``, and ``diag``.
         X: Training inputs of shape ``(N, D)``.
         mean_fn: Callable ``X -> (N, P)`` or ``None`` for the zero mean.
-        solver: Any ``gaussx.AbstractSolverStrategy``. Defaults to
-            ``gaussx.DenseSolver()``.
-        preconditioner: Optional ``gaussx.AbstractPreconditioner``, composed
-            with ``solver`` by `gaussx.compose_solver` (see
+        solver: Any ``gaussx_linalg.AbstractSolverStrategy``. Defaults to
+            ``gaussx_linalg.DenseSolver()``.
+        preconditioner: Optional ``gaussx_linalg.AbstractPreconditioner``, composed
+            with ``solver`` by `gaussx_linalg.compose_solver` (see
             `pyrox_gp.GPPrior`). Keyword only.
-        logdet: Optional ``gaussx.AbstractLogdetStrategy`` in place of the
+        logdet: Optional ``gaussx_linalg.AbstractLogdetStrategy`` in place of the
             solver's own log-determinant. Keyword only.
         jitter: Diagonal regularization added to the prior covariance.
             Not a noise model — use ``noise_var`` on `condition`
@@ -271,7 +274,7 @@ class MultiOutputGPPrior(eqx.Module):
         A single-Kronecker Gram ``B ⊗ K`` (any `ICMKernel`, or an
         `LMCKernel` with one latent) stays lazy: with a scalar or
         ``diag(noise) ⊗ I_N`` shift it is a two-term sum of Kronecker
-        products, which ``gaussx.solve`` / ``gaussx.logdet`` diagonalize
+        products, which ``gaussx_linalg.solve`` / ``gaussx_linalg.logdet`` diagonalize
         per factor at ``O(P^3 + N^3)`` instead of ``O(P^3 N^3)``. Every
         other Gram — `LMCKernel` with ``Q >= 2`` latents (``Q + 1``
         Kronecker terms, no closed form) and `OILMMKernel` — is
@@ -297,11 +300,11 @@ class MultiOutputGPPrior(eqx.Module):
         """The ``solver``, ``preconditioner`` and ``logdet`` fields as one strategy.
 
         Returns:
-            The `gaussx.compose_solver` composition; `gaussx.DenseSolver`
+            The `gaussx_linalg.compose_solver` composition; `gaussx_linalg.DenseSolver`
             when none of the three is set.
 
         Raises:
-            ValueError: For a combination `gaussx.compose_solver` rejects,
+            ValueError: For a combination `gaussx_linalg.compose_solver` rejects,
                 naming the three fields.
         """
         return compose_solver_fields(
@@ -419,7 +422,7 @@ class ConditionedMultiOutputGP(eqx.Module):
     """Multi-output GP conditioned on Gaussian-likelihood observations.
 
     Holds the precomputed flattened training solve (via
-    `gaussx.PredictionCache`) and the noisy covariance operator;
+    `gaussx_infer.PredictionCache`) and the noisy covariance operator;
     predictions return per-output moments in the ``(N, P)`` layout.
     """
 
@@ -541,7 +544,7 @@ class MultiOutputSparseGPPrior(eqx.Module):
     single-output guides consume — a guide initialized with
     ``num_inducing = prior.num_inducing`` works unchanged, and the
     block-diagonal ``K_uu`` keeps its structure through
-    ``gaussx.cholesky`` / ``solve`` / ``logdet`` so the ``(Q M)^3``
+    ``gaussx_linalg.cholesky`` / ``solve`` / ``logdet`` so the ``(Q M)^3``
     cost decomposes into ``Q`` independent ``M^3`` factorizations.
 
     `OILMMKernel` is rejected (its efficiency comes from
@@ -556,8 +559,8 @@ class MultiOutputSparseGPPrior(eqx.Module):
             Added onto the flattened predictive mean by
             `mo_svgp_elbo` and `predict`; not part of the
             inducing prior (standard SVGP convention).
-        solver: Any ``gaussx.AbstractSolverStrategy``. Defaults to
-            ``gaussx.DenseSolver()``.
+        solver: Any ``gaussx_linalg.AbstractSolverStrategy``. Defaults to
+            ``gaussx_linalg.DenseSolver()``.
         jitter: Diagonal regularization added to every per-latent
             ``K_zz`` block.
     """
@@ -606,7 +609,7 @@ class MultiOutputSparseGPPrior(eqx.Module):
     ]:
         r"""Return ``(K_uu_op, K_fu, K_ff_diag)`` under one shared kernel context.
 
-        ``K_uu_op`` is a ``gaussx.BlockDiag`` of the ``Q`` per-latent
+        ``K_uu_op`` is a ``gaussx_linalg.BlockDiag`` of the ``Q`` per-latent
         ``K_zz + \text{jitter}\,I`` blocks (jitter folded into each block
         so the block-diagonal dispatch survives); ``K_fu`` is the
         ``(P*N, Q*M)`` cross-covariance in the output-major ``(p n)``
@@ -782,7 +785,7 @@ def mo_svgp_elbo(
     if integrator is None:
         raise ValueError(
             "Non-conjugate likelihoods require an integrator "
-            "(e.g. gaussx.GaussHermiteIntegrator). "
+            "(e.g. gaussx_infer.GaussHermiteIntegrator). "
             "Pass integrator=GaussHermiteIntegrator(order=20)."
         )
     ell = _ell_numerical(likelihood, y, f_loc, f_var, integrator)
@@ -856,11 +859,11 @@ class OILMMGPPrior(eqx.Module):
         mean_fn: Callable ``X -> (N, P)`` or ``None`` for the zero mean.
             Subtracted in output space before projection and added back
             onto predictions.
-        solver: Any ``gaussx.AbstractSolverStrategy``, forwarded to the
+        solver: Any ``gaussx_linalg.AbstractSolverStrategy``, forwarded to the
             per-latent `pyrox_gp.GPPrior` instances.
-        preconditioner: Optional ``gaussx.AbstractPreconditioner``,
+        preconditioner: Optional ``gaussx_linalg.AbstractPreconditioner``,
             forwarded to the per-latent priors. Keyword only.
-        logdet: Optional ``gaussx.AbstractLogdetStrategy``, forwarded to the
+        logdet: Optional ``gaussx_linalg.AbstractLogdetStrategy``, forwarded to the
             per-latent priors. Keyword only.
         jitter: Diagonal regularization forwarded to each latent prior.
     """

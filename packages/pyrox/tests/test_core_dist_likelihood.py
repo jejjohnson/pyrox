@@ -2,7 +2,7 @@
 
 The core imports no gaussx, so these tests evaluate the ``(log_density,
 data)`` pair that `DistLikelihood.build` returns the way
-`gaussx.CallableLikelihood` does, with ``jax.vmap`` over the sites. Both
+`gaussx_infer.CallableLikelihood` does, with ``jax.vmap`` over the sites. Both
 sides evaluate the same NumPyro density, so they agree to float64 round-off
 (``rtol=1e-12``).
 """
@@ -29,7 +29,7 @@ def _zip(eta, theta, data):
 
 
 def _callable_log_prob(pair, f):
-    """``gaussx.CallableLikelihood(*pair).log_prob(f)``, without gaussx."""
+    """``gaussx_infer.CallableLikelihood(*pair).log_prob(f)``, without gaussx."""
     log_density, data = pair
     return jnp.sum(jax.vmap(log_density)(f, data))
 

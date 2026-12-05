@@ -12,14 +12,14 @@ import einx
 import jax
 import jax.numpy as jnp
 import lineax as lx
-from gaussx import (
+from gaussx_linalg import (
     AbstractSolverStrategy,
     AutoSolver,
     SparseCholeskyFactor,
     SparseOperator,
     cholesky as _cholesky,
     diag as _diag,
-    diag_inv_structured as _diag_inv_structured,
+    diag_inv_structured,
     inv as _inv,
     solve as _solve,
     symmetrize,
@@ -105,7 +105,7 @@ class MultivariateNormalPrecision(AbstractMultivariateNormal):
 
     @property
     def covariance_operator(self) -> lx.AbstractLinearOperator:
-        """The covariance Σ = Λ⁻¹: the lazy `gaussx.inv` of ``prec_operator``."""
+        """The covariance Σ = Λ⁻¹: the lazy `gaussx_linalg.inv` of ``prec_operator``."""
         return _inv(self.prec_operator)
 
     @property
@@ -213,15 +213,15 @@ class MultivariateNormalPrecision(AbstractMultivariateNormal):
     def variance(self) -> Float[Array, "*batch N"]:
         """Marginal variances diag(Λ⁻¹), broadcast over the batch shape.
 
-        The exact structured paths of `gaussx.diag_inv` (e.g. the O(N d³)
-        selected inverse of a `gaussx.BlockTriDiag`) apply; only an operator
+        The exact structured paths of `gaussx_linalg.diag_inv` (e.g. the O(N d³)
+        selected inverse of a `gaussx_linalg.BlockTriDiag`) apply; only an operator
         with none of them densifies (gh-360).
 
         Returns:
             The variances diag(Λ⁻¹), one per event entry and batch element.
         """
         # diag(Λ⁻¹), structured
-        variance = _diag_inv_structured(
+        variance = diag_inv_structured(
             self.prec_operator, pinv=False, num_probes=30, key=None, solver=None
         )
         if variance is None:

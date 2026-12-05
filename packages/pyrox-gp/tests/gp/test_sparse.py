@@ -10,7 +10,7 @@ from __future__ import annotations
 import jax.numpy as jnp
 import jax.random as jr
 import numpyro.distributions as dist
-from gaussx import CGSolver, DenseSolver
+from gaussx_linalg import CGSolver, DenseSolver
 from numpyro import handlers
 from pyrox_gp import RBF, Matern, SparseGPPrior
 
@@ -195,7 +195,7 @@ def test_inducing_log_prob_matches_numpyro_mvn():
 def test_inducing_log_prob_invariant_to_dense_solver_choice():
     """Default solver resolution (``None`` → :class:`DenseSolver`) matches
     an explicitly constructed :class:`DenseSolver` — confirms the field
-    is wired through to :func:`gaussx.gaussian_log_prob`."""
+    is wired through to :func:`gaussx_infer.gaussian_log_prob`."""
     Z = _toy_inducing(5)
     p_default = SparseGPPrior(kernel=RBF(), Z=Z)
     p_dense = SparseGPPrior(kernel=RBF(), Z=Z, solver=DenseSolver())

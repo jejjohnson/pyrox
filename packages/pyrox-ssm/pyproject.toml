@@ -1,6 +1,6 @@
 [project]
 name = "pyrox-ssm"
-version = "0.2.3"
+version = "0.2.4"
 description = "State-space models as NumPyro models on top of pyrox and gaussx: temporal GPs and Gaussian state-space models whose inference recurses in time."
 authors = [
     {name="J. Emmanuel Johnson", email="jemanjohnson34@gmail.com"},
@@ -23,7 +23,8 @@ classifiers = [
 # need nothing from the sibling packages (tests/test_ssm_import_guard.py).
 dependencies = [
     "pyrox",
-    "gaussx>=0.10.0",
+    "gaussx-infer>=0.10.0",
+    "gaussx-linalg>=0.10.0",
     "pyrox-gauss",
     "equinox>=0.13.8",
     "lineax>=0.1.1",
@@ -53,13 +54,15 @@ Repository = "https://github.com/jejjohnson/pyrox"
 [tool.uv.sources]
 # Not on PyPI yet; resolve the release tag from GitHub, in step with the
 # other members' sources (one version per package across the workspace).
-gaussx = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx" }
+# One tag for every gaussx package: they import each other from the same commit.
+gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-infer" }
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-linalg" }
 # `markov_implicit_adjoint` is built on `argminax.adjoint.safe_implicit_adjoint`,
 # and the Markov strategies' loop is `argminax.solve.site_fixed_point` (since
 # v0.0.10; its evidence is gaussx v0.8.3's `site_evidence_correction`), at the
 # v0.0.11 release, in step with pyrox-gp's, pyrox-lgm's and pyrox-nn's
-# sources. argminax pins gaussx v0.8.3 by its own URL; the root override
-# keeps the workspace's one gaussx source.
+# sources. argminax v0.0.11 still declares the one-package gaussx;
+# the root override hands it the thin gaussx 0.10.0.
 argminax = { git = "https://github.com/jejjohnson/argminax.git", tag = "v0.0.11" }
 
 [build-system]

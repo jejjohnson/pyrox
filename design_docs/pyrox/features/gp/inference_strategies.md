@@ -576,18 +576,18 @@ gaussx building blocks:
 | Component | gaussx / pyrox function | Used by |
 |---|---|---|
 | Newton site update: $\lambda^{(1)} = J - Hm$, $\Lambda^{(2)} = -H$ | `gaussx.newton_site_update` | CVI, EP, PL, Laplace, GN, QN |
-| Damped natural parameter update | `gaussx.damped_natural_update` | All |
+| Damped natural parameter update | `gaussx_infer.damped_natural_update` | All |
 | Cavity distribution | `gaussx.compute_cavity` | CVI, EP, PL |
-| Moment matching (tilted distribution) | `gaussx.moment_match` | EP |
-| Statistical linear regression | `gaussx.statistical_linear_regression` | PL |
-| Expected log-likelihood | `gaussx.expected_log_likelihood` | VI, CVI |
+| Moment matching (tilted distribution) | `gaussx_infer.moment_match` | EP |
+| Statistical linear regression | `gaussx_infer.statistical_linear_regression` | PL |
+| Expected log-likelihood | `gaussx_infer.expected_log_likelihood` | VI, CVI |
 | ELBO (trace + logdet + ELL) | `gaussx.svgp_elbo` | VI |
-| KL divergence (Gaussian) | `gaussx.kl_divergence` | VI |
+| KL divergence (Gaussian) | `gaussx_infer.kl_divergence` | VI |
 | Posterior update (natural params) | `gaussx.natural_posterior_update` | All |
-| Cholesky solve | `gaussx.solve` / `lineax.Cholesky` | Dense solver |
-| CG solve | `gaussx.solve` / `lineax.CG` | CG solver |
+| Cholesky solve | `gaussx_linalg.solve` / `lineax.Cholesky` | Dense solver |
+| CG solve | `gaussx_linalg.solve` / `lineax.CG` | CG solver |
 | Kalman smoother | `gaussx.kalman_smoother` | Temporal solver |
-| Log-determinant | `gaussx.logdet` | All (marginal likelihood) |
+| Log-determinant | `gaussx_linalg.logdet` | All (marginal likelihood) |
 | Diagonal operator | `gaussx.DiagonalLinearOperator` | Site precision matrices |
 
 ### Composition with Solvers and Integrators

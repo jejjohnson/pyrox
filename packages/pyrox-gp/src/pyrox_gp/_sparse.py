@@ -13,8 +13,8 @@ distribution at any test set.
 When the prior is built from inducing features, ``K_zz`` is returned as a
 `lineax.DiagonalLinearOperator` and jitter is folded *into the
 diagonal vector* — never added as ``jnp.eye``. This preserves the
-diagonal-dispatch short-circuit in `gaussx.solve` /
-`gaussx.cholesky` end-to-end, which is the entire point of the
+diagonal-dispatch short-circuit in `gaussx_linalg.solve` /
+`gaussx_linalg.cholesky` end-to-end, which is the entire point of the
 inducing-feature reduction.
 
 This wave intentionally stops at building blocks: the sparse ELBO entry
@@ -32,11 +32,13 @@ from collections.abc import Callable
 import equinox as eqx
 import jax.numpy as jnp
 import lineax as lx
-from gaussx import (
+from gaussx_infer import (
+    gaussian_log_prob,
+)
+from gaussx_linalg import (
     AbstractLogdetStrategy,
     AbstractPreconditioner,
     AbstractSolverStrategy,
-    gaussian_log_prob,
 )
 from jaxtyping import Array, Float
 from pyrox._core import call_context
@@ -86,13 +88,13 @@ class SparseGPPrior(eqx.Module):
         Z: Inducing inputs of shape ``(M, D)``.
         mean_fn: Callable ``X -> (N,)`` or ``None`` for the zero mean.
             Convenience accessor; not folded into the inducing prior.
-        solver: Any ``gaussx.AbstractSolverStrategy``. Defaults to
-            ``gaussx.DenseSolver()``. Used by guides that need to solve
+        solver: Any ``gaussx_linalg.AbstractSolverStrategy``. Defaults to
+            ``gaussx_linalg.DenseSolver()``. Used by guides that need to solve
             against ``K_zz`` (e.g.\ for KL or unwhitening).
-        preconditioner: Optional ``gaussx.AbstractPreconditioner``, composed
-            with ``solver`` by `gaussx.compose_solver` (see
+        preconditioner: Optional ``gaussx_linalg.AbstractPreconditioner``, composed
+            with ``solver`` by `gaussx_linalg.compose_solver` (see
             `pyrox_gp.GPPrior`). Keyword only.
-        logdet: Optional ``gaussx.AbstractLogdetStrategy`` in place of the
+        logdet: Optional ``gaussx_linalg.AbstractLogdetStrategy`` in place of the
             solver's own log-determinant. Keyword only.
         jitter: Diagonal regularization added to ``K_zz`` for numerical
             stability. Not a noise model — sparse SVGP does not put
@@ -141,7 +143,7 @@ class SparseGPPrior(eqx.Module):
         For inducing-feature priors, delegates to
         `InducingFeatures.K_uu` — typically a
         `lineax.DiagonalLinearOperator` so the downstream
-        `gaussx.solve` dispatches in O(M) instead of O(M^3).
+        `gaussx_linalg.solve` dispatches in O(M) instead of O(M^3).
 
         Single kernel call; safe standalone for kernels with priors. For
         building several SVGP blocks together, prefer
@@ -233,11 +235,11 @@ class SparseGPPrior(eqx.Module):
         """The ``solver``, ``preconditioner`` and ``logdet`` fields as one strategy.
 
         Returns:
-            The `gaussx.compose_solver` composition; `gaussx.DenseSolver`
+            The `gaussx_linalg.compose_solver` composition; `gaussx_linalg.DenseSolver`
             when none of the three is set.
 
         Raises:
-            ValueError: For a combination `gaussx.compose_solver` rejects,
+            ValueError: For a combination `gaussx_linalg.compose_solver` rejects,
                 naming the three fields.
         """
         return compose_solver_fields(
@@ -250,7 +252,7 @@ class SparseGPPrior(eqx.Module):
     def log_prob(self, u: Float[Array, " M"]) -> Float[Array, ""]:
         r"""Log-density under $p(u) = \mathcal{N}(0, K_{ZZ} + \text{jitter}\,I)$.
 
-        Delegates to `gaussx.gaussian_log_prob` with the
+        Delegates to `gaussx_infer.gaussian_log_prob` with the
         configured `solver` so the user-supplied solver controls
         the ``solve`` / ``logdet`` work on ``K_zz_op``. Useful for
         scoring inducing values against the SVGP prior in non-NumPyro
@@ -267,7 +269,7 @@ class SparseGPPrior(eqx.Module):
         Wraps the inducing operator in a
         `pyrox_gauss.MultivariateNormal` with the configured
         `solver`. ``MultivariateNormal.sample`` factors the
-        covariance via `gaussx.cholesky` and reparameterizes;
+        covariance via `gaussx_linalg.cholesky` and reparameterizes;
         the returned draw has shape ``(M,)``.
 
         Note: the SVGP variational workflow samples ``u`` from the

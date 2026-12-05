@@ -3,7 +3,7 @@
 Registering them lets ``numpyro.distributions.kl_divergence`` (and so
 ``numpyro.infer.TraceMeanField_ELBO``, which falls back to a Monte-Carlo KL
 on ``NotImplementedError``) use the closed form KL[p ‖ q] of
-`gaussx.gaussian_kl` and its structural dispatch, with p = 𝒩(μ_p, Σ_p) and
+`gaussx_infer.gaussian_kl` and its structural dispatch, with p = 𝒩(μ_p, Σ_p) and
 q = 𝒩(μ_q, Σ_q) per batch element.
 
 Importing this module performs the registrations; ``pyrox_gauss``
@@ -16,7 +16,8 @@ import jax
 import jax.numpy as jnp
 import lineax as lx
 import numpyro.distributions as nd
-from gaussx import AutoSolver, DenseSolver, gaussian_kl
+from gaussx_infer import gaussian_kl
+from gaussx_linalg import AutoSolver, DenseSolver
 from jaxtyping import Array, Float
 from numpyro.distributions.kl import kl_divergence
 
@@ -154,7 +155,7 @@ def closed_form_kl(p: _Gaussian, q: _Gaussian) -> Float[Array, "*batch"]:
         1. Broadcast both means to the common batch shape and flatten it.
         2. Keep a gaussx covariance shared across the batch; broadcast and
            flatten a numpyro one.
-        3. vmap `gaussx.gaussian_kl` over the flattened batch and restore its
+        3. vmap `gaussx_infer.gaussian_kl` over the flattened batch and restore its
            shape.
 
     Args:

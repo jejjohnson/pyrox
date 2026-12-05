@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -43,11 +43,11 @@ TIGHT = {"rtol": 1e-10, "atol": 1e-10}
 
 
 def _nystrom():
-    return gx.NystromPreconditioner.lazy(rank=100, key=jr.key(1))
+    return gaussx_linalg.NystromPreconditioner.lazy(rank=100, key=jr.key(1))
 
 
 def _partial_cholesky():
-    return gx.PartialCholeskyPreconditioner(
+    return gaussx_linalg.PartialCholeskyPreconditioner(
         rank=100, shift=None, pivoting="random", key=jr.key(1)
     )
 
@@ -65,52 +65,54 @@ def _dense_reference():
 CONFIGURATIONS = {
     "cg+nystrom+dense": (
         {
-            "solver": gx.CGSolver(**TIGHT),
+            "solver": gaussx_linalg.CGSolver(**TIGHT),
             "preconditioner": _nystrom(),
-            "logdet": gx.DenseLogdet(),
+            "logdet": gaussx_linalg.DenseLogdet(),
         },
         1e-8,
     ),
     "cg+rpcholesky+dense": (
         {
-            "solver": gx.CGSolver(**TIGHT),
+            "solver": gaussx_linalg.CGSolver(**TIGHT),
             "preconditioner": _partial_cholesky(),
-            "logdet": gx.DenseLogdet(),
+            "logdet": gaussx_linalg.DenseLogdet(),
         },
         1e-8,
     ),
     "cg+nystrom+slq": (
         {
-            "solver": gx.CGSolver(**TIGHT),
+            "solver": gaussx_linalg.CGSolver(**TIGHT),
             "preconditioner": _nystrom(),
-            "logdet": gx.SLQLogdet(num_probes=50),
+            "logdet": gaussx_linalg.SLQLogdet(num_probes=50),
         },
         3.0,
     ),
     "cg+nystrom-logdet": (
         {
-            "solver": gx.CGSolver(**TIGHT),
-            "logdet": gx.NystromLogdet(shift=None, rank=100),
+            "solver": gaussx_linalg.CGSolver(**TIGHT),
+            "logdet": gaussx_linalg.NystromLogdet(shift=None, rank=100),
         },
         3.0,
     ),
     "bbmm+nystrom": (
         {
-            "solver": gx.BBMMSolver(num_probes=50, **TIGHT),
+            "solver": gaussx_linalg.BBMMSolver(num_probes=50, **TIGHT),
             "preconditioner": _nystrom(),
         },
         3.0,
     ),
     "bbmm+rpcholesky": (
         {
-            "solver": gx.BBMMSolver(num_probes=50, **TIGHT),
+            "solver": gaussx_linalg.BBMMSolver(num_probes=50, **TIGHT),
             "preconditioner": _partial_cholesky(),
         },
         3.0,
     ),
     "keyed-bbmm+nystrom": (
         {
-            "solver": gx.KeyedSolver(gx.BBMMSolver(num_probes=50, **TIGHT), jr.key(7)),
+            "solver": gaussx_linalg.KeyedSolver(
+                gaussx_linalg.BBMMSolver(num_probes=50, **TIGHT), jr.key(7)
+            ),
             "preconditioner": _nystrom(),
         },
         3.0,
@@ -123,10 +125,10 @@ def test_default_is_unchanged():
     # returned as it is, so priors that set none of the new fields keep
     # their exact numbers.
     prior = GPPrior(KERNEL, X)
-    assert prior.solver_strategy() == gx.DenseSolver()
-    explicit = GPPrior(KERNEL, X, solver=gx.DenseSolver())
+    assert prior.solver_strategy() == gaussx_linalg.DenseSolver()
+    explicit = GPPrior(KERNEL, X, solver=gaussx_linalg.DenseSolver())
     assert prior.log_marginal(Y, NOISE_VAR) == explicit.log_marginal(Y, NOISE_VAR)
-    cg = gx.CGSolver()
+    cg = gaussx_linalg.CGSolver()
     assert GPPrior(KERNEL, X, solver=cg).solver_strategy() is cg
     # the new fields are keyword only, so positional jitter still works
     assert GPPrior(KERNEL, X, None, None, 1e-5).jitter == 1e-5
@@ -146,16 +148,16 @@ def test_configurations_match_dense(name):
 
 
 def _example_configurations():
-    preconditioner = gx.NystromPreconditioner.lazy(rank=100, key=jr.key(0))
+    preconditioner = gaussx_linalg.NystromPreconditioner.lazy(rank=100, key=jr.key(0))
     return {
         "bbmm": {
-            "solver": gx.BBMMSolver(num_probes=50),
+            "solver": gaussx_linalg.BBMMSolver(num_probes=50),
             "preconditioner": preconditioner,
         },
         "cg+slq": {
-            "solver": gx.CGSolver(rtol=1e-4),
+            "solver": gaussx_linalg.CGSolver(rtol=1e-4),
             "preconditioner": preconditioner,
-            "logdet": gx.SLQLogdet(num_probes=50),
+            "logdet": gaussx_linalg.SLQLogdet(num_probes=50),
         },
     }
 
@@ -222,20 +224,23 @@ def test_svi_step_with_bbmm(name):
         # a preconditioner with the default exact solver
         ({"preconditioner": _nystrom()}, "DenseSolver"),
         # a solver with no preconditioned solve
-        ({"solver": gx.MINRESSolver(), "preconditioner": _nystrom()}, "MINRES"),
+        (
+            {"solver": gaussx_linalg.MINRESSolver(), "preconditioner": _nystrom()},
+            "MINRES",
+        ),
         # NystromLogdet builds its own preconditioner
         (
             {
-                "solver": gx.CGSolver(),
+                "solver": gaussx_linalg.CGSolver(),
                 "preconditioner": _nystrom(),
-                "logdet": gx.NystromLogdet(shift=None),
+                "logdet": gaussx_linalg.NystromLogdet(shift=None),
             },
             "NystromLogdet",
         ),
         # two preconditioners
         (
             {
-                "solver": gx.CGSolver(preconditioner=_nystrom()),
+                "solver": gaussx_linalg.CGSolver(preconditioner=_nystrom()),
                 "preconditioner": _partial_cholesky(),
             },
             "already carries",
@@ -243,8 +248,8 @@ def test_svi_step_with_bbmm(name):
         # a preconditioner that does not know P, with BBMM's shared pass
         (
             {
-                "solver": gx.BBMMSolver(),
-                "preconditioner": gx.OperatorPreconditioner(
+                "solver": gaussx_linalg.BBMMSolver(),
+                "preconditioner": gaussx_linalg.OperatorPreconditioner(
                     lx.IdentityLinearOperator(jax.ShapeDtypeStruct((N,), X.dtype))
                 ),
             },
@@ -263,8 +268,8 @@ def test_invalid_combinations_raise(fields, match):
 
 def test_other_priors_take_the_fields():
     preconditioner = _nystrom()
-    logdet = gx.SLQLogdet(num_probes=10)
-    solver = gx.CGSolver()
+    logdet = gaussx_linalg.SLQLogdet(num_probes=10)
+    solver = gaussx_linalg.CGSolver()
     with handlers.seed(rng_seed=0):
         sparse = SparseGPPrior(
             RBF(),
@@ -290,7 +295,9 @@ def test_other_priors_take_the_fields():
             preconditioner=preconditioner,
             logdet=logdet,
         )
-    expected = gx.compose_solver(solver, preconditioner=preconditioner, logdet=logdet)
+    expected = gaussx_linalg.compose_solver(
+        solver, preconditioner=preconditioner, logdet=logdet
+    )
     assert sparse.solver_strategy() == expected
     assert multi.solver_strategy() == expected
     for latent in oilmm.latent_priors():

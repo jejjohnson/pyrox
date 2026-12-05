@@ -26,9 +26,9 @@
   variational guides — `FullRankGuide`, `MeanFieldGuide`,
   `WhitenedGuide`, `NaturalGuide`, `DeltaGuide`.
   Natural-parameter conversion and damped-update primitives live in
-  ``gaussx`` (`gaussx.mean_cov_to_natural`,
-  `gaussx.natural_to_mean_cov`,
-  `gaussx.damped_natural_update`) — `NaturalGuide`
+  ``gaussx`` (`gaussx_infer.mean_cov_to_natural`,
+  `gaussx_infer.natural_to_mean_cov`,
+  `gaussx_infer.damped_natural_update`) — `NaturalGuide`
   delegates its math there, and so will the future natural-gradient /
   CVI inference paths.
 * Model-facing entry points — `GPPrior`, `ConditionedGP`,
@@ -40,10 +40,10 @@
 *Scalable matrix construction* and *solver strategies* — numerically
 stable matrix assembly, implicit operators, batched matvec, Cholesky /
 CG / BBMM / LSMR, etc. — live in ``gaussx``. pyrox model entry points
-accept any ``gaussx.AbstractSolverStrategy``; the default is
-``gaussx.DenseSolver()``. The priors take a ``preconditioner`` and a
+accept any ``gaussx_linalg.AbstractSolverStrategy``; the default is
+``gaussx_linalg.DenseSolver()``. The priors take a ``preconditioner`` and a
 ``logdet`` as separate fields too, composed with the ``solver`` by
-``gaussx.compose_solver`` (``GPPrior.solver_strategy``).
+``gaussx_linalg.compose_solver`` (``GPPrior.solver_strategy``).
 
 `NonGaussConditionedGP` is now `ConditionedNonGaussGP` and
 `MultiOutputConditionedGP` is `ConditionedMultiOutputGP`, the
@@ -175,7 +175,7 @@ from pyrox_gp._warped import (
 )
 
 
-__version__ = "0.4.0"  # x-release-please-version
+__version__ = "0.4.1"  # x-release-please-version
 
 # The Markov-GP track and the SDE kernels moved to pyrox-ssm with no
 # deprecation window: pyrox-gp cannot re-export from a sibling package.

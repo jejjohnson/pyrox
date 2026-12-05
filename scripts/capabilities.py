@@ -64,7 +64,8 @@ PACKAGES: dict[str, list[str]] = {
 }
 
 UPSTREAM: dict[str, list[str]] = {
-    "gaussx": ["gaussx"],
+    "gaussx-linalg": ["gaussx_linalg"],
+    "gaussx-infer": ["gaussx_infer"],
     "kernellib": ["kernellib", "kernellib.functional"],
     "geonnax": ["geonnax", "geonnax.geo"],
     "functax": [
@@ -81,11 +82,15 @@ UPSTREAM: dict[str, list[str]] = {
     ],
 }
 UPSTREAM_BLURB = {
-    "gaussx": (
-        "Structured linear algebra and Gaussians: solve / logdet / Cholesky on"
-        " structured operators, Gaussian densities and KLs, GP conditioning,"
-        " Kalman filters, quadrature. Use it instead of `jnp.linalg` or"
-        " `cho_solve` on a covariance."
+    "gaussx-linalg": (
+        "Structured linear algebra: solve / logdet / Cholesky on structured"
+        " operators, solver strategies, preconditioners and precision"
+        " builders. Use it instead of `jnp.linalg` or `cho_solve` on a"
+        " covariance."
+    ),
+    "gaussx-infer": (
+        "Gaussians: densities and KLs, GMRFs, GP conditioning, Kalman"
+        " filters, quadrature, likelihoods and site updates."
     ),
     "kernellib": (
         "Kernels (`AbstractKernel`, stationary and dot-product families),"
@@ -179,7 +184,7 @@ ALLOWED_SHARED_NAMES: dict[str, str] = {
     ),
     "Kronecker": (
         "pyrox_lgm.Kronecker is the R-INLA `group` component combinator; it"
-        " builds a gaussx.Kronecker precision"
+        " builds a gaussx_linalg.Kronecker precision"
     ),
     "OrthogonalRandomFeatures": (
         "pyrox_nn re-exports geonnax's feature layer; kernellib's is its"
