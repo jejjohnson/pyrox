@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.3](https://github.com/jejjohnson/pyrox/compare/pyrox-xtreme-v0.0.2...pyrox-xtreme-v0.0.3) (2026-12-05)
+
+
+### Features
+
+* **pyrox-xtreme:** add ScheduleRetention and MarkovModulatedPoisson ([#614](https://github.com/jejjohnson/pyrox/issues/614)) ([4b16948](https://github.com/jejjohnson/pyrox/commit/4b16948095d12f7b6ce96310a0379965651f38f0)), closes [#612](https://github.com/jejjohnson/pyrox/issues/612)
+
 ## [0.0.2](https://github.com/jejjohnson/pyrox/compare/pyrox-xtreme-v0.0.1...pyrox-xtreme-v0.0.2) (2026-12-01)
 
 

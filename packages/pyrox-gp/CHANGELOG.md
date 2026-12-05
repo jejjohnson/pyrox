@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.0](https://github.com/jejjohnson/pyrox/compare/pyrox-gp-v0.3.3...pyrox-gp-v0.4.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **pyrox-nn:** the Bayesian conditioners take the condition as c in place of z, and take gamma_activation as a gauss_flows_maps.reparam map or a shorthand string. pyrox_nn.FiLM and pyrox_nn.deg2rad are removed, because geonnax removed them. pyrox-nn now needs geonnax v0.2.0, gauss-flows-maps v0.3.0 and kernellib v0.0.23.
+
+### Features
+
+* **gp:** uncertain-input predictions move from gaussx to pyrox-gp ([#607](https://github.com/jejjohnson/pyrox/issues/607)) ([79e6cb8](https://github.com/jejjohnson/pyrox/commit/79e6cb81b24650cc51b5dd335228e146f0185b7b)), closes [#605](https://github.com/jejjohnson/pyrox/issues/605)
+
+
+### Code Refactoring
+
+* **pyrox-nn:** move onto geonnax 0.2 and wrap gauss-flows-maps's conditioners ([#603](https://github.com/jejjohnson/pyrox/issues/603)) ([59d036b](https://github.com/jejjohnson/pyrox/commit/59d036bda952e0dcfb29834e92ef29798102a628)), closes [#602](https://github.com/jejjohnson/pyrox/issues/602) [#594](https://github.com/jejjohnson/pyrox/issues/594)
+
 ## [0.3.3](https://github.com/jejjohnson/pyrox/compare/pyrox-gp-v0.3.2...pyrox-gp-v0.3.3) (2026-12-01)
 
 

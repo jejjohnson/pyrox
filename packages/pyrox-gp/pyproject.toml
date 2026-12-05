@@ -1,6 +1,6 @@
 [project]
 name = "pyrox-gp"
-version = "0.3.3"
+version = "0.4.0"
 description = "Gaussian process building blocks on top of pyrox: kernels, guides, likelihoods, sparse GPs, and pathwise sampling."
 authors = [
     {name="J. Emmanuel Johnson", email="jemanjohnson34@gmail.com"},
@@ -74,11 +74,12 @@ kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.2
 # pyrox-lgm, pyrox-nn and pyrox-ssm.
 argminax = { git = "https://github.com/jejjohnson/argminax.git", tag = "v0.0.11" }
 # integrix is not yet on PyPI either. v0.0.14 carries the kernel expectations
-# (v0.0.16, the tag pinned, adds the resamplers filterax's particle filter uses)
 # Ψ₀, Ψ₁ and Ψ₂ (`integrix.expect.kernel_expectations`, integrix#121) that the
-# uncertain-input predictions in `_uncertain.py` are built on. It pins gaussx
+# uncertain-input predictions in `_uncertain.py` are built on; v0.0.16 adds the
+# resamplers filterax's particle filter uses, and v0.0.17, the tag pinned, the
+# `VolterraOperator` that pyrox-xtreme's Hawkes process runs on. It pins gaussx
 # and functax by URL; the root override keeps the workspace's one source of each.
-integrix = { git = "https://github.com/jejjohnson/integrix.git", tag = "v0.0.16" }
+integrix = { git = "https://github.com/jejjohnson/integrix.git", tag = "v0.0.18" }
 
 [build-system]
 requires = ["hatchling>=1.27"]

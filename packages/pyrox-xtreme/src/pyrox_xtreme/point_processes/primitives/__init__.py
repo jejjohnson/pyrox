@@ -2,7 +2,8 @@
 
 Each submodule is free of class state and free of framework
 dependencies (no NumPyro — save that for the outer-layer
-wrappers — no equinox). These are the canonical reference
+wrappers — no equinox; the exponential Hawkes primitives call integrix's
+``VolterraOperator`` as a value). These are the canonical reference
 implementations; the operator and distribution layers delegate to them.
 """
 

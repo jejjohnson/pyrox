@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/jejjohnson/pyrox/compare/pyrox-nn-v0.2.2...pyrox-nn-v0.3.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **pyrox-nn:** the Bayesian conditioners take the condition as c in place of z, and take gamma_activation as a gauss_flows_maps.reparam map or a shorthand string. pyrox_nn.FiLM and pyrox_nn.deg2rad are removed, because geonnax removed them. pyrox-nn now needs geonnax v0.2.0, gauss-flows-maps v0.3.0 and kernellib v0.0.23.
+
+### Code Refactoring
+
+* **pyrox-nn:** move onto geonnax 0.2 and wrap gauss-flows-maps's conditioners ([#603](https://github.com/jejjohnson/pyrox/issues/603)) ([59d036b](https://github.com/jejjohnson/pyrox/commit/59d036bda952e0dcfb29834e92ef29798102a628)), closes [#602](https://github.com/jejjohnson/pyrox/issues/602) [#594](https://github.com/jejjohnson/pyrox/issues/594)
+
 ## [0.2.2](https://github.com/jejjohnson/pyrox/compare/pyrox-nn-v0.2.1...pyrox-nn-v0.2.2) (2026-12-01)
 
 

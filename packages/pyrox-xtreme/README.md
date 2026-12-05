@@ -96,7 +96,7 @@ whose integral, the compensator, every family computes in closed form or by the 
 
 ## 📥 Install
 
-We have not put pyrox-xtreme on PyPI, and the name `pyrox` there belongs to an unrelated project, so install it from GitHub with [uv](https://docs.astral.sh/uv/). It brings in JAX, NumPyro, equinox, jaxtyping, xarray, NumPy, SciPy, pandas and einops, none of them from git, and needs Python 3.12 or newer.
+We have not put pyrox-xtreme on PyPI, and the name `pyrox` there belongs to an unrelated project, so install it from GitHub with [uv](https://docs.astral.sh/uv/). It brings in JAX, NumPyro, equinox, jaxtyping, xarray, NumPy, SciPy, pandas and einops from PyPI, and integrix, with the gaussx and functax it pins, from git (the exponential Hawkes process runs on integrix's `VolterraOperator`, which is imported only when that process is used). It needs Python 3.12 or newer.
 
 ```bash
 uv add "pyrox-xtreme @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-xtreme"
@@ -209,7 +209,7 @@ def model(times: Float[Array, " B"], mask: Bool[Array, " B"]) -> None:
     alpha = numpyro.sample("alpha", dist.LogNormal(0.0, 1.0))
     beta = numpyro.sample("beta", dist.LogNormal(0.0, 1.0))
     # today (pyrox-xtreme)
-    # log L = Σ_i log λ(t_i) − ∫ λ(t) dt over [0, 200], by the Ozaki recursion
+    # log L = Σ_i log λ(t_i) − ∫ λ(t) dt over [0, 200], by the Ozaki recursion (integrix's VolterraOperator)
     hawkes = ppd.ExponentialHawkes(mu, alpha, beta, 200.0, max_events=512)
     numpyro.sample("events", hawkes, obs=(times, mask))
 

@@ -1,6 +1,6 @@
 [project]
 name = "pyrox-xtreme"
-version = "0.0.2"
+version = "0.0.3"
 description = "Extreme value modelling in JAX and NumPyro: GEV, GPD, Gumbel, Fréchet and Weibull distributions, temporal, spatial and spatiotemporal point processes, and xarray extraction of block maxima and threshold exceedances."
 authors = [
     {name="J. Emmanuel Johnson", email="jemanjohnson34@gmail.com"},
@@ -34,6 +34,9 @@ dependencies = [
     "jaxtyping>=0.2",
     "einops>=0.7",
     "equinox>=0.11",
+    # The exponential Hawkes intensity and compensator run on
+    # `integrix.operator.VolterraOperator` (pyrox#613).
+    "integrix>=0.0.17",
 ]
 
 [project.optional-dependencies]
@@ -79,6 +82,9 @@ tutorials = [
 [tool.uv.sources]
 # xrreader is not on PyPI; the tutorials group resolves it from GitHub.
 xrreader = { git = "https://github.com/jejjohnson/xrreader.git" }
+# integrix is not on PyPI; v0.0.17 was the first tag with `VolterraOperator`
+# (integrix#138), in step with pyrox-gp's integrix source and the root override.
+integrix = { git = "https://github.com/jejjohnson/integrix.git", tag = "v0.0.18" }
 
 [build-system]
 requires = ["hatchling>=1.27"]

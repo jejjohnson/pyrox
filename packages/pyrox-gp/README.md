@@ -122,7 +122,7 @@ We have not put pyrox-gp on PyPI, and the name `pyrox` there belongs to an unrel
 uv add "pyrox-gp @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-gp"
 ```
 
-gaussx 0.10.0 is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`) and a thin `gaussx` that re-exports them, all cut from the one tag `gaussx-v0.10.0`. pyrox-gp declares the split packages, while the releases of argminax (v0.0.11), integrix (v0.0.16) and filterax (v0.0.8) that it installs still declare the one-package `gaussx` at older tags, and uv refuses two refs of one package. So add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
+gaussx 0.10.0 is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`) and a thin `gaussx` that re-exports them, all cut from the one tag `gaussx-v0.10.0`. pyrox-gp declares the split packages, while the releases of argminax (v0.0.11) and filterax (v0.0.8) that it installs still declare the one-package `gaussx` at older tags, and uv refuses two refs of one package. So add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
 
 ```toml
 [tool.uv]
@@ -131,7 +131,7 @@ override-dependencies = [
     "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx-linalg",
     "gaussx-infer @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx-infer",
     "gaussx @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx",
-    "integrix @ git+https://github.com/jejjohnson/integrix.git@v0.0.16",
+    "integrix @ git+https://github.com/jejjohnson/integrix.git@v0.0.18",
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
     "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.24",
