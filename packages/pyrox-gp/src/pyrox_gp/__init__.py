@@ -162,6 +162,7 @@ from pyrox_gp._solvers import (
     preconditioned_cg_solver,
 )
 from pyrox_gp._sparse import ConditionedSparseGP, SparseGPPrior
+from pyrox_gp._surrogate import SurrogateGP, surrogate_fit
 from pyrox_gp._uncertain import (
     uncertain_bgplvm_predict,
     uncertain_gp_predict,
@@ -300,6 +301,7 @@ __all__ = [
     "SparseGPPrior",
     "SphericalHarmonicInducingFeatures",
     "StudentTLikelihood",
+    "SurrogateGP",
     "WarpedGaussianLikelihood",
     "White",
     "WhitenedGuide",
@@ -323,6 +325,7 @@ __all__ = [
     "mo_svgp_factor",
     "oilmm_factor",
     "preconditioned_cg_solver",
+    "surrogate_fit",
     "svgp_elbo",
     "svgp_factor",
     "uncertain_bgplvm_predict",
