@@ -171,6 +171,25 @@ Rasmussen & Williams (2006), *Gaussian Processes for Machine Learning*, §9.4.
 
 ::: pyrox_gp.GradientPosterior
 
+## Surrogates for Bayesian optimisation
+
+`surrogate_fit(kernel)` returns the `fit(X, y)` that `argminax.bayesopt.BayesOpt` takes. Each call scales the runs to the unit box, standardises the costs, fits the kernel's hyperparameters and the noise by maximising the log marginal likelihood (BFGS from several lengthscales), and conditions on the kernel frozen at the fit. The `SurrogateGP` it returns has the `predict(X) → (mean, variance)` that argminax's `Surrogate` protocol asks for, in the original units.
+
+```python
+import pyrox_gp as px
+from argminax.bayesopt import BayesOpt, expected_improvement
+
+loop = BayesOpt(
+    fit=px.surrogate_fit(px.Matern(nu=2.5)),
+    acquisition=expected_improvement,
+    bounds=(lower, upper),
+)
+result = loop.run(cost, 20, key=key)
+```
+
+::: pyrox_gp.surrogate_fit
+::: pyrox_gp.SurrogateGP
+
 ## Concrete kernels
 
 Each `Parameterized` kernel registers its hyperparameters with positivity

@@ -27,7 +27,6 @@ members = [
 ]
 overrides = [
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.17" },
-    { name = "gaussx", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx&rev=gaussx-v0.10.0" },
     { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&rev=gaussx-v0.10.0" },
     { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&rev=gaussx-v0.10.0" },
     { name = "gaussx-sketch", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-sketch&rev=gaussx-v0.10.0" },
@@ -57,12 +56,14 @@ wheels = [
 
 [[package]]
 name = "argminax"
-version = "0.0.11"
-source = { git = "https://github.com/jejjohnson/argminax.git?tag=v0.0.11#94c9fa297ce8b52b1770de643e09ece689afe8c8" }
+version = "0.1.2"
+source = { git = "https://github.com/jejjohnson/argminax.git?tag=v0.1.2#ffa0f8a445523966bb7fb6e9fbe858c20be77f64" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
-    { name = "gaussx" },
+    { name = "gaussx-infer" },
+    { name = "gaussx-linalg" },
+    { name = "gaussx-sketch" },
     { name = "jax" },
     { name = "jaxlib" },
     { name = "jaxtyping" },
@@ -895,16 +896,6 @@ dependencies = [
     { name = "lineax" },
     { name = "optimistix" },
     { name = "paramax" },
-]
-
-[[package]]
-name = "gaussx"
-version = "0.10.0"
-source = { git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx&rev=gaussx-v0.10.0#fc1a57e4e11bf6a52cbf7f9ed86b2b6b12ac1b33" }
-dependencies = [
-    { name = "gaussx-infer" },
-    { name = "gaussx-linalg" },
-    { name = "gaussx-sketch" },
 ]
 
 [[package]]
@@ -2656,7 +2647,7 @@ flows = [
 
 [package.metadata]
 requires-dist = [
-    { name = "argminax", git = "https://github.com/jejjohnson/argminax.git?tag=v0.0.11" },
+    { name = "argminax", git = "https://github.com/jejjohnson/argminax.git?tag=v0.1.2" },
     { name = "einx", specifier = ">=0.4.3" },
     { name = "flowjax", specifier = ">=0.9" },
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.7" },
@@ -2700,7 +2691,7 @@ xarray = [
 
 [package.metadata]
 requires-dist = [
-    { name = "argminax", git = "https://github.com/jejjohnson/argminax.git?tag=v0.0.11" },
+    { name = "argminax", git = "https://github.com/jejjohnson/argminax.git?tag=v0.1.2" },
     { name = "einx", specifier = ">=0.4.3" },
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.7" },
     { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-v0.10.0" },
@@ -2839,7 +2830,7 @@ xarray = [
 
 [package.metadata]
 requires-dist = [
-    { name = "argminax", git = "https://github.com/jejjohnson/argminax.git?tag=v0.0.11" },
+    { name = "argminax", git = "https://github.com/jejjohnson/argminax.git?tag=v0.1.2" },
     { name = "einx", specifier = ">=0.4.3" },
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.17" },
     { name = "gauss-flows-maps", git = "https://github.com/jejjohnson/gauss_flows.git?subdirectory=packages%2Fgauss-flows-maps&rev=gauss-flows-maps-v0.3.0" },
@@ -2888,7 +2879,7 @@ flows = [
 
 [package.metadata]
 requires-dist = [
-    { name = "argminax", git = "https://github.com/jejjohnson/argminax.git?tag=v0.0.11" },
+    { name = "argminax", git = "https://github.com/jejjohnson/argminax.git?tag=v0.1.2" },
     { name = "einx", specifier = ">=0.4.3" },
     { name = "equinox", specifier = ">=0.13.8" },
     { name = "filterax", marker = "extra == 'ensemble'", git = "https://github.com/jejjohnson/filterax?rev=v0.0.10" },

@@ -16,7 +16,7 @@ members = ["packages/*"]
 
 [tool.uv]
 # gaussx 0.10.0 is three packages (gaussx-sketch, gaussx-linalg, gaussx-infer) and a thin `gaussx` that re-exports them, all cut from the one tag gaussx-v0.10.0. The members declare the split packages.
-# argminax v0.0.11 and the gauss-flows commit still declare the one-package `gaussx` at older tags, and uv refuses two refs of one package; the `gaussx` override hands them the thin 0.10.0 package, and the three others keep one tag for the split packages.
+# The three gaussx overrides keep one tag for the split packages, which the members and their git dependencies declare.
 # kernellib, functax, geonnax and integrix are pinned at different tags by the git dependencies' own `[tool.uv.sources]`, which uv honours; the overrides keep one of each.
 # filterax v0.0.10 (pyrox-ssm's ensemble extra) pins geophysix v0.0.12 and diagnostix v0.0.11 pins geophysix v0.0.11; the geophysix override keeps v0.0.12, the one filterax's great-circle distance needs.
 # Move this list in step with the members' sources and with the override snippet users copy from README.md (Installation).
@@ -24,7 +24,6 @@ override-dependencies = [
     "gaussx-sketch @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx-sketch",
     "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx-linalg",
     "gaussx-infer @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx-infer",
-    "gaussx @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx",
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
     "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.24",
