@@ -78,7 +78,7 @@ plugins:
             # griffe must preload these external packages to resolve those
             # aliases; without this the render path raises
             # AliasResolutionError and the deploy fails.
-            preload_modules: [gaussx, geonnax, functax, gauss_flows_maps]
+            preload_modules: [gaussx_linalg, gaussx_infer, geonnax, functax, gauss_flows_maps]
 
 nav:
   - Overview: index.md
