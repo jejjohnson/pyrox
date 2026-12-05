@@ -114,13 +114,13 @@ We have not put pyrox-ssm on PyPI, and the name `pyrox` there belongs to an unre
 uv add "pyrox-ssm @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-ssm"
 ```
 
-argminax v0.0.11 pins gaussx v0.8.3 by a URL that uv treats as a different source (and filterax, behind the `ensemble` extra, pins gaussx v0.9.0 and integrix v0.0.16 by URLs that uv also treats as different sources), while pyrox-ssm needs gaussx v0.9.0 and integrix v0.0.16 from one source each, so add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
+argminax v0.0.11 pins gaussx v0.8.3 by a URL that uv treats as a different source (and filterax, behind the `ensemble` extra, pins gaussx v0.9.0 and integrix v0.0.16 by URLs that uv also treats as different sources), while pyrox-ssm needs gaussx v0.9.0 and integrix v0.0.17 from one source each, so add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
 
 ```toml
 [tool.uv]
 override-dependencies = [
     "gaussx @ git+https://github.com/jejjohnson/gaussx.git@v0.9.0",
-    "integrix @ git+https://github.com/jejjohnson/integrix.git@v0.0.16",
+    "integrix @ git+https://github.com/jejjohnson/integrix.git@v0.0.17",
 ]
 ```
 

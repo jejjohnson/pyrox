@@ -29,7 +29,7 @@ overrides = [
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.15" },
     { name = "gaussx", git = "https://github.com/jejjohnson/gaussx.git?rev=v0.9.0" },
     { name = "geonnax", git = "https://github.com/jejjohnson/geonnax.git?rev=v0.2.0" },
-    { name = "integrix", git = "https://github.com/jejjohnson/integrix.git?rev=v0.0.16" },
+    { name = "integrix", git = "https://github.com/jejjohnson/integrix.git?rev=v0.0.17" },
     { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?rev=v0.0.23" },
 ]
 
@@ -974,8 +974,8 @@ wheels = [
 
 [[package]]
 name = "integrix"
-version = "0.0.16"
-source = { git = "https://github.com/jejjohnson/integrix.git?rev=v0.0.16#7c612b72ca4231e212f0dd5d0643b0c08b43f428" }
+version = "0.0.17"
+source = { git = "https://github.com/jejjohnson/integrix.git?rev=v0.0.17#c035e9d08e7af0c1328f722abf245e967e9d2245" }
 dependencies = [
     { name = "diffrax" },
     { name = "einx" },
@@ -2541,7 +2541,7 @@ requires-dist = [
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.7" },
     { name = "gauss-flows", marker = "extra == 'flows'", git = "https://github.com/jejjohnson/gauss_flows.git?rev=bdb23f076ebaaf1ba042aa52ea593487cef3204e" },
     { name = "gaussx", git = "https://github.com/jejjohnson/gaussx.git?tag=v0.9.0" },
-    { name = "integrix", git = "https://github.com/jejjohnson/integrix.git?tag=v0.0.16" },
+    { name = "integrix", git = "https://github.com/jejjohnson/integrix.git?tag=v0.0.17" },
     { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.23" },
     { name = "lineax", specifier = ">=0.1.1" },
     { name = "matplotlib", marker = "extra == 'colab'", specifier = ">=3.10.9" },
@@ -2785,6 +2785,7 @@ source = { editable = "packages/pyrox-xtreme" }
 dependencies = [
     { name = "einops" },
     { name = "equinox" },
+    { name = "integrix" },
     { name = "jax" },
     { name = "jaxlib" },
     { name = "jaxtyping" },
@@ -2830,6 +2831,7 @@ tutorials = [
 requires-dist = [
     { name = "einops", specifier = ">=0.7" },
     { name = "equinox", specifier = ">=0.11" },
+    { name = "integrix", git = "https://github.com/jejjohnson/integrix.git?tag=v0.0.17" },
     { name = "jax", specifier = ">=0.4,<0.13" },
     { name = "jaxlib", specifier = ">=0.4,<0.13" },
     { name = "jaxtyping", specifier = ">=0.2" },
