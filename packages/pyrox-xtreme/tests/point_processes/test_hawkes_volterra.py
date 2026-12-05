@@ -112,6 +112,19 @@ class TestFloat32AgainstClosedForm:
         want = _closed_log_prob(times, holes, T, MU, ALPHA, BETA)
         np.testing.assert_allclose(float(got), want, rtol=1e-5)
 
+    def test_padding_in_the_middle_of_the_buffer(self):
+        """A masked slot at T between valid events adds no negative interval."""
+        times = np.array([1.0, 2.0, 1000.0, 3.0, 4.0, 1000.0])
+        mask = np.array([True, True, False, True, True, False])
+        mu, alpha, beta, window = 0.5, 0.6, 1.2, 1000.0
+        got = exp_hawkes_log_prob(times, mask, window, mu, alpha, beta)
+        want = _closed_log_prob(times, mask, window, mu, alpha, beta)
+        np.testing.assert_allclose(float(got), want, rtol=1e-5)
+        grad = jax.grad(
+            lambda b: exp_hawkes_log_prob(times, mask, window, mu, alpha, b)
+        )(jnp.float32(beta))
+        assert bool(jnp.isfinite(grad))
+
     def test_queries_ignore_buffer_order_and_zero_padding(self, history):
         """The thinning sampler's prefix histories zero their padding."""
         times, mask = history
