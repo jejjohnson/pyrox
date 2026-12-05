@@ -2618,7 +2618,7 @@ requires-dist = [
 
 [[package]]
 name = "pyrox-gp"
-version = "0.4.1"
+version = "0.4.2"
 source = { editable = "packages/pyrox-gp" }
 dependencies = [
     { name = "argminax" },
@@ -2668,7 +2668,7 @@ provides-extras = ["colab", "flows"]
 
 [[package]]
 name = "pyrox-lgm"
-version = "0.2.1"
+version = "0.2.2"
 source = { editable = "packages/pyrox-lgm" }
 dependencies = [
     { name = "argminax" },
@@ -2795,7 +2795,7 @@ typecheck = [{ name = "ty", specifier = ">=0.0.42" }]
 
 [[package]]
 name = "pyrox-nn"
-version = "0.3.1"
+version = "0.3.2"
 source = { editable = "packages/pyrox-nn" }
 dependencies = [
     { name = "argminax" },
@@ -2853,7 +2853,7 @@ provides-extras = ["optax", "bnf", "xarray", "colab"]
 
 [[package]]
 name = "pyrox-ssm"
-version = "0.2.4"
+version = "0.2.5"
 source = { editable = "packages/pyrox-ssm" }
 dependencies = [
     { name = "argminax" },

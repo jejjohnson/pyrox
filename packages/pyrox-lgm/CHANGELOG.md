@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/jejjohnson/pyrox/compare/pyrox-lgm-v0.2.1...pyrox-lgm-v0.2.2) (2026-12-05)
+
+
+### Features
+
+* **gp:** surrogate_fit, a GP surrogate for argminax's bayesian optimisation ([#622](https://github.com/jejjohnson/pyrox/issues/622)) ([116f8cf](https://github.com/jejjohnson/pyrox/commit/116f8cf05b2d78922148892ccfcff346e2eb5056)), closes [#606](https://github.com/jejjohnson/pyrox/issues/606)
+
 ## [0.2.1](https://github.com/jejjohnson/pyrox/compare/pyrox-lgm-v0.2.0...pyrox-lgm-v0.2.1) (2026-12-05)
 
 
