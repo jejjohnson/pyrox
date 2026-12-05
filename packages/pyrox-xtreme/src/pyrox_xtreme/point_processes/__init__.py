@@ -36,7 +36,7 @@ padding times sit at the right edge of the window** (``T``; spatial
 padding rows at ``domain.lo``). All samplers emit sequences in this
 form — thinning-based samplers compact accepted events before
 returning — and consumers with sequential structure
-(``time_rescaling_residuals``, ``exp_hawkes_log_prob`` via Ozaki gaps,
+(``time_rescaling_residuals``, ``exp_hawkes_log_prob`` via its scan over buffer order,
 ``renewal_log_prob`` via gap differences) assume it. Hand-constructed
 inputs with hole masks are supported only where a function explicitly
 documents mask-robust behaviour.

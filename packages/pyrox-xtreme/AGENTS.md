@@ -52,7 +52,7 @@ never import equinox; extraction and simulations import no JAX at all.
   (`d.mask(m)`) are NumPyro's; never re-implement them, and delegate to an
   existing NumPyro distribution where one fits (`GumbelType1GEVD` subclasses
   `numpyro.distributions.Gumbel`).
-- **No pyrox package and no GeoML library is a runtime dependency.** pyrox-xtreme sits in tier 0 of this workspace, beside the pyrox core, and never imports `pyrox` or a sibling package (`tests/test_xtreme_import_guard.py`). GP latent fields (spatially
+- **No pyrox package is a runtime dependency, and integrix is the one GeoML library.** The exponential Hawkes intensity and compensator run on `integrix.operator.VolterraOperator` (pyrox#613). pyrox-xtreme sits in tier 0 of this workspace, beside the pyrox core, and never imports `pyrox` or a sibling package (`tests/test_xtreme_import_guard.py`). GP latent fields (spatially
   varying GEV parameters) come from a GP library — the spatial-extremes
   tutorials use pyrox-gp from the `tutorials` group; `primitives/spatial.py`
   stops at distances, design matrices and a two-range correlation on
