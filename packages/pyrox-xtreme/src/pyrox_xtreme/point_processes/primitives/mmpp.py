@@ -27,6 +27,7 @@ the common case, but any number of states works.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 
 import jax
@@ -217,7 +218,8 @@ def mmpp_sample(
     """Sample an MMPP on ``[0, T]`` by uniformisation.
 
     Epochs arrive as a Poisson process of rate
-    ``R = maxₛ (rates[s] − G[s, s])``; at each epoch in state ``s`` an event
+    ``R = maxₛ (rates[s] − G[s, s])`` (``max(α, λ_on + β)`` for the on–off
+    source); at each epoch in state ``s`` an event
     happens with probability ``rates[s] / R``, a switch to ``j ≠ s`` with
     probability ``G[s, j] / R``, and nothing otherwise. This is exact for the
     joint process of states and events.
@@ -229,17 +231,24 @@ def mmpp_sample(
         state_probs: Distribution of the state at ``t = 0``, ``(S,)``.
         T: Window length.
         max_events: Static size of the event buffer.
-        max_candidates: Static number of uniformisation epochs; defaults to
-            ``4 * max_events``. It must comfortably exceed ``R T``: epochs
-            past the buffer are dropped, which silently truncates the window.
+        max_candidates: Static number of uniformisation epochs. About
+            ``R T`` epochs fall in the window, far more than the expected
+            number of events for an episodic source. The default is
+            ``R T + 6 √(R T) + 10``, computed from concrete parameters; with
+            traced parameters (the generator or ``T`` passed through ``jit``
+            as arguments) it must be given.
 
     Returns:
         :class:`SampleResult` ``(times, mask, n_events)``: sorted event times
         padded with ``T``, the contiguous-prefix mask, and the number of
-        retained events.
+        epochs that fell inside the window. ``n_events == max_candidates``
+        means the epochs ran out before ``T`` and the window was truncated;
+        the operator raises on it. The number of events is ``mask.sum()``.
+
+    Raises:
+        ValueError: ``max_candidates`` is ``None`` and the parameters are
+            traced.
     """
-    if max_candidates is None:
-        max_candidates = 4 * max_events
     generator = jnp.asarray(generator)
     dtype = generator.dtype
     rates = jnp.asarray(rates, dtype=dtype)
@@ -248,6 +257,8 @@ def mmpp_sample(
 
     exit_rates = -jnp.diagonal(generator)
     uniform_rate = jnp.maximum(jnp.max(rates + exit_rates), 1e-30)
+    if max_candidates is None:
+        max_candidates = _default_max_candidates(uniform_rate * T_arr)
     # Per state: [event, switch to 0, …, switch to S−1] probabilities; the
     # diagonal of G carries the "stay" mass, so it is zeroed here and the
     # remainder of each row is "nothing happens".
@@ -277,4 +288,18 @@ def mmpp_sample(
     history0 = EventHistory.empty(max_events=max_events, dtype=dtype)
     (_, history), _ = jax.lax.scan(step, (state0, history0), (epochs, draws))
     times = jnp.where(history.mask, history.times, T_arr)
-    return SampleResult(times, history.mask, history.n_events())
+    n_epochs = jnp.sum(epochs < T_arr).astype(jnp.int32)
+    return SampleResult(times, history.mask, n_epochs)
+
+
+def _default_max_candidates(expected_epochs: Float[Array, ""]) -> int:
+    """``R T + 6 √(R T) + 10`` epochs: six Poisson standard deviations of room."""
+    try:
+        mean = float(expected_epochs)
+    except jax.errors.ConcretizationTypeError as err:
+        raise ValueError(
+            "mmpp_sample: max_candidates cannot be derived from traced "
+            "parameters; pass it explicitly (it must comfortably exceed R T, "
+            "R = max(rates − diag(G)))."
+        ) from err
+    return math.ceil(mean + 6.0 * math.sqrt(mean) + 10.0)

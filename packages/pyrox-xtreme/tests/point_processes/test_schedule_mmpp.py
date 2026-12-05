@@ -123,15 +123,25 @@ class TestRetentionProduct:
     def test_is_the_thinning_protocol(self):
         assert isinstance(self.schedule, AbstractRetention)
         base = HomogeneousPoissonProcess(2.0, 5.0)
-        thinned = ThinningProcess(
-            base, retention_fn=self.schedule * 0.5, n_integration_points=4001
-        )
+        thinned = ThinningProcess(base, retention_fn=self.schedule * 0.5)
         times = jnp.array([0.9, 5.0])
         mask = jnp.array([True, False])
-        # p = 0.3 at 0.9; ∫ p λ = 0.3 · 2 · 0.25 over the overpass window, to
-        # the trapezoid rule's error at the two jumps (≈ Δt = 1.25 × 10⁻³).
+        # p = 0.3 at 0.9; ∫ p λ = 0.3 · 2 · 0.25 over the overpass window.
         expected = np.log(0.3 * 2.0) - 0.3 * 2.0 * 0.25
-        assert float(thinned.log_prob(times, mask)) == pytest.approx(expected, abs=2e-3)
+        assert float(thinned.log_prob(times, mask)) == pytest.approx(expected, rel=1e-5)
+
+    @pytest.mark.parametrize("revisit", [16.0, 7.3, 5.0])
+    def test_thinning_compensator_is_exact_on_the_default_grid(self, revisit):
+        # The 100-node grid is 3.7 days apart and the windows 0.25 days wide;
+        # the schedule's breakpoints make the compensator exact. With no
+        # events, log L = −∫ p λ = −λ · 0.5 · K d (1 − c).
+        overpasses = jnp.arange(revisit / 2, 365.0, revisit)
+        schedule = ScheduleRetention(overpasses, jnp.full(overpasses.shape, 0.4), 0.25)
+        base = HomogeneousPoissonProcess(0.5, 365.0)
+        thinned = ThinningProcess(base, retention_fn=schedule * 0.5)
+        expected = -0.5 * 0.5 * overpasses.shape[0] * 0.25 * 0.6
+        got = thinned.log_prob(jnp.array([365.0]), jnp.array([False]))
+        assert float(got) == pytest.approx(expected, rel=1e-5)
 
 
 class TestNoEventLogProb:
@@ -263,11 +273,30 @@ class TestForwardFilter:
 class TestSampler:
     def test_mask_is_a_contiguous_prefix(self):
         source = MarkovModulatedPoisson(ALPHA, BETA, RATE_ON, 60.0)
-        times, mask, n = source.sample(jax.random.PRNGKey(0), 64, max_candidates=512)
-        n = int(n)
+        times, mask, _ = source.sample(jax.random.PRNGKey(0), 64)
+        n = int(jnp.sum(mask))
         assert bool(jnp.all(mask[:n])) and not bool(jnp.any(mask[n:]))
         assert bool(jnp.all(jnp.diff(times[:n]) >= 0))
         assert bool(jnp.all(times[n:] == 60.0))
+
+    def test_default_buffer_covers_the_window(self):
+        # R T = (λ_on + β) T = 330 epochs over 60 days; the default leaves
+        # six Poisson standard deviations of room, and n_events counts them.
+        source = MarkovModulatedPoisson(ALPHA, BETA, RATE_ON, 60.0)
+        n_epochs = source.sample(jax.random.PRNGKey(0), 64)[2]
+        assert 250 < int(n_epochs) < 330 + 6 * np.sqrt(330) + 10
+
+    def test_truncated_window_raises(self):
+        source = MarkovModulatedPoisson(ALPHA, BETA, RATE_ON, 60.0)
+        with pytest.raises(eqx.EquinoxRuntimeError, match="max_candidates"):
+            jax.block_until_ready(
+                source.sample(jax.random.PRNGKey(0), 64, max_candidates=100)
+            )
+
+    def test_traced_parameters_need_max_candidates(self):
+        source = MarkovModulatedPoisson(ALPHA, BETA, RATE_ON, 60.0)
+        with pytest.raises(ValueError, match="max_candidates"):
+            jax.jit(lambda s, k: s.sample(k, 64))(source, jax.random.PRNGKey(0))
 
 
 @pytest.mark.slow
@@ -300,14 +329,28 @@ class TestStatisticalOracles:
         source = MarkovModulatedPoisson(ALPHA, BETA, RATE_ON, horizon)
         keys = jax.random.split(jax.random.PRNGKey(1), trials)
         # Epochs arrive at 5.5 per day, 38.5 expected in a week: 128 is ample.
-        n = jax.jit(jax.vmap(lambda k: source.sample(k, 64, max_candidates=128)[2]))(
+        mask = jax.jit(jax.vmap(lambda k: source.sample(k, 64, max_candidates=128)[1]))(
             keys
         )
-        simulated = float(jnp.mean(n > 0))
+        simulated = float(jnp.mean(jnp.any(mask, axis=-1)))
         pi = source.stationary_state_probs()
         closed = 1.0 - float(jnp.exp(source.log_prob_no_event(pi, horizon)))
         # Bernoulli trials: four standard errors of √(p (1 − p) / n).
         assert abs(simulated - closed) < 4 * np.sqrt(closed * (1 - closed) / trials)
+
+    def test_default_sampler_mean_count_over_a_year(self):
+        # 𝔼[N(0, T]] = λ_on π_on T = 182.5 from a stationary start. Counts of
+        # an episodic source are overdispersed, so the bound is four standard
+        # errors of the sample mean, from the sample's own spread.
+        runs, window = 1000, 365.0
+        source = MarkovModulatedPoisson(ALPHA, BETA, RATE_ON, window)
+        keys = jax.random.split(jax.random.PRNGKey(3), runs)
+        _, mask, _ = jax.jit(jax.vmap(lambda k: source.sample(k, 400)))(keys)
+        counts = jnp.sum(mask, axis=-1)
+        assert int(jnp.max(counts)) < 400
+        expected = float(source.mean_rate()) * window
+        se = float(jnp.std(counts)) / np.sqrt(runs)
+        assert abs(float(jnp.mean(counts)) - expected) < 4 * se
 
     def test_filter_recovers_emitting_fraction_only_with_mark_average(self):
         # The source starts stationary, so 𝔼[Pr(Z(T) = on | detections)] = π_on

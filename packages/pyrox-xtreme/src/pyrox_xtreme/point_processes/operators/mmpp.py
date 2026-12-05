@@ -29,6 +29,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import equinox as eqx
+import jax
 import jax.numpy as jnp
 from jax.typing import ArrayLike
 from jaxtyping import Array, Bool, Float, PRNGKeyArray
@@ -36,6 +37,7 @@ from jaxtyping import Array, Bool, Float, PRNGKeyArray
 from pyrox_xtreme.point_processes._results import SampleResult
 from pyrox_xtreme.point_processes.operators.retention import AbstractRetention
 from pyrox_xtreme.point_processes.primitives.mmpp import (
+    _default_max_candidates,
     mmpp_forward_filter,
     mmpp_no_event_log_prob,
     mmpp_sample,
@@ -114,6 +116,23 @@ class MarkovModulatedPoisson(eqx.Module):
     def mean_rate(self) -> Float[Array, ""]:
         """λ_on π_on, the long-run events per day."""
         return self.rate_on * self.emitting_fraction()
+
+    def _expected_epochs(self) -> float | Array:
+        """R T with R = max(α, λ_on + β), as a Python float when concrete.
+
+        Inside ``jit`` the leaves of a closed-over operator are concrete
+        while any ``jnp`` expression of them is traced, so the product is
+        formed from the leaves in Python.
+        """
+        try:
+            alpha = float(self.switch_on_rate)
+            beta = float(self.switch_off_rate)
+            rate_on = float(self.rate_on)
+            window = float(self.observation_window)
+        except jax.errors.ConcretizationTypeError:
+            # Traced leaves: let the helper raise its ValueError.
+            return self.switch_on_rate * self.observation_window
+        return max(alpha, rate_on + beta) * window
 
     def _initial_state_probs(self) -> Float[Array, " 2"]:
         if self.initial_state_probs is None:
@@ -225,20 +244,39 @@ class MarkovModulatedPoisson(eqx.Module):
             key: JAX PRNG key.
             max_events: Static size of the event buffer.
             max_candidates: Static number of uniformisation epochs, which
-                arrive at rate ``λ_on + max(α, β)``; defaults to
-                ``4 * max_events`` and must comfortably exceed the expected
-                ``(λ_on + max(α, β)) T``.
+                arrive at rate ``R = max(α, λ_on + β)``. The default,
+                ``R T + 6 √(R T) + 10``, needs concrete parameters (close over
+                the operator under ``jit``); otherwise pass it.
 
         Returns:
             :class:`SampleResult` ``(times, mask, n_events)``, with
-            ``n_events`` the number of events kept in the buffer.
+            ``n_events`` the number of uniformisation epochs inside the
+            window; the number of events is ``mask.sum()``.
+
+        Raises:
+            ValueError: ``max_candidates`` is ``None`` and the parameters
+                are traced.
+            EquinoxRuntimeError: The epochs ran out before ``T``, so the
+                window would be truncated; raise ``max_candidates``.
         """
-        return mmpp_sample(
+        generator = self.generator()
+        rates = self.rates()
+        if max_candidates is None:
+            max_candidates = _default_max_candidates(self._expected_epochs())
+        result = mmpp_sample(
             key,
-            self.generator(),
-            self.rates(),
+            generator,
+            rates,
             self._initial_state_probs(),
             self.observation_window,
             max_events,
             max_candidates=max_candidates,
         )
+        # Every epoch inside the window means the epochs ran out before T.
+        times = eqx.error_if(
+            result.times,
+            result.n_events >= max_candidates,
+            "MarkovModulatedPoisson.sample: the uniformisation epochs ran out "
+            "before the end of the window; raise max_candidates.",
+        )
+        return SampleResult(times, result.mask, result.n_events)

@@ -166,6 +166,7 @@ def retention_compensator(
     mark_sampler_fn: Callable[[Array, EventHistory, PRNGKeyArray], Array] | None = None,
     mark_sample_key: PRNGKeyArray | None = None,
     n_mark_samples: int = 8,
+    breakpoints: Float[Array, " B"] | None = None,
 ) -> Float[Array, ...]:
     r"""Compute the retention compensator via trapezoid quadrature.
 
@@ -204,12 +205,33 @@ def retention_compensator(
         mark_sample_key: JAX key used for mark MC; required when
             ``mark_sampler_fn`` is set.
         n_mark_samples: Number of mark MC samples per grid point.
+        breakpoints: Times where the retention jumps, ``(B,)``, clipped to
+            ``[0, T]``, such as a ``ScheduleRetention``'s overpass windows.
+            When given, they are merged into the uniform grid and each
+            segment is integrated at its midpoint, so a retention that is
+            piecewise constant between breakpoints is integrated exactly
+            against a constant intensity. A uniform grid alone misses
+            windows narrower than its spacing.
 
     Returns:
         Scalar integral.
     """
     T_arr = jnp.asarray(T)
     grid = jnp.linspace(jnp.zeros_like(T_arr), T_arr, n_points)
+    if breakpoints is None:
+        points = grid
+
+        def integrate(values: Array) -> Array:
+            return jnp.trapezoid(values, grid)
+
+    else:
+        cuts = jnp.clip(jnp.asarray(breakpoints, dtype=grid.dtype), 0.0, T_arr)
+        nodes = jnp.sort(jnp.concatenate([grid, cuts]))
+        points = 0.5 * (nodes[1:] + nodes[:-1])
+        widths = jnp.diff(nodes)
+
+        def integrate(values: Array) -> Array:
+            return jnp.sum(values * widths)
 
     if mark_sampler_fn is None:
 
@@ -222,14 +244,13 @@ def retention_compensator(
             lam = conditional_intensity_fn(t, prefix)
             return (1.0 - p) * lam
 
-        values = jax.vmap(integrand)(grid)
-        return jnp.trapezoid(values, grid)
+        return integrate(jax.vmap(integrand)(points))
 
     if mark_sample_key is None:
         raise ValueError(
             "retention_compensator: mark_sampler_fn requires mark_sample_key."
         )
-    per_t_keys = random.split(mark_sample_key, n_points)
+    per_t_keys = random.split(mark_sample_key, points.shape[0])
 
     def integrand_mc(t: Array, key_t: PRNGKeyArray) -> Array:
         prefix = _prefix_history(history, history.times < t)
@@ -243,8 +264,7 @@ def retention_compensator(
         lam = conditional_intensity_fn(t, prefix)
         return (1.0 - p_bar) * lam
 
-    values = jax.vmap(integrand_mc)(grid, per_t_keys)
-    return jnp.trapezoid(values, grid)
+    return integrate(jax.vmap(integrand_mc)(points, per_t_keys))
 
 
 def thinning_retention_log_prob(
