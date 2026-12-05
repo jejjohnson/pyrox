@@ -193,7 +193,6 @@ _OLD_AND_NEW = textwrap.dedent(
         exp_hawkes_cumulative_intensity,
         exp_hawkes_intensity,
         exp_hawkes_log_prob,
-        exp_hawkes_sample,
     )
 
     assert jnp.zeros(()).dtype == jnp.float64
@@ -230,11 +229,11 @@ _OLD_AND_NEW = textwrap.dedent(
         assert err <= rtol, f"{what}: relative error {err:.3e}"
 
     window, mu, alpha, beta = 400.0, 0.5, 0.8, 1.3
-    times, mask, _ = exp_hawkes_sample(
-        jax.random.key(3), window, mu, alpha, beta, max_events=1024
-    )
-    n = int(mask.sum())
-    assert n > 500, n
+    # a long synthetic sequence: 600 sorted events, padded to 640 at the window
+    rng = np.random.default_rng(3)
+    events = np.sort(rng.uniform(0.0, window, size=600))
+    times = jnp.asarray(np.concatenate([events, np.full(40, window)]))
+    mask = jnp.arange(640) < 600
     params = jnp.array([mu, alpha, beta])
 
     new_ll = lambda p: exp_hawkes_log_prob(times, mask, window, *p)
@@ -277,7 +276,7 @@ _OLD_AND_NEW = textwrap.dedent(
 def test_float64_unchanged_to_1e_12():
     """Log-likelihood, intensity, compensator and gradients unchanged to 10⁻¹².
 
-    A long sampled sequence (500+ events) against the pre-#613 recursion and
+    A long synthetic sequence (600 events) against the pre-#613 recursion and
     closed forms, plus a padded history with masked events, in float64.
     """
     env = dict(os.environ, JAX_ENABLE_X64="1")

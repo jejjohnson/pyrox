@@ -35,6 +35,7 @@ the compensator applies it to the counting function N itself, since
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 
 import jax
@@ -84,8 +85,9 @@ def _per_process(
         *(x.shape for x in scalars), *(r.shape[:-1] for r in rows)
     )
     n = jnp.broadcast_shapes(*(r.shape[-1:] for r in rows))
-    flat_scalars = [jnp.broadcast_to(x, batch).reshape(-1) for x in scalars]
-    flat_rows = [jnp.broadcast_to(r, (*batch, *n)).reshape(-1, *n) for r in rows]
+    size = math.prod(batch)
+    flat_scalars = [jnp.broadcast_to(x, batch).reshape(size) for x in scalars]
+    flat_rows = [jnp.broadcast_to(r, (*batch, *n)).reshape(size, *n) for r in rows]
     out = jax.vmap(row_fn)(*flat_scalars, *flat_rows)
     return out.reshape(*batch, *out.shape[1:])
 
