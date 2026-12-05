@@ -31,10 +31,12 @@ from jaxtyping import Array, Float
 
 
 # The filter and inflator flavours filterax.differentiable_assimilate refuses
-# because they draw fresh random numbers at every analysis step.
+# because they draw fresh random numbers at every analysis step (the particle
+# analysis also resamples, which gradients do not cross).
 _STOCHASTIC = (
     flx.filters.StochasticEnKF,
     flx.filters.ETKF_Livings,
+    flx.filters.ParticleAnalysis,
     flx.AdditiveInflator,
 )
 
@@ -86,7 +88,9 @@ def ensemble_factor(
     $\theta$. Draw $X_0$ once, before inference, and pass the same array to
     every call. Filters and inflators that draw at each step
     (``filterax.filters.StochasticEnKF``, ``filterax.filters.ETKF_Livings``,
-    ``filterax.AdditiveInflator``) raise.
+    ``filterax.AdditiveInflator``) raise, and so does
+    ``filterax.filters.ParticleAnalysis``, which resamples; for a particle
+    filter's likelihood use `pyrox_ssm.particle.particle_factor`.
 
     The log likelihood is biased, not exact: the ensemble mean and
     covariance are Monte Carlo estimates, and the bias shrinks as $E$

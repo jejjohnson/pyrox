@@ -183,6 +183,7 @@ def test_same_parameters_and_ensemble_give_an_identical_log_density():
     [
         (flx.filters.StochasticEnKF(), None, "StochasticEnKF"),
         (flx.filters.ETKF_Livings(), None, "ETKF_Livings"),
+        (flx.filters.ParticleAnalysis(0), None, "ParticleAnalysis"),
         (
             flx.filters.ETKF(),
             flx.AdditiveInflator(lx.DiagonalLinearOperator(jnp.ones(D)), jr.key(0)),
