@@ -122,31 +122,6 @@ _GEONNAX = (
     " same name and swaps its parameters for sites"
 )
 ALLOWED_SHARED_NAMES: dict[str, str] = {
-    "uncertain_bgplvm_predict": (
-        "pyrox_gp's uncertain-input predictions moved from gaussx (pyrox#605);"
-        " gaussx v0.8.4, which pyrox pins, still has its copy, and gaussx#910"
-        " removes it"
-    ),
-    "uncertain_gp_predict": (
-        "pyrox_gp's uncertain-input predictions moved from gaussx (pyrox#605);"
-        " gaussx v0.8.4, which pyrox pins, still has its copy, and gaussx#910"
-        " removes it"
-    ),
-    "uncertain_gp_predict_mc": (
-        "pyrox_gp's uncertain-input predictions moved from gaussx (pyrox#605);"
-        " gaussx v0.8.4, which pyrox pins, still has its copy, and gaussx#910"
-        " removes it"
-    ),
-    "uncertain_svgp_predict": (
-        "pyrox_gp's uncertain-input predictions moved from gaussx (pyrox#605);"
-        " gaussx v0.8.4, which pyrox pins, still has its copy, and gaussx#910"
-        " removes it"
-    ),
-    "uncertain_vgp_predict": (
-        "pyrox_gp's uncertain-input predictions moved from gaussx (pyrox#605);"
-        " gaussx v0.8.4, which pyrox pins, still has its copy, and gaussx#910"
-        " removes it"
-    ),
     "lonlat_to_cartesian3d": (
         "pyrox_nn.lonlat_to_cartesian3d wraps functax.geometry.lonlat_to_unit with"
         " pyrox-nn's default unit; geonnax.geo's copy is a forwarding path that"

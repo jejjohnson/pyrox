@@ -1229,7 +1229,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 <!-- upstream -->
 
-Listed at gaussx 0.8.4, kernellib 0.0.23, geonnax 0.2.0, functax 0.0.15.
+Listed at gaussx 0.9.0, kernellib 0.0.23, geonnax 0.2.0, functax 0.0.15.
 
 ## Upstream: `gaussx`
 
@@ -1247,7 +1247,6 @@ Structured linear algebra and Gaussians: solve / logdet / Cholesky on structured
 | `AbstractSmoother` | class | A smoother u ← S(u, b) for A u = b on one level. |
 | `AbstractSolveStrategy` | class | Protocol for a linear-solve strategy. |
 | `AbstractSolverStrategy` | class | Protocol for a solver strategy that pairs a solve and a log-determinant. |
-| `AnalyticalPsiStatistics` | class | Protocol for kernels with closed-form Ψ statistics. |
 | `AssumedDensityFilter` | class | KL-optimal Gaussian projection of g(x) via moment matching. |
 | `AutoSolver` | class | Automatic solver selection from the operator's type, size and tags. |
 | `BBMMSolver` | class | CG solve and SLQ logdet with BBMM's defaults (Gardner et al. 2018). |
@@ -1278,10 +1277,12 @@ Structured linear algebra and Gaussians: solve / logdet / Cholesky on structured
 | `FITCPreconditioner` | class | Nyström-plus-diagonal ("FITC") preconditioner of A = K_XX + Λ. |
 | `FifthOrderCubatureIntegrator` | class | Fifth-order fully symmetric cubature on 2 D_x² + 1 points. |
 | `FilterState` | class | Output of ``kalman_filter``: the filtered and predicted moments of x_t. |
+| `FixedPointState` | class | Carry of the fixed-point smoother for one save time s. |
 | `GaussHermiteIntegrator` | class | Gauss-Hermite integrator: a tensor-product rule on order^D_x points. |
 | `GaussianExpFam` | class | Gaussian 𝒩(μ, Σ) held by its natural parameters (Λ μ, −½ Λ). |
 | `GaussianLikelihood` | class | Gaussian likelihood with isotropic noise, with a closed-form ELL. |
 | `GaussianMRF` | class | Gaussian Markov random field x ~ 𝒩(μ, Λ⁻¹) with a structured precision Λ. |
+| `GaussianPrior` | class | Gaussian prior z ~ 𝒩(μ, L Lᵀ), with the maps to and from the whitened ω. |
 | `GaussianSites` | class | Time-varying Gaussian likelihood sites in natural parameterization. |
 | `GaussianSketch` | class | Gaussian sketch: i.i.d. entries S_ij ~ 𝒩(0, 1/d). |
 | `GaussianState` | class | Gaussian belief as a pair of mean and covariance operator. |
@@ -1376,7 +1377,6 @@ Structured linear algebra and Gaussians: solve / logdet / Cholesky on structured
 | `collapsed_elbo` | function | Collapsed ELBO (Titsias bound) for sparse GP regression. |
 | `column_id` | function | Randomized column interpolative decomposition (Voronin & Martinsson, 2017). |
 | `compose_solver` | function | One strategy from a solver, a preconditioner and a log-determinant. |
-| `compute_psi_statistics` | function | Compute Ψ statistics, dispatching to analytical or numerical. |
 | `conditional` | function | Conditional p(x_A ∣ x_B = b) of a joint Gaussian 𝒩(μ, Σ) from observed entries. |
 | `conditional_interpolate` | function | Two-filter fusion at t from a filtered state and a backward message. |
 | `conditional_variance` | function | Predictive variance: the Schur-complement diagonal plus a variational term. |
@@ -1419,6 +1419,8 @@ Structured linear algebra and Gaussians: solve / logdet / Cholesky on structured
 | `fem_projector` | function | Observation matrix A of P1 interpolation: (A w)_k = ∑_i ψ_i(s_k) w_i. |
 | `fifth_order_cubature_points` | function | Fifth-order fully symmetric cubature points and weights. |
 | `fisher_info` | function | Fisher information of the mean μ, which is the precision Λ = Σ⁻¹. |
+| `fixed_point_init` | function | Start the fixed-point smoother at a save time s from the filtered state. |
+| `fixed_point_step` | function | One fixed-point smoother step: predict and update, then refresh x_s. |
 | `frobenius_norm` | function | Frobenius norm ‖A‖_F of an operator, with structural dispatch. |
 | `galerkin_levels` | function | A hierarchy with Galerkin coarse operators A_ℓ₊₁ = R_ℓ A_ℓ P_ℓ. |
 | `gaspari_cohn` | function | Gaspari-Cohn (1999) fifth-order compactly supported taper. |
@@ -1464,7 +1466,6 @@ Structured linear algebra and Gaussians: solve / logdet / Cholesky on structured
 | `joseph_update` | function | Joseph-form posterior covariance of a Kalman update, stable for any gain. |
 | `kalman_filter` | function | Kalman filter forward pass for a linear-Gaussian state-space model. |
 | `kalman_gain` | function | Kalman gain of a linear-Gaussian observation of the state x. |
-| `kernel_expectations` | function | Kernel expectations Ψ₀, Ψ₁ and Ψ₂ for an uncertain input. |
 | `kl_divergence` | function | KL(first ‖ second): KL[q ‖ p] in the Bregman form on natural parameters. |
 | `kl_standard_normal` | function | KL(first ‖ second): KL[𝒩(μ, Σ) ‖ 𝒩(0, I)] from the standard normal. |
 | `kronecker_mll` | function | Exact marginal log-likelihood log p(y) of a Kronecker-structured GP. |
@@ -1527,6 +1528,7 @@ Structured linear algebra and Gaussians: solve / logdet / Cholesky on structured
 | `parallel_kalman_filter` | function | Parallel Kalman filter via `jax.lax.associative_scan`. |
 | `parallel_rts_smoother` | function | Parallel RTS smoother via reverse `jax.lax.associative_scan`. |
 | `positive_semidefinite_tag` | constant | Re-exported from `lineax`. |
+| `preconditioned_transition` | function | Step-independent transition and noise of an integrated Wiener prior. |
 | `predict_mean` | function | Predictive mean of a GP at the test inputs, from a prediction cache. |
 | `predict_variance` | function | Predictive variance of a GP at the test inputs, from a prediction cache. |
 | `predictive_variance_sbpv` | function | Simulation-based predictive variance (SBPV), unbiased and consistent. |
@@ -1583,8 +1585,12 @@ Structured linear algebra and Gaussians: solve / logdet / Cholesky on structured
 | `spingp_posterior` | function | Posterior mean μ_x\|y and precision Λ_x\|y of x_1:T under SpInGP. |
 | `split_diagonal` | function | Read A = K + diag(d) back into its kernel part K and its diagonal d. |
 | `sqrt` | function | Principal matrix square root A^½ with structural dispatch, lazy where possible. |
+| `sqrt_backward_conditional` | function | Square-root backward conditional of one predict step, for a smoother. |
 | `sqrt_inv_matmul` | function | Inverse square root times a matrix, A^−½ B, by contour quadrature. |
+| `sqrt_kalman_predict` | function | Square-root Kalman predict: push a mean and a factor through the dynamics. |
+| `sqrt_kalman_update` | function | Square-root Kalman update: condition a mean and a factor on y = H x + ε. |
 | `sqrt_matmul` | function | Square root times a matrix, A^½ B, by contour quadrature. |
+| `sqrt_rts_step` | function | Square-root RTS step: carry a smoothed state one step back. |
 | `ssm_to_expectations` | function | Expectation parameters (𝔼[x], 𝔼[x xᵀ]) of a chain from its marginals. |
 | `ssm_to_naturals` | function | Natural parameters (Λ_x μ_x, −½ Λ_x) of a Gauss-Markov chain. |
 | `stable_squared_distances` | function | Squared Euclidean distances between two point sets, centred and widened. |
@@ -1613,11 +1619,6 @@ Structured linear algebra and Gaussians: solve / logdet / Cholesky on structured
 | `udl_decomposition` | function | Factorise a symmetric block-tridiagonal precision as Λ_x = U D Uᵀ. |
 | `udl_from_ssm_params` | function | Build the `UDLDecomposition` of a Gauss-Markov chain's precision. |
 | `udl_to_ssm_params` | function | Read the equivalent Gauss-Markov chain off a `UDLDecomposition`. |
-| `uncertain_bgplvm_predict` | function | Multi-output uncertain GP prediction for a Bayesian GP-LVM. |
-| `uncertain_gp_predict` | function | Predictive mean and variance of a GP at an uncertain input. |
-| `uncertain_gp_predict_mc` | function | Monte Carlo GP prediction at an uncertain input, by total variance. |
-| `uncertain_svgp_predict` | function | Predictive mean and variance of an SVGP at an uncertain input. |
-| `uncertain_vgp_predict` | function | Predictive mean and variance of a dense VGP at an uncertain input. |
 | `unit_diagonal_tag` | constant | Re-exported from `lineax`. |
 | `unwhiten` | function | Unwhiten a variational mean: μ_ℐ = L_ℐℐ μ_z. |
 | `unwhiten_covariance` | function | Unwhiten a variational covariance: Σ_ℐ = L_ℐℐ Σ_z L_ℐℐᵀ. |
