@@ -40,15 +40,17 @@ import jax
 import jax.numpy as jnp
 import lineax as lx
 import numpyro
-from gaussx import (
+from gaussx_infer import (
     AbstractIntegrator,
-    AbstractSolverStrategy,
-    DenseSolver,
     GaussianState,
     SDEKernel,
     expected_log_likelihood,
     gaussian_log_prob,
     sde_autocovariance,
+)
+from gaussx_linalg import (
+    AbstractSolverStrategy,
+    DenseSolver,
     symmetrize,
 )
 from jaxtyping import Array, Bool, Float
@@ -83,8 +85,8 @@ class SparseMarkovGPPrior(eqx.Module):
         Z: Sorted, strictly increasing inducing times of shape ``(M,)``.
         mean_fn: Optional callable ``times -> (N,)`` global mean.
             Convenience accessor; not folded into the inducing prior.
-        solver: Any ``gaussx.AbstractSolverStrategy``. Defaults to
-            ``gaussx.DenseSolver()``.
+        solver: Any ``gaussx_linalg.AbstractSolverStrategy``. Defaults to
+            ``gaussx_linalg.DenseSolver()``.
         jitter: Diagonal regularisation added to ``K_{ZZ}`` for numerical
             stability.
     """
@@ -343,7 +345,7 @@ def sparse_markov_elbo(
         >>> guide, lik = FullRankGuide.init(3), GaussianLikelihood(0.1)
         >>> elbo = sparse_markov_elbo(prior, guide, lik, times, y, mask=mask)
     """
-    from gaussx import variational_elbo_gaussian
+    from gaussx_infer import variational_elbo_gaussian
 
     times_arr = jnp.asarray(times)
     K_zz_op, K_xz, K_xx_diag = prior.predictive_blocks(times_arr)
@@ -381,7 +383,7 @@ def sparse_markov_elbo(
     if integrator is None:
         raise ValueError(
             "Non-conjugate likelihoods require an integrator "
-            "(e.g. gaussx.GaussHermiteIntegrator). "
+            "(e.g. gaussx_infer.GaussHermiteIntegrator). "
             "Pass integrator=GaussHermiteIntegrator(order=20)."
         )
     # q(fₙ) = 𝒩(mₙ, vₙ) at each time, independent across sites for the ELL

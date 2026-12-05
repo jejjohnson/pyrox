@@ -537,12 +537,12 @@ inference strategies are reused unchanged.
 
 | Component | Source | Notes |
 |---|---|---|
-| $\mathbb{E}_q[\log p(y \mid f)]$ via quadrature | `gaussx.expected_log_likelihood` | Accepts any `Integrator` + `Likelihood.log_prob` |
-| Gauss-Hermite integration | `gaussx.GaussHermiteIntegrator` | Default for scalar likelihoods, $Q$ quadrature points |
-| Unscented integration | `gaussx.UnscentedIntegrator` | Better for multi-latent ($D > 1$) |
-| Moment matching (EP) | `gaussx.moment_match` | Computes cavity $\to$ tilted $\to$ site updates |
-| Statistical linear regression | `gaussx.statistical_linear_regression` | Posterior linearization (PL) method |
-| Analytical Gaussian ELL | `gaussx.gaussian_expected_log_lik` | Fast path for `GaussianLikelihood` only |
+| $\mathbb{E}_q[\log p(y \mid f)]$ via quadrature | `gaussx_infer.expected_log_likelihood` | Accepts any `Integrator` + `Likelihood.log_prob` |
+| Gauss-Hermite integration | `gaussx_infer.GaussHermiteIntegrator` | Default for scalar likelihoods, $Q$ quadrature points |
+| Unscented integration | `gaussx_infer.UnscentedIntegrator` | Better for multi-latent ($D > 1$) |
+| Moment matching (EP) | `gaussx_infer.moment_match` | Computes cavity $\to$ tilted $\to$ site updates |
+| Statistical linear regression | `gaussx_infer.statistical_linear_regression` | Posterior linearization (PL) method |
+| Analytical Gaussian ELL | `gaussx_infer.gaussian_expected_log_lik` | Fast path for `GaussianLikelihood` only |
 | Autodiff fallback | `jax.grad`, `jax.hessian` | Default when analytical derivatives not provided |
 | Numerical stability | `jax.nn.log_sigmoid`, `jax.scipy.special.gammaln` | Used inside likelihood implementations |
 
@@ -572,10 +572,10 @@ require additional damping or fail to converge.
 
 | Component | gaussx function |
 |---|---|
-| $\mathbb{E}_q[\log p(y \mid f)]$ via any integrator | `gaussx.expected_log_likelihood` |
-| Moment matching (EP) | `gaussx.moment_match` |
-| Statistical linear regression (PL) | `gaussx.statistical_linear_regression` |
-| Analytical Gaussian ELL | `gaussx.gaussian_expected_log_lik` |
+| $\mathbb{E}_q[\log p(y \mid f)]$ via any integrator | `gaussx_infer.expected_log_likelihood` |
+| Moment matching (EP) | `gaussx_infer.moment_match` |
+| Statistical linear regression (PL) | `gaussx_infer.statistical_linear_regression` |
+| Analytical Gaussian ELL | `gaussx_infer.gaussian_expected_log_lik` |
 | `GaussianLogLikelihood` (analytical fast path) | `gaussx.GaussianLogLikelihood` |
 
 ---

@@ -11,7 +11,7 @@ relative tolerances are many orders above the round-off of the
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -299,7 +299,7 @@ def _pre_argminax_evidence(post, lam):
         - 0.5 * jnp.dot(delta, post._g_matvec(delta))
         - 0.5 * lam * jnp.sum(w_lam**2)
         + 0.5 * p * jnp.log(lam)
-        - 0.5 * gaussx.logdet(post.precision(lam))
+        - 0.5 * gaussx_linalg.logdet(post.precision(lam))
     )
 
 
@@ -308,9 +308,9 @@ def _pre_argminax_search(post, num_grid=4097, num_refine=100):
     if post.structure == "diag":
         g, d, beta = post.ggn, post.w_map, post.loglik_grad
     else:
-        g, q = gaussx.eig(
+        g, q = gaussx_linalg.eig(
             lx.MatrixLinearOperator(
-                gaussx.symmetrize(post.ggn), lx.positive_semidefinite_tag
+                gaussx_linalg.symmetrize(post.ggn), lx.positive_semidefinite_tag
             )
         )
         d, beta = q.T @ post.w_map, q.T @ post.loglik_grad
@@ -380,7 +380,9 @@ def test_posterior_logdet_and_mode_match_gaussx(stale, structure):
     post = _fit(stale, structure=structure, prior_precision=50.0)
     laplace = post._posterior(2.0)
     assert jnp.allclose(
-        laplace.logdet_precision(), gaussx.logdet(post.precision(2.0)), rtol=1e-10
+        laplace.logdet_precision(),
+        gaussx_linalg.logdet(post.precision(2.0)),
+        rtol=1e-10,
     )
     assert jnp.allclose(laplace.mode, post.mode(2.0), rtol=1e-12)
 

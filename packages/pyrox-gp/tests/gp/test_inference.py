@@ -5,14 +5,14 @@ Covers :func:`svgp_elbo`, :func:`svgp_factor`, and :class:`ConjugateVI`.
 
 from __future__ import annotations
 
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
 import numpyro.distributions as nd
 import pytest
-from gaussx import GaussHermiteIntegrator, variational_elbo_gaussian
+from gaussx_infer import GaussHermiteIntegrator, variational_elbo_gaussian
 from numpyro import handlers
 from pyrox_gp import (
     RBF,
@@ -57,7 +57,7 @@ def test_svgp_elbo_gaussian_returns_finite_scalar():
 
 def test_svgp_elbo_gaussian_matches_gaussx_direct():
     """The Gaussian fast path delegates to
-    :func:`gaussx.variational_elbo_gaussian` — verify the result matches
+    :func:`gaussx_infer.variational_elbo_gaussian` — verify the result matches
     a manual call with the same predictive moments and KL."""
     prior, X, y = _toy()
     guide = FullRankGuide.init(num_inducing=prior.num_inducing)
@@ -201,7 +201,7 @@ def _integrate_per_site(integrator, fn, mean, var, y):
 
     def per_site(mean_n, var_n, y_n):
         cov = lx.MatrixLinearOperator(var_n[None, None], lx.positive_semidefinite_tag)
-        state = gaussx.GaussianState(mean=mean_n[None], cov=cov)
+        state = gaussx_infer.GaussianState(mean=mean_n[None], cov=cov)
         lifted = lambda f: fn(f[0], y_n)[None]
         return integrator.integrate(lifted, state).state.mean[0]
 
@@ -211,9 +211,9 @@ def _integrate_per_site(integrator, fn, mean, var, y):
 @pytest.mark.parametrize(
     "integrator",
     [
-        gaussx.GaussHermiteIntegrator(order=20),
-        gaussx.UnscentedIntegrator(alpha=1.0),
-        gaussx.TaylorIntegrator(),
+        gaussx_infer.GaussHermiteIntegrator(order=20),
+        gaussx_infer.UnscentedIntegrator(alpha=1.0),
+        gaussx_infer.TaylorIntegrator(),
     ],
     ids=["gauss_hermite", "unscented", "taylor"],
 )
@@ -229,7 +229,7 @@ def test_per_site_expectation_matches_integrate(integrator):
 
 def test_ell_numerical_matches_a_direct_sum_of_expectations():
     lik = PoissonLikelihood()
-    integrator = gaussx.GaussHermiteIntegrator(order=20)
+    integrator = gaussx_infer.GaussHermiteIntegrator(order=20)
     mean = jnp.array([0.2, -0.4])
     var = jnp.array([0.5, 0.1])
     y = jnp.array([1.0, 3.0])
@@ -255,7 +255,7 @@ class _OldSignature(Likelihood):
 
 
 def test_ell_numerical_passes_each_site_its_input():
-    integrator = gaussx.GaussHermiteIntegrator(order=8)
+    integrator = gaussx_infer.GaussHermiteIntegrator(order=8)
     mean = jnp.zeros(3)
     var = jnp.zeros(3) + 1e-12
     y = jnp.array([1.0, 2.0, 3.0])
@@ -266,7 +266,7 @@ def test_ell_numerical_passes_each_site_its_input():
 
 
 def test_ell_numerical_gives_an_old_signature_no_third_argument():
-    integrator = gaussx.GaussHermiteIntegrator(order=8)
+    integrator = gaussx_infer.GaussHermiteIntegrator(order=8)
     y = jnp.array([1.0, 2.0])
     X = jnp.array([[1.0], [2.0]])
     got = _ell_numerical(_OldSignature(), y, jnp.zeros(2), jnp.ones(2), integrator, X)

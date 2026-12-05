@@ -33,10 +33,10 @@ A few patterns hold across the whole package:
   regression masterclass notebooks for the same model written all three ways.
 
 - **gaussx owns the linear algebra.** Solver strategies
-  (`gaussx.DenseSolver`, `CGSolver`, `BBMMSolver`, …), structured operators,
+  (`gaussx_linalg.DenseSolver`, `CGSolver`, `BBMMSolver`, …), structured operators,
   and Gaussian distributions come from
   [gaussx](https://github.com/jejjohnson/gaussx); every pyrox entry point with
-  a `solver=` keyword accepts any `gaussx.AbstractSolverStrategy`.
+  a `solver=` keyword accepts any `gaussx_linalg.AbstractSolverStrategy`.
 
 - **geonnax owns the deterministic cores.** Spherical encoders, SIREN / MFN
   backbones, random-feature maps, and basis functions are re-exported from

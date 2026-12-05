@@ -9,7 +9,7 @@ are written out here, against the `pyrox.likelihoods` protocols.
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -93,7 +93,9 @@ class FullRankGuide(Guide):
         cov = lx.MatrixLinearOperator(
             self.scale_tril @ self.scale_tril.T, lx.positive_semidefinite_tag
         )
-        return gaussx.gaussian_kl(self.mean, cov, jnp.zeros_like(self.mean), prior_cov)
+        return gaussx_infer.gaussian_kl(
+            self.mean, cov, jnp.zeros_like(self.mean), prior_cov
+        )
 
     def predict(self, K_xz, K_zz_op, K_xx_diag):
         # μ = K_xz K_zz⁻¹ m,  σ² = k_xx − diag(K_xz K_zz⁻¹ K_zx) + diag(A S Aᵀ)
@@ -108,8 +110,8 @@ def site_expectation(integrator, fn, mean, var, y):
 
     def one(m, v, d):
         cov = lx.MatrixLinearOperator(v[None, None], lx.positive_semidefinite_tag)
-        state = gaussx.GaussianState(mean=m[None], cov=cov)
-        out = gaussx.mean_expectation(
+        state = gaussx_infer.GaussianState(mean=m[None], cov=cov)
+        out = gaussx_infer.mean_expectation(
             lambda f: jnp.atleast_1d(fn(f[0], d)), state, integrator
         )
         return out[0]

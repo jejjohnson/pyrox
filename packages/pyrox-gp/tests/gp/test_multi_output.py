@@ -8,7 +8,8 @@ import numpyro
 import numpyro.distributions as dist
 import numpyro.handlers as handlers
 import pytest
-from gaussx import is_block_diagonal, is_kronecker, oilmm_project, solve
+from gaussx_infer import oilmm_project
+from gaussx_linalg import is_block_diagonal, is_kronecker, solve
 from pyrox_gp import (
     RBF,
     ICMKernel,
@@ -346,7 +347,8 @@ def test_shared_inducing_K_uu_operator_is_block_diagonal_tagged():
 
 
 def test_shared_inducing_block_diag_solve_matches_dense():
-    """gaussx.solve dispatches on BlockDiag and decomposes into per-block solves."""
+    """gaussx_linalg.solve dispatches on BlockDiag and decomposes into per-block
+    solves."""
     Z = jnp.array([[-1.0], [0.0], [1.0]])
     shared = SharedInducingPoints(locations=Z)
     kernels = (

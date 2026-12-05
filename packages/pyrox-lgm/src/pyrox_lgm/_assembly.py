@@ -9,7 +9,7 @@ reuses it across Newton steps, theta-mode iterations and design points.
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -21,13 +21,14 @@ def full_coo(op: lx.AbstractLinearOperator) -> tuple[np.ndarray, np.ndarray, Arr
     """``(rows, cols, values)`` of every stored entry, both triangles.
 
     Duplicates are allowed (they sum). Sparse forms for the operators the
-    components produce: `gaussx.SparseOperator`, diagonal, tridiagonal,
-    symmetric `gaussx.BlockTriDiag`, `gaussx.Kronecker` / `gaussx.KroneckerSum`
+    components produce: `gaussx_linalg.SparseOperator`, diagonal, tridiagonal,
+    symmetric `gaussx_linalg.BlockTriDiag`, `gaussx_linalg.Kronecker` /
+    `gaussx_linalg.KroneckerSum`
     of those, and scalar multiples. Any other operator (a `Generic` structure
     can be any lineax operator) is assembled densely: its values may be
     traced, so its pattern cannot be read from them.
     """
-    if isinstance(op, gx.SparseOperator):
+    if isinstance(op, gaussx_linalg.SparseOperator):
         r = np.asarray(op.pattern.rows)
         c = np.asarray(op.pattern.cols)
         v = op.values
@@ -50,7 +51,7 @@ def full_coo(op: lx.AbstractLinearOperator) -> tuple[np.ndarray, np.ndarray, Arr
             np.concatenate([np.arange(n), i, i + 1]),
             jnp.concatenate([op.diagonal, op.lower_diagonal, op.upper_diagonal]),
         )
-    if isinstance(op, gx.BlockTriDiag):
+    if isinstance(op, gaussx_linalg.BlockTriDiag):
         nb, d = op.diagonal.shape[0], op.diagonal.shape[1]
         start = np.arange(nb) * d
         a, b = np.divmod(np.arange(d * d), d)
@@ -69,7 +70,7 @@ def full_coo(op: lx.AbstractLinearOperator) -> tuple[np.ndarray, np.ndarray, Arr
             sub = op.sub_diagonal[:, a, b].reshape(-1)
             vals += [sub, sub]
         return np.concatenate(rows), np.concatenate(cols), jnp.concatenate(vals)
-    if isinstance(op, gx.Kronecker):
+    if isinstance(op, gaussx_linalg.Kronecker):
         # A ⊗ B ⊗ C ... folded left to right, one pair at a time.
         r, c, v = full_coo(op.operators[0])
         for factor in op.operators[1:]:
@@ -79,7 +80,7 @@ def full_coo(op: lx.AbstractLinearOperator) -> tuple[np.ndarray, np.ndarray, Arr
             c = np.add.outer(c * nb, cb).ravel()
             v = (v[:, None] * vb[None, :]).reshape(-1)
         return r, c, v
-    if isinstance(op, gx.KroneckerSum):
+    if isinstance(op, gaussx_linalg.KroneckerSum):
         ra, ca, va = full_coo(op.A)
         rb, cb, vb = full_coo(op.B)
         na, nb = op.A.in_size(), op.B.in_size()
@@ -136,8 +137,8 @@ def coo_power(a, power: int, n: int):
 
 def block_diagonal(
     blocks: list[lx.AbstractLinearOperator],
-) -> gx.SparseOperator:
-    """Symmetric `gaussx.SparseOperator` with the given diagonal blocks."""
+) -> gaussx_linalg.SparseOperator:
+    """Symmetric `gaussx_linalg.SparseOperator` with the given diagonal blocks."""
     rows, cols, vals = [], [], []
     start = 0
     for op in blocks:
@@ -149,7 +150,7 @@ def block_diagonal(
     r, c = np.concatenate(rows), np.concatenate(cols)
     lower = r >= c
     v = jnp.concatenate(vals)[jnp.asarray(np.flatnonzero(lower))]
-    return gx.SparseOperator.from_coo(
+    return gaussx_linalg.SparseOperator.from_coo(
         r[lower],
         c[lower],
         v,
@@ -159,8 +160,10 @@ def block_diagonal(
     )
 
 
-def hstack(blocks: list[lx.AbstractLinearOperator], n_rows: int) -> gx.SparseOperator:
-    """``[B_1 | ... | B_k]`` as a (general) `gaussx.SparseOperator`."""
+def hstack(
+    blocks: list[lx.AbstractLinearOperator], n_rows: int
+) -> gaussx_linalg.SparseOperator:
+    """``[B_1 | ... | B_k]`` as a (general) `gaussx_linalg.SparseOperator`."""
     rows, cols, vals = [], [], []
     start = 0
     for op in blocks:
@@ -173,7 +176,7 @@ def hstack(blocks: list[lx.AbstractLinearOperator], n_rows: int) -> gx.SparseOpe
         cols.append(c + start)
         vals.append(v)
         start += op.in_size()
-    return gx.SparseOperator.from_coo(
+    return gaussx_linalg.SparseOperator.from_coo(
         np.concatenate(rows),
         np.concatenate(cols),
         jnp.concatenate(vals),

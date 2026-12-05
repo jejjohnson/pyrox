@@ -3,7 +3,7 @@ r"""Generic components from a user-supplied structure (P7)."""
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
 import jax.numpy as jnp
 import lineax as lx
 import numpyro.distributions as dist
@@ -28,7 +28,7 @@ class Generic(AbstractComponent):
     intrinsic, constrained to be orthogonal to it (R-INLA's ``generic0``
     with ``constr``).
 
-    Pass $R$ as a gaussx / lineax operator: a `gaussx.SparseOperator` keeps
+    Pass $R$ as a gaussx / lineax operator: a `gaussx_linalg.SparseOperator` keeps
     the sparse-Cholesky path.
 
     Args:
@@ -93,11 +93,13 @@ class Generic(AbstractComponent):
         *,
         constraint: Constraint = "hard",
         soft_constraint_scale: float = 1e-3,
-    ) -> gx.GaussianMRF | gx.IntrinsicGMRF:
+    ) -> gaussx_infer.GaussianMRF | gaussx_infer.IntrinsicGMRF:
         loc = jnp.zeros(self.n_nodes)
         if self.null_space is None:
-            return gx.GaussianMRF(loc, scale_operator(self.structure, theta["tau"]))
-        return gx.IntrinsicGMRF(
+            return gaussx_infer.GaussianMRF(
+                loc, scale_operator(self.structure, theta["tau"])
+            )
+        return gaussx_infer.IntrinsicGMRF(
             loc,
             theta["tau"],
             self.structure,

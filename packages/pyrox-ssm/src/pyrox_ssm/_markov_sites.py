@@ -4,7 +4,7 @@ The Markov modules (`pyrox_ssm._markov`, `_sparse_markov`,
 `_inference_nongauss_markov`, `flows._markov_flow`) import their per-site
 numerics from here, so pyrox-ssm depends only on the pyrox core and gaussx.
 
-`as_gaussx_likelihood` views a likelihood as a `gaussx.CallableLikelihood`
+`as_gaussx_likelihood` views a likelihood as a `gaussx_infer.CallableLikelihood`
 (one log density per site),
 
 $$
@@ -13,7 +13,7 @@ $$
 $$
 
 so the per-site derivatives and expectations come from gaussx
-(``site_derivatives``, `gaussx.expected_log_likelihood`). An observation
+(``site_derivatives``, `gaussx_infer.expected_log_likelihood`). An observation
 model (`pyrox.likelihoods.AbstractObservation`, such as pyrox-gp's
 `BernoulliLikelihood`) gives $\ell$ through the one-site gaussx likelihood it
 builds; the core `pyrox.likelihoods.DistLikelihood` through the per-site log
@@ -30,11 +30,11 @@ from collections.abc import Callable
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import lineax as lx
-from gaussx import AbstractIntegrator, CallableLikelihood, GaussHermiteIntegrator
+from gaussx_infer import AbstractIntegrator, CallableLikelihood, GaussHermiteIntegrator
 from jaxtyping import Array, Bool, Float, PyTree
 from pyrox.likelihoods import (
     AbstractObservation,
@@ -67,13 +67,13 @@ def _require_gauss_hermite(integrator: AbstractIntegrator) -> GaussHermiteIntegr
         The same rule, narrowed.
 
     Raises:
-        TypeError: If ``integrator`` is not a `gaussx.GaussHermiteIntegrator`.
+        TypeError: If ``integrator`` is not a `gaussx_infer.GaussHermiteIntegrator`.
     """
     if not isinstance(integrator, GaussHermiteIntegrator):
         raise TypeError(
             "Expectation propagation takes its tilted moments from "
-            "gaussx.ep_tilted_moments, a Gauss-Hermite rule, so it needs a "
-            f"gaussx.GaussHermiteIntegrator; got {type(integrator).__name__}."
+            "gaussx_infer.ep_tilted_moments, a Gauss-Hermite rule, so it needs a "
+            f"gaussx_infer.GaussHermiteIntegrator; got {type(integrator).__name__}."
         )
     return integrator
 
@@ -82,7 +82,7 @@ class _SiteLogDensity(eqx.Module):
     r"""One site's $\ell(f_i, d_i)$ from a pyrox likelihood summed over points.
 
     An `equinox.Module` rather than a closure, so the likelihood's parameters
-    stay leaves of the `gaussx.CallableLikelihood` pytree.
+    stay leaves of the `gaussx_infer.CallableLikelihood` pytree.
 
     Attributes:
         likelihood: The pyrox likelihood.
@@ -147,7 +147,7 @@ def as_gaussx_likelihood(
     *,
     mask: Bool[Array, " N"] | None = None,
 ) -> CallableLikelihood:
-    r"""Per-site view of a pyrox likelihood, as a `gaussx.CallableLikelihood`.
+    r"""Per-site view of a pyrox likelihood, as a `gaussx_infer.CallableLikelihood`.
 
     An observation model (`pyrox.likelihoods.AbstractObservation`) gives
     site $i$'s term through the gaussx likelihood it builds on that site
@@ -160,7 +160,7 @@ def as_gaussx_likelihood(
 
     A `pyrox.likelihoods.DistLikelihood` gives it through the per-site log
     density and data its `build` returns (the arguments of
-    `gaussx.CallableLikelihood`; the core imports no gaussx), with the
+    `gaussx_infer.CallableLikelihood`; the core imports no gaussx), with the
     inputs in ``data["X"]``.
 
     Any other `pyrox.likelihoods.Likelihood` gives it through ``log_prob``,
@@ -186,7 +186,7 @@ def as_gaussx_likelihood(
 
     Returns:
         The likelihood as a sum of per-site log densities, with
-        ``site_derivatives`` and `gaussx.expected_log_likelihood`.
+        ``site_derivatives`` and `gaussx_infer.expected_log_likelihood`.
 
     Raises:
         ValueError: If ``lik`` is multi-latent (``latent_dim > 1``): its
@@ -258,7 +258,7 @@ def _cavity_site_derivatives(
              = \partial_{\mu_i}^2 \mathcal{E}.
     $$
 
-    $\mathcal{E}$ is `gaussx.expected_log_likelihood` on the diagonal state.
+    $\mathcal{E}$ is `gaussx_infer.expected_log_likelihood` on the diagonal state.
     A rule whose nodes are $\mu + \sqrt{v}\,\xi_k$ (Gauss-Hermite, unscented,
     a fixed-key Monte Carlo) makes the two identities exact for the rule, not
     only in the limit: differentiating the weighted sum in $\mu$
@@ -278,9 +278,9 @@ def _cavity_site_derivatives(
 
     def expected(site_mean: Float[Array, " N"]) -> Float[Array, ""]:
         # q(f) = 𝒩(μ, diag(v))
-        state = gaussx.GaussianState(site_mean, lx.DiagonalLinearOperator(var))
+        state = gaussx_infer.GaussianState(site_mean, lx.DiagonalLinearOperator(var))
         # 𝓔(μ) = ∑ᵢ 𝔼[ℓ(fᵢ, dᵢ)]
-        return gaussx.expected_log_likelihood(site_lik, state, integrator)
+        return gaussx_infer.expected_log_likelihood(site_lik, state, integrator)
 
     # ḡ = ∇_μ 𝓔, h̄ = diag ∇²_μ 𝓔 (diagonal: 𝓔 is a sum over sites)
     return jax.jvp(jax.grad(expected), (mean,), (jnp.ones_like(mean),))
@@ -325,7 +325,7 @@ def _pushforward_moments(
             f"order must be in [2, 256]; got {order}. A single quadrature "
             "node cannot represent any spread."
         )
-    points, raw_weights = gaussx.gauss_hermite_points(order, 1, dtype=mean.dtype)
+    points, raw_weights = gaussx_infer.gauss_hermite_points(order, 1, dtype=mean.dtype)
     # w̃ₖ = wₖ / √(2π), so ∑ₖ w̃ₖ = 1
     weights = raw_weights / jnp.sqrt(jnp.asarray(2.0 * jnp.pi, dtype=mean.dtype))
     # σ = √v_f

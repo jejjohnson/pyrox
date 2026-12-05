@@ -21,7 +21,7 @@ $O(B n)$ instead of storing ``K``. Vectorising a matvec over several
 vectors (probe vectors, sketch columns) turns each block into a
 matrix-matrix product.
 
-`gaussx.split_diagonal` recovers $K_{\text{op}}$ and the diagonal from that
+`gaussx_linalg.split_diagonal` recovers $K_{\text{op}}$ and the diagonal from that
 sum, so `pyrox_gp.matfree_solver` and `pyrox_gp.bbmm_solver` can build
 their preconditioner from $K$ with the exact noise as the shift.
 """
@@ -156,7 +156,7 @@ def matrix_free_operator(
 
     Returns:
         ``TaggedLinearOperator(KernelOperator + d I, PSD)``;
-        `gaussx.split_diagonal` inverts it.
+        `gaussx_linalg.split_diagonal` inverts it.
     """
     K_op = KernelOperator(kernel, X, block_size)
     identity = lx.IdentityLinearOperator(K_op.in_structure())

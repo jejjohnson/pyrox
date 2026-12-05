@@ -50,7 +50,7 @@ import warnings
 
 # State-space (SDE) kernels live in gaussx; re-export them so a Markov GP
 # needs one import.
-from gaussx import (
+from gaussx_infer import (
     ConstantSDE,
     CosineSDE,
     IntegratedWienerSDE,
@@ -110,7 +110,7 @@ from pyrox_ssm._sparse_markov import (
 )
 
 
-__version__ = "0.2.3"  # x-release-please-version
+__version__ = "0.2.4"  # x-release-please-version
 
 # Old names, kept as deprecated aliases of the same class objects.
 _RENAMED = {

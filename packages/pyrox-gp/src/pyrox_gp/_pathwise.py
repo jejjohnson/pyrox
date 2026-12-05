@@ -26,7 +26,8 @@ import einx
 import equinox as eqx
 import jax
 import jax.numpy as jnp
-from gaussx import cholesky, solve_rows, unwhiten
+from gaussx_infer import unwhiten
+from gaussx_linalg import cholesky, solve_rows
 from jaxtyping import Array, Float
 from kernellib import functional as _kernel_fns
 from pyrox._core import call_context
@@ -296,7 +297,7 @@ class DecoupledPathwiseSampler(eqx.Module):
 
     Handles `WhitenedGuide` automatically: whitened guide draws
     ``v ~ q(v)`` are unwhitened to inducing values ``u = L_ZZ v`` via
-    `gaussx.unwhiten` before forming the inducing-space residual.
+    `gaussx_infer.unwhiten` before forming the inducing-space residual.
 
     The inducing-space correction solve uses the prior's ``solver``
     (structural dispatch when it is ``None``); the Cholesky factor for

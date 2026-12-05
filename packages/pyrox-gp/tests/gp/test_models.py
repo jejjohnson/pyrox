@@ -3,7 +3,7 @@
 Verify (1) exact GP regression against direct closed-form linear algebra,
 (2) NumPyro integration — ``gp_factor`` under MCMC and SVI, ``gp_sample``
 for latent-function workflows, and (3) that solvers are pluggable (any
-``gaussx.AbstractSolverStrategy`` works).
+``gaussx_linalg.AbstractSolverStrategy`` works).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import jax.random as jr
 import numpy as np
 import numpyro.distributions as dist
 import pytest
-from gaussx import CGSolver, ComposedSolver, DenseLogdet, DenseSolver
+from gaussx_linalg import CGSolver, ComposedSolver, DenseLogdet, DenseSolver
 from kernellib import functional as _k
 from numpyro import handlers
 from numpyro.infer import MCMC, NUTS, SVI, Trace_ELBO
@@ -181,7 +181,7 @@ def test_collapsed_log_marginal_likelihood_matches_direct_computation():
 
     We compute it two ways:
 
-    1. ``gp_factor`` path — call ``gaussx.log_marginal_likelihood`` on
+    1. ``gp_factor`` path — call ``gaussx_infer.log_marginal_likelihood`` on
        ``prior._noisy_operator(noise_var)``. This is exactly what
        :func:`pyrox_gp.gp_factor` does under the hood, just without the
        NumPyro side effect.
@@ -190,7 +190,7 @@ def test_collapsed_log_marginal_likelihood_matches_direct_computation():
 
     The two numbers should agree to float32 roundoff.
     """
-    from gaussx import log_marginal_likelihood
+    from gaussx_infer import log_marginal_likelihood
 
     X, y = _toy_dataset(n=8, seed=1)
     variance = jnp.array(1.1)
@@ -342,7 +342,7 @@ def test_gp_sample_whitened_registers_unit_normal_site_and_deterministic():
 
 def test_gp_sample_whitened_matches_mu_plus_chol_u():
     """``f = mu(X) + L u`` exactly, where ``L = chol(K + jitter I)``."""
-    from gaussx import cholesky as gaussx_cholesky
+    from gaussx_linalg import cholesky as gaussx_cholesky
 
     X, _ = _toy_dataset()
     kernel = RBF(init_variance=0.7, init_lengthscale=0.6)

@@ -2,7 +2,7 @@
 
 `PosteriorLinearization` and `ExpectationPropagation` used to be eager Python
 loops (``if delta < tol: break``), which ``jax.jit`` rejected with
-``TracerBoolConversionError``. They now run on `gaussx.site_posterior` and
+``TracerBoolConversionError``. They now run on `gaussx_infer.site_posterior` and
 `argminax.solve.site_fixed_point`, take ``solver``, ``preconditioner`` and
 ``logdet`` (falling back to the prior's), and accept a matrix-free prior.
 ``data/eager_cavity_fits.npz`` froze the eager fits they must still reach.
@@ -13,7 +13,7 @@ from __future__ import annotations
 import importlib.util
 import pathlib
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -171,10 +171,10 @@ def test_iterative_solver_matches_dense(name) -> None:
     """CG on a dense prior, and on a matrix-free one, reach the dense fit."""
     X = jr.uniform(jr.key(0), (40, 2), dtype=jnp.float64)
     y = (X[:, 0] > 0.5).astype(jnp.float64)
-    cg = gx.CGSolver(rtol=1e-10, atol=1e-10, max_steps=400)
+    cg = gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10, max_steps=400)
     # CG's own log-determinant is stochastic Lanczos; an exact one keeps the
     # evidence comparable to the dense fit
-    exact = gx.DenseLogdet()
+    exact = gaussx_linalg.DenseLogdet()
     dense = GPPrior(Matern(nu=1.5), X)
     reference = _CLASSES[name]().fit(dense, BernoulliLikelihood(), y)
     on_dense = _CLASSES[name](solver=cg, logdet=exact).fit(
@@ -183,7 +183,7 @@ def test_iterative_solver_matches_dense(name) -> None:
     matrix_free = GPPrior(Matern(nu=1.5), X, solver=cg, logdet=exact, matrix_free=True)
     # the strategy's fields are None, so it inherits the prior's
     on_operator = _CLASSES[name]().fit(matrix_free, BernoulliLikelihood(), y)
-    assert isinstance(on_operator.solver, gx.ComposedSolver)
+    assert isinstance(on_operator.solver, gaussx_linalg.ComposedSolver)
     X_star = X[:5] + 0.01
     ref_mean, ref_var = reference.predict(X_star)
     for fit in (on_dense, on_operator):
@@ -203,11 +203,11 @@ def test_strategy_fields_override_the_prior() -> None:
     """A strategy's solver overrides the prior's, field by field."""
     X = jnp.linspace(-3.0, 3.0, 8)[:, None]
     y = (X[:, 0] > 0.0).astype(jnp.float64)
-    cg = gx.CGSolver(rtol=1e-10, atol=1e-10)
+    cg = gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10)
     prior = GPPrior(RBF(), X, solver=cg)
     inherited = PosteriorLinearization(max_iter=3).fit(prior, BernoulliLikelihood(), y)
     assert inherited.solver is cg
-    dense = PosteriorLinearization(max_iter=3, solver=gx.DenseSolver()).fit(
+    dense = PosteriorLinearization(max_iter=3, solver=gaussx_linalg.DenseSolver()).fit(
         prior, BernoulliLikelihood(), y
     )
     # a dense fit predicts by its Cholesky factor, as before
@@ -234,7 +234,9 @@ def test_matrix_free_exact_variance_never_forms_n_by_n() -> None:
     n = 2100
     X = jnp.linspace(-3.0, 3.0, n)[:, None]
     y = (X[:, 0] > 0.0).astype(jnp.float64)
-    prior = GPPrior(RBF(), X, solver=gx.CGSolver(max_steps=50), matrix_free=True)
+    prior = GPPrior(
+        RBF(), X, solver=gaussx_linalg.CGSolver(max_steps=50), matrix_free=True
+    )
     strategy = PosteriorLinearization(max_iter=2, variance="exact", batch_size=16)
 
     def fit(labels):

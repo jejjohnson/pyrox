@@ -17,7 +17,7 @@ The contracts:
 
 from __future__ import annotations
 
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -112,17 +112,17 @@ def _dropped_reference(y, keep):
     and a step with some updates on the sub-map and sub-noise of those
     channels, so the dropped observations never enter.
     """
-    integrator = gaussx.UnscentedIntegrator(alpha=1.0)
+    integrator = gaussx_infer.UnscentedIntegrator(alpha=1.0)
     mean, cov, total = _M02, _P02, jnp.asarray(0.0)
     for k in range(y.shape[0]):
-        mean, cov = gaussx.nonlinear_kalman_predict(
+        mean, cov = gaussx_infer.nonlinear_kalman_predict(
             _two_channel_dynamics, mean, cov, _Q2, integrator=integrator
         )
         idx = [j for j in range(y.shape[1]) if bool(keep[k, j])]
         if not idx:
             continue
         sel = jnp.array(idx)
-        mean, cov, step = gaussx.nonlinear_kalman_update(
+        mean, cov, step = gaussx_infer.nonlinear_kalman_update(
             lambda x, sel=sel: _two_channel_obs(x)[sel],
             mean,
             cov,
@@ -139,11 +139,11 @@ def _dropped_reference(y, keep):
 
 _DETERMINISTIC_INTEGRATORS = {
     "default": None,
-    "unscented-alpha1e-3": gaussx.UnscentedIntegrator(),
-    "taylor": gaussx.TaylorIntegrator(),
-    "cubature": gaussx.CubatureIntegrator(),
-    "fifth-order-cubature": gaussx.FifthOrderCubatureIntegrator(),
-    "gauss-hermite": gaussx.GaussHermiteIntegrator(),
+    "unscented-alpha1e-3": gaussx_infer.UnscentedIntegrator(),
+    "taylor": gaussx_infer.TaylorIntegrator(),
+    "cubature": gaussx_infer.CubatureIntegrator(),
+    "fifth-order-cubature": gaussx_infer.FifthOrderCubatureIntegrator(),
+    "gauss-hermite": gaussx_infer.GaussHermiteIntegrator(),
 }
 
 
@@ -200,7 +200,7 @@ def test_linear_case_monte_carlo_within_sampling_error() -> None:
             y,
             m0,
             P0,
-            integrator=gaussx.MonteCarloIntegrator(n_samples=n, key=jr.key(0)),
+            integrator=gaussx_infer.MonteCarloIntegrator(n_samples=n, key=jr.key(0)),
         )
     # Monte Carlo is not exact for affine maps: the filter uses the empirical
     # moments of n draws, whose covariance is off by a relative O(sqrt(2/n)).
@@ -218,9 +218,9 @@ def test_linear_case_monte_carlo_within_sampling_error() -> None:
     "integrator",
     [
         None,
-        gaussx.TaylorIntegrator(),
-        gaussx.CubatureIntegrator(),
-        gaussx.GaussHermiteIntegrator(),
+        gaussx_infer.TaylorIntegrator(),
+        gaussx_infer.CubatureIntegrator(),
+        gaussx_infer.GaussHermiteIntegrator(),
     ],
     ids=["unscented", "taylor", "cubature", "gauss-hermite"],
 )

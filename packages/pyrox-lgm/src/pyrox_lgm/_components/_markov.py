@@ -9,7 +9,7 @@ $$\Lambda = -2\,\Theta(A, Q, \Sigma_0),$$
 with $A_k, Q_k$ the kernel's transitions and model-error covariances over the
 $N - 1$ steps, $\Sigma_0$ the initial state covariance, and
 $\Theta = -\tfrac12 \Lambda$ the precision part of what
-`gaussx.ssm_to_naturals` returns (pinned to `AR1` and R-INLA's ``ar1`` in
+`gaussx_infer.ssm_to_naturals` returns (pinned to `AR1` and R-INLA's ``ar1`` in
 ``tests/test_markov_precision_prototype.py``).
 """
 
@@ -17,7 +17,8 @@ from __future__ import annotations
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax.numpy as jnp
 import numpy as np
 import numpyro.distributions as dist
@@ -33,12 +34,12 @@ from pyrox_lgm._priors import PCMatern, PCPrecision
 
 
 def _chain_precision(
-    sde: gx.SDEKernel, times: Float[Array, " N"], initial_covariance: Array
-) -> gx.BlockTriDiag:
+    sde: gaussx_infer.SDEKernel, times: Float[Array, " N"], initial_covariance: Array
+) -> gaussx_linalg.BlockTriDiag:
     """$\\Lambda$ of the discretised ``sde`` on ``times``, ``(N d) x (N d)``."""
     A, Q = sde.discretise_sequence(jnp.diff(times))
     d = sde.state_dim
-    _, neg_half_precision = gx.ssm_to_naturals(
+    _, neg_half_precision = gaussx_infer.ssm_to_naturals(
         A, Q, jnp.zeros(d, dtype=times.dtype), initial_covariance
     )
     return -2.0 * neg_half_precision
@@ -57,7 +58,7 @@ class MarkovGP(AbstractComponent):
 
     Two kernel families:
 
-    - `gaussx.MaternSDE` (orders 0, 1, 2: Matérn-1/2, 3/2, 5/2), a proper
+    - `gaussx_infer.MaternSDE` (orders 0, 1, 2: Matérn-1/2, 3/2, 5/2), a proper
       stationary field. The hyperparameter ``"range_sigma"`` is the pair
       $[\rho, \sigma]$, the practical range $\rho = 2\ell$ ($\ell$ the
       kernel's lengthscale; correlation 0.14 at distance $\rho$ for each
@@ -65,7 +66,7 @@ class MarkovGP(AbstractComponent):
       dimension 1, as `SPDE` uses in two. Matérn-1/2 on a regular grid is
       `AR1` with $\rho_{AR} = e^{-2\Delta/\rho}$ and $\tau = 1/\sigma^2$, for
       positive correlation only.
-    - `gaussx.IntegratedWienerSDE` (order $p$), an intrinsic field: the
+    - `gaussx_infer.IntegratedWienerSDE` (order $p$), an intrinsic field: the
       top derivative $f^{(p)}$ is white noise of spectral density $1/\tau$,
       with hyperparameter ``"tau"``. Its null space is the $p + 1$ polynomial
       paths of degree at most $p$ (no initial distribution: the kernel's
@@ -87,7 +88,7 @@ class MarkovGP(AbstractComponent):
     the spacing is far below the lengthscale.
 
     Args:
-        sde: A `gaussx.MaternSDE` or `gaussx.IntegratedWienerSDE`.
+        sde: A `gaussx_infer.MaternSDE` or `gaussx_infer.IntegratedWienerSDE`.
         times: Strictly increasing times, at least 2.
         name: Site-name prefix.
         prior: Joint prior on ``[range, sigma]`` (Matérn); default
@@ -102,11 +103,13 @@ class MarkovGP(AbstractComponent):
             2 entries, or a prior is given for the other family.
 
     Examples:
-        >>> import gaussx as gx
+        >>> import gaussx_infer
+        >>> import gaussx_linalg
         >>> import jax.numpy as jnp
         >>> import pyrox_lgm as lgm
         >>> times = jnp.linspace(0.0, 10.0, 20)
-        >>> trend = lgm.MarkovGP(gx.MaternSDE(1.0, 1.0, order=1), times, name="trend")
+        >>> sde = gaussx_infer.MaternSDE(1.0, 1.0, order=1)
+        >>> trend = lgm.MarkovGP(sde, times, name="trend")
         >>> trend.n_nodes, trend.n_index
         (40, 20)
         >>> gmrf = trend.prior({"range_sigma": jnp.array([3.0, 2.0])})
@@ -116,24 +119,24 @@ class MarkovGP(AbstractComponent):
         An integrated Wiener process is intrinsic, with the polynomials of
         degree at most its order as null space:
 
-        >>> spline = lgm.MarkovGP(gx.IntegratedWienerSDE(1.0, order=1), times)
+        >>> spline = lgm.MarkovGP(gaussx_infer.IntegratedWienerSDE(1.0, order=1), times)
         >>> spline.null_space.shape
         (40, 2)
     """
 
-    sde: gx.SDEKernel
+    sde: gaussx_infer.SDEKernel
     times: Float[Array, " N"]
     observation_row: Float[Array, " d"]
     name: str = eqx.field(static=True)
     order: int = eqx.field(static=True)
     prior_range_sigma: dist.Distribution | None
     tau_prior: dist.Distribution | None
-    structure: gx.BlockTriDiag | None
+    structure: gaussx_linalg.BlockTriDiag | None
     null_space: Float[Array, "Nd c"] | None
 
     def __init__(
         self,
-        sde: gx.SDEKernel,
+        sde: gaussx_infer.SDEKernel,
         times: Float[ArrayLike, " N"],
         *,
         name: str = "markov",
@@ -154,7 +157,7 @@ class MarkovGP(AbstractComponent):
         self.times = t
         self.name = name
         self.observation_row = jnp.asarray(sde.sde_params().H, dtype=t.dtype)[0]
-        if isinstance(sde, gx.MaternSDE):
+        if isinstance(sde, gaussx_infer.MaternSDE):
             self.order = sde.order
             if tau_prior is not None:
                 raise ValueError("tau_prior is for an IntegratedWienerSDE; pass prior=")
@@ -165,13 +168,13 @@ class MarkovGP(AbstractComponent):
             self.tau_prior = None
             self.structure = None
             self.null_space = None
-        elif isinstance(sde, gx.IntegratedWienerSDE):
+        elif isinstance(sde, gaussx_infer.IntegratedWienerSDE):
             self.order = sde.order
             if prior is not None:
                 raise ValueError("prior= is for a MaternSDE; pass tau_prior=")
             self.prior_range_sigma = None
             self.tau_prior = PCPrecision(1.0, 0.01) if tau_prior is None else tau_prior
-            unit = gx.IntegratedWienerSDE(
+            unit = gaussx_infer.IntegratedWienerSDE(
                 jnp.asarray(1.0, dtype=t.dtype), order=sde.order
             )
             d = unit.state_dim
@@ -179,7 +182,7 @@ class MarkovGP(AbstractComponent):
             # Any P_0 enters only the first diagonal block, as P_0^{-1}:
             # build with P_0 = I and take it out, a diffuse start.
             full = _chain_precision(unit, t, eye)
-            self.structure = gx.BlockTriDiag(
+            self.structure = gaussx_linalg.BlockTriDiag(
                 full.diagonal.at[0].add(-eye), full.sub_diagonal
             )
             # Null space: the noise-free paths x_{k+1} = A_k x_k from each
@@ -193,7 +196,8 @@ class MarkovGP(AbstractComponent):
             self.null_space, _ = jnp.linalg.qr(basis)
         else:
             raise TypeError(
-                "MarkovGP takes a gaussx.MaternSDE or gaussx.IntegratedWienerSDE, "
+                "MarkovGP takes a gaussx_infer.MaternSDE or "
+                "gaussx_infer.IntegratedWienerSDE, "
                 f"got {type(sde).__name__}"
             )
 
@@ -223,16 +227,16 @@ class MarkovGP(AbstractComponent):
         *,
         constraint: Constraint = "hard",
         soft_constraint_scale: float = 1e-3,
-    ) -> gx.GaussianMRF | gx.IntrinsicGMRF:
+    ) -> gaussx_infer.GaussianMRF | gaussx_infer.IntrinsicGMRF:
         loc = jnp.zeros(self.n_nodes, dtype=self.times.dtype)
         if self.structure is None:
             range_, sigma = theta["range_sigma"][0], theta["range_sigma"][1]
-            sde = gx.MaternSDE(sigma**2, range_ / 2.0, order=self.order)
-            return gx.GaussianMRF(
+            sde = gaussx_infer.MaternSDE(sigma**2, range_ / 2.0, order=self.order)
+            return gaussx_infer.GaussianMRF(
                 loc, _chain_precision(sde, self.times, sde.initial_covariance())
             )
         assert self.null_space is not None
-        return gx.IntrinsicGMRF(
+        return gaussx_infer.IntrinsicGMRF(
             loc,
             theta["tau"],
             self.structure,
@@ -246,7 +250,9 @@ class MarkovGP(AbstractComponent):
             return None
         return self.null_space[:, :1]
 
-    def projector(self, index: Int[ArrayLike, " n_obs"]) -> gx.SparseOperator:
+    def projector(
+        self, index: Int[ArrayLike, " n_obs"]
+    ) -> gaussx_linalg.SparseOperator:
         """``(n_obs, N d)``: row $j$ reads $f = H x$ at time ``index[j]``.
 
         Args:
@@ -267,7 +273,9 @@ class MarkovGP(AbstractComponent):
         rows = np.repeat(np.arange(m), c.size)
         cols = (index[:, None] * d + c[None, :]).ravel()
         vals = jnp.tile(jnp.asarray(H[c]), m)
-        return gx.SparseOperator.from_coo(rows, cols, vals, (m, self.n_nodes))
+        return gaussx_linalg.SparseOperator.from_coo(
+            rows, cols, vals, (m, self.n_nodes)
+        )
 
     def field_at(
         self, x: Float[Array, " Nd"], index: Int[ArrayLike, " n_obs"] | None = None

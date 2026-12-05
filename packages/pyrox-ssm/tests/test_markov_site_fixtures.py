@@ -4,7 +4,7 @@
 without a mask that holds a ``NaN``, while the loop was pyrox-ssm's own
 ``_solve_sites`` and the evidence its own ``_site_corrected_log_marginal``.
 The shared `argminax.solve.site_fixed_point` and
-`gaussx.site_evidence_correction` must reproduce them, and must also run on
+`gaussx_infer.site_evidence_correction` must reproduce them, and must also run on
 float32 sites under x64, where the private loop raised.
 """
 

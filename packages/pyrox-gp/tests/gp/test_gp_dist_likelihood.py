@@ -1,7 +1,7 @@
 """`DistLikelihood` against the dedicated likelihood classes (gh-376).
 
 `pyrox_gp.DistLikelihood` is the core `pyrox.likelihoods.DistLikelihood`;
-its `build` returns the arguments of `gaussx.CallableLikelihood`, which
+its `build` returns the arguments of `gaussx_infer.CallableLikelihood`, which
 pyrox-gp's inference wraps (`_gaussx_likelihood`). A Bernoulli or Poisson
 written as a NumPyro distribution, in the new three-argument form and the
 old one-argument form, must give what `BernoulliLikelihood` and
@@ -14,7 +14,7 @@ zero.
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_infer
 import jax.numpy as jnp
 import jax.random as jr
 import numpyro.distributions as nd
@@ -97,7 +97,7 @@ def test_the_wrapped_gaussx_likelihood_equals_the_dedicated_one(name) -> None:
     dist_lik, dedicated, y = _cases()[name]
     got = _gaussx_likelihood(dist_lik, y, {}, {})
     expected = dedicated.build(y, {}, {})
-    assert isinstance(got, gx.CallableLikelihood)
+    assert isinstance(got, gaussx_infer.CallableLikelihood)
     assert jnp.allclose(got.log_prob(F), expected.log_prob(F), rtol=RTOL, atol=0.0)
     for a, b in zip(got.site_derivatives(F), expected.site_derivatives(F), strict=True):
         assert jnp.allclose(a, b, rtol=RTOL, atol=1e-12)
@@ -122,7 +122,7 @@ def test_strategy_site_derivatives_equal_the_dedicated_class(name) -> None:
 def test_expected_log_likelihood_equals_the_dedicated_class(name) -> None:
     dist_lik, dedicated, y = _cases()[name]
     X = jr.normal(jr.key(4), (N, 2))
-    rule = gx.GaussHermiteIntegrator(order=20)
+    rule = gaussx_infer.GaussHermiteIntegrator(order=20)
     got = _ell_numerical(dist_lik, y, F, VAR, rule, X)
     expected = _ell_numerical(dedicated, y, F, VAR, rule, X)
     assert jnp.allclose(got, expected, rtol=RTOL, atol=0.0)
@@ -131,7 +131,7 @@ def test_expected_log_likelihood_equals_the_dedicated_class(name) -> None:
 @pytest.mark.parametrize("name", NAMES)
 def test_cvi_site_gradients_equal_the_dedicated_class(name) -> None:
     dist_lik, dedicated, y = _cases()[name]
-    cvi = ConjugateVI(integrator=gx.GaussHermiteIntegrator(order=20))
+    cvi = ConjugateVI(integrator=gaussx_infer.GaussHermiteIntegrator(order=20))
     X = jnp.zeros((N, 1))
     got = cvi._site_gradients(dist_lik, y, F, VAR, X)
     expected = cvi._site_gradients(dedicated, y, F, VAR, X)
@@ -147,7 +147,7 @@ def test_svgp_elbo_equals_the_dedicated_class() -> None:
     )
     guide = FullRankGuide.init(num_inducing=5)
     dist_lik, dedicated, y = _cases()["poisson"]
-    rule = gx.GaussHermiteIntegrator(order=20)
+    rule = gaussx_infer.GaussHermiteIntegrator(order=20)
     got = svgp_elbo(prior, guide, dist_lik, X, y, integrator=rule)
     expected = svgp_elbo(prior, guide, dedicated, X, y, integrator=rule)
     assert jnp.allclose(got, expected, rtol=RTOL, atol=0.0)

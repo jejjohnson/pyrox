@@ -2,7 +2,7 @@
 
 The chain has T states x_t ∈ ℝ^{D_x}, t = 0, …, T − 1, a prior
 x₀ ~ 𝒩(μ_x,0, Σ_x,0) and transitions x_t+1 = F_t x_t + c_t + η_t+1 with
-model noise η_t+1 ~ 𝒩(0, Σ_η,t+1). As in `gaussx.udl_from_ssm_params`, F_t
+model noise η_t+1 ~ 𝒩(0, Σ_η,t+1). As in `gaussx_infer.udl_from_ssm_params`, F_t
 maps x_t to x_t+1, so it is the array ``A[t]``; the offset c_t is ``b[t]``
 and Σ_η,t+1 is ``Q[t]``. L_x,0 and L_η,t+1 are the lower Cholesky factors of
 Σ_x,0 and Σ_η,t+1, and z ~ 𝒩(0, I) is the standard normal noise of a draw.
@@ -17,13 +17,15 @@ import jax
 import jax.numpy as jnp
 import jax.scipy.linalg as jsl
 import numpyro.distributions as dist
-from gaussx import (
-    BlockTriDiag,
-    UDLDecomposition,
+from gaussx_infer import (
     pairwise_marginals,
-    udl_decomposition,
     udl_from_ssm_params,
     udl_to_ssm_params,
+)
+from gaussx_linalg import (
+    BlockTriDiag,
+    UDLDecomposition,
+    udl_decomposition,
 )
 from jaxtyping import Array, Float
 from numpyro.distributions.util import lazy_property, validate_sample
@@ -108,7 +110,7 @@ class MarkovGaussian(dist.Distribution):
 
         >>> import jax
         >>> import jax.numpy as jnp
-        >>> import gaussx
+        >>> import gaussx_infer
         >>> import pyrox_gauss
         >>> T, d = 10, 2
         >>> A = jnp.broadcast_to(0.9 * jnp.eye(d), (T - 1, d, d))
@@ -284,7 +286,7 @@ class MarkovGaussian(dist.Distribution):
         Returns:
             Tuple ``(joint_means, joint_covs)`` with one pair per
             transition, each of length 2 D_x, in the layout of
-            `gaussx.pairwise_marginals`.
+            `gaussx_infer.pairwise_marginals`.
         """
         means, covs = self.marginals()
         if self.A.shape[0] == 0:

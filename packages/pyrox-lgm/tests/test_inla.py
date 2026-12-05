@@ -16,7 +16,8 @@ import time
 import warnings
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import kernellib as kl
@@ -161,7 +162,6 @@ def test_lgm_validation():
 
 def test_batched_hyperparameter_priors_count_every_entry():
     import equinox as eqx
-    import gaussx as gx
     import numpyro.distributions as dist
 
     class Scaled(lgm.AbstractObservation):
@@ -172,7 +172,7 @@ def test_batched_hyperparameter_priors_count_every_entry():
             return {"s": (prior, dist.biject_to(prior.support))}
 
         def build(self, y, theta, data):
-            return gx.PoissonLikelihood(y)
+            return gaussx_infer.PoissonLikelihood(y)
 
     model = lgm.LGM((lgm.IID(3, name="a"),), likelihood=Scaled())
     assert model.n_theta == 4
@@ -181,7 +181,6 @@ def test_batched_hyperparameter_priors_count_every_entry():
 
 
 def test_a_theta_dependent_intrinsic_structure_is_rejected():
-    import gaussx as gx
     import lineax as lx
     import numpyro.distributions as dist
 
@@ -196,7 +195,7 @@ def test_a_theta_dependent_intrinsic_structure_is_rejected():
 
         def prior(self, theta, *, constraint="hard", soft_constraint_scale=1e-3):
             R = self.structure.as_matrix() * theta["rho"]
-            return gx.IntrinsicGMRF(
+            return gaussx_infer.IntrinsicGMRF(
                 jnp.zeros(self.n_nodes),
                 theta["tau"],
                 lx.MatrixLinearOperator(R, lx.positive_semidefinite_tag),
@@ -314,7 +313,7 @@ def test_any_generic_structure_assembles():
     d, e = jnp.array([2.0, 3.0, 4.0]), jnp.array([-1.0, -0.5])
     tri = lx.TridiagonalLinearOperator(d, e, e)
     other = lx.AddLinearOperator(tri, lx.IdentityLinearOperator(tri.in_structure()))
-    kron = gx.Kronecker(tri, tri, tri)  # more than two factors
+    kron = gaussx_linalg.Kronecker(tri, tri, tri)  # more than two factors
     for op in (tri, other, kron):
         r, c, v = full_coo(op)
         n = op.in_size()

@@ -566,20 +566,20 @@ All guide families share common gaussx primitives and pyrox infrastructure:
 
 | Component | Source | Used By | Notes |
 |---|---|---|---|
-| Cholesky decomposition | `gaussx.cholesky` | FullRank, MeanField, Whitened, Natural, Delta, LMC | $O(M^3)$ factorization |
-| Triangular solve | `gaussx.solve` | FullRank, Whitened, Natural, CIQ | $\mathbf{L}^{-1}\mathbf{x}$ operations |
-| Log-determinant | `gaussx.logdet` | FullRank, MeanField, Natural, KL computation | Via Cholesky or CIQ |
+| Cholesky decomposition | `gaussx_linalg.cholesky` | FullRank, MeanField, Whitened, Natural, Delta, LMC | $O(M^3)$ factorization |
+| Triangular solve | `gaussx_linalg.solve` | FullRank, Whitened, Natural, CIQ | $\mathbf{L}^{-1}\mathbf{x}$ operations |
+| Log-determinant | `gaussx_linalg.logdet` | FullRank, MeanField, Natural, KL computation | Via Cholesky or CIQ |
 | Diagonal operator | `gaussx.DiagonalLinearOperator` | MeanField, inter-domain features | $O(M)$ instead of $O(M^3)$ |
-| Kronecker operator | `gaussx.Kronecker` | LMC | Kronecker-structured solves |
-| Whitened SVGP predict | `gaussx.whitened_svgp_predict` | Whitened | Maps whitened params to predictions |
-| Natural <-> expectation | `gaussx.GaussianExpFam` | Natural, Site | Parameter conversions |
-| Damped natural update | `gaussx.damped_natural_update` | Natural, Site | $(1-\rho)\eta + \rho\hat\eta$ |
-| CVI site updates | `gaussx.cvi_update_sites` | Site | Cavity + tilted likelihood |
-| Kalman filter | `gaussx.kalman_filter` | Kalman | Forward pass |
-| RTS smoother | `gaussx.rts_smoother` | Kalman | Backward pass |
+| Kronecker operator | `gaussx_linalg.Kronecker` | LMC | Kronecker-structured solves |
+| Whitened SVGP predict | `gaussx_infer.whitened_svgp_predict` | Whitened | Maps whitened params to predictions |
+| Natural <-> expectation | `gaussx_infer.GaussianExpFam` | Natural, Site | Parameter conversions |
+| Damped natural update | `gaussx_infer.damped_natural_update` | Natural, Site | $(1-\rho)\eta + \rho\hat\eta$ |
+| CVI site updates | `gaussx_infer.cvi_update_sites` | Site | Cavity + tilted likelihood |
+| Kalman filter | `gaussx_infer.kalman_filter` | Kalman | Forward pass |
+| RTS smoother | `gaussx_infer.rts_smoother` | Kalman | Backward pass |
 | Stochastic trace | `matfree.stochastic_trace` | CIQ | SLQ for trace term |
 | Lanczos tridiag | `matfree.lanczos_tridiag` | CIQ | For CIQ log-det |
-| LOVE cache | `gaussx.love_cache` | CIQ (optional) | Fast predictive variance |
+| LOVE cache | `gaussx_infer.love_cache` | CIQ (optional) | Fast predictive variance |
 
 ---
 

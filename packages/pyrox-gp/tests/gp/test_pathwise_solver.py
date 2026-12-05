@@ -7,7 +7,7 @@ These run in the fast tier, unlike the rest of the pathwise tests
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -36,7 +36,7 @@ class _SolverCalled(Exception):
     pass
 
 
-class _RaisingSolver(gx.DenseSolver):
+class _RaisingSolver(gaussx_linalg.DenseSolver):
     def solve(self, operator, vector):
         raise _SolverCalled
 

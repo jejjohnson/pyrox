@@ -11,7 +11,7 @@ import jax
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
-from gaussx import (
+from gaussx_linalg import (
     AutoSolver,
     BlockDiag,
     DenseSolver,
@@ -510,7 +510,7 @@ def test_sample_matches_sample_mvn(sample_shape):
     """Bit-for-bit the same draws as sample_mvn, reshaped, for a batched loc."""
     import math
 
-    from gaussx import sample_mvn
+    from gaussx_infer import sample_mvn
 
     loc = jr.normal(jr.key(1), (4, 3))
     cov = psd_operator([[2.0, 0.3, 0.0], [0.3, 1.0, 0.2], [0.0, 0.2, 1.5]])
@@ -571,7 +571,8 @@ class TestKeyedSolver:
     def test_log_prob_uses_the_bound_key(self):
         # gh-384: a distribution method cannot take a key, so KeyedSolver
         # carries it; the result is the functional API's with key=.
-        from gaussx import CGSolver, KeyedSolver, gaussian_log_prob
+        from gaussx_infer import gaussian_log_prob
+        from gaussx_linalg import CGSolver, KeyedSolver
 
         op = psd_operator(random_pd_matrix(jr.key(0), 12, jitter=12.0))
         y = jr.normal(jr.key(1), (12,), dtype=op.as_matrix().dtype)

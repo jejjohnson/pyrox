@@ -27,7 +27,7 @@ from __future__ import annotations
 
 from typing import Literal, NamedTuple
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -237,7 +237,7 @@ class StructureSpectrum(NamedTuple):
 
 def _dense_eigvals(operator: lx.AbstractLinearOperator) -> Float[Array, " n"]:
     """Eigenvalues of a symmetric operator, exactly from Kronecker-sum factors."""
-    if isinstance(operator, gx.KroneckerSum):
+    if isinstance(operator, gaussx_linalg.KroneckerSum):
         a = _dense_eigvals(operator.A)
         b = _dense_eigvals(operator.B)
         return jnp.ravel(a[:, None] + b[None, :])
@@ -261,7 +261,7 @@ def structure_spectrum(
 ) -> StructureSpectrum:
     r"""The spectrum of $R^{+}$ that `PCBYM2Phi` needs, computed once.
 
-    - ``"dense"``: exact eigenvalues. A `gaussx.KroneckerSum` (the structure
+    - ``"dense"``: exact eigenvalues. A `gaussx_linalg.KroneckerSum` (the structure
       of a `kernellib.GridGraph`) is diagonalised factor by factor, so a grid
       costs only its 1-D eigenproblems; anything else is a dense ``eigh``.
     - ``"lanczos"``: a deflated stochastic Lanczos quadrature (SLQ) estimate.
@@ -275,7 +275,7 @@ def structure_spectrum(
       reorthogonalisation); the null space contributes exact zeros. Cost:
       about ``num_probes * order + 8 * deflate`` matvecs. Runs eagerly (it picks the
       converged Ritz pairs), so call it once, outside ``jit``.
-    - ``"auto"``: ``"dense"`` for a `gaussx.KroneckerSum` or ``n <= 5000``,
+    - ``"auto"``: ``"dense"`` for a `gaussx_linalg.KroneckerSum` or ``n <= 5000``,
       else ``"lanczos"``.
 
     Args:
@@ -308,7 +308,7 @@ def structure_spectrum(
     V = None if null_space is None else _as_columns(null_space)
     c = 0 if V is None else V.shape[1]
     if method == "auto":
-        dense = isinstance(structure, gx.KroneckerSum) or n <= 5000
+        dense = isinstance(structure, gaussx_linalg.KroneckerSum) or n <= 5000
         method = "dense" if dense else "lanczos"
     if method == "dense":
         lam = jnp.sort(_dense_eigvals(structure))

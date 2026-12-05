@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/jejjohnson/pyrox/compare/pyrox-lgm-v0.2.0...pyrox-lgm-v0.2.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** declare gaussx-linalg and gaussx-infer in place of gaussx ([#619](https://github.com/jejjohnson/pyrox/issues/619)) ([86fde20](https://github.com/jejjohnson/pyrox/commit/86fde201877a8046d1633641fca31b9ce30e8d65)), closes [#608](https://github.com/jejjohnson/pyrox/issues/608) [#609](https://github.com/jejjohnson/pyrox/issues/609) [#610](https://github.com/jejjohnson/pyrox/issues/610)
+
 ## [0.2.0](https://github.com/jejjohnson/pyrox/compare/pyrox-lgm-v0.1.6...pyrox-lgm-v0.2.0) (2026-12-05)
 
 

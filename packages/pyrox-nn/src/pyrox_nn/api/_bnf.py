@@ -164,8 +164,9 @@ class BNFEstimator(EstimatorBase):
         depth: Hidden MLP depth.
         observation_model: ``"NORMAL"`` (currently only this is fully
             implemented). ``"NB"`` and ``"ZINB"`` raise
-            ``NotImplementedError`` until ``gaussx.mixture_quantile``
-            ships.
+            ``NotImplementedError``: their quantiles need a mixture
+            quantile (``gauss_flows_maps.monotone.monotone_inverse``),
+            which is not wired in yet.
         seasonality_periods: Periods for seasonal features. Empty ⇒
             no seasonal features.
         num_seasonal_harmonics: Harmonics per period.
@@ -237,7 +238,8 @@ class BNFEstimator(EstimatorBase):
         if self.observation_model != "NORMAL":
             raise NotImplementedError(
                 f"observation_model={self.observation_model!r} requires "
-                "gaussx.mixture_quantile (tracked as gaussx#121). Use "
+                "a mixture quantile, which is not wired in yet "
+                "(gauss_flows_maps.monotone.monotone_inverse). Use "
                 "observation_model='NORMAL' for now."
             )
         if self.noise not in ("fixed", "learned"):

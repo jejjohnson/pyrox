@@ -23,7 +23,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import einx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import numpyro.distributions as nd
@@ -185,7 +185,7 @@ def _pushforward_moments(
             f"order must be in [2, 256]; got {order}. A single quadrature "
             "node cannot represent any spread."
         )
-    points, raw_weights = gaussx.gauss_hermite_points(order, 1, dtype=mean.dtype)
+    points, raw_weights = gaussx_infer.gauss_hermite_points(order, 1, dtype=mean.dtype)
     # w̃ₖ = wₖ / √(2π), so ∑ₖ w̃ₖ = 1
     weights = raw_weights / jnp.sqrt(jnp.asarray(2.0 * jnp.pi, dtype=mean.dtype))
     # σ = √v_f

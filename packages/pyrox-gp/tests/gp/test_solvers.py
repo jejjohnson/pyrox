@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -86,7 +87,7 @@ def test_presets_match_dense(name):
 @pytest.mark.parametrize("name", list(PRESETS))
 def test_presets_on_a_site_system(name, monkeypatch):
     # The system of a Laplace fit, K_op + diag(d) with d varying by point,
-    # through gaussx.site_posterior: the preset matches the dense posterior
+    # through gaussx_infer.site_posterior: the preset matches the dense posterior
     # without forming K. (LaplaceInference itself still rejects a
     # matrix-free prior until pyrox#551.)
     site_precision = jnp.linspace(0.1, 0.25, 60)
@@ -95,7 +96,7 @@ def test_presets_on_a_site_system(name, monkeypatch):
     kernel_op = lx.TaggedLinearOperator(
         KernelOperator(KERNEL, X[:60]), lx.positive_semidefinite_tag
     )
-    dense = gx.site_posterior(
+    dense = gaussx_infer.site_posterior(
         prior_mean,
         lx.MatrixLinearOperator(kernel_op.as_matrix(), lx.positive_semidefinite_tag),
         site_information,
@@ -103,7 +104,7 @@ def test_presets_on_a_site_system(name, monkeypatch):
     )
     solver = PRESETS[name](rank=20, rtol=1e-10, key=jr.key(0))
     _no_kernel_matrix(monkeypatch)
-    got = gx.site_posterior(
+    got = gaussx_infer.site_posterior(
         prior_mean, kernel_op, site_information, site_precision, solver=solver
     )
     # CG at rtol 1e-10, so 1e-6 holds with margin
@@ -135,7 +136,7 @@ def test_fitc_preset(name, monkeypatch):
         KernelOperator(KERNEL, X[:60]), lx.positive_semidefinite_tag
     )
     reference = KERNEL(X[:60], X[:60])
-    dense = gx.site_posterior(
+    dense = gaussx_infer.site_posterior(
         jnp.zeros(60),
         lx.MatrixLinearOperator(reference, lx.positive_semidefinite_tag),
         site_information,
@@ -144,7 +145,7 @@ def test_fitc_preset(name, monkeypatch):
     site_solver = PRESETS[name](
         preconditioner="fitc", rank=20, rtol=1e-10, key=jr.key(0)
     )
-    got = gx.site_posterior(
+    got = gaussx_infer.site_posterior(
         jnp.zeros(60), kernel_op, site_information, site_precision, solver=site_solver
     )
     # CG at rtol 1e-10, so 1e-6 holds with margin
@@ -169,7 +170,7 @@ def test_fitc_is_gaussx_fitc_at_drawn_training_inputs():
         lx.MatrixLinearOperator(KERNEL(X[:n], X[:n])) + shift, psd
     )
     index = jr.choice(jr.key(3), n, (rank,), replace=False)
-    expected = gx.FITCPreconditioner.from_kernel(KERNEL, X[:n], X[:n][index])
+    expected = gaussx_linalg.FITCPreconditioner.from_kernel(KERNEL, X[:n], X[:n][index])
     want = expected.approximation(matrix_free).as_matrix()
     for system in (matrix_free, dense):
         # same blocks of the same K, so equal to round-off
@@ -227,13 +228,13 @@ def test_presets_are_ordinary_strategies():
     # compose_solver and KeyedSolver take them like any gaussx strategy
     matfree = matfree_solver(key=jr.key(0))
     bbmm = bbmm_solver(key=jr.key(0))
-    assert isinstance(matfree, gx.ComposedSolver)
-    assert isinstance(bbmm, gx.KeyedSolver)
-    assert isinstance(bbmm.strategy, gx.BBMMSolver)
+    assert isinstance(matfree, gaussx_linalg.ComposedSolver)
+    assert isinstance(bbmm, gaussx_linalg.KeyedSolver)
+    assert isinstance(bbmm.strategy, gaussx_linalg.BBMMSolver)
     assert bbmm.strategy.preconditioner is not None
-    assert gx.compose_solver(matfree) is matfree
-    keyed = gx.KeyedSolver(matfree, jr.key(1))
-    assert isinstance(keyed, gx.AbstractSolverStrategy)
+    assert gaussx_linalg.compose_solver(matfree) is matfree
+    keyed = gaussx_linalg.KeyedSolver(matfree, jr.key(1))
+    assert isinstance(keyed, gaussx_linalg.AbstractSolverStrategy)
 
 
 @pytest.mark.parametrize("logdet", ["slq", "nystrom"])

@@ -10,11 +10,11 @@ The solve is conjugate gradients preconditioned by a low-rank
 approximation of $K$ (gaussx G13); the log-determinant is stochastic
 Lanczos quadrature, either on $\hat K$ itself or on $\hat K$
 preconditioned by a Nyström approximation (gaussx G17,
-`gaussx.NystromLogdet`); gradients flow through both (the preconditioner only
+`gaussx_linalg.NystromLogdet`); gradients flow through both (the preconditioner only
 changes the iteration count, so gaussx stops its gradient). The
 preconditioner is built from $K$ with the diagonal as its shift, never from
 $\hat K$ itself, so the noise is not counted twice (gaussx#345). The system
-is read back with `gaussx.split_diagonal`:
+is read back with `gaussx_linalg.split_diagonal`:
 
 - for ``GPPrior(..., matrix_free=True)`` the system is the sum
   $K_{\text{op}} + (\text{jitter} + \sigma^2) I$, and the scalar noise is
@@ -34,7 +34,7 @@ import warnings
 from typing import Literal
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -52,7 +52,7 @@ def _scalar_noise(
     A Gaussian-noise system keeps the scalar shift it has always had, so its
     preconditioner is bit-identical to the one before per-point shifts
     (pyrox#555). $K$ must hold no diagonal of its own, or the sum is a
-    per-point $K' + \\mathrm{diag}(d)$ for `gaussx.split_diagonal`.
+    per-point $K' + \\mathrm{diag}(d)$ for `gaussx_linalg.split_diagonal`.
     """
     while isinstance(operator, lx.TaggedLinearOperator):
         operator = operator.operator
@@ -66,7 +66,7 @@ def _scalar_noise(
             other.operator, lx.IdentityLinearOperator
         )
         has_diagonal = lx.is_diagonal(psd_part) or (
-            gx.split_diagonal(psd_part) is not None
+            gaussx_linalg.split_diagonal(psd_part) is not None
         )
         if is_scaled_identity and not has_diagonal:
             return psd_part, other.scalar
@@ -78,14 +78,14 @@ def _split_system(
 ) -> tuple[lx.AbstractLinearOperator, Float[Array, ""] | Float[Array, " N"]] | None:
     r"""$(K, s)$ for $K + s I$, $(K, d)$ for $K + \mathrm{diag}(d)$, else ``None``.
 
-    The split is by type (`gaussx.split_diagonal`), so it is the same under
+    The split is by type (`gaussx_linalg.split_diagonal`), so it is the same under
     ``jit`` with the diagonal traced.
     """
     scalar_split = _scalar_noise(operator)
     if scalar_split is not None:
         # K + s I: the exact scalar, so the Gaussian-noise path is unchanged
         return scalar_split
-    split = gx.split_diagonal(operator)
+    split = gaussx_linalg.split_diagonal(operator)
     if split is None:
         return None
     # K + diag(d): a per-point shift, by symmetric scaling in gaussx
@@ -109,7 +109,7 @@ def _warn_shift_ignored(shift: float | None) -> None:
         )
 
 
-class _NoiseSplitPreconditioner(gx.AbstractPreconditioner):
+class _NoiseSplitPreconditioner(gaussx_linalg.AbstractPreconditioner):
     """Low-rank preconditioner of ``K + diag(d)``, rebuilt from the system per solve.
 
     If the system is the sum ``K_op + s I`` (`GPPrior` with
@@ -144,15 +144,17 @@ class _NoiseSplitPreconditioner(gx.AbstractPreconditioner):
         identity = lx.IdentityLinearOperator(operator.in_structure())
         return operator - self.shift * identity, self.shift
 
-    def _built(self, operator: lx.AbstractLinearOperator) -> gx.AbstractPreconditioner:
+    def _built(
+        self, operator: lx.AbstractLinearOperator
+    ) -> gaussx_linalg.AbstractPreconditioner:
         """The gaussx preconditioner of this system, built from its kernel part."""
         psd_part, shift = self._psd_part_and_shift(operator)
         psd_part = lx.TaggedLinearOperator(psd_part, lx.positive_semidefinite_tag)
         if self.kind == "nystrom":
-            return gx.NystromPreconditioner.from_operator(
+            return gaussx_linalg.NystromPreconditioner.from_operator(
                 psd_part, self.rank, shift=shift, key=self.key
             )
-        return gx.PartialCholeskyPreconditioner.from_operator(
+        return gaussx_linalg.PartialCholeskyPreconditioner.from_operator(
             psd_part, self.rank, shift=shift, pivoting="random", key=self.key
         )
 
@@ -162,10 +164,11 @@ class _NoiseSplitPreconditioner(gx.AbstractPreconditioner):
         return self._built(operator).as_operator()
 
 
-class _NoiseSplitNystromLogdet(gx.AbstractLogdetStrategy):
-    """`gaussx.NystromLogdet` of ``K + diag(d)``, ``d`` read from the system per call.
+class _NoiseSplitNystromLogdet(gaussx_linalg.AbstractLogdetStrategy):
+    """`gaussx_linalg.NystromLogdet` of ``K + diag(d)``, ``d`` read from the system per
+    call.
 
-    `gaussx.NystromLogdet` needs the shift contained in the system at
+    `gaussx_linalg.NystromLogdet` needs the shift contained in the system at
     construction, and a learned noise changes it at every call. If the
     system is the sum ``K_op + s I`` (`GPPrior` with ``matrix_free=True``),
     the shift is the exact scalar of that sum; if it is ``K + diag(d)``, the
@@ -198,7 +201,7 @@ class _NoiseSplitNystromLogdet(gx.AbstractLogdetStrategy):
             raise ValueError(
                 f'The Nyström log-determinant (logdet="nystrom"): {_NOT_A_SUM}'
             )
-        strategy = gx.NystromLogdet(
+        strategy = gaussx_linalg.NystromLogdet(
             shift=shift,
             rank=self.rank,
             num_probes=self.num_probes,
@@ -216,8 +219,9 @@ def _untagged(operator: lx.AbstractLinearOperator) -> lx.AbstractLinearOperator:
     return operator
 
 
-class _SystemFITCPreconditioner(gx.AbstractPreconditioner):
-    r"""`gaussx.FITCPreconditioner` of $A = K + \mathrm{diag}(d)$, built per system.
+class _SystemFITCPreconditioner(gaussx_linalg.AbstractPreconditioner):
+    r"""`gaussx_linalg.FITCPreconditioner` of $A = K + \mathrm{diag}(d)$, built per
+    system.
 
     $$
     P = U U^\top + \mathrm{diag}(r + d), \qquad
@@ -227,13 +231,13 @@ class _SystemFITCPreconditioner(gx.AbstractPreconditioner):
 
     with the $R$ = ``rank`` inducing inputs $Z$ drawn by ``key`` from the
     training inputs, without replacement. The kernel part $K$ and $d$ are
-    read from the system with `gaussx.split_diagonal`, so one object serves
+    read from the system with `gaussx_linalg.split_diagonal`, so one object serves
     a Gaussian prior and every Newton step of a non-Gaussian fit. For a
     ``GPPrior(..., matrix_free=True)`` system, $K$ is a `KernelOperator`
     and only $K_{ZZ}$, $K_{XZ}$ and $\mathrm{diag}(K)$ are evaluated,
     $O(N R)$ kernel entries; for a dense prior they are read from its
     matrix. $P$ matches $A$ on the diagonal and is at its scale, so
-    `gaussx.BBMMSolver` can draw its probes from it.
+    `gaussx_linalg.BBMMSolver` can draw its probes from it.
     """
 
     rank: int = eqx.field(static=True)
@@ -241,9 +245,9 @@ class _SystemFITCPreconditioner(gx.AbstractPreconditioner):
 
     def _built(
         self, operator: lx.AbstractLinearOperator | None
-    ) -> gx.FITCPreconditioner:
+    ) -> gaussx_linalg.FITCPreconditioner:
         """The gaussx FITC preconditioner of this system."""
-        split = None if operator is None else gx.split_diagonal(operator)
+        split = None if operator is None else gaussx_linalg.split_diagonal(operator)
         if split is None:
             raise ValueError(
                 'preconditioner="fitc" reads the kernel part K and the diagonal '
@@ -254,7 +258,7 @@ class _SystemFITCPreconditioner(gx.AbstractPreconditioner):
         # a prior that is itself K + diag(j) (the jitter of a matrix-free
         # GPPrior) is one tagged summand: peel it, and keep j for P
         base, inner_diagonal = split.base, None
-        while (inner := gx.split_diagonal(base)) is not None:
+        while (inner := gaussx_linalg.split_diagonal(base)) is not None:
             base = inner.base
             inner_diagonal = (
                 inner.diagonal
@@ -273,7 +277,7 @@ class _SystemFITCPreconditioner(gx.AbstractPreconditioner):
 
     def _from_kernel_part(
         self, kernel_part: lx.AbstractLinearOperator
-    ) -> gx.FITCPreconditioner:
+    ) -> gaussx_linalg.FITCPreconditioner:
         """U and r from R drawn training inputs of the kernel part K."""
         size = kernel_part.in_structure().shape[0]
         if self.rank > size:
@@ -291,7 +295,9 @@ class _SystemFITCPreconditioner(gx.AbstractPreconditioner):
                 # the operator's dtype, as in KernelOperator.mv
                 return frozen(left, right).astype(inputs.dtype)
 
-            return gx.FITCPreconditioner.from_kernel(kernel, inputs, inputs[index])
+            return gaussx_linalg.FITCPreconditioner.from_kernel(
+                kernel, inputs, inputs[index]
+            )
         if not isinstance(kernel_part, lx.MatrixLinearOperator):
             raise ValueError(
                 'preconditioner="fitc" builds its inducing blocks from a '
@@ -305,7 +311,9 @@ class _SystemFITCPreconditioner(gx.AbstractPreconditioner):
             return matrix[left[:, 0][:, None], right[:, 0][None, :]]
 
         positions = jnp.arange(size)[:, None]
-        return gx.FITCPreconditioner.from_kernel(entries, positions, positions[index])
+        return gaussx_linalg.FITCPreconditioner.from_kernel(
+            entries, positions, positions[index]
+        )
 
     def as_operator(
         self, operator: lx.AbstractLinearOperator | None = None

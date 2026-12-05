@@ -1,4 +1,4 @@
-"""The ``parallel`` flag: `gaussx.parallel_kalman_filter` behind the priors.
+"""The ``parallel`` flag: `gaussx_infer.parallel_kalman_filter` behind the priors.
 
 The flag only changes how the filter is computed, so every result (filtered
 moments, the log marginal, its gradient, the smoothed and predicted moments,

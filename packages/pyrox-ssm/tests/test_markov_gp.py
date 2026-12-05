@@ -9,13 +9,13 @@ posterior variance, all to numerical precision.
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.scipy.linalg as jsl
 import numpyro
 import pytest
-from gaussx import SDEParams
+from gaussx_infer import SDEParams
 from numpyro.infer.util import log_density
 from pyrox_ssm import (
     ConditionedMarkovGP,
@@ -213,7 +213,7 @@ def test_kalman_and_rts_match_the_sde_autocovariance_gram(order: int) -> None:
     sde = MaternSDE(variance=sigma2, lengthscale=ell, order=order)
     prior = MarkovGPPrior(sde, times)
 
-    K = gaussx.sde_autocovariance(sde, times[:, None] - times[None, :])
+    K = gaussx_infer.sde_autocovariance(sde, times[:, None] - times[None, :])
     m_dense, v_dense = _dense_predict(K, K, jnp.diag(K), y, noise_var)
     m_kf, v_kf = prior.condition(y, noise_var).predict(times)
 
@@ -444,7 +444,7 @@ def test_numpyro_import_smoke() -> None:
 class _NoStationarySDE(eqx.Module):
     """SDE kernel that reports no stationary covariance.
 
-    `gaussx.SumSDE` does exactly this when a component lacks a ``P_inf``
+    `gaussx_infer.SumSDE` does exactly this when a component lacks a ``P_inf``
     — it defers to matrix-fraction discretisation rather than fabricating
     one. Every Markov GP surface here seeds the Kalman recursion with
     $P_\\infty$, so it has to say so instead of failing inside the scan.
