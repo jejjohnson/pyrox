@@ -24,6 +24,7 @@ import abc
 from collections.abc import Callable
 
 import equinox as eqx
+import jax
 import jax.numpy as jnp
 from jax.typing import ArrayLike
 from jaxtyping import Array, Float
@@ -96,10 +97,10 @@ class ProductRetention(AbstractRetention):
         """Product of the factors, each called with ``(t, history, proposed_mark)``."""
         p: Float[Array, ...] | float = 1.0
         for factor in self.factors:
-            if callable(factor):
-                p = p * factor(t, history, proposed_mark)
-            else:
+            if isinstance(factor, jax.Array):
                 p = p * factor
+            else:
+                p = p * factor(t, history, proposed_mark)
         return jnp.broadcast_to(p, jnp.shape(t)) if jnp.ndim(p) == 0 else p
 
     def breakpoints(self) -> Float[Array, " B"]:

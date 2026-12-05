@@ -34,6 +34,7 @@ from jax.typing import ArrayLike
 from jaxtyping import Array, Bool, Float, PRNGKeyArray
 
 from pyrox_xtreme.point_processes._results import SampleResult
+from pyrox_xtreme.point_processes.operators.retention import AbstractRetention
 from pyrox_xtreme.point_processes.primitives.mmpp import (
     mmpp_forward_filter,
     mmpp_no_event_log_prob,
@@ -148,7 +149,7 @@ class MarkovModulatedPoisson(eqx.Module):
         retention: Callable[[Array], Array] | None,
     ) -> tuple[Float[Array, ""], Float[Array, " 2"]]:
         breakpoints = None
-        if retention is not None and hasattr(retention, "breakpoints"):
+        if isinstance(retention, AbstractRetention):
             breakpoints = retention.breakpoints()
         return mmpp_forward_filter(
             self.generator(),
@@ -175,8 +176,8 @@ class MarkovModulatedPoisson(eqx.Module):
             mask: Contiguous-prefix mask of real events.
             retention: ``t -> p̄(t)``, the retention averaged over the marks
                 (``schedule * mean_detection``); ``None`` for every event
-                observed. A retention with a ``breakpoints()`` method (any
-                :class:`AbstractRetention`) has its jumps integrated exactly.
+                observed. An :class:`AbstractRetention` has the jumps it reports
+                through ``breakpoints()`` integrated exactly.
 
         Returns:
             Scalar log-likelihood.
