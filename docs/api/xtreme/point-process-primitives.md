@@ -197,6 +197,20 @@ modelling.
         - stpp_hawkes_sample
         - stpp_hawkes_lambda_max
 
+## Markov-modulated Poisson
+
+Events at a rate set by a hidden continuous-time Markov chain with generator $G$ and event-rate matrix $\Lambda$. Every quantity is a product of propagators $\exp(\Delta (G - \bar p \Lambda))$, renormalised after each factor so long windows stay finite: the probability of no event in the next $\tau$, the likelihood of (thinned) events with the forward filter of the hidden state, and an exact sampler by uniformisation.
+
+::: pyrox_xtreme.point_processes.primitives
+    options:
+      merge_init_into_class: true
+      show_root_heading: false
+      show_root_toc_entry: false
+      members:
+        - mmpp_no_event_log_prob
+        - mmpp_forward_filter
+        - mmpp_sample
+
 ## Marks
 
 Marked processes factorise as *ground process × mark distribution*, so the

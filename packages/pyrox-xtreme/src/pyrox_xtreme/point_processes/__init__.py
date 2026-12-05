@@ -21,7 +21,11 @@ Families currently available:
 * Renewal (``RenewalProcess``) — any NumPyro inter-event distribution.
 * Self-exciting Hawkes (``ExponentialHawkes``, ``GeneralHawkesProcess``).
 * Marked (``MarkedTemporalPointProcess``) — ground × mark-distribution.
-* Thinning (``ThinningProcess``) — base TPP × retention callable.
+* Thinning (``ThinningProcess``) — base TPP × retention callable; the
+  retention protocol ``AbstractRetention`` composes stages by product
+  (``ScheduleRetention`` for overpasses and clouds).
+* Markov-modulated Poisson (``MarkovModulatedPoisson``) — an on–off source
+  with its persistency in closed form and the forward filter of its state.
 
 Padded-buffer invariant
 -----------------------

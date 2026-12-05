@@ -51,6 +51,7 @@ from pyrox_xtreme.point_processes.operators._base import (
     call_sampler,
     call_sequence_log_prob,
 )
+from pyrox_xtreme.point_processes.operators.retention import AbstractRetention
 from pyrox_xtreme.point_processes.primitives.thinning import (
     retention_compensator,
     thinning_retention_log_prob,
@@ -69,11 +70,16 @@ class ThinningProcess(eqx.Module):
         retention_fn: Callable
             ``(t, history, proposed_mark=None) -> p``. Returns the
             retention probability in ``[0, 1]``. ``history`` is the
-            observed (retained) history up to ``t``.
+            observed (retained) history up to ``t``. The protocol is
+            :class:`~pyrox_xtreme.point_processes.operators.AbstractRetention`:
+            subclasses (such as ``ScheduleRetention``) compose by product
+            with each other, with plain callables of this signature and
+            with constants, ``schedule * detection``.
         observation_window: Window length. Defaults to
             ``base.observation_window`` when ``None``.
         n_integration_points: Trapezoid grid size for the retention
-            compensator.
+            compensator. An ``AbstractRetention``'s breakpoints are added
+            to this grid, so narrow overpass windows are integrated exactly.
     """
 
     base: eqx.Module
@@ -219,6 +225,14 @@ class ThinningProcess(eqx.Module):
                     d = base_mark_fn(t, prefix)
                     return d.sample(k)
 
+        # A retention that reports its jumps (a ScheduleRetention, or a
+        # product with one) gets them as quadrature nodes: its windows can be
+        # far narrower than the uniform grid's spacing.
+        breakpoints = (
+            self.retention_fn.breakpoints()
+            if isinstance(self.retention_fn, AbstractRetention)
+            else None
+        )
         correction = retention_compensator(
             self.retention_fn,
             intensity_fn,
@@ -228,6 +242,7 @@ class ThinningProcess(eqx.Module):
             mark_sampler_fn=mark_sampler_fn,
             mark_sample_key=mark_sample_key,
             n_mark_samples=n_mark_samples,
+            breakpoints=breakpoints,
         )
         # The base log_prob subtracted the FULL compensator ∫λ; the thinned
         # process owes only ∫pλ, so the difference ∫(1-p)λ is added back.

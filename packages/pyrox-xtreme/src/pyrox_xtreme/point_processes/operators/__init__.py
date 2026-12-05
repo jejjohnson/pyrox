@@ -23,7 +23,13 @@ from pyrox_xtreme.point_processes.operators.marked_spatial import MarkedSpatialP
 from pyrox_xtreme.point_processes.operators.marked_spatiotemporal import (
     MarkedSpatioTemporalPP,
 )
+from pyrox_xtreme.point_processes.operators.mmpp import MarkovModulatedPoisson
 from pyrox_xtreme.point_processes.operators.renewal import RenewalProcess
+from pyrox_xtreme.point_processes.operators.retention import (
+    AbstractRetention,
+    ProductRetention,
+)
+from pyrox_xtreme.point_processes.operators.schedule import ScheduleRetention
 from pyrox_xtreme.point_processes.operators.temporal import (
     GoodnessOfFit,
     HomogeneousPoissonProcess,
@@ -34,6 +40,7 @@ from pyrox_xtreme.point_processes.operators.thinning import ThinningProcess
 
 
 __all__ = [
+    "AbstractRetention",
     "ExponentialHawkes",
     "ExponentialKernel",
     "GeneralHawkesProcess",
@@ -47,8 +54,11 @@ __all__ = [
     "MarkedSpatialPP",
     "MarkedSpatioTemporalPP",
     "MarkedTemporalPointProcess",
+    "MarkovModulatedPoisson",
     "PiecewiseConstantLogIntensity",
+    "ProductRetention",
     "RenewalProcess",
+    "ScheduleRetention",
     "SpatioTemporalHawkes",
     "ThinningProcess",
 ]
