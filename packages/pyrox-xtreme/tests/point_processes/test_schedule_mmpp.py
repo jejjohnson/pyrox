@@ -141,7 +141,9 @@ class TestRetentionProduct:
         thinned = ThinningProcess(base, retention_fn=schedule * 0.5)
         expected = -0.5 * 0.5 * overpasses.shape[0] * 0.25 * 0.6
         got = thinned.log_prob(jnp.array([365.0]), jnp.array([False]))
-        assert float(got) == pytest.approx(expected, rel=1e-5)
+        # The base term −λT = −182.5 cancels most of the correction, so float32
+        # rounding of numbers near 182 (about 2 × 10⁻⁵) sets the tolerance.
+        assert float(got) == pytest.approx(expected, abs=1e-4)
 
 
 class TestNoEventLogProb:
@@ -345,9 +347,10 @@ class TestStatisticalOracles:
         runs, window = 1000, 365.0
         source = MarkovModulatedPoisson(ALPHA, BETA, RATE_ON, window)
         keys = jax.random.split(jax.random.PRNGKey(3), runs)
-        _, mask, _ = jax.jit(jax.vmap(lambda k: source.sample(k, 400)))(keys)
+        # A count sd of about 56 puts 640 eight standard deviations above 182.5.
+        _, mask, _ = jax.jit(jax.vmap(lambda k: source.sample(k, 640)))(keys)
         counts = jnp.sum(mask, axis=-1)
-        assert int(jnp.max(counts)) < 400
+        assert int(jnp.max(counts)) < 640
         expected = float(source.mean_rate()) * window
         se = float(jnp.std(counts)) / np.sqrt(runs)
         assert abs(float(jnp.mean(counts)) - expected) < 4 * se
