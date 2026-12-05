@@ -69,7 +69,11 @@ class ThinningProcess(eqx.Module):
         retention_fn: Callable
             ``(t, history, proposed_mark=None) -> p``. Returns the
             retention probability in ``[0, 1]``. ``history`` is the
-            observed (retained) history up to ``t``.
+            observed (retained) history up to ``t``. The protocol is
+            :class:`~pyrox_xtreme.point_processes.operators.AbstractRetention`:
+            subclasses (such as ``ScheduleRetention``) compose by product
+            with each other, with plain callables of this signature and
+            with constants, ``schedule * detection``.
         observation_window: Window length. Defaults to
             ``base.observation_window`` when ``None``.
         n_integration_points: Trapezoid grid size for the retention

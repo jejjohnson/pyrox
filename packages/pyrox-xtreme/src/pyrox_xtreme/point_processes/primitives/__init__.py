@@ -107,6 +107,11 @@ from pyrox_xtreme.point_processes.primitives.marked_spatiotemporal import (
     sample_spatiotemporal_marks,
     spatiotemporal_marks_log_prob,
 )
+from pyrox_xtreme.point_processes.primitives.mmpp import (
+    mmpp_forward_filter,
+    mmpp_no_event_log_prob,
+    mmpp_sample,
+)
 from pyrox_xtreme.point_processes.primitives.renewal import (
     renewal_cumulative_hazard,
     renewal_expected_count,
@@ -186,6 +191,9 @@ __all__ = [
     "ipp_survival",
     "ks_statistic_exp1",
     "marks_log_prob",
+    "mmpp_forward_filter",
+    "mmpp_no_event_log_prob",
+    "mmpp_sample",
     "qq_exp1_quantiles",
     "renewal_cumulative_hazard",
     "renewal_expected_count",
