@@ -3,8 +3,9 @@
 Two concrete operators:
 
 * :class:`ExponentialHawkes` — closed-form kernel
-  :math:`\\phi(\\tau) = \\alpha e^{-\\beta \\tau}`, O(n) recursion for
-  intensities (Ozaki 1979), exact compensator, adaptive thinning
+  :math:`\\phi(\\tau) = \\alpha e^{-\\beta \\tau}`, intensity and exact
+  compensator on integrix's ``VolterraOperator`` (Ozaki's 1979 recursion
+  as a one-state scan), adaptive thinning
   sampler with envelope :math:`\\mu + \\alpha N(t)`.
 * :class:`GeneralHawkesProcess` — kernel supplied as an
   ``eqx.Module`` exposing ``.kernel(dt)`` and ``.kernel_integral(a, b)``
@@ -111,7 +112,7 @@ class ExponentialHawkes(GoodnessOfFitMixin, eqx.Module):
         event_times: Float[Array, ...],
         mask: Bool[Array, ...],
     ) -> Float[Array, ...]:
-        """Log-likelihood using Ozaki's O(n) recursion."""
+        """Log-likelihood by one `VolterraOperator` scan (Ozaki's O(n) recursion)."""
         return exp_hawkes_log_prob(
             event_times, mask, self.observation_window, self.mu, self.alpha, self.beta
         )

@@ -209,7 +209,7 @@ def model(times: Float[Array, " B"], mask: Bool[Array, " B"]) -> None:
     alpha = numpyro.sample("alpha", dist.LogNormal(0.0, 1.0))
     beta = numpyro.sample("beta", dist.LogNormal(0.0, 1.0))
     # today (pyrox-xtreme)
-    # log L = Σ_i log λ(t_i) − ∫ λ(t) dt over [0, 200], by the Ozaki recursion
+    # log L = Σ_i log λ(t_i) − ∫ λ(t) dt over [0, 200], by the Ozaki recursion (integrix's VolterraOperator)
     hawkes = ppd.ExponentialHawkes(mu, alpha, beta, 200.0, max_events=512)
     numpyro.sample("events", hawkes, obs=(times, mask))
 

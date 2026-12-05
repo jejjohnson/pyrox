@@ -192,9 +192,7 @@ def exp_hawkes_intensity(
         :math:`\lambda^*(t)` with shape equal to the broadcast of
         ``t`` and the leading event-time batch dims.
     """
-    excitation = _per_process(
-        _excitation_row, (t, alpha, beta), (event_times, mask)
-    )
+    excitation = _per_process(_excitation_row, (t, alpha, beta), (event_times, mask))
     return mu + excitation
 
 
@@ -278,9 +276,7 @@ def exp_hawkes_log_prob(
         log_lam = jnp.log(jnp.clip(lam_at_events, 1e-30, jnp.inf))
         sum_log_lam = jnp.sum(jnp.where(mask, log_lam, 0.0), axis=-1)
 
-    Lambda_T = exp_hawkes_cumulative_intensity(
-        T, event_times, mask, mu, alpha, beta
-    )
+    Lambda_T = exp_hawkes_cumulative_intensity(T, event_times, mask, mu, alpha, beta)
     return sum_log_lam - Lambda_T
 
 

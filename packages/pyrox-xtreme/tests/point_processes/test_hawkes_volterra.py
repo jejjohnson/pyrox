@@ -18,7 +18,6 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
-
 from pyrox_xtreme.point_processes.operators import ExponentialHawkes
 from pyrox_xtreme.point_processes.primitives import (
     exp_hawkes_cumulative_intensity,
