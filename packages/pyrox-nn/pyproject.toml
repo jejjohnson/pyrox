@@ -22,10 +22,10 @@ classifiers = [
 dependencies = [
     "pyrox",
     "gaussx>=0.9.0",
-    "kernellib>=0.0.23",
+    "kernellib>=0.0.24",
     "lineax>=0.1.1",
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
-    "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.15",
+    "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
     # The conditioners that pyrox_nn._conditioning wraps, at the tag geonnax pins.
     "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows.git@gauss-flows-maps-v0.3.0#subdirectory=packages/gauss-flows-maps",
     "einx>=0.4.3",
@@ -66,7 +66,7 @@ Repository = "https://github.com/jejjohnson/pyrox"
 # Neither is on PyPI yet; resolve the release tags from GitHub, in step with
 # pyrox-gp's and pyrox-lgm's sources (one version per package across the workspace).
 gaussx = { git = "https://github.com/jejjohnson/gaussx.git", tag = "v0.9.0" }
-kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.23" }
+kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.24" }
 # The curvature, evidence and prior-precision search of `last_layer_laplace`,
 # at the v0.0.11 release, in step with pyrox-gp's, pyrox-lgm's and
 # pyrox-ssm's sources. argminax pins gaussx v0.8.3 by its own URL; the root

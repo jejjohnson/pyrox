@@ -1256,7 +1256,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 <!-- upstream -->
 
-Listed at gaussx 0.9.0, kernellib 0.0.23, geonnax 0.2.0, functax 0.0.15.
+Listed at gaussx 0.9.0, kernellib 0.0.24, geonnax 0.2.0, functax 0.0.17.
 
 ## Upstream: `gaussx`
 
@@ -1820,7 +1820,7 @@ Kernels (`AbstractKernel`, stationary and dot-product families), kernel operator
 | `graph_laplacian` | function | Graph Laplacian of a symmetric adjacency matrix. |
 | `graph_null_space` | function | Orthonormal basis of the Laplacian's null space. |
 | `grid_graph` | function | The lattice graph of an array of shape ``shape``. |
-| `hadamard_transform` | function | Re-exported from `gaussx`. |
+| `hadamard_transform` | function | Re-exported from `gaussx_sketch`. |
 | `hessian` | function | Per-point Hessian $H_n[j, k] = \partial^2 f(x_n) / \partial x^j \partial x^k$. |
 | `hsic` | function | Hilbert-Schmidt Independence Criterion between paired samples. |
 | `hsic_penalty` | function | The HSIC penalty operator $M = H K_s H / n^2$ on protected attributes. |
@@ -1835,7 +1835,10 @@ Kernels (`AbstractKernel`, stationary and dot-product families), kernel operator
 | `laplacian_penalty` | function | The graph-smoothness penalty operator $M = L / n^2$. |
 | `lengthscale_grid` | function | Log-spaced lengthscales within ``decades`` orders of magnitude of ``center``. |
 | `lengthscale_to_gamma` | function | ``gamma = 1 / (2 lengthscale^2)``, the scikit-learn RBF parameter. |
+| `localization_matrix` | function | Pairwise Gaspari-Cohn taper $\rho(d(a_n, b_m); c)$ of two point sets. |
 | `matern_graph_kernel` | function | Graph Matérn kernel $K = U \Phi(\Lambda) U^\top$ (Borovitskiy et al., 2021). |
+| `mesh_fem_matrices` | function | Lumped mass $\tilde C$ and stiffness $G$ of P1 elements on a mesh. |
+| `mesh_fem_projector` | function | The P1 interpolation matrix $A$ from vertex values to points. |
 | `mesh_graph` | function | The edge graph of a triangle mesh. |
 | `mmd_squared` | function | Squared maximum mean discrepancy between samples ``X`` and ``Y``. |
 | `n_components_graph` | function | Number of connected components (an isolated node is one). |
@@ -1877,6 +1880,8 @@ Kernels (`AbstractKernel`, stationary and dot-product families), kernel operator
 | `cosine_kernel` | function | Cosine kernel. |
 | `cubic_kernel` | function | Cubic covariance model, compactly supported on ``r < 1``. |
 | `distance_kernel` | function | Distance-induced kernel (Sejdinovic et al., 2013). |
+| `gaspari_cohn` | function | Gaspari-Cohn fifth-order taper, compactly supported on $\|r\| < c$. |
+| `gaussian_taper` | function | Gaussian taper of a distance. |
 | `generalized_cauchy_kernel` | function | Generalized Cauchy covariance model (Gneiting & Schlather 2004). |
 | `graph_heat_spectrum` | function | Heat-kernel spectrum $\Phi(\lambda) = \sigma^2 \exp(-\ell^2 \lambda / 2)$. |
 | `graph_matern_spectrum` | function | Graph Matérn spectrum $\Phi(\lambda) = \sigma^2 (2\nu/\ell^2 + \lambda)^{-\nu}$. |
@@ -1894,6 +1899,7 @@ Kernels (`AbstractKernel`, stationary and dot-product families), kernel operator
 | `polynomial_kernel` | function | Polynomial kernel. |
 | `rational_quadratic_kernel` | function | Rational quadratic kernel. |
 | `rbf_kernel` | function | Radial basis function (squared exponential) kernel. |
+| `soar_taper` | function | Second-order auto-regressive (SOAR) taper of a distance. |
 | `spherical_kernel` | function | Spherical covariance model, compactly supported on ``r < 1``. |
 | `stable_kernel` | function | Stable (powered exponential) covariance model. |
 | `stable_rbf_kernel` | function | RBF (squared exponential) kernel with mixed-precision stability. |
@@ -2127,6 +2133,8 @@ Bases (Fourier, spherical-harmonic, Slepian, local, …) in one family module ea
 | `lonlat_to_ecef` | function | Geodetic (λ, φ) and height to Earth-centred, Earth-fixed coordinates. |
 | `lonlat_to_unit` | function | Lift longitude and latitude onto the unit sphere. |
 | `mesh_vertex_areas` | function | The lumped (barycentric) vertex areas of a triangle mesh. |
+| `p1_interpolation` | function | The three vertices and barycentric weights of each point on a mesh. |
+| `p1_matrices` | function | The lumped mass and the stiffness entries of P1 elements on a mesh. |
 | `pairwise_distance` | function | The distance from every source to every target, in their shared metric. |
 | `pixel_centres` | function | The x and y of every pixel centre of a grid, each of shape (rows, cols). |
 | `rotation_to_pole` | function | The rotation Q with Q e_up(centre) = (0, 0, 1). |
