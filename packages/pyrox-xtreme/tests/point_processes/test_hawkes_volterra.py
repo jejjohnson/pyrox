@@ -301,3 +301,13 @@ def test_float64_unchanged_to_1e_12():
     )
     assert result.returncode == 0, result.stderr[-4000:]
     assert "OK" in result.stdout
+
+
+def test_importing_pyrox_xtreme_does_not_load_integrix():
+    """integrix loads only when an exponential Hawkes quantity is computed."""
+    code = (
+        "import sys\n"
+        "import pyrox_xtreme, pyrox_xtreme.point_processes\n"
+        "assert 'integrix' not in sys.modules\n"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)

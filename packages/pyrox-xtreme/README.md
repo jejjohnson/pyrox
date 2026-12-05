@@ -96,7 +96,7 @@ whose integral, the compensator, every family computes in closed form or by the 
 
 ## 📥 Install
 
-We have not put pyrox-xtreme on PyPI, and the name `pyrox` there belongs to an unrelated project, so install it from GitHub with [uv](https://docs.astral.sh/uv/). It brings in JAX, NumPyro, equinox, jaxtyping, xarray, NumPy, SciPy, pandas and einops, none of them from git, and needs Python 3.12 or newer.
+We have not put pyrox-xtreme on PyPI, and the name `pyrox` there belongs to an unrelated project, so install it from GitHub with [uv](https://docs.astral.sh/uv/). It brings in JAX, NumPyro, equinox, jaxtyping, xarray, NumPy, SciPy, pandas and einops from PyPI, and integrix, with the gaussx and functax it pins, from git (the exponential Hawkes process runs on integrix's `VolterraOperator`, which is imported only when that process is used). It needs Python 3.12 or newer.
 
 ```bash
 uv add "pyrox-xtreme @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-xtreme"
