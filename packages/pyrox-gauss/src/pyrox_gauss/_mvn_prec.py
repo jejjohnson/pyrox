@@ -23,7 +23,7 @@ from gaussx import (
     solve as _solve,
     symmetrize,
 )
-from gaussx._linalg._diag_inv import _diag_inv_structured
+from gaussx import diag_inv_structured as _diag_inv_structured
 from jaxtyping import Array, Float
 from numpyro.distributions.util import lazy_property
 

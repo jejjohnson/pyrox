@@ -11,7 +11,7 @@ import jax
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
-from gaussx._testing import (
+from gaussx_linalg._testing import (
     assert_sample_moments,
     psd_operator,
     random_pd_matrix,

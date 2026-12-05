@@ -18,7 +18,7 @@ import lineax as lx
 import numpyro
 import numpyro.distributions as dist
 import numpyro.infer as infer
-from gaussx._testing import tree_allclose
+from gaussx_linalg._testing import tree_allclose
 from numpyro import handlers
 from numpyro.contrib.control_flow import scan as numpyro_scan
 from numpyro.infer import SVI, Predictive, Trace_ELBO
