@@ -69,10 +69,9 @@ Repository = "https://github.com/jejjohnson/pyrox"
 gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-linalg" }
 kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.24" }
 # The curvature, evidence and prior-precision search of `last_layer_laplace`,
-# at the v0.0.11 release, in step with pyrox-gp's, pyrox-lgm's and
-# pyrox-ssm's sources. argminax v0.0.11 still declares the one-package gaussx;
-# the root override hands it the thin gaussx 0.10.0.
-argminax = { git = "https://github.com/jejjohnson/argminax.git", tag = "v0.0.11" }
+# at the v0.1.2 release, in step with pyrox-gp's, pyrox-lgm's and
+# pyrox-ssm's sources.
+argminax = { git = "https://github.com/jejjohnson/argminax.git", tag = "v0.1.2" }
 
 [build-system]
 requires = ["hatchling>=1.27"]

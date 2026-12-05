@@ -71,8 +71,9 @@ kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.2
 # stays matrix-free with an iterative one from v0.0.11), and the site loop of
 # `PosteriorLinearization` and `ExpectationPropagation`
 # (`argminax.solve.site_fixed_point`), in step with the argminax source of
-# pyrox-lgm, pyrox-nn and pyrox-ssm.
-argminax = { git = "https://github.com/jejjohnson/argminax.git", tag = "v0.0.11" }
+# pyrox-lgm, pyrox-nn and pyrox-ssm. v0.1.2 adds `argminax.bayesopt`, which
+# `surrogate_fit`'s tests drive.
+argminax = { git = "https://github.com/jejjohnson/argminax.git", tag = "v0.1.2" }
 # integrix is not yet on PyPI either. v0.0.14 carries the kernel expectations
 # Ψ₀, Ψ₁ and Ψ₂ (`integrix.expect.kernel_expectations`, integrix#121) that the
 # uncertain-input predictions in `_uncertain.py` are built on; v0.0.16 adds the
