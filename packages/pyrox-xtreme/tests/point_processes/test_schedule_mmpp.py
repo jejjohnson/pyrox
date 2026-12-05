@@ -121,13 +121,15 @@ class TestRetentionProduct:
     def test_is_the_thinning_protocol(self):
         assert isinstance(self.schedule, AbstractRetention)
         base = HomogeneousPoissonProcess(2.0, 5.0)
-        thinned = ThinningProcess(base, retention_fn=self.schedule * 0.5)
+        thinned = ThinningProcess(
+            base, retention_fn=self.schedule * 0.5, n_integration_points=4001
+        )
         times = jnp.array([0.9, 5.0])
         mask = jnp.array([True, False])
-        # p = 0.3 at 0.9; ∫ p λ = 0.3 · 2 · 0.25 over the overpass window.
+        # p = 0.3 at 0.9; ∫ p λ = 0.3 · 2 · 0.25 over the overpass window, to
+        # the trapezoid rule's error at the two jumps (≈ Δt = 1.25 × 10⁻³).
         expected = np.log(0.3 * 2.0) - 0.3 * 2.0 * 0.25
-        thinned_200 = eqx.tree_at(lambda m: m.n_integration_points, thinned, 4001)
-        assert float(thinned_200.log_prob(times, mask)) == pytest.approx(
+        assert float(thinned.log_prob(times, mask)) == pytest.approx(
             expected, abs=2e-3
         )
 
@@ -177,7 +179,7 @@ class TestNoEventLogProb:
 class TestForwardFilter:
     def setup_method(self):
         self.source = MarkovModulatedPoisson(0.2, 0.5, 3.0, 10.0)
-        self.times = jnp.array([1.3, 1.6, 4.05, 10.0, 10.0])
+        self.times = jnp.array([1.3, 1.4, 4.05, 10.0, 10.0])
         self.mask = jnp.array([True, True, True, False, False])
         self.schedule = ScheduleRetention(
             jnp.array([1.5, 4.2, 7.0]), jnp.array([0.3, 0.0, 0.6]), 0.25
