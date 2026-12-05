@@ -17,10 +17,20 @@ with :math:`\Phi` the integral of :math:`\phi`. The log-likelihood is
 :math:`\sum_i \log \lambda^*(t_i) - \Lambda(T)`.
 
 This module specialises the common **exponential kernel**
-:math:`\phi(\tau) = \alpha e^{-\beta \tau}` (closed-form compensator,
-O(n) recursion for intensities via Ozaki 1979) and provides the
+:math:`\phi(\tau) = \alpha e^{-\beta \tau}` and provides the
 general-kernel machinery that routes through
 :mod:`~pyrox_xtreme.point_processes.primitives.thinning` for sampling.
+
+For the exponential kernel the excitation is a causal (Volterra) operator
+𝒱 with kernel α e^(−β(t − s)), run by integrix's
+:class:`integrix.operator.VolterraOperator` as a one-state scan (Ozaki's
+recursion, composed by an associative scan):
+
+    λ*(t) = μ + (𝒱 dN)(t⁻),    Λ(t) = μ t + (𝒱 N)(t)
+
+The intensity applies 𝒱 to the point masses of the counting measure dN;
+the compensator applies it to the counting function N itself, since
+∫₀ᵗ α e^(−β(t − s)) N(s) ds = ∑_{tᵢ ≤ t} (α/β)(1 − e^(−β(t − tᵢ))).
 """
 
 from __future__ import annotations
@@ -29,6 +39,7 @@ from collections.abc import Callable
 
 import jax
 import jax.numpy as jnp
+from integrix.operator import VolterraOperator
 from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 
 from pyrox_xtreme.point_processes._history import EventHistory
@@ -45,6 +56,115 @@ def _per_event(param: Float[Array, ...]) -> Array:
     return jnp.asarray(param)[..., None]
 
 
+def _per_process(
+    row_fn: Callable[..., Array],
+    scalars: tuple[Array, ...],
+    rows: tuple[Array, ...],
+) -> Array:
+    """Apply ``row_fn`` to each process of a joint batch.
+
+    The batch is the broadcast of the ``scalars`` (one value per process) and
+    the leading axes of the ``rows`` (one event buffer per process, the event
+    axis last). Each process gets one call ``row_fn(*scalars, *rows)`` on
+    scalars and vectors, since `VolterraOperator` takes a single time axis
+    and scalar coefficients.
+
+    Args:
+        row_fn: The per-process function; returns an array of any shape.
+        scalars: Per-process values, each broadcastable to the batch.
+        rows: Per-process event buffers, each ``(*batch, n)`` after
+            broadcasting.
+
+    Returns:
+        ``row_fn``'s output for every process, with the batch shape in front.
+    """
+    scalars = tuple(jnp.asarray(x) for x in scalars)
+    rows = tuple(jnp.asarray(r) for r in rows)
+    batch = jnp.broadcast_shapes(
+        *(x.shape for x in scalars), *(r.shape[:-1] for r in rows)
+    )
+    n = jnp.broadcast_shapes(*(r.shape[-1:] for r in rows))
+    flat_scalars = [jnp.broadcast_to(x, batch).reshape(-1) for x in scalars]
+    flat_rows = [jnp.broadcast_to(r, (*batch, *n)).reshape(-1, *n) for r in rows]
+    out = jax.vmap(row_fn)(*flat_scalars, *flat_rows)
+    return out.reshape(*batch, *out.shape[1:])
+
+
+def _ordered_before(
+    t: Float[Array, ""],
+    times: Float[Array, " n"],
+    mask: Bool[Array, " n"],
+    inclusive: bool,
+) -> tuple[Float[Array, " n"], Bool[Array, " n"]]:
+    """The events sorted by time and clipped to ``t``, and which of them count.
+
+    Sorting makes the query independent of the buffer order and of where the
+    padding sits; clipping at ``t`` keeps the sorted times ascending with the
+    later events (which carry no mass) stacked at ``t``.
+    """
+    order = jnp.argsort(times, stable=True)
+    sorted_times = times[order]
+    sorted_mask = mask[order]
+    before = sorted_times <= t if inclusive else sorted_times < t
+    return jnp.minimum(sorted_times, t), sorted_mask & before
+
+
+def _excitation_row(
+    t: Float[Array, ""],
+    alpha: Float[Array, ""],
+    beta: Float[Array, ""],
+    times: Float[Array, " n"],
+    mask: Bool[Array, " n"],
+) -> Float[Array, ""]:
+    """(𝒱 dN)(t⁻) = ∑_{tᵢ < t} α e^(−β(t − tᵢ)) for one process."""
+    grid, masses = _ordered_before(t, times, mask, inclusive=False)
+    # the query time closes the grid with no mass of its own
+    grid = jnp.concatenate([grid, t[None]])
+    masses = jnp.concatenate([masses, jnp.zeros((1,), dtype=bool)])
+    return VolterraOperator(alpha, beta).atoms(grid, masses)[-1]
+
+
+def _integrated_excitation_row(
+    t: Float[Array, ""],
+    alpha: Float[Array, ""],
+    beta: Float[Array, ""],
+    times: Float[Array, " n"],
+    mask: Bool[Array, " n"],
+) -> Float[Array, ""]:
+    """(𝒱 N)(t) = ∑_{tᵢ ≤ t} (α/β)(1 − e^(−β(t − tᵢ))) for one process.
+
+    The counting function N is a step, which `VolterraOperator` integrates
+    exactly as a piecewise-linear function sampled twice at each event: once
+    with the count before the jump and once with the count after it, over an
+    interval of zero width.
+    """
+    grid, counted = _ordered_before(t, times, mask, inclusive=True)
+    dtype = jnp.result_type(grid.dtype, float)
+    after = jnp.cumsum(counted.astype(dtype))
+    before = after - counted.astype(dtype)
+    # N(tᵢ⁻), N(tᵢ) at each event, then N(t) at the query time
+    doubled = jnp.stack([grid, grid], axis=-1).reshape(-1)
+    counts = jnp.stack([before, after], axis=-1).reshape(-1)
+    total = jnp.sum(counted.astype(dtype), keepdims=True)
+    grid = jnp.concatenate([doubled, t[None]])
+    counts = jnp.concatenate([counts, total])
+    return VolterraOperator(alpha, beta)(grid, counts)[-1]
+
+
+def _events_excitation_row(
+    alpha: Float[Array, ""],
+    beta: Float[Array, ""],
+    times: Float[Array, " n"],
+    mask: Bool[Array, " n"],
+) -> Float[Array, " n"]:
+    """(𝒱 dN)(tᵢ⁻) at each buffered event, in buffer order, for one process.
+
+    Earlier buffer positions count as earlier events (ties included), as in
+    Ozaki's recursion; padded or masked positions carry no mass.
+    """
+    return VolterraOperator(alpha, beta).atoms(times, mask)
+
+
 def exp_hawkes_intensity(
     t: Float[Array, ...],
     event_times: Float[Array, ...],
@@ -55,39 +175,25 @@ def exp_hawkes_intensity(
 ) -> Float[Array, ...]:
     r"""Conditional intensity of the exponential-kernel Hawkes process.
 
-    :math:`\lambda^*(t) = \mu + \alpha \sum_{t_i < t} e^{-\beta (t - t_i)}`.
+    :math:`\lambda^*(t) = \mu + \alpha \sum_{t_i < t} e^{-\beta (t - t_i)}`,
+    the baseline plus `VolterraOperator.atoms` on the events before ``t``.
 
     Args:
         t: Evaluation time(s).
-        event_times: Padded, sorted past events.
-        mask: Event mask.
+        event_times: Padded past events, in any order.
+        mask: Event mask (holes are fine).
         mu: Baseline rate (positive).
         alpha: Excitation amplitude (positive).
-        beta: Excitation decay rate (positive).
+        beta: Excitation decay rate (non-negative).
 
     Returns:
         :math:`\lambda^*(t)` with shape equal to the broadcast of
         ``t`` and the leading event-time batch dims.
     """
-    t_arr = jnp.asarray(t)
-    # Per-event terms carry the event axis last; batched parameters (one per
-    # process) gain it as a singleton so they pair with their own row.
-    alpha_ev, beta_ev = _per_event(alpha), _per_event(beta)
-    past = mask & (
-        event_times < t_arr[..., None] if t_arr.ndim > 0 else event_times < t_arr
+    excitation = _per_process(
+        _excitation_row, (t, alpha, beta), (event_times, mask)
     )
-    # Clip dt to [0, ∞) *before* the exp: padding/future events sit at
-    # time T > t, so the raw dt is negative and exp(+β|dt|) overflows in
-    # the discarded ``jnp.where`` branch — autodiff then propagates
-    # 0·inf = NaN into the β gradient. The ``past`` mask still selects
-    # the value. (Same fix as the spatiotemporal twin.)
-    if t_arr.ndim == 0:
-        dt_pos = jnp.clip(t_arr - event_times, 0.0, jnp.inf)
-        contributions = jnp.where(past, alpha_ev * jnp.exp(-beta_ev * dt_pos), 0.0)
-        return mu + jnp.sum(contributions, axis=-1)
-    dt_pos = jnp.clip(t_arr[..., None] - event_times, 0.0, jnp.inf)
-    contributions = jnp.where(past, alpha_ev * jnp.exp(-beta_ev * dt_pos), 0.0)
-    return mu + jnp.sum(contributions, axis=-1)
+    return mu + excitation
 
 
 def exp_hawkes_cumulative_intensity(
@@ -101,23 +207,26 @@ def exp_hawkes_cumulative_intensity(
     r"""Exponential-kernel Hawkes compensator.
 
     :math:`\Lambda(t) = \mu t + (\alpha / \beta) \sum_{t_i \leq t}
-    (1 - e^{-\beta(t - t_i)})`.
+    (1 - e^{-\beta(t - t_i)})`, the baseline's integral plus
+    `VolterraOperator` applied to the counting function N.
+
+    Args:
+        t: Evaluation time(s).
+        event_times: Padded past events, in any order.
+        mask: Event mask (holes are fine).
+        mu: Baseline rate (positive).
+        alpha: Excitation amplitude (positive).
+        beta: Excitation decay rate (non-negative).
+
+    Returns:
+        :math:`\Lambda(t)` with shape equal to the broadcast of ``t`` and the
+        leading event-time batch dims.
     """
     t_arr = jnp.asarray(t)
-    # dt clipped to [0, ∞) before the exp so padding/future events cannot
-    # overflow the discarded branch into a NaN β-gradient (see
-    # exp_hawkes_intensity); the clip also makes the clipped per-event
-    # term vanish exactly for future events.
-    alpha_ev, beta_ev = _per_event(alpha), _per_event(beta)
-    if t_arr.ndim == 0:
-        past = mask & (event_times <= t_arr)
-        dt_pos = jnp.clip(t_arr - event_times, 0.0, jnp.inf)
-        per_event = (alpha_ev / beta_ev) * (1.0 - jnp.exp(-beta_ev * dt_pos))
-        return mu * t_arr + jnp.sum(jnp.where(past, per_event, 0.0), axis=-1)
-    past = mask & (event_times <= t_arr[..., None])
-    dt_pos = jnp.clip(t_arr[..., None] - event_times, 0.0, jnp.inf)
-    per_event = (alpha_ev / beta_ev) * (1.0 - jnp.exp(-beta_ev * dt_pos))
-    return mu * t_arr + jnp.sum(jnp.where(past, per_event, 0.0), axis=-1)
+    integrated = _per_process(
+        _integrated_excitation_row, (t_arr, alpha, beta), (event_times, mask)
+    )
+    return mu * t_arr + integrated
 
 
 def exp_hawkes_log_prob(
@@ -130,12 +239,11 @@ def exp_hawkes_log_prob(
 ) -> Float[Array, ...]:
     r"""Log-likelihood :math:`\sum_i \log \lambda^*(t_i) - \Lambda(T)` for exp Hawkes.
 
-    Uses the Ozaki recursion :math:`R_i = e^{-\beta (t_i - t_{i-1})}(1 + R_{i-1})`
-    so intensity evaluation at each observed event is O(1) amortised,
-    giving O(n) total cost. The recursion consumes consecutive buffer
-    gaps, so it requires the package padded-buffer invariant
-    (contiguous-prefix mask, padding at ``T``) that all package
-    samplers guarantee.
+    The intensities at the events come from one `VolterraOperator.atoms`
+    scan over the buffer (Ozaki's O(n) recursion, composed by an associative
+    scan), and the compensator from `exp_hawkes_cumulative_intensity`.
+    The scan reads the buffer in order, so the events must be sorted; masked
+    positions (padding or holes) carry no mass wherever they sit in it.
 
     Args:
         event_times: Padded, sorted event times.
@@ -146,53 +254,30 @@ def exp_hawkes_log_prob(
         beta: Excitation decay.
 
     Returns:
-        Scalar log-likelihood.
+        Scalar log-likelihood (one per process for batched inputs).
     """
     event_times = jnp.asarray(event_times)
-    T_arr = jnp.asarray(T)
-
-    # Ozaki recursion for intensities at observed event times.
-    # Using the A-variable A_i = 1 + Σ_{j<i} exp(-β(t_i - t_j)) = 1 + R_i
-    # which satisfies A_i = 1 + exp(-β·gap_i) · A_{i-1}, A_{-1} := 0,
-    # so R_i = A_i − 1 and the recursion is numerically clean.
-    zero = jnp.zeros_like(event_times[..., :1])
-    prev_times = jnp.concatenate([zero, event_times[..., :-1]], axis=-1)
-    gaps = event_times - prev_times
-
-    def step(A_prev: Array, inp: tuple[Array, Array]) -> tuple[Array, Array]:
-        gap, valid = inp
-        A_new = jnp.where(
-            valid,
-            1.0 + jnp.exp(-beta * gap) * A_prev,
-            A_prev,
+    mask = jnp.asarray(mask)
+    n = jnp.broadcast_shapes(event_times.shape[-1:], mask.shape[-1:])[0]
+    if n == 0:
+        sum_log_lam = jnp.zeros(
+            jnp.broadcast_shapes(
+                event_times.shape[:-1], mask.shape[:-1], jnp.shape(mu)
+            ),
+            dtype=event_times.dtype,
         )
-        # Output R_i = A_new - 1 when the current event is valid; at
-        # padding positions emit 0 (masked out of the sum anyway).
-        R_i = jnp.where(valid, A_new - 1.0, 0.0)
-        return A_new, R_i
-
-    # The carry holds one A per process: the joint batch of the event
-    # buffers and the parameters, so batched parameters scan their own rows.
-    batch = jnp.broadcast_shapes(
-        event_times.shape[:-1],
-        jnp.shape(mu),
-        jnp.shape(alpha),
-        jnp.shape(beta),
-        jnp.shape(mask)[:-1],
-    )
-    _, R_strict = jax.lax.scan(
-        step,
-        jnp.zeros(batch, dtype=event_times.dtype),
-        (jnp.moveaxis(gaps, -1, 0), jnp.moveaxis(mask, -1, 0)),
-    )
-    R_strict = jnp.moveaxis(R_strict, 0, -1)
-    lam_at_events = _per_event(mu) + _per_event(alpha) * R_strict
-    # Guard the log at padding positions (lam_at_events = μ > 0 there anyway).
-    log_lam = jnp.log(jnp.clip(lam_at_events, 1e-30, jnp.inf))
-    sum_log_lam = jnp.sum(jnp.where(mask, log_lam, 0.0), axis=-1)
+    else:
+        # (𝒱 dN)(tᵢ⁻) at each buffered event
+        excitation = _per_process(
+            _events_excitation_row, (alpha, beta), (event_times, mask)
+        )
+        lam_at_events = _per_event(mu) + excitation
+        # Guard the log at padding positions (masked out of the sum below).
+        log_lam = jnp.log(jnp.clip(lam_at_events, 1e-30, jnp.inf))
+        sum_log_lam = jnp.sum(jnp.where(mask, log_lam, 0.0), axis=-1)
 
     Lambda_T = exp_hawkes_cumulative_intensity(
-        T_arr, event_times, mask, mu, alpha, beta
+        T, event_times, mask, mu, alpha, beta
     )
     return sum_log_lam - Lambda_T
 
