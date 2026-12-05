@@ -113,7 +113,8 @@ def test_bayesopt_on_the_surrogate_finds_forresters_minimum() -> None:
     )
     regrets = np.array(
         [
-            float(loop.run(_forrester, 15, key=jr.key(seed)).best_cost) - _FORRESTER_MIN
+            float(loop.run(_forrester, 15, key=jr.split(jr.key(seed))[0]).best_cost)
+            - _FORRESTER_MIN
             for seed in range(10)
         ]
     )
