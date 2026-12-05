@@ -56,7 +56,7 @@ The Markov / state-space track (`MarkovGPPrior`, the SDE kernels, the Markov non
   and map their `(N, latent_dim)` latents to gaussx's layout in
   `_gaussx_latents`. `DistLikelihood` is the core
   `pyrox.likelihoods.DistLikelihood`: its `build` returns the arguments of
-  `gaussx.CallableLikelihood`, which `_likelihoods._gaussx_likelihood` wraps.
+  `gaussx_infer.CallableLikelihood`, which `_likelihoods._gaussx_likelihood` wraps.
   Any other likelihood subclasses `Likelihood`. The
   inference code calls `build` on one site (`_site_log_prob`) for an
   `AbstractObservation` and `log_prob` otherwise; trainable parts are child
@@ -72,7 +72,7 @@ The Markov / state-space track (`MarkovGPPrior`, the SDE kernels, the Markov non
 - **Inference strategies** are `eqx.Module`s with static configuration that
   satisfy `_NonGaussStrategy.fit(prior, likelihood, y)` (plus a keyword
   `key` for a stochastic log-determinant) and return a
-  `ConditionedNonGaussGP` built on a `gaussx.SitePosterior`; reuse the
+  `ConditionedNonGaussGP` built on a `gaussx_infer.SitePosterior`; reuse the
   helpers in `_inference_nongauss.py` (`_strategy_solver`, `_fitted_kernel`,
   `_per_point_grad_hess`, `_log_prob_per_point_factory`, …). The fit
   resolves the kernel once (`_fitted_kernel`, inside its `call_context`),
@@ -91,11 +91,11 @@ The Markov / state-space track (`MarkovGPPrior`, the SDE kernels, the Markov non
   to `laplace_mode_covariance`, so they accept a matrix-free prior; only
   quasi-Newton rejects one (`tests/gp/test_inference_nongauss_solvers.py`).
 - **Cavity loops** (`PosteriorLinearization`, `ExpectationPropagation`) run on
-  `argminax.solve.site_fixed_point` over `gaussx.site_posterior`, with the
-  evidence from `gaussx.site_log_evidence`. Their `solver`, `preconditioner`
+  `argminax.solve.site_fixed_point` over `gaussx_infer.site_posterior`, with the
+  evidence from `gaussx_infer.site_log_evidence`. Their `solver`, `preconditioner`
   and `logdet` fall back field by field to the prior's (`_strategy_solver`).
   Their marginal variances, and `q_var` of every fit, are exact or the
-  stochastic estimate of `gaussx.SitePosterior.variance_and_error`
+  stochastic estimate of `gaussx_infer.SitePosterior.variance_and_error`
   (`_MarginalVariance`, one key per fit, clamped for the cavities;
   `tests/gp/test_inference_nongauss_sites.py`,
   `tests/gp/test_inference_nongauss_stochastic.py`).

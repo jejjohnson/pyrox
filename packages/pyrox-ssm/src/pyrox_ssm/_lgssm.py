@@ -2,11 +2,11 @@ r"""Linear-Gaussian state-space prior given directly by its matrices.
 
 `LinearGaussianSSMPrior` is the general model behind every Gaussian Markov
 prior in this package: a transition, observation and noise sequence over a
-time grid, filtered by `gaussx.kalman_filter` and smoothed by
-`gaussx.rts_smoother`. `pyrox_ssm.MarkovGPPrior` is its kernel-built special
+time grid, filtered by `gaussx_infer.kalman_filter` and smoothed by
+`gaussx_infer.rts_smoother`. `pyrox_ssm.MarkovGPPrior` is its kernel-built special
 case (`pyrox_ssm.MarkovGPPrior.as_lgssm`), and all of its Kalman filtering
 runs through `LinearGaussianSSMPrior.filter`, the one call site of
-`gaussx.kalman_filter` in the core package.
+`gaussx_infer.kalman_filter` in the core package.
 
 Use it directly when the dynamics are known as matrices rather than as a GP
 kernel: a local-level model, a multi-output state, a discretised physical
@@ -17,13 +17,14 @@ from __future__ import annotations
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
 import numpyro
-from gaussx import FilterState
+from gaussx_infer import FilterState
 from jaxtyping import Array, Bool, Float, PRNGKeyArray
 
 
@@ -43,11 +44,11 @@ def _as_float(x: Array) -> Array:
 def _psd_root(cov: Float[Array, "D D"]) -> Float[Array, "D D"]:
     r"""The symmetric root $L$ of a covariance, $L L^\top = \Sigma$.
 
-    `gaussx.sqrt` takes $V \operatorname{diag}(\sqrt{\max(\gamma, 0)}) V^\top$,
+    `gaussx_linalg.sqrt` takes $V \operatorname{diag}(\sqrt{\max(\gamma, 0)}) V^\top$,
     exact for a singular covariance such as the zero process noise of
     `pyrox_ssm.MarkovGPPrior.as_lgssm`'s first step.
     """
-    return gaussx.sqrt(
+    return gaussx_linalg.sqrt(
         lx.MatrixLinearOperator(cov, lx.positive_semidefinite_tag)
     ).as_matrix()
 
@@ -73,7 +74,7 @@ class LinearGaussianSSMPrior(eqx.Module):
     $$
 
     for $k = 1, \dots, T$, and row $k - 1$ of every time-stacked field
-    holds step $k$. This is the convention of `gaussx.kalman_filter`, which
+    holds step $k$. This is the convention of `gaussx_infer.kalman_filter`, which
     predicts before every update: the first observation ``y[0]`` is $y_1$,
     scored against $A_1 x_0$, not against $x_0$. To observe the initial
     state itself, set ``transition[0] = I`` and ``process_noise[0] = 0``,
@@ -118,9 +119,9 @@ class LinearGaussianSSMPrior(eqx.Module):
             before filtering, so a GP with a mean function becomes an exact
             special case (`pyrox_ssm.MarkovGPPrior.as_lgssm` sets it to the
             mean at the observation times).
-        parallel: Filter with `gaussx.parallel_kalman_filter`, an
+        parallel: Filter with `gaussx_infer.parallel_kalman_filter`, an
             associative scan, instead of the sequential
-            `gaussx.kalman_filter`. Default ``False``. Both give the same
+            `gaussx_infer.kalman_filter`. Default ``False``. Both give the same
             filtered moments, log marginal and gradients to round-off. The
             trade-off, measured on CPU for a scalar observation
             and a Matérn state of dimension 2 to 3 at 1,095 to 10,000 steps:
@@ -302,7 +303,7 @@ class LinearGaussianSSMPrior(eqx.Module):
                 entry, ``True`` where observed. ``None`` observes everything.
 
         Returns:
-            The `gaussx.FilterState`: filtered and predicted means
+            The `gaussx_infer.FilterState`: filtered and predicted means
             ``(T, D)`` and covariances ``(T, D, D)``, row $k - 1$ holding
             step $k$, and the scalar ``log_likelihood``.
 
@@ -323,7 +324,9 @@ class LinearGaussianSSMPrior(eqx.Module):
         mask = self._mask(mask)
         residual = self._residual(self._sanitise(self._observations(y), mask))
         kalman_filter = (
-            gaussx.parallel_kalman_filter if self.parallel else gaussx.kalman_filter
+            gaussx_infer.parallel_kalman_filter
+            if self.parallel
+            else gaussx_infer.kalman_filter
         )
         return kalman_filter(
             transition=self.transition,
@@ -384,7 +387,7 @@ class LinearGaussianSSMPrior(eqx.Module):
         r"""Run the Kalman filter and the RTS smoother.
 
         Returns the moments of $p(x_k \mid y_{1:T})$ for $k = 1, \dots, T$
-        (row $k - 1$), via `gaussx.rts_smoother`.
+        (row $k - 1$), via `gaussx_infer.rts_smoother`.
 
         Args:
             y: Observations, shaped ``(T, M)`` (or ``(T,)`` when $M = 1$);
@@ -408,7 +411,7 @@ class LinearGaussianSSMPrior(eqx.Module):
             ((3, 1), (3, 1, 1))
         """
         state = self.filter(y, mask=mask)
-        m_smooth, P_smooth = gaussx.rts_smoother(state, self.transition)
+        m_smooth, P_smooth = gaussx_infer.rts_smoother(state, self.transition)
         return m_smooth, P_smooth, state.log_likelihood
 
     def sample(
@@ -424,7 +427,7 @@ class LinearGaussianSSMPrior(eqx.Module):
 
         with $\eta_k \sim \mathcal{N}(0, Q_k)$ and
         $\varepsilon_k \sim \mathcal{N}(0, R_k)$, row $k - 1$ holding step
-        $k$. The noise square roots are symmetric (`gaussx.sqrt`), so a
+        $k$. The noise square roots are symmetric (`gaussx_linalg.sqrt`), so a
         singular $Q_k$, such as the zero first step of
         `pyrox_ssm.MarkovGPPrior.as_lgssm`, is drawn exactly. Use it to
         simulate data from the model, or to check a fit on data whose truth
@@ -570,7 +573,7 @@ class ConditionedLinearGaussianSSM(eqx.Module):
     def sample(self, key: PRNGKeyArray, n_paths: int = 1) -> Float[Array, "S T D"]:
         r"""Joint draws of the state path from $p(x_{1:T} \mid y_{\mathrm{obs}})$.
 
-        Backward sampling (`gaussx.rts_sample`) on the filter's moments: $x_T$
+        Backward sampling (`gaussx_infer.rts_sample`) on the filter's moments: $x_T$
         from its filtered distribution, then each $x_k \mid x_{k+1}$ with the
         smoother's gain. Each draw is a whole path, so a quantity of several
         steps (a maximum over a window, a run length, a sum) gets its joint
@@ -599,7 +602,9 @@ class ConditionedLinearGaussianSSM(eqx.Module):
             (16, 4, 1)
         """
         state = self.prior.filter(self.y, mask=self.mask)
-        return gaussx.rts_sample(state, self.prior.transition, key, num_samples=n_paths)
+        return gaussx_infer.rts_sample(
+            state, self.prior.transition, key, num_samples=n_paths
+        )
 
     def predict(
         self, *, include_noise: bool = False

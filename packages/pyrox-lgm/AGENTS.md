@@ -24,7 +24,7 @@ One facade, `pyrox_lgm`:
 - **Components are plain `eqx.Module`s**, not `PyroxModule`s: subclass
   `AbstractComponent` and provide `name` (static), `n_nodes`,
   `theta_spec() -> {key: (prior, transform)}` and `prior(theta, *,
-  constraint=...)` returning a `gx.GaussianMRF` / `gx.IntrinsicGMRF`;
+  constraint=...)` returning a `gaussx_infer.GaussianMRF` / `gaussx_infer.IntrinsicGMRF`;
   override `n_index`, `assembly_precision`, `constraint_basis` or
   `projector` only when needed. Keyword-only `name=` and `*_prior=`
   defaulting to the matching PC prior (`tau_prior` → `PCPrecision`,

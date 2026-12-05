@@ -24,7 +24,8 @@ from collections.abc import Mapping
 from typing import NamedTuple
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -101,7 +102,7 @@ class _Latent:
         return total
 
 
-class LatentGMRF(gx.GaussianMRF, _Latent):
+class LatentGMRF(gaussx_infer.GaussianMRF, _Latent):
     """Proper assembled latent prior (no intrinsic component)."""
 
     parts: tuple
@@ -123,7 +124,7 @@ class LatentGMRF(gx.GaussianMRF, _Latent):
         return self._sum_log_prob(value)
 
 
-class LatentIntrinsicGMRF(gx.IntrinsicGMRF, _Latent):
+class LatentIntrinsicGMRF(gaussx_infer.IntrinsicGMRF, _Latent):
     """Assembled latent prior with hard constraints from intrinsic components."""
 
     parts: tuple
@@ -185,7 +186,7 @@ class _Fit(NamedTuple):
 
     laplace: LaplaceModeResult
     latent: LatentGMRF | LatentIntrinsicGMRF
-    projector: gx.SparseOperator
+    projector: gaussx_linalg.SparseOperator
 
     @property
     def constraints(self) -> Float[Array, "n c"] | None:
@@ -417,14 +418,14 @@ class LGMPrior(_Hyperparameters):
     @staticmethod
     def _intrinsic_constant(gmrf) -> Float[Array, ""] | None:
         if (
-            not isinstance(gmrf, gx.IntrinsicGMRF)
+            not isinstance(gmrf, gaussx_infer.IntrinsicGMRF)
             or gmrf.include_normalizer
             or getattr(gmrf, "normalized", False)
         ):
             return None
         V = gmrf.null_space
         rank = gmrf.structure.in_size() - V.shape[1]
-        log_pdet = gx.pseudo_logdet(gmrf.structure, null_space=V)
+        log_pdet = gaussx_linalg.pseudo_logdet(gmrf.structure, null_space=V)
         return 0.5 * log_pdet - 0.5 * rank * _LOG_2PI
 
     def latent_prior(
@@ -441,7 +442,7 @@ class LGMPrior(_Hyperparameters):
             blocks.append(op)
             if V is not None:
                 constraints.append((start, V))
-            if isinstance(gmrf, gx.IntrinsicGMRF):
+            if isinstance(gmrf, gaussx_infer.IntrinsicGMRF):
                 kernels.append((start, gmrf.null_space))
             slices.append((start, start + c.n_nodes))
             start += c.n_nodes
@@ -507,7 +508,7 @@ class LGMPrior(_Hyperparameters):
                 return np.shape(data[name])[0]
         raise KeyError(f"data has none of the columns {names}, so no number of rows")
 
-    def projector(self, data: Mapping[str, ArrayLike]) -> gx.SparseOperator:
+    def projector(self, data: Mapping[str, ArrayLike]) -> gaussx_linalg.SparseOperator:
         """``[A_1 | ... | A_k | X]`` for ``data``, built on the host.
 
         ``data`` needs no ``"y"``: its rows are counted from any column.
@@ -529,7 +530,7 @@ class LGMPrior(_Hyperparameters):
             X = self.fixed.design(data, m)
             r, cidx = np.divmod(np.arange(X.size), X.shape[1])
             blocks.append(
-                gx.SparseOperator.from_coo(
+                gaussx_linalg.SparseOperator.from_coo(
                     r, cidx, jnp.asarray(X.ravel()), (m, X.shape[1])
                 )
             )
@@ -543,9 +544,9 @@ class LGMPrior(_Hyperparameters):
     def _laplace(
         self,
         theta: Mapping[str, ArrayLike],
-        likelihood: gx.AbstractLikelihood,
+        likelihood: gaussx_infer.AbstractLikelihood,
         data: Mapping[str, ArrayLike],
-        projector: gx.SparseOperator | None,
+        projector: gaussx_linalg.SparseOperator | None,
         max_newton: int,
     ) -> _Fit:
         """The Gaussian approximation of $x \\mid y, \\theta$ at its mode."""
@@ -565,7 +566,7 @@ class LGMPrior(_Hyperparameters):
         theta: Mapping[str, ArrayLike],
         likelihood: AbstractObservation,
         data: Mapping[str, ArrayLike],
-        projector: gx.SparseOperator | None,
+        projector: gaussx_linalg.SparseOperator | None,
         max_newton: int,
     ) -> _Fit:
         """`_laplace` under an observation model, its hyperparameters in ``theta``."""
@@ -578,14 +579,14 @@ class LGMPrior(_Hyperparameters):
         theta: Mapping[str, ArrayLike],
         data: Mapping[str, ArrayLike],
         noise_var: Float[ArrayLike, ""],
-        projector: gx.SparseOperator | None,
+        projector: gaussx_linalg.SparseOperator | None,
     ) -> _Fit:
         """`_laplace` under Gaussian noise: exact, so one Newton step and its check."""
         y, noise = jnp.asarray(data["y"]), jnp.asarray(noise_var)
         if noise.ndim:
             raise ValueError(f"noise_var must be a scalar, got shape {noise.shape}")
         # gaussx annotates a Python float and takes a (traced) scalar too.
-        built = gx.GaussianLikelihood(y, noise)  # ty: ignore[invalid-argument-type]
+        built = gaussx_infer.GaussianLikelihood(y, noise)  # ty: ignore[invalid-argument-type]
         return self._laplace(theta, built, data, projector, _GAUSSIAN_NEWTON)
 
     def log_marginal(
@@ -594,7 +595,7 @@ class LGMPrior(_Hyperparameters):
         data: Mapping[str, ArrayLike],
         noise_var: Float[ArrayLike, ""],
         *,
-        projector: gx.SparseOperator | None = None,
+        projector: gaussx_linalg.SparseOperator | None = None,
     ) -> Float[Array, ""]:
         r"""Exact log marginal likelihood under Gaussian noise.
 
@@ -650,7 +651,7 @@ class LGMPrior(_Hyperparameters):
         data: Mapping[str, ArrayLike],
         noise_var: Float[ArrayLike, ""],
         *,
-        projector: gx.SparseOperator | None = None,
+        projector: gaussx_linalg.SparseOperator | None = None,
     ) -> ConditionedLGM:
         r"""Condition on observations with Gaussian noise, at fixed $\theta$.
 
@@ -700,7 +701,7 @@ class LGMPrior(_Hyperparameters):
         likelihood: AbstractObservation,
         data: Mapping[str, ArrayLike],
         *,
-        projector: gx.SparseOperator | None = None,
+        projector: gaussx_linalg.SparseOperator | None = None,
         max_newton: int = 50,
     ) -> ConditionedNonGaussLGM:
         r"""Condition under any observation model by Laplace, at fixed $\theta$.
@@ -852,7 +853,7 @@ class LGM(_Hyperparameters):
 
     # -- observations ------------------------------------------------------
 
-    def projector(self, data: Mapping[str, ArrayLike]) -> gx.SparseOperator:
+    def projector(self, data: Mapping[str, ArrayLike]) -> gaussx_linalg.SparseOperator:
         """``[A_1 | ... | A_k | X]`` for ``data``, built on the host."""
         return self.prior.projector(data)
 
@@ -865,7 +866,7 @@ class LGM(_Hyperparameters):
         theta: Mapping[str, ArrayLike],
         data: Mapping[str, ArrayLike],
         *,
-        projector: gx.SparseOperator | None = None,
+        projector: gaussx_linalg.SparseOperator | None = None,
         max_newton: int = 50,
     ) -> Float[Array, ""]:
         r"""The Laplace log marginal likelihood at constrained hyperparameters.
@@ -911,7 +912,7 @@ class LGM(_Hyperparameters):
         u: Float[Array, " m"],
         data: Mapping[str, ArrayLike],
         *,
-        projector: gx.SparseOperator | None = None,
+        projector: gaussx_linalg.SparseOperator | None = None,
         max_newton: int = 50,
     ) -> Array:
         """The unnormalised log-posterior of the unconstrained hyperparameters.
@@ -929,7 +930,7 @@ class LGM(_Hyperparameters):
         u: Float[Array, " m"],
         data: Mapping[str, ArrayLike],
         *,
-        projector: gx.SparseOperator | None = None,
+        projector: gaussx_linalg.SparseOperator | None = None,
         max_newton: int = 50,
     ) -> LaplaceModeResult:
         """The Laplace approximation of $x \\mid y, \\theta = T(u)$, by

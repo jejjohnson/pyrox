@@ -15,7 +15,7 @@ import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
 import numpy as np
-from gaussx import Kronecker
+from gaussx_linalg import Kronecker
 from pyrox_gauss import LGSSM, LGSSMFactory, MaskedLGSSM
 
 

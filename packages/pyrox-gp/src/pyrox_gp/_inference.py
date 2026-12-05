@@ -25,14 +25,16 @@ import jax
 import jax.numpy as jnp
 import lineax as lx
 import numpyro
-from gaussx import (
+from gaussx_infer import (
     AbstractIntegrator as GaussxIntegrator,
-    AbstractSolverStrategy,
     GaussianState,
     mean_expectation,
+    variational_elbo_gaussian,
+)
+from gaussx_linalg import (
+    AbstractSolverStrategy,
     solve_matrix,
     symmetrize,
-    variational_elbo_gaussian,
 )
 from jaxtyping import Array, Float, PyTree
 from pyrox._core import call_context
@@ -54,9 +56,9 @@ def _site_expectation(
     r"""Gaussian expectation at one site, $\mathbb{E}_{f_n}[\text{fn}(f_n, y_n)]$.
 
     With $f_n \sim \mathcal{N}(\text{mean}_n, \text{var}_n)$. Point rules take
-    the weighted sum alone through `gaussx.mean_expectation`, with no output
+    the weighted sum alone through `gaussx_infer.mean_expectation`, with no output
     covariance built; a rule with no points, such as Taylor, falls back to
-    ``integrate``. Any `gaussx.AbstractIntegrator` works.
+    ``integrate``. Any `gaussx_infer.AbstractIntegrator` works.
 
     Args:
         integrator: The rule for the 1-D Gaussian.
@@ -187,7 +189,7 @@ def svgp_elbo(
     For non-conjugate likelihoods supply a gaussx integrator:
 
     ```python
-    from gaussx import GaussHermiteIntegrator
+    from gaussx_infer import GaussHermiteIntegrator
     loss = svgp_elbo(
         prior, guide,
         DistLikelihood(lambda f: dist.Bernoulli(logits=f)),
@@ -232,7 +234,7 @@ def svgp_elbo(
     if integrator is None:
         raise ValueError(
             "Non-conjugate likelihoods require an integrator "
-            "(e.g. gaussx.GaussHermiteIntegrator). "
+            "(e.g. gaussx_infer.GaussHermiteIntegrator). "
             "Pass integrator=GaussHermiteIntegrator(order=20)."
         )
     ell = _ell_numerical(likelihood, y, f_loc, f_var, integrator, X)
@@ -366,7 +368,7 @@ class ConjugateVI:
 
         grad1, grad2 = self._site_gradients(likelihood, y, f_loc, f_var, X)
 
-        # B = K_zz^{-1} K_zx via gaussx.solve_matrix: one Cholesky
+        # B = K_zz^{-1} K_zx via gaussx_linalg.solve_matrix: one Cholesky
         # factorization shared across the matrix RHS for dense PSD
         # K_zz, structured dispatch (O(M) diagonal) otherwise, unless the
         # prior sets a solver, which then does every solve (pyrox#560).

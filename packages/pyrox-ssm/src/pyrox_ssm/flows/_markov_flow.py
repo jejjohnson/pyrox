@@ -43,7 +43,7 @@ from types import ModuleType
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -316,7 +316,7 @@ class NormalizingKalmanPrior(eqx.Module):
         self._check_shapes(y, mask_eff)
         residual = y - self._mean_grid(y.shape[0], y.dtype)
         if self.warp is None:
-            return gaussx.kalman_filter(
+            return gaussx_infer.kalman_filter(
                 self.base.A,
                 self.base.H,
                 self.base.Q,
@@ -392,7 +392,7 @@ class NormalizingKalmanPrior(eqx.Module):
                 residual = jnp.where(mask_eff, residual, reference)
             z = jax.vmap(self.warp.inverse)(residual)  # (T, M)
 
-        state = gaussx.kalman_filter(
+        state = gaussx_infer.kalman_filter(
             self.base.A,
             self.base.H,
             self.base.Q,
@@ -402,7 +402,7 @@ class NormalizingKalmanPrior(eqx.Module):
             self.base.P0,
             mask=mask_eff,
         )
-        m_smooth, P_smooth = gaussx.rts_smoother(state, self.base.A)
+        m_smooth, P_smooth = gaussx_infer.rts_smoother(state, self.base.A)
         return ConditionedNormalizingKalman(
             prior=self,
             y=y if mask_eff is None else jnp.where(mask_eff, y, jnp.zeros_like(y)),

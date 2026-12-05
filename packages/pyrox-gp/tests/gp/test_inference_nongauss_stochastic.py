@@ -4,14 +4,15 @@ Until gaussx v0.8.4, ``variance="stochastic"`` (and ``"auto"`` with an
 iterative solver above N = 2048) raised ``NotImplementedError`` in
 `PosteriorLinearization` and `ExpectationPropagation`, and `LaplaceInference`
 and `GaussNewtonInference` had only exact variances. Now all four take the
-estimate of `gaussx.SitePosterior.variance_and_error`: SBPV on a dense prior,
+estimate of `gaussx_infer.SitePosterior.variance_and_error`: SBPV on a dense prior,
 SPV (products with K only) on a matrix-free one, with the cavity clamps of
 pyrox#552 in the two cavity loops.
 """
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -37,7 +38,7 @@ _CLASSES = {
     "laplace": LaplaceInference,
     "gn": GaussNewtonInference,
 }
-_CG = gx.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500)
+_CG = gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500)
 
 
 def _problem(n: int = 200, *, matrix_free: bool = False):
@@ -122,7 +123,7 @@ def test_cavity_variance_is_clamped() -> None:
     estimate = jnp.array([0.9, -0.3, 0.2, 0.1])
     clamped = _clamp_cavity_variance(estimate, precision, prior_variance)
     np.testing.assert_allclose(clamped, [(1.0 - 1e-3) / 2.0, 1e-6, 0.2, 0.999e-8])
-    cavity_mean, cavity_variance = gx.cavity_distribution(
+    cavity_mean, cavity_variance = gaussx_infer.cavity_distribution(
         jnp.zeros(4), clamped, jnp.zeros(4), precision
     )
     assert bool(jnp.all(jnp.isfinite(cavity_mean)))
@@ -134,7 +135,7 @@ def test_the_cavity_route_clamps_a_poor_estimate() -> None:
     prior, _ = _problem(60)
     operator = prior._prior_operator()
     precision = jnp.full(60, 50.0)
-    posterior = gx.site_posterior(
+    posterior = gaussx_infer.site_posterior(
         jnp.zeros(60), operator, jnp.zeros(60), precision, solver=_CG
     )
     marginal = _MarginalVariance(
@@ -218,7 +219,7 @@ def test_matrix_free_auto_turns_stochastic_without_n_by_n(name) -> None:
     X = jnp.linspace(-3.0, 3.0, n)[:, None]
     y = (X[:, 0] > 0.0).astype(jnp.float64)
     prior = GPPrior(
-        Matern(nu=1.5), X, solver=gx.CGSolver(max_steps=50), matrix_free=True
+        Matern(nu=1.5), X, solver=gaussx_linalg.CGSolver(max_steps=50), matrix_free=True
     )
     strategy = _CLASSES[name](num_probes=8, max_iter=2)
 
@@ -242,7 +243,7 @@ def test_float32_matrix_free_cavity_fit_stays_float32(name, variance) -> None:
     X = jr.uniform(jr.key(0), (40, 1), dtype=jnp.float32)
     y = (X[:, 0] > 0.5).astype(jnp.float32)
     prior = GPPrior(RBF(), X, matrix_free=True)
-    solver = gx.CGSolver(rtol=1e-5, atol=1e-5, max_steps=200)
+    solver = gaussx_linalg.CGSolver(rtol=1e-5, atol=1e-5, max_steps=200)
     strategy = _CLASSES[name](
         solver=solver, variance=variance, estimator="sbpv", num_probes=20
     )

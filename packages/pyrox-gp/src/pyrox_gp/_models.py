@@ -3,9 +3,9 @@
 This module is the NumPyro-aware shell on top of ``gaussx``. pyrox holds
 the kernel math and the model surface; ``gaussx`` holds every piece of
 linear algebra. In particular the solver strategy is pluggable: every
-entry here accepts any ``gaussx.AbstractSolverStrategy`` (default
-``gaussx.DenseSolver()``) or separate solve / logdet strategies composed
-via ``gaussx.ComposedSolver``.
+entry here accepts any ``gaussx_linalg.AbstractSolverStrategy`` (default
+``gaussx_linalg.DenseSolver()``) or separate solve / logdet strategies composed
+via ``gaussx_linalg.ComposedSolver``.
 
 Wave 2 scope: dense, finite-dimensional workflows only. Sparse variational
 guides, pathwise samplers, state-space, and multi-output extensions land
@@ -24,19 +24,21 @@ import jax.numpy as jnp
 import kernellib as kl
 import lineax as lx
 import numpyro
-from gaussx import (
-    AbstractLogdetStrategy,
-    AbstractPreconditioner,
-    AbstractSolverStrategy,
+from gaussx_infer import (
     PredictionCache,
     build_prediction_cache,
-    cholesky,
     log_marginal_likelihood,
     predict_mean,
     predict_variance,
+    unwhiten,
+)
+from gaussx_linalg import (
+    AbstractLogdetStrategy,
+    AbstractPreconditioner,
+    AbstractSolverStrategy,
+    cholesky,
     solve_columns,
     sqrt,
-    unwhiten,
 )
 from jaxtyping import Array, Float
 from numpyro import distributions as dist
@@ -85,7 +87,7 @@ class GPPrior(eqx.Module):
     otherwise-singular prior covariances.
 
     The three choices are separate fields, composed once by
-    `solver_strategy` with `gaussx.compose_solver`, and every quantity of
+    `solver_strategy` with `gaussx_linalg.compose_solver`, and every quantity of
     the prior uses the result. With the system
     $A = K + (\\text{jitter} + \\sigma^2) I$:
 
@@ -97,14 +99,14 @@ class GPPrior(eqx.Module):
 
     ``solver`` with ``preconditioner`` sets the solves, and ``logdet`` (or
     the solver's own) the determinant. None of the three set is
-    `gaussx.DenseSolver`, as before.
+    `gaussx_linalg.DenseSolver`, as before.
 
     Attributes:
         kernel: Any `pyrox_gp.Kernel` — evaluated on ``X``.
         X: Training inputs of shape ``(N, D)``.
         mean_fn: Callable ``X -> (N,)`` or ``None`` for the zero mean.
-        solver: Any ``gaussx.AbstractSolverStrategy``. Defaults to
-            ``gaussx.DenseSolver()`` — swap for ``CGSolver``,
+        solver: Any ``gaussx_linalg.AbstractSolverStrategy``. Defaults to
+            ``gaussx_linalg.DenseSolver()`` — swap for ``CGSolver``,
             ``BBMMSolver``, ``ComposedSolver(solve=..., logdet=...)``, etc.
             Every gaussx solver runs on the matrix-free operator, but the
             system is symmetric positive definite, so CG
@@ -115,25 +117,25 @@ class GPPrior(eqx.Module):
             Which solver, preconditioner and log-determinant to pick for a
             size and a kernel, with measured errors and times, is the guide
             [Choosing the solver](https://jejjohnson.github.io/pyrox/gp-solver-choices/).
-        preconditioner: Optional ``gaussx.AbstractPreconditioner`` for the
+        preconditioner: Optional ``gaussx_linalg.AbstractPreconditioner`` for the
             solve, and for the log-determinant of a ``BBMMSolver``, whose
             shared pass uses $P$ itself. Keyword only. A lazy one
-            (``gaussx.NystromPreconditioner.lazy(rank, key=key)``) is
+            (``gaussx_linalg.NystromPreconditioner.lazy(rank, key=key)``) is
             rebuilt from the system at every solve, so it follows the
             kernel's hyperparameters; gaussx stops its gradient, so a
             stale one changes the iteration count and not the result. It
             needs an iterative ``solver``: with ``solver=None``
             (``DenseSolver``) the prior raises at construction. A lazy
             preconditioner reads the system as $K + \\mathrm{diag}(d)$
-            (`gaussx.split_diagonal`), so it needs ``matrix_free=True``; a
+            (`gaussx_linalg.split_diagonal`), so it needs ``matrix_free=True``; a
             dense prior takes one built with ``from_operator``.
-        logdet: Optional ``gaussx.AbstractLogdetStrategy`` for
+        logdet: Optional ``gaussx_linalg.AbstractLogdetStrategy`` for
             $\\log \\det A$ in place of the solver's own (for example
-            ``gaussx.SLQLogdet`` or ``gaussx.DenseLogdet`` next to a CG
+            ``gaussx_linalg.SLQLogdet`` or ``gaussx_linalg.DenseLogdet`` next to a CG
             solve). Keyword only. A stochastic estimator without a key
             reuses its probes at every call, so NUTS then samples a fixed
             approximation of the posterior and not the posterior; wrap it in
-            ``gaussx.KeyedSolver`` with a key per step to vary them.
+            ``gaussx_linalg.KeyedSolver`` with a key per step to vary them.
         jitter: Diagonal regularization added to the prior covariance
             for numerical stability. Not a noise model — use
             ``noise_var`` on `condition` for that.
@@ -163,25 +165,27 @@ class GPPrior(eqx.Module):
         log-determinant, on $10^5$ stations:
 
         ```python
-        import gaussx as gx
+        import gaussx_infer
+        import gaussx_linalg
         import jax.random as jr
         import pyrox_gp as px
 
         # X: (100_000, 2) station coordinates
-        preconditioner = gx.NystromPreconditioner.lazy(rank=300, key=jr.key(0))
+        preconditioner = gaussx_linalg.NystromPreconditioner.lazy(rank=300,
+        key=jr.key(0))
         prior = px.GPPrior(
             px.Matern(nu=1.5),
             X,
-            solver=gx.BBMMSolver(num_probes=50),
+            solver=gaussx_linalg.BBMMSolver(num_probes=50),
             preconditioner=preconditioner,
             matrix_free=True,
         )
         prior = px.GPPrior(
             px.Matern(nu=1.5),
             X,
-            solver=gx.CGSolver(rtol=1e-4),
+            solver=gaussx_linalg.CGSolver(rtol=1e-4),
             preconditioner=preconditioner,
-            logdet=gx.SLQLogdet(num_probes=50),
+            logdet=gaussx_linalg.SLQLogdet(num_probes=50),
             matrix_free=True,
         )
         log_marginal = prior.log_marginal(y, noise_var)
@@ -259,15 +263,15 @@ class GPPrior(eqx.Module):
     def solver_strategy(self) -> AbstractSolverStrategy:
         """The ``solver``, ``preconditioner`` and ``logdet`` fields as one strategy.
 
-        Composed by `gaussx.compose_solver`: none of the three set is
-        `gaussx.DenseSolver`, and a ``solver`` alone is returned unchanged.
+        Composed by `gaussx_linalg.compose_solver`: none of the three set is
+        `gaussx_linalg.DenseSolver`, and a ``solver`` alone is returned unchanged.
 
         Returns:
-            The `gaussx.AbstractSolverStrategy` every quantity of the prior
+            The `gaussx_linalg.AbstractSolverStrategy` every quantity of the prior
             uses.
 
         Raises:
-            ValueError: For a combination `gaussx.compose_solver` rejects,
+            ValueError: For a combination `gaussx_linalg.compose_solver` rejects,
                 naming the three fields.
         """
         return compose_solver_fields(
@@ -281,7 +285,7 @@ class GPPrior(eqx.Module):
         r"""Marginal log-density of ``f`` under the GP prior.
 
         Computes $\log \mathcal{N}(f \mid \mu(X), K(X, X) + \text{jitter}\,I)$
-        using `gaussx.log_marginal_likelihood`, so any solver strategy
+        using `gaussx_infer.log_marginal_likelihood`, so any solver strategy
         on this prior applies.
         """
         return log_marginal_likelihood(
@@ -312,7 +316,7 @@ class GPPrior(eqx.Module):
                 a matrix-free prior. ``"krylov"`` draws
                 $f = \mu + \hat K^{1/2} v$, $v \sim \mathcal{N}(0, I)$,
                 with the symmetric root applied by Lanczos
-                (`gaussx.sqrt` with ``lanczos_order``): matrix-free, and
+                (`gaussx_linalg.sqrt` with ``lanczos_order``): matrix-free, and
                 exact up to the Lanczos error.
             lanczos_order: Lanczos steps of ``method="krylov"``. The error
                 falls with the condition number of $K + \text{jitter}\,I$,
@@ -354,7 +358,7 @@ class GPPrior(eqx.Module):
             K + (\text{jitter} + \sigma^2) I\right),
         $$
 
-        through `gaussx.log_marginal_likelihood` with this prior's solver,
+        through `gaussx_infer.log_marginal_likelihood` with this prior's solver,
         the latent function integrated out. The prior's ``jitter`` is added
         with the noise, so the covariance is the one `condition` builds.
         `gp_factor` registers this value.
@@ -431,7 +435,7 @@ class GPPrior(eqx.Module):
 
         Convenience that forwards to ``strategy.fit(self, likelihood, y)``,
         with ``key=key`` when a key is given: the PRNG key of a stochastic
-        log-determinant in the evidence (CG's SLQ, `gaussx.BBMMSolver`),
+        log-determinant in the evidence (CG's SLQ, `gaussx_linalg.BBMMSolver`),
         which every pyrox-gp strategy accepts (pyrox#551).
         Pick any of the site-based strategies in
         `pyrox_gp._inference_nongauss`:
@@ -584,7 +588,7 @@ def _whitened_cross(
 ) -> tuple[Float[Array, "N K"], Float[Array, "N L"]]:
     r"""Split $A\,\hat K^{-1} B^\top = P^\top Q$ using the cached solve.
 
-    The two branches of `gaussx.predict_variance`, with no refactorisation
+    The two branches of `gaussx_infer.predict_variance`, with no refactorisation
     of $\hat K$. With the cached Cholesky factor $\hat K = L L^\top$,
     $P = L^{-1} A^\top$ and $Q = L^{-1} B^\top$ (triangular solves only;
     $Q = P$ when ``B is A``, so the downdate $P^\top P$ is PSD). Without
@@ -620,7 +624,7 @@ class ConditionedGP(eqx.Module):
     """GP conditioned on Gaussian-likelihood training observations.
 
     Holds the precomputed training solve ``alpha`` (via
-    `gaussx.PredictionCache`) and the noisy covariance operator so
+    `gaussx_infer.PredictionCache`) and the noisy covariance operator so
     predictions at multiple test sets reuse the training solve.
     """
 

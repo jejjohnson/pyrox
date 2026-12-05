@@ -24,9 +24,10 @@ classifiers = [
 dependencies = [
     "pyrox",
     "einx>=0.4.3",
-    "gaussx>=0.9.0",
+    "gaussx-infer>=0.10.0",
+    "gaussx-linalg>=0.10.0",
     "pyrox-gauss",
-    "kernellib>=0.0.23",
+    "kernellib>=0.0.24",
     "matfree>=0.6.0",
     "numpyro>=0.21",
     "argminax>=0.0.11",
@@ -46,12 +47,14 @@ Repository = "https://github.com/jejjohnson/pyrox"
 [tool.uv.sources]
 # Neither is on PyPI yet; resolve the release tags from GitHub, in step with
 # pyrox-gp's sources (one version per package across the workspace).
-gaussx = { git = "https://github.com/jejjohnson/gaussx.git", tag = "v0.9.0" }
-kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.23" }
+# One tag for every gaussx package: they import each other from the same commit.
+gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-infer" }
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-linalg" }
+kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.24" }
 # The inner Newton loop of `inla()` (`argminax.solve.laplace_mode`), at the
 # v0.0.11 release, in step with pyrox-gp's, pyrox-nn's and pyrox-ssm's
-# sources. argminax pins gaussx v0.8.3 by its own URL; the root override
-# keeps the workspace's one gaussx source.
+# sources. argminax v0.0.11 still declares the one-package gaussx;
+# the root override hands it the thin gaussx 0.10.0.
 argminax = { git = "https://github.com/jejjohnson/argminax.git", tag = "v0.0.11" }
 
 [build-system]

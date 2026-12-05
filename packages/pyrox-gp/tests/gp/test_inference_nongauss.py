@@ -197,10 +197,10 @@ def test_predict_jit_compatible_via_partial_eval() -> None:
 
 
 def test_expectation_propagation_rejects_other_rules() -> None:
-    import gaussx
+    import gaussx_infer
 
     with pytest.raises(TypeError, match="GaussHermiteIntegrator"):
-        ExpectationPropagation(integrator=gaussx.UnscentedIntegrator())
+        ExpectationPropagation(integrator=gaussx_infer.UnscentedIntegrator())
 
 
 # --- matrix-free priors are refused (pyrox#549) ----------------------------
@@ -295,8 +295,8 @@ def test_dense_prior_is_unchanged(name):
     # PL and EP moved from a stopping test on the posterior mean to one on the
     # sites (pyrox#552), which runs a few iterations further towards the same
     # fixed point; the issue's tolerance for that move is 1e-5. Laplace,
-    # Gauss-Newton and quasi-Newton moved onto gaussx.site_posterior and
-    # gaussx.site_log_evidence (pyrox#551), which evaluates the evidence at
+    # Gauss-Newton and quasi-Newton moved onto gaussx_infer.site_posterior and
+    # gaussx_infer.site_log_evidence (pyrox#551), which evaluates the evidence at
     # the posterior mean of the sites rather than at the last iterate, a
     # second-order change; 1e-9 is well above CI runners' 3e-10 spread.
     rtol = 1e-5 if name in _SITE_LOOP else 1e-9

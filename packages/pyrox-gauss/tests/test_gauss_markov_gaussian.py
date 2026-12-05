@@ -14,8 +14,9 @@ import jax.random as jr
 import lineax as lx
 import numpyro
 import numpyro.handlers as handlers
-from gaussx import BlockTriDiag, kalman_filter, rts_smoother, spingp_posterior
-from gaussx._testing import assert_sample_moments
+from gaussx_infer import kalman_filter, rts_smoother, spingp_posterior
+from gaussx_linalg import BlockTriDiag
+from gaussx_linalg._testing import assert_sample_moments
 from jax.scipy.stats import multivariate_normal as mvn
 from pyrox_gauss import MarkovGaussian
 from pyrox_gauss._einx import rearrange

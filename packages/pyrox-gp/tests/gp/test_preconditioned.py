@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -28,7 +29,7 @@ Y = jnp.sin(6 * X[:, 0]) * jnp.cos(4 * X[:, 1]) + 0.2 * jr.normal(jr.key(1), (N,
 def _lml(lengthscale, noise_var, solver):
     prior = GPPrior(Matern(nu=1.5, init_lengthscale=lengthscale), X, solver=solver)
     op = prior._noisy_operator(noise_var)
-    return gx.log_marginal_likelihood(prior.mean(X), op, Y, solver=solver)
+    return gaussx_infer.log_marginal_likelihood(prior.mean(X), op, Y, solver=solver)
 
 
 _value_and_grad = jax.value_and_grad(_lml, argnums=(0, 1))
@@ -57,7 +58,7 @@ def test_marginal_likelihood_and_gradient_match_dense(preconditioner):
     # to CG tolerance, so the gradients match dense within 2 % (measured
     # 1.2 %); the value carries SLQ's error on log|K + s I| with 20 probes
     # (measured 1.8 nats), bounded at 3.
-    dense, dense_grad = _value_and_grad(0.3, 0.04, gx.DenseSolver())
+    dense, dense_grad = _value_and_grad(0.3, 0.04, gaussx_linalg.DenseSolver())
     solver = preconditioned_cg_solver(
         shift=0.04, preconditioner=preconditioner, rank=150, key=jr.key(2)
     )
@@ -74,7 +75,9 @@ def test_preconditioning_converges_where_plain_cg_does_not():
     value, _ = _value_and_grad(0.3, 0.04, solver)
     assert np.isfinite(float(value))
     with pytest.raises(Exception, match=r"(?i)max_steps|converge|maximum"):
-        _value_and_grad(0.3, 0.04, gx.CGSolver(rtol=1e-6, atol=1e-6, max_steps=60))
+        _value_and_grad(
+            0.3, 0.04, gaussx_linalg.CGSolver(rtol=1e-6, atol=1e-6, max_steps=60)
+        )
 
 
 # --- logdet="nystrom" (pyrox#556) -------------------------------------------
@@ -94,7 +97,7 @@ def test_nystrom_logdet_builds_and_is_more_accurate():
     # RMS error about 2 nats for "nystrom" against 10 for "slq" (measured).
     # Before pyrox#556 the solver refused to build with logdet="nystrom".
     solver = preconditioned_cg_solver(logdet="nystrom", key=jr.key(0))
-    assert isinstance(solver, gx.ComposedSolver)
+    assert isinstance(solver, gaussx_linalg.ComposedSolver)
     operator = _matrix_free_system(N_LOGDET, 0.3, 0.04)
     exact = jnp.linalg.slogdet(operator.as_matrix())[1]
     keys = jr.split(jr.key(100), 20)
@@ -141,7 +144,9 @@ def test_nystrom_logdet_gradient_matches_dense():
     # 10 keys at N = 400, rank 50: the mean gradient is within 3 standard
     # errors of the dense one (measured 1.7 for both hyperparameters).
     x, y = X[:N_LOGDET], Y[:N_LOGDET]
-    dense = _mf_value_and_grad(x, y, 0.3, 0.04, gx.DenseSolver(), matrix_free=False)
+    dense = _mf_value_and_grad(
+        x, y, 0.3, 0.04, gaussx_linalg.DenseSolver(), matrix_free=False
+    )
     dense_grad = np.asarray(dense[1])
     grads = []
     for index in range(10):
@@ -222,11 +227,11 @@ def test_scalar_noise_unchanged(kind):
     key = jr.key(3)
     psd_part = lx.TaggedLinearOperator(kernel_op, lx.positive_semidefinite_tag)
     if kind == "nystrom":
-        reference = gx.NystromPreconditioner.from_operator(
+        reference = gaussx_linalg.NystromPreconditioner.from_operator(
             psd_part, 30, shift=noise, key=key
         )
     else:
-        reference = gx.PartialCholeskyPreconditioner.from_operator(
+        reference = gaussx_linalg.PartialCholeskyPreconditioner.from_operator(
             psd_part, 30, shift=noise, pivoting="random", key=key
         )
     got = _NoiseSplitPreconditioner(kind, 30, None, key).as_operator(operator)
@@ -247,7 +252,7 @@ def _mf_lml(X, y, lengthscale, noise_var, solver, *, matrix_free):
         matrix_free=matrix_free,
     )
     op = prior._noisy_operator(noise_var)
-    return gx.log_marginal_likelihood(prior.mean(X), op, y, solver=solver)
+    return gaussx_infer.log_marginal_likelihood(prior.mean(X), op, y, solver=solver)
 
 
 _mf_value_and_grad = jax.value_and_grad(_mf_lml, argnums=(2, 3))
@@ -278,8 +283,12 @@ def test_matrix_free_operator_is_a_noise_sum():
 
 def test_matrix_free_dense_solver_matches_dense():
     x, y = X[:80], Y[:80]
-    ref = _mf_value_and_grad(x, y, 0.3, 0.04, gx.DenseSolver(), matrix_free=False)
-    got = _mf_value_and_grad(x, y, 0.3, 0.04, gx.DenseSolver(), matrix_free=True)
+    ref = _mf_value_and_grad(
+        x, y, 0.3, 0.04, gaussx_linalg.DenseSolver(), matrix_free=False
+    )
+    got = _mf_value_and_grad(
+        x, y, 0.3, 0.04, gaussx_linalg.DenseSolver(), matrix_free=True
+    )
     np.testing.assert_allclose(got[0], ref[0], rtol=1e-10)
     np.testing.assert_allclose(np.asarray(got[1]), np.asarray(ref[1]), rtol=1e-8)
 
@@ -321,7 +330,7 @@ def test_gp_factor_under_svi_matrix_free():
 @pytest.mark.parametrize("preconditioner", ["nystrom", "rpcholesky"])
 def test_matrix_free_without_shift_matches_dense(preconditioner):
     # Same check as above with the noise read from K_op + s I: no shift.
-    dense, dense_grad = _value_and_grad(0.3, 0.04, gx.DenseSolver())
+    dense, dense_grad = _value_and_grad(0.3, 0.04, gaussx_linalg.DenseSolver())
     solver = preconditioned_cg_solver(
         preconditioner=preconditioner, rank=150, key=jr.key(2)
     )
@@ -355,7 +364,7 @@ def test_matrix_free_n20000_matches_dense_subset():
     # dense subset's signs.
     x, y = X_LARGE[:N_SUBSET], Y_LARGE[:N_SUBSET]
     dense, dense_grad = _mf_value_and_grad(
-        x, y, 0.2, 0.04, gx.DenseSolver(), matrix_free=False
+        x, y, 0.2, 0.04, gaussx_linalg.DenseSolver(), matrix_free=False
     )
     value, grad = _mf_value_and_grad(x, y, 0.2, 0.04, _LARGE_SOLVER, matrix_free=True)
     assert abs(float(value) - float(dense)) < 25.0

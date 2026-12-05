@@ -12,7 +12,7 @@ import pytest
 
 pytest.importorskip("numpyro")
 
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -22,8 +22,8 @@ import numpyro.distributions as dist
 import numpyro.distributions as nd
 import numpyro.infer as infer
 import pyrox_gauss
-from gaussx import Kronecker
-from gaussx._testing import tree_allclose
+from gaussx_linalg import Kronecker
+from gaussx_linalg._testing import tree_allclose
 from numpyro import handlers
 from numpyro.infer import SVI, Predictive, Trace_ELBO
 from numpyro.infer.autoguide import AutoNormal
@@ -348,7 +348,7 @@ def test_trace_mean_field_elbo_uses_the_analytic_kl():
     elbo = TraceMeanField_ELBO()
     loss_a = elbo.loss(jr.key(0), {}, model, guide)
     loss_b = elbo.loss(jr.key(1), {}, model, guide)
-    expected = gaussx.gaussian_kl(jnp.ones(3), cov, jnp.zeros(3), cov)
+    expected = gaussx_infer.gaussian_kl(jnp.ones(3), cov, jnp.zeros(3), cov)
     assert jnp.allclose(loss_a, loss_b, rtol=1e-12)
     assert jnp.allclose(loss_a, expected, rtol=1e-10)
 
@@ -356,7 +356,7 @@ def test_trace_mean_field_elbo_uses_the_analytic_kl():
 def test_kl_defers_to_monte_carlo_for_matrix_free_strategies():
     """gh-313 review: a CG strategy asks for matrix-free solves, which the
     closed form would not honour, so numpyro keeps its Monte Carlo KL."""
-    from gaussx import CGSolver
+    from gaussx_linalg import CGSolver
 
     cov = lx.MatrixLinearOperator(
         _random_spd(jr.key(1), 3), lx.positive_semidefinite_tag
@@ -372,5 +372,5 @@ def test_kl_survives_plate_expansion():
     cov = lx.MatrixLinearOperator(2 * jnp.eye(3), lx.positive_semidefinite_tag)
     p = pyrox_gauss.MultivariateNormal(jnp.zeros(3), cov).expand((4,))
     q = pyrox_gauss.MultivariateNormal(jnp.ones(3), cov).expand((4,))
-    expected = gaussx.gaussian_kl(jnp.zeros(3), cov, jnp.ones(3), cov)
+    expected = gaussx_infer.gaussian_kl(jnp.zeros(3), cov, jnp.ones(3), cov)
     assert jnp.allclose(nd.kl_divergence(p, q), jnp.full(4, expected), rtol=1e-12)

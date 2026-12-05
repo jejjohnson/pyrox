@@ -7,7 +7,7 @@ a bias, on 50 points. The suite runs with x64 on (root ``conftest.py``).
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -41,7 +41,7 @@ class _SolverCalled(Exception):
     pass
 
 
-class _RaisingSolver(gaussx.DenseSolver):
+class _RaisingSolver(gaussx_linalg.DenseSolver):
     def solve(self, operator, vector):
         raise _SolverCalled
 
@@ -53,7 +53,7 @@ def test_solver_matches_dense():
     # CG at rtol = atol = 1e-10 against the dense solve, at λ = 0.5 and the
     # tuned λ; the evidence through CG with an exact log-determinant.
     dense = _posterior().optimize_prior_precision()
-    cg = gaussx.CGSolver(rtol=1e-10, atol=1e-10)
+    cg = gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10)
     iterative = _posterior(solver=cg).optimize_prior_precision()
     np.testing.assert_allclose(iterative.prior_precision, dense.prior_precision)
     np.testing.assert_allclose(iterative.mode(0.5), dense.mode(0.5), rtol=1e-5)
@@ -62,8 +62,8 @@ def test_solver_matches_dense():
         iterative.predict(X_STAR), dense.predict(X_STAR), strict=True
     ):
         np.testing.assert_allclose(got, expected, rtol=1e-5)
-    exact_logdet = gaussx.ComposedSolver(
-        solve_strategy=cg, logdet_strategy=gaussx.DenseLogdet()
+    exact_logdet = gaussx_linalg.ComposedSolver(
+        solve_strategy=cg, logdet_strategy=gaussx_linalg.DenseLogdet()
     )
     composed = eqx.tree_at(lambda p: p.solver, iterative, exact_logdet)
     np.testing.assert_allclose(
@@ -72,7 +72,7 @@ def test_solver_matches_dense():
 
 
 def test_solver_is_jittable():
-    posterior = _posterior(solver=gaussx.CGSolver(rtol=1e-10, atol=1e-10))
+    posterior = _posterior(solver=gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10))
     mean, var = eqx.filter_jit(lambda p: p.predict(X_STAR))(posterior)
     eager_mean, eager_var = posterior.predict(X_STAR)
     # jit reorders float64 sums: 3e-10 relative measured

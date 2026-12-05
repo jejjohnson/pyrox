@@ -16,7 +16,7 @@ Three kinds of likelihood ship in this module:
 * **Generic wrapper** — `DistLikelihood` is `pyrox.likelihoods.DistLikelihood`,
   the core observation model over any ``numpyro.distributions.Distribution``
   (``make_dist(eta_i, theta, data_i)``, or the old one-argument ``f -> dist``).
-  Its `build` returns the arguments of `gaussx.CallableLikelihood`, since the
+  Its `build` returns the arguments of `gaussx_infer.CallableLikelihood`, since the
   core imports no gaussx; `_gaussx_likelihood` wraps them, so the inference
   strategies take its derivatives and expectations from gaussx too.
 * `SoftmaxLikelihood` and `HeteroscedasticGaussianLikelihood` are
@@ -33,7 +33,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
 import jax.numpy as jnp
 from jaxtyping import Array, ArrayLike, Float, Int
 from numpyro.distributions.transforms import SoftplusTransform
@@ -92,16 +92,16 @@ def _gaussx_likelihood(
     y: Array,
     theta: dict[str, Array],
     data: Mapping[str, ArrayLike],
-) -> gx.AbstractLikelihood:
+) -> gaussx_infer.AbstractLikelihood:
     """The gaussx likelihood of ``observation`` holding ``y``.
 
     `build` returns it, except for the core `DistLikelihood`, whose `build`
-    returns the ``(log_density, data)`` pair of `gaussx.CallableLikelihood`
+    returns the ``(log_density, data)`` pair of `gaussx_infer.CallableLikelihood`
     (the core imports no gaussx), wrapped here.
     """
     built = observation.build(y, theta, data)
     if isinstance(observation, DistLikelihood):
-        return gx.CallableLikelihood(*built)
+        return gaussx_infer.CallableLikelihood(*built)
     return built
 
 
@@ -115,7 +115,7 @@ def _site_log_prob(
 
     `pyrox.likelihoods._observation_site_log_prob`, the adapter pyrox-ssm
     shares, with `_gaussx_likelihood` as its ``build`` so a `DistLikelihood`
-    is wrapped into `gaussx.CallableLikelihood`.
+    is wrapped into `gaussx_infer.CallableLikelihood`.
     """
     return _observation_site_log_prob(
         observation,
@@ -128,7 +128,7 @@ def _site_log_prob(
 
 class GaussianLikelihood(_GPObservation, _CoreGaussianLikelihood):
     r"""Gaussian observation model $p(y \mid f) = N(y \mid f, \sigma^2)$, over
-    `gaussx.GaussianLikelihood`.
+    `gaussx_infer.GaussianLikelihood`.
 
     The only likelihood with a closed-form expected log-likelihood, so
     `svgp_elbo` and `ConjugateVI` take the analytical Titsias path for it. It
@@ -152,14 +152,14 @@ class GaussianLikelihood(_GPObservation, _CoreGaussianLikelihood):
 
     def build(
         self, y: Array, theta: dict[str, Array], data: Mapping[str, ArrayLike]
-    ) -> gx.GaussianLikelihood:
-        """`gaussx.GaussianLikelihood` holding ``y`` at ``noise_var``."""
-        return gx.GaussianLikelihood(y, self.noise_var)  # ty: ignore[invalid-argument-type]
+    ) -> gaussx_infer.GaussianLikelihood:
+        """`gaussx_infer.GaussianLikelihood` holding ``y`` at ``noise_var``."""
+        return gaussx_infer.GaussianLikelihood(y, self.noise_var)  # ty: ignore[invalid-argument-type]
 
 
 class BernoulliLikelihood(_GPObservation):
     r"""Binary classification likelihood with logit link, over
-    `gaussx.BernoulliLikelihood`.
+    `gaussx_infer.BernoulliLikelihood`.
 
     $p(y \mid f) = \mathrm{Bernoulli}(\sigma(f))$ where $\sigma$ is the
     logistic function. Targets ``y`` are ``{0, 1}`` valued. Scalar latent
@@ -178,13 +178,13 @@ class BernoulliLikelihood(_GPObservation):
 
     def build(
         self, y: Array, theta: dict[str, Array], data: Mapping[str, ArrayLike]
-    ) -> gx.BernoulliLikelihood:
-        """`gaussx.BernoulliLikelihood` holding ``y``."""
-        return gx.BernoulliLikelihood(y)
+    ) -> gaussx_infer.BernoulliLikelihood:
+        """`gaussx_infer.BernoulliLikelihood` holding ``y``."""
+        return gaussx_infer.BernoulliLikelihood(y)
 
 
 class PoissonLikelihood(_GPObservation):
-    r"""Count likelihood with log link, over `gaussx.PoissonLikelihood`.
+    r"""Count likelihood with log link, over `gaussx_infer.PoissonLikelihood`.
 
     $p(y \mid f) = \mathrm{Poisson}(\exp(f))$. Targets ``y`` are non-negative
     integers. Scalar latent (``latent_dim = 1``).
@@ -200,14 +200,14 @@ class PoissonLikelihood(_GPObservation):
 
     def build(
         self, y: Array, theta: dict[str, Array], data: Mapping[str, ArrayLike]
-    ) -> gx.PoissonLikelihood:
-        """`gaussx.PoissonLikelihood` holding ``y``."""
-        return gx.PoissonLikelihood(y)
+    ) -> gaussx_infer.PoissonLikelihood:
+        """`gaussx_infer.PoissonLikelihood` holding ``y``."""
+        return gaussx_infer.PoissonLikelihood(y)
 
 
 class StudentTLikelihood(_GPObservation):
     r"""Heavy-tailed regression $p(y \mid f) = \mathrm{StudentT}(\nu, f, \sigma)$, over
-    `gaussx.StudentTLikelihood`.
+    `gaussx_infer.StudentTLikelihood`.
 
     Robust to outliers — the heavier-than-Gaussian tails downweight
     observations that are far from the latent. Scalar latent
@@ -233,14 +233,14 @@ class StudentTLikelihood(_GPObservation):
 
     def build(
         self, y: Array, theta: dict[str, Array], data: Mapping[str, ArrayLike]
-    ) -> gx.StudentTLikelihood:
-        """`gaussx.StudentTLikelihood` holding ``y`` at ``df`` and ``scale``."""
-        return gx.StudentTLikelihood(y, self.df, self.scale)  # ty: ignore[invalid-argument-type]
+    ) -> gaussx_infer.StudentTLikelihood:
+        """`gaussx_infer.StudentTLikelihood` holding ``y`` at ``df`` and ``scale``."""
+        return gaussx_infer.StudentTLikelihood(y, self.df, self.scale)  # ty: ignore[invalid-argument-type]
 
 
 class SoftmaxLikelihood(_GPObservation):
     r"""Multi-class classification likelihood with softmax link, over
-    `gaussx.SoftmaxLikelihood`.
+    `gaussx_infer.SoftmaxLikelihood`.
 
     Each observation has one latent function value per class:
     ``f`` has shape ``(N, num_classes)`` and
@@ -291,14 +291,15 @@ class SoftmaxLikelihood(_GPObservation):
         y: Int[Array, " N"],
         theta: dict[str, Array],
         data: Mapping[str, ArrayLike],
-    ) -> gx.SoftmaxLikelihood:
-        """`gaussx.SoftmaxLikelihood` holding ``y`` over ``num_classes`` classes."""
-        return gx.SoftmaxLikelihood(y, self.num_classes)
+    ) -> gaussx_infer.SoftmaxLikelihood:
+        """`gaussx_infer.SoftmaxLikelihood` holding ``y`` over ``num_classes``
+        classes."""
+        return gaussx_infer.SoftmaxLikelihood(y, self.num_classes)
 
 
 class HeteroscedasticGaussianLikelihood(_GPObservation):
     r"""Gaussian regression with input-dependent noise, over
-    `gaussx.HeteroscedasticGaussianLikelihood`.
+    `gaussx_infer.HeteroscedasticGaussianLikelihood`.
 
     Each observation consumes two latents — the mean and the
     log-noise-standard-deviation:
@@ -334,6 +335,6 @@ class HeteroscedasticGaussianLikelihood(_GPObservation):
 
     def build(
         self, y: Array, theta: dict[str, Array], data: Mapping[str, ArrayLike]
-    ) -> gx.HeteroscedasticGaussianLikelihood:
-        """`gaussx.HeteroscedasticGaussianLikelihood` holding ``y``."""
-        return gx.HeteroscedasticGaussianLikelihood(y)
+    ) -> gaussx_infer.HeteroscedasticGaussianLikelihood:
+        """`gaussx_infer.HeteroscedasticGaussianLikelihood` holding ``y``."""
+        return gaussx_infer.HeteroscedasticGaussianLikelihood(y)

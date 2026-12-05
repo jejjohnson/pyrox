@@ -19,11 +19,11 @@ One facade, `pyrox_gauss` (`__init__.py` re-exports; implementation in private `
 ## Contracts
 
 - **Never import `pyrox` or a sibling package** (`tests/test_gauss_import_guard.py`: an AST scan plus a subprocess import check). pyrox-gauss sits in tier 0 of this workspace, beside the pyrox core, and the model packages may import it.
-- **Numerics go through gaussx's public API** (`gaussian_log_prob`, `sample_mvn`, `kalman_filter`, `diag_inv`, …). The one private import is `gaussx._linalg._diag_inv._diag_inv_structured`, in `_mvn_prec.py`, which keeps `MultivariateNormalPrecision.variance` on gaussx's exact structured paths with a lazy-inverse fallback; it is pinned with gaussx's version.
+- **Numerics go through gaussx's public API** (`gaussian_log_prob`, `sample_mvn`, `kalman_filter`, `diag_inv`, …). `MultivariateNormalPrecision.variance` calls `gaussx_linalg.diag_inv_structured`, which keeps it on gaussx's exact structured paths, with a lazy-inverse fallback when it returns `None`. No module of gaussx's is imported by a private path.
 - **The GMRF fields stay in gaussx.** `GMRFDistribution` wraps a field and adds no numerics.
 
 ## Docs and tests
 
 - Every public name gets a `::: pyrox_gauss.Name` entry in `docs/api/gauss.md`.
 - `uv run pytest --no-cov packages/pyrox-gauss/tests`.
-- The tests are gaussx's, moved with the code; they import gaussx's test helpers (`gaussx._testing`). Test file basenames start with `test_gauss_` (they must be unique across the workspace).
+- The tests are gaussx's, moved with the code; they import gaussx's test helpers (`gaussx_linalg._testing`, a private module gaussx keeps for its own and these tests). Test file basenames start with `test_gauss_` (they must be unique across the workspace).

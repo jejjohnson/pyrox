@@ -171,7 +171,7 @@ Inter-domain inducing features replace spatial inducing points $Z$ with RKHS inn
 
 ## PathwiseSampler
 
-Efficient posterior function samples via Matheron's rule. Not a protocol — a concrete model-layer component that composes `ConditionedGP` with `gaussx.matheron_update`.
+Efficient posterior function samples via Matheron's rule. Not a protocol — a concrete model-layer component that composes `ConditionedGP` with `gaussx_infer.matheron_update`.
 
 | Sampler | Use case | Prior basis | Update basis | Cost per point |
 |---|---|---|---|---|

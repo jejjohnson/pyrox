@@ -1058,7 +1058,7 @@ def thompson_sampling_step(posterior, key, X_candidates):
   default; use 1024+ for high-dimensional inputs.
 - The Cholesky factorization from training is reused — no additional
   cubic cost at prediction time.
-- **gaussX dependency:** `gaussx.matheron_update` for the conditioning step.
+- **gaussX dependency:** `gaussx_infer.matheron_update` for the conditioning step.
   See [gaussx/features/pathwise_sampling.md](../../gaussx/features/pathwise_sampling.md).
 
 ---

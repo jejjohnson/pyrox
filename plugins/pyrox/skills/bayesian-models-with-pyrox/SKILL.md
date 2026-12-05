@@ -191,7 +191,7 @@ true slope of 2, and the GP's guide holds `RBF.lengthscale`,
 | A deep-ensemble training loop | `pyrox.inference.ensemble_map` / `ensemble_vi` |
 | A GLMM / BYM2 / SPDE model and its INLA approximation | `pyrox_lgm.LGM` + components + `inla()` |
 | A hand-written Laplace evidence of a GMRF model inside NumPyro | `pyrox_lgm.lgm_laplace_factor` on an `LGMPrior` (`lgm_factor` for Gaussian noise) |
-| `cho_solve` / `slogdet` on a covariance | gaussx (`gaussx.solve`, `logdet` on a PSD-tagged operator) |
+| `cho_solve` / `slogdet` on a covariance | gaussx (`gaussx_linalg.solve`, `logdet` on a PSD-tagged operator) |
 
 ## Self-check before you finish
 

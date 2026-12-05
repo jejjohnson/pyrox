@@ -30,7 +30,7 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 import numpyro
-from gaussx import SDEKernel
+from gaussx_infer import SDEKernel
 from jaxtyping import Array, ArrayLike, Bool, Float
 
 from pyrox_ssm._lgssm import LinearGaussianSSMPrior

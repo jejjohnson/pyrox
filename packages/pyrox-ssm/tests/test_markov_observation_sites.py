@@ -14,7 +14,7 @@ crosses zero.
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax.numpy as jnp
 import jax.random as jr
 import numpyro.distributions as dist
@@ -39,14 +39,14 @@ class _BernoulliObservation(AbstractObservation):
     name: str = eqx.field(static=True, default="bernoulli")
 
     def build(self, y, theta, data):
-        return gaussx.BernoulliLikelihood(y)
+        return gaussx_infer.BernoulliLikelihood(y)
 
 
 class _PoissonObservation(AbstractObservation):
     name: str = eqx.field(static=True, default="poisson")
 
     def build(self, y, theta, data):
-        return gaussx.PoissonLikelihood(y)
+        return gaussx_infer.PoissonLikelihood(y)
 
 
 def _cases():
@@ -74,7 +74,7 @@ def test_site_view_of_an_observation_equals_the_protocol_path(name, masked) -> N
     assert jnp.allclose(new.log_prob(F), old.log_prob(F), rtol=RTOL, atol=0.0)
     for a, b in zip(new.site_derivatives(F), old.site_derivatives(F), strict=True):
         assert jnp.allclose(a, b, rtol=RTOL, atol=1e-12)
-    rule = gaussx.GaussHermiteIntegrator(order=20)
+    rule = gaussx_infer.GaussHermiteIntegrator(order=20)
     for a, b in zip(
         _cavity_site_derivatives(new, F, VAR, rule),
         _cavity_site_derivatives(old, F, VAR, rule),
@@ -111,7 +111,7 @@ class _InputNoiseGaussian(AbstractObservation):
 
     def build(self, y, theta, data):
         std = 0.2 + 0.5 * jnp.abs(data["X"][:, 0])
-        return gaussx.CallableLikelihood(
+        return gaussx_infer.CallableLikelihood(
             lambda f_i, d: dist.Normal(f_i, d["std"]).log_prob(d["y"]),
             {"y": y, "std": std},
         )

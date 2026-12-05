@@ -10,7 +10,7 @@ Five guides over the inducing values ``u`` of a `SparseGPPrior`:
 * `WhitenedGuide` — $q(v) = \\mathcal{N}(m_v, L_v L_v^\\top)$ in
   whitened coordinates ``v`` such that ``u = L_{ZZ} v``. The KL term is
   against the standard normal and the predictive uses
-  `gaussx.whitened_svgp_predict` directly. This is the standard
+  `gaussx_infer.whitened_svgp_predict` directly. This is the standard
   parameterization for stable SVGP optimization (Hensman et al., 2015).
 * `NaturalGuide` — $q(u) = \\mathcal{N}(m, S)$ parameterized
   in *natural form* $(\\eta_1, \\eta_2)$ with
@@ -41,19 +41,19 @@ All five expose the same building-block interface:
   `SparseGPPrior.inducing_operator`.
 
 All Gaussian linear-algebra is delegated to ``gaussx``: natural-parameter
-conversions go through `gaussx.natural_to_mean_cov` /
-`gaussx.mean_cov_to_natural`, the damped natural update through
-`gaussx.damped_natural_update`, log-densities through
-`gaussx.gaussian_log_prob`, KL through
-`gaussx.gaussian_kl`, and Cholesky through
-`gaussx.cholesky` / `gaussx.safe_cholesky`. The
+conversions go through `gaussx_infer.natural_to_mean_cov` /
+`gaussx_infer.mean_cov_to_natural`, the damped natural update through
+`gaussx_infer.damped_natural_update`, log-densities through
+`gaussx_infer.gaussian_log_prob`, KL through
+`gaussx_infer.gaussian_kl`, and Cholesky through
+`gaussx_linalg.cholesky` / `gaussx_linalg.safe_cholesky`. The
 `NaturalGuide` ``sample`` / ``log_prob`` paths route through
 `pyrox_gauss.MultivariateNormalPrecision` so the precision Cholesky
 is used directly without ever materializing $\\Sigma$. The same
 primitives back the future natural-gradient and CVI inference paths.
 
 Each guide accepts an optional ``solver`` field
-(`gaussx.AbstractSolverStrategy`). In `FullRankGuide`, `MeanFieldGuide`
+(`gaussx_linalg.AbstractSolverStrategy`). In `FullRankGuide`, `MeanFieldGuide`
 and `DeltaGuide` it is the solver of every solve and log-determinant
 against the inducing covariance $K_{ZZ}$ in ``predict`` and
 ``kl_divergence`` (pyrox#560), and of ``log_prob``; ``None`` keeps
@@ -76,18 +76,20 @@ import einx
 import jax
 import jax.numpy as jnp
 import lineax as lx
-from gaussx import (
-    AbstractSolverStrategy,
-    DenseSolver,
-    cholesky,
+from gaussx_infer import (
     damped_natural_update,
     gaussian_kl,
     gaussian_log_prob,
     natural_to_mean_cov,
+    whitened_svgp_predict,
+)
+from gaussx_linalg import (
+    AbstractSolverStrategy,
+    DenseSolver,
+    cholesky,
     safe_cholesky,
     solve_matrix,
     symmetrize,
-    whitened_svgp_predict,
 )
 from jaxtyping import Array, Float
 from pyrox_gauss import MultivariateNormalPrecision
@@ -146,7 +148,7 @@ def _svgp_predict_unwhitened(
     $$
 
     by reduction to the whitened SVGP predictive
-    (`gaussx.whitened_svgp_predict`): if ``u = L_{ZZ} v`` with
+    (`gaussx_infer.whitened_svgp_predict`): if ``u = L_{ZZ} v`` with
     ``v ~ q(v) = N(m_v, S_v)`` then ``m_v = L_{ZZ}^{-1} m`` and
     ``S_v = L_{ZZ}^{-1} S L_{ZZ}^{-T}``. The whitened predictive uses
     only ``L_{v} = chol(S_v)`` and is ``O(M^2 N)`` after the
@@ -166,7 +168,7 @@ def _svgp_predict_unwhitened(
             einx.id("i j -> j i", Sv_left)
         ),
     )  # L_zz^{-1} S L_zz^{-T}, shape (M, M)
-    # Cholesky via gaussx.safe_cholesky — adaptive jitter handles the
+    # Cholesky via gaussx_linalg.safe_cholesky — adaptive jitter handles the
     # near-singular S=0 case (DeltaGuide) and the float32 paths where a
     # hard-coded jitter rounds to zero. Symmetrize first for numerics.
     Lv = safe_cholesky(_possemi_cov_operator(symmetrize(Sv)))
@@ -184,7 +186,7 @@ def _svgp_predict_with_solver(
     r"""Predictive moments of an unwhitened guide, every solve through ``solver``.
 
     With $B = K_{ZZ}^{-1} K_{ZX}$ from one matrix right-hand side
-    (`gaussx.solve_matrix`) and $S = R R^\top$,
+    (`gaussx_linalg.solve_matrix`) and $S = R R^\top$,
 
     $$
     \mu_n = b_n^\top m, \qquad
@@ -239,11 +241,11 @@ class FullRankGuide(Guide):
         scale_tril: Lower-triangular Cholesky factor of the variational
             covariance, shape ``(M, M)``. The covariance is
             ``S = scale_tril @ scale_tril.T``.
-        solver: Optional `gaussx.AbstractSolverStrategy`. ``log_prob``
+        solver: Optional `gaussx_linalg.AbstractSolverStrategy`. ``log_prob``
             solves against $S$ with it, and ``predict`` and
             ``kl_divergence`` solve against $K_{ZZ}$ with it (pyrox#560);
             ``None`` keeps a Cholesky factor of $K_{ZZ}$ in those two and
-            `gaussx.DenseSolver` in ``log_prob``. An iterative solver's
+            `gaussx_linalg.DenseSolver` in ``log_prob``. An iterative solver's
             tolerance enters the ELBO: a relative error $\delta$ in
             $K_{ZZ}^{-1} K_{ZX}$ moves each predictive variance by about
             $\delta k_{nn}$.
@@ -277,7 +279,7 @@ class FullRankGuide(Guide):
         return self.mean + einx.dot("i j, j -> i", self.scale_tril, eps)
 
     def log_prob(self, u: Float[Array, " ..."]) -> Float[Array, ""]:  # ty: ignore[invalid-method-override]
-        r"""Variational log density ``\log q(u)`` via `gaussx.gaussian_log_prob`.
+        r"""Variational log density ``\log q(u)`` via `gaussx_infer.gaussian_log_prob`.
 
         Delegates the ``solve`` and ``logdet`` work to the configured
         solver so the user-supplied `solver` actually controls the
@@ -293,7 +295,7 @@ class FullRankGuide(Guide):
     def kl_divergence(self, prior_cov: lx.AbstractLinearOperator) -> Float[Array, ""]:
         r"""``KL(q(u) || p(u))`` against an inducing prior with zero mean.
 
-        `gaussx.gaussian_kl`, whose solves and log-determinant against
+        `gaussx_infer.gaussian_kl`, whose solves and log-determinant against
         ``prior_cov`` go through ``solver`` (structural dispatch when
         ``None``).
         """
@@ -311,7 +313,7 @@ class FullRankGuide(Guide):
         r"""Predictive ``(mean, variance)`` at points with cross-cov ``K_xz``.
 
         With ``solver=None`` it reduces to the whitened predictive with a
-        Cholesky factor of ``K_zz_op`` (`gaussx.whitened_svgp_predict`);
+        Cholesky factor of ``K_zz_op`` (`gaussx_infer.whitened_svgp_predict`);
         with a solver, every solve against $K_{ZZ}$ goes through it and
         no root is formed (`_svgp_predict_with_solver`).
         """
@@ -337,7 +339,7 @@ class MeanFieldGuide(Guide):
         mean: Variational mean ``m`` of shape ``(M,)``.
         scale: Per-coordinate standard deviations ``s`` of shape ``(M,)``.
             Must be strictly positive.
-        solver: Optional `gaussx.AbstractSolverStrategy`, as in
+        solver: Optional `gaussx_linalg.AbstractSolverStrategy`, as in
             `FullRankGuide`. ``None`` by default.
     """
 
@@ -365,7 +367,7 @@ class MeanFieldGuide(Guide):
         return self.mean + self.scale * eps
 
     def log_prob(self, u: Float[Array, " ..."]) -> Float[Array, ""]:  # ty: ignore[invalid-method-override]
-        r"""Variational log density ``\log q(u)`` via `gaussx.gaussian_log_prob`.
+        r"""Variational log density ``\log q(u)`` via `gaussx_infer.gaussian_log_prob`.
 
         The covariance operator is built from the per-coordinate scales
         as a `lineax.MatrixLinearOperator` tagged
@@ -424,7 +426,7 @@ class WhitenedGuide(Guide):
         scale_tril: Lower-triangular Cholesky factor of the whitened
             variational covariance, shape ``(M, M)``. The covariance in
             whitened space is ``L_v @ L_v.T``.
-        solver: Optional `gaussx.AbstractSolverStrategy` for ``log_prob``,
+        solver: Optional `gaussx_linalg.AbstractSolverStrategy` for ``log_prob``,
             which solves against $L_v L_v^\top$. It does not apply to
             ``predict`` or ``kl_divergence`` (pyrox#560): ``u = L_{ZZ} v``
             needs the Cholesky factor of $K_{ZZ}$, which no other solver
@@ -456,7 +458,7 @@ class WhitenedGuide(Guide):
         return self.mean + einx.dot("i j, j -> i", self.scale_tril, eps)
 
     def log_prob(self, v: Float[Array, " ..."]) -> Float[Array, ""]:  # ty: ignore[invalid-method-override]
-        r"""Whitened ``\log q(v)`` via `gaussx.gaussian_log_prob`.
+        r"""Whitened ``\log q(v)`` via `gaussx_infer.gaussian_log_prob`.
 
         Delegates ``solve`` and ``logdet`` to the configured solver so
         the user-supplied `solver` controls the numerical path
@@ -507,7 +509,7 @@ class WhitenedGuide(Guide):
         K_zz_op: lx.AbstractLinearOperator,
         K_xx_diag: Float[Array, " N"],
     ) -> tuple[Float[Array, " N"], Float[Array, " N"]]:
-        """Predictive ``(mean, variance)`` via `gaussx.whitened_svgp_predict`.
+        """Predictive ``(mean, variance)`` via `gaussx_infer.whitened_svgp_predict`.
 
         Always on the Cholesky factor of ``K_zz_op``, which the whitened
         coordinates are defined by; ``solver`` does not apply here.
@@ -529,7 +531,7 @@ class NaturalGuide(Guide):
     $$
 
     The moments are recovered on demand via `mean` and
-    `covariance`, which delegate to `gaussx.natural_to_mean_cov`.
+    `covariance`, which delegate to `gaussx_infer.natural_to_mean_cov`.
 
     The natural form is the parameterization of choice for *natural-
     gradient* and *conjugate-computation variational inference* (CVI)
@@ -537,20 +539,20 @@ class NaturalGuide(Guide):
     as the prior, the natural-gradient direction equals the difference
     in natural parameters. `natural_update` exposes that step
     with a damping factor ``rho`` and delegates to
-    `gaussx.damped_natural_update` so the same primitive is shared
+    `gaussx_infer.damped_natural_update` so the same primitive is shared
     with future natural-gradient EP / VI / Newton workflows.
 
     Attributes:
         nat1: First natural parameter ``eta_1`` of shape ``(M,)``.
         nat2: Second natural parameter ``eta_2`` of shape ``(M, M)``,
             symmetric negative-definite.
-        solver: Optional `gaussx.AbstractSolverStrategy` used for
+        solver: Optional `gaussx_linalg.AbstractSolverStrategy` used for
             ``solve`` and ``logdet`` against the precision operator
             ``Lambda = -2 nat2``. ``sample`` and ``log_prob`` route
             through `pyrox_gauss.MultivariateNormalPrecision` with
             this solver — efficient because the precision form avoids
             ever materializing $\Sigma$. ``None`` defaults to
-            `gaussx.DenseSolver`.
+            `gaussx_linalg.DenseSolver`.
     """
 
     nat1: Float[Array, " M"]
@@ -583,7 +585,7 @@ class NaturalGuide(Guide):
     def _moment_mean(self) -> Float[Array, " M"]:
         """Moment-form mean via one structured solve — no covariance build.
 
-        `gaussx.natural_to_mean_cov` returns the covariance as a
+        `gaussx_infer.natural_to_mean_cov` returns the covariance as a
         *lazy* inverse operator, so discarding it here is free.
         """
         nat2_op = _negsemi_cov_operator(self.nat2)
@@ -593,7 +595,7 @@ class NaturalGuide(Guide):
         return m
 
     def _moments(self) -> tuple[Float[Array, " M"], Float[Array, "M M"]]:
-        """Return ``(mean, cov_array)`` via `gaussx.natural_to_mean_cov`."""
+        """Return ``(mean, cov_array)`` via `gaussx_infer.natural_to_mean_cov`."""
         nat2_op = _negsemi_cov_operator(self.nat2)
         m, cov_op = natural_to_mean_cov(
             self.nat1, nat2_op, solver=_resolve_solver(self.solver)
@@ -643,7 +645,7 @@ class NaturalGuide(Guide):
     def kl_divergence(self, prior_cov: lx.AbstractLinearOperator) -> Float[Array, ""]:
         r"""``KL(q(u) || p(u))`` against an inducing prior with zero mean.
 
-        `gaussx.gaussian_kl` in moment form, with structural dispatch
+        `gaussx_infer.gaussian_kl` in moment form, with structural dispatch
         against ``prior_cov``: this guide's ``solver`` is the solver of
         its precision $\Lambda$, not of $K_{ZZ}$.
         """
@@ -667,7 +669,7 @@ class NaturalGuide(Guide):
         nat2_hat: Float[Array, "M M"],
         rho: float | Float[Array, ""] = 1.0,
     ) -> NaturalGuide:
-        r"""Damped natural-parameter update via `gaussx.damped_natural_update`.
+        r"""Damped natural-parameter update via `gaussx_infer.damped_natural_update`.
 
         Returns a new `NaturalGuide` whose natural parameters are
         the convex combination
@@ -718,10 +720,10 @@ class DeltaGuide(Guide):
         loc: The point at which the variational mass concentrates,
             shape ``(M,)``. This is also the MAP estimate of the
             inducing values when used inside a maximization loop.
-        solver: Optional `gaussx.AbstractSolverStrategy` passed
-            to `gaussx.gaussian_log_prob` when computing
+        solver: Optional `gaussx_linalg.AbstractSolverStrategy` passed
+            to `gaussx_infer.gaussian_log_prob` when computing
             ``-log p(loc)`` against the prior covariance in
-            `kl_divergence` (``None`` is `gaussx.DenseSolver` there), and
+            `kl_divergence` (``None`` is `gaussx_linalg.DenseSolver` there), and
             the solver of ``predict`` against $K_{ZZ}$ (pyrox#560; ``None``
             keeps its Cholesky factor).
     """
@@ -774,7 +776,7 @@ class DeltaGuide(Guide):
         so we return that. With this convention the standard ELBO
         ``ELL - kl_divergence`` reduces to the joint log-density
         ``log p(y, loc)``, which is exactly the MAP objective. Computed
-        via `gaussx.gaussian_log_prob` so the same solver / logdet
+        via `gaussx_infer.gaussian_log_prob` so the same solver / logdet
         primitives back this path as the rest of the GP surface.
         """
         loc = self.loc
@@ -796,11 +798,11 @@ class DeltaGuide(Guide):
         reduction ``k(x, x) - K_{xZ} K_{ZZ}^{-1} K_{Zx}`` *exactly* —
         no posterior-uncertainty contribution and no Cholesky jitter.
 
-        Implemented by calling `gaussx.whitened_svgp_predict`
+        Implemented by calling `gaussx_infer.whitened_svgp_predict`
         directly with the whitened mean ``L_{ZZ}^{-1} loc`` and a zero
         whitened Cholesky factor. The shared
         `_svgp_predict_unwhitened` helper would route the zero
-        variational covariance through `gaussx.safe_cholesky`,
+        variational covariance through `gaussx_linalg.safe_cholesky`,
         which injects jitter to make the input PD and would add a tiny
         spurious variance term. Bypassing that path keeps the
         `DeltaGuide` predictive numerically equal to the prior

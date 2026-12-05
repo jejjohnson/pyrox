@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -19,20 +20,22 @@ def _fields():
     rows = np.r_[np.arange(n), np.arange(1, n)]
     cols = np.r_[np.arange(n), np.arange(n - 1)]
     degree = jnp.r_[1.0, 2.0 * jnp.ones(n - 2), 1.0]
-    structure = gx.SparseOperator.from_coo(
+    structure = gaussx_linalg.SparseOperator.from_coo(
         rows, cols, jnp.r_[degree, -jnp.ones(n - 1)], (n, n), symmetric=True
     )
-    precision = gx.SparseOperator.from_coo(
+    precision = gaussx_linalg.SparseOperator.from_coo(
         rows, cols, jnp.r_[degree + 1.0, -jnp.ones(n - 1)], (n, n), symmetric=True
     )
     null = jnp.ones(n) / jnp.sqrt(n)
-    proper = gx.GaussianMRF(jnp.zeros(n), precision)
+    proper = gaussx_infer.GaussianMRF(jnp.zeros(n), precision)
     return {
         "proper": proper,
         "constrained": proper.condition_on_constraints(jnp.ones(n), 0.0),
-        "intrinsic": gx.IntrinsicGMRF(jnp.zeros(n), 1.5, structure, null),
-        "soft": gx.IntrinsicGMRF(jnp.zeros(n), 1.5, structure, null, constraint="soft"),
-        "dense": gx.GaussianMRF(
+        "intrinsic": gaussx_infer.IntrinsicGMRF(jnp.zeros(n), 1.5, structure, null),
+        "soft": gaussx_infer.IntrinsicGMRF(
+            jnp.zeros(n), 1.5, structure, null, constraint="soft"
+        ),
+        "dense": gaussx_infer.GaussianMRF(
             jnp.ones(3),
             lx.MatrixLinearOperator(2.0 * jnp.eye(3), lx.positive_semidefinite_tag),
         ),

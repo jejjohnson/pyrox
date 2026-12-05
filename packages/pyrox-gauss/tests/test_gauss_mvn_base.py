@@ -7,12 +7,13 @@ import pytest
 
 pytest.importorskip("numpyro")
 
-import gaussx
+import gaussx_infer
+import gaussx_linalg
 import jax.numpy as jnp
 import jax.random as jr
 import numpyro.distributions as nd
 import pyrox_gauss
-from gaussx._testing import (
+from gaussx_linalg._testing import (
     default_tolerances,
     psd_operator,
     random_pd_matrix,
@@ -52,8 +53,8 @@ def test_native_operators_are_the_stored_fields():
     assert cov.covariance_operator is cov.cov_operator
     assert prec.precision_operator is prec.prec_operator
     # The other one is the lazy inverse, whose inverse is the original.
-    assert gaussx.inv(prec.covariance_operator) is prec.prec_operator
-    assert gaussx.inv(cov.precision_operator) is cov.cov_operator
+    assert gaussx_linalg.inv(prec.covariance_operator) is prec.prec_operator
+    assert gaussx_linalg.inv(cov.precision_operator) is cov.cov_operator
 
 
 @pytest.mark.parametrize("which", ["covariance", "precision"])
@@ -89,7 +90,7 @@ def test_kl_all_four_combinations():
     Sigma_q = random_pd_matrix(key_cov, mu_p.shape[0])
     cov_q = MultivariateNormal(mu_q, psd_operator(Sigma_q))
     prec_q = MultivariateNormalPrecision(mu_q, psd_operator(jnp.linalg.inv(Sigma_q)))
-    expected = gaussx.gaussian_kl(
+    expected = gaussx_infer.gaussian_kl(
         mu_p, psd_operator(Sigma_p), mu_q, psd_operator(Sigma_q)
     )
     for p in (cov_p, prec_p):

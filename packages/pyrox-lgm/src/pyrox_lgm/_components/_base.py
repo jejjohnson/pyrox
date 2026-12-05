@@ -14,7 +14,8 @@ import abc
 from typing import Literal
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax.numpy as jnp
 import lineax as lx
 import numpy as np
@@ -71,7 +72,7 @@ class AbstractComponent(eqx.Module):
         *,
         constraint: Constraint = "hard",
         soft_constraint_scale: float = 1e-3,
-    ) -> gx.GaussianMRF | gx.IntrinsicGMRF:
+    ) -> gaussx_infer.GaussianMRF | gaussx_infer.IntrinsicGMRF:
         r"""The GMRF of the field given its hyperparameters.
 
         Args:
@@ -84,7 +85,9 @@ class AbstractComponent(eqx.Module):
         """
 
     def assembly_precision(
-        self, theta: dict[str, Array], gmrf: gx.GaussianMRF | gx.IntrinsicGMRF
+        self,
+        theta: dict[str, Array],
+        gmrf: gaussx_infer.GaussianMRF | gaussx_infer.IntrinsicGMRF,
     ) -> lx.AbstractLinearOperator:
         """The precision an `LGM` assembles into its sparse block-diagonal.
 
@@ -93,12 +96,12 @@ class AbstractComponent(eqx.Module):
         operator that cannot be assembled entry-wise (a grid SPDE's spectral
         function) returns an equivalent sparse one here.
         """
-        if isinstance(gmrf, gx.IntrinsicGMRF):
+        if isinstance(gmrf, gaussx_infer.IntrinsicGMRF):
             return scale_operator(gmrf.structure, gmrf.precision_scale)
         return gmrf.precision
 
     def constraint_basis(
-        self, gmrf: gx.GaussianMRF | gx.IntrinsicGMRF
+        self, gmrf: gaussx_infer.GaussianMRF | gaussx_infer.IntrinsicGMRF
     ) -> Float[Array, "n c"] | None:
         """Orthonormal basis of the hard constraints ``inla()`` imposes.
 
@@ -108,9 +111,11 @@ class AbstractComponent(eqx.Module):
         constrains only the sum and keeps the linear trend; the density's
         rank is unchanged.
         """
-        return gmrf.null_space if isinstance(gmrf, gx.IntrinsicGMRF) else None
+        return gmrf.null_space if isinstance(gmrf, gaussx_infer.IntrinsicGMRF) else None
 
-    def projector(self, index: Int[ArrayLike, " n_obs"]) -> gx.SparseOperator:
+    def projector(
+        self, index: Int[ArrayLike, " n_obs"]
+    ) -> gaussx_linalg.SparseOperator:
         """``(n_obs, n_nodes)`` selector with a one where observation i sits.
 
         Args:
@@ -125,7 +130,7 @@ class AbstractComponent(eqx.Module):
                 f"[{index.min()}, {index.max()}]"
             )
         m = index.shape[0]
-        return gx.SparseOperator.from_coo(
+        return gaussx_linalg.SparseOperator.from_coo(
             np.arange(m), index, jnp.ones(m), (m, self.n_nodes)
         )
 
@@ -189,7 +194,7 @@ def scale_operator(
     ``scale * SparseOperator`` would otherwise become a generic lineax
     ``MulLinearOperator`` and lose the sparse-Cholesky dispatch.
     """
-    if isinstance(operator, gx.SparseOperator):
+    if isinstance(operator, gaussx_linalg.SparseOperator):
         return eqx.tree_at(lambda o: o.values, operator, scale * operator.values)
     if isinstance(operator, lx.DiagonalLinearOperator):
         return lx.DiagonalLinearOperator(scale * operator.diagonal)

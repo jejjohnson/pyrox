@@ -1,7 +1,7 @@
 """The Markov strategies on `pyrox.likelihoods.DistLikelihood` (gh-376).
 
 `as_gaussx_likelihood` wraps the ``(log_density, data)`` pair that
-`DistLikelihood.build` returns into a `gaussx.CallableLikelihood`. A
+`DistLikelihood.build` returns into a `gaussx_infer.CallableLikelihood`. A
 Bernoulli or Poisson written as a NumPyro distribution must give what the
 protocol likelihoods of `ssm_reference` give; both sides evaluate one density
 through exact formulas, so they agree to float64 round-off (``rtol=1e-10``,
@@ -13,7 +13,7 @@ evidence inside NUTS. pyrox-ssm's tests import nothing from pyrox-gp, and
 
 from __future__ import annotations
 
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -74,11 +74,11 @@ def test_site_view_equals_the_protocol_likelihood(name, masked) -> None:
     mask = MASK if masked else None
     new = as_gaussx_likelihood(dist_lik, y, mask=mask)
     old = as_gaussx_likelihood(protocol, y, mask=mask)
-    assert isinstance(new, gaussx.CallableLikelihood)
+    assert isinstance(new, gaussx_infer.CallableLikelihood)
     assert jnp.allclose(new.log_prob(F), old.log_prob(F), rtol=RTOL, atol=0.0)
     for a, b in zip(new.site_derivatives(F), old.site_derivatives(F), strict=True):
         assert jnp.allclose(a, b, rtol=RTOL, atol=1e-12)
-    rule = gaussx.GaussHermiteIntegrator(order=20)
+    rule = gaussx_infer.GaussHermiteIntegrator(order=20)
     for a, b in zip(
         _cavity_site_derivatives(new, F, VAR, rule),
         _cavity_site_derivatives(old, F, VAR, rule),

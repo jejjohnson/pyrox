@@ -11,7 +11,7 @@ from __future__ import annotations
 import jax
 import jax.numpy as jnp
 import pytest
-from gaussx import newton_update
+from gaussx_infer import newton_update
 from pyrox_gp import (
     RBF,
     BernoulliLikelihood,
@@ -34,7 +34,7 @@ def _dense_site_posterior(K, nat1, precision, prior_mean):
     """The posterior marginals of diagonal sites, by dense Cholesky (a reference).
 
     The algebra pyrox-gp's own ``_posterior_from_diag_sites`` did before
-    pyrox#551 moved it to ``gaussx.site_posterior``.
+    pyrox#551 moved it to ``gaussx_infer.site_posterior``.
     """
     K_reg = K + jnp.diag(1.0 / precision)
     L = jnp.linalg.cholesky(K_reg)

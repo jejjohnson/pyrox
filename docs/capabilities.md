@@ -174,12 +174,12 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 | Name | Kind | What it does |
 |---|---|---|
-| `BernoulliLikelihood` | class | Binary classification likelihood with logit link, over `gaussx.BernoulliLikelihood`. |
-| `GaussianLikelihood` | class | Gaussian observation model $p(y \mid f) = N(y \mid f, \sigma^2)$, over `gaussx.GaussianLikelihood`. |
-| `HeteroscedasticGaussianLikelihood` | class | Gaussian regression with input-dependent noise, over `gaussx.HeteroscedasticGaussianLikelihood`. |
-| `PoissonLikelihood` | class | Count likelihood with log link, over `gaussx.PoissonLikelihood`. |
-| `SoftmaxLikelihood` | class | Multi-class classification likelihood with softmax link, over `gaussx.SoftmaxLikelihood`. |
-| `StudentTLikelihood` | class | Heavy-tailed regression $p(y \mid f) = \mathrm{StudentT}(\nu, f, \sigma)$, over `gaussx.StudentTLikelihood`. |
+| `BernoulliLikelihood` | class | Binary classification likelihood with logit link, over `gaussx_infer.BernoulliLikelihood`. |
+| `GaussianLikelihood` | class | Gaussian observation model $p(y \mid f) = N(y \mid f, \sigma^2)$, over `gaussx_infer.GaussianLikelihood`. |
+| `HeteroscedasticGaussianLikelihood` | class | Gaussian regression with input-dependent noise, over `gaussx_infer.HeteroscedasticGaussianLikelihood`. |
+| `PoissonLikelihood` | class | Count likelihood with log link, over `gaussx_infer.PoissonLikelihood`. |
+| `SoftmaxLikelihood` | class | Multi-class classification likelihood with softmax link, over `gaussx_infer.SoftmaxLikelihood`. |
+| `StudentTLikelihood` | class | Heavy-tailed regression $p(y \mid f) = \mathrm{StudentT}(\nu, f, \sigma)$, over `gaussx_infer.StudentTLikelihood`. |
 
 #### Model-facing GP entry points — ``GPPrior``, ``ConditionedGP``, and NumPyro hooks. (`pyrox_gp._models`)
 
@@ -646,16 +646,16 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 | Name | Kind | What it does |
 |---|---|---|
-| `ConstantSDE` | class | Re-exported from `gaussx`. |
-| `CosineSDE` | class | Re-exported from `gaussx`. |
-| `IntegratedWienerSDE` | class | Re-exported from `gaussx`. |
-| `MaternSDE` | class | Re-exported from `gaussx`. |
-| `PeriodicSDE` | class | Re-exported from `gaussx`. |
-| `ProductSDE` | class | Re-exported from `gaussx`. |
-| `QuasiPeriodicSDE` | class | Re-exported from `gaussx`. |
-| `SDEKernel` | class | Re-exported from `gaussx`. |
-| `SDEParams` | class | Re-exported from `gaussx`. |
-| `SumSDE` | class | Re-exported from `gaussx`. |
+| `ConstantSDE` | class | Re-exported from `gaussx_infer`. |
+| `CosineSDE` | class | Re-exported from `gaussx_infer`. |
+| `IntegratedWienerSDE` | class | Re-exported from `gaussx_infer`. |
+| `MaternSDE` | class | Re-exported from `gaussx_infer`. |
+| `PeriodicSDE` | class | Re-exported from `gaussx_infer`. |
+| `ProductSDE` | class | Re-exported from `gaussx_infer`. |
+| `QuasiPeriodicSDE` | class | Re-exported from `gaussx_infer`. |
+| `SDEKernel` | class | Re-exported from `gaussx_infer`. |
+| `SDEParams` | class | Re-exported from `gaussx_infer`. |
+| `SumSDE` | class | Re-exported from `gaussx_infer`. |
 
 ### `pyrox_ssm.flows`
 
@@ -1256,406 +1256,399 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 <!-- upstream -->
 
-Listed at gaussx 0.9.0, kernellib 0.0.23, geonnax 0.2.0, functax 0.0.15.
+Listed at gaussx-linalg 0.10.0, gaussx-infer 0.10.0, kernellib 0.0.24, geonnax 0.2.0, functax 0.0.17.
 
-## Upstream: `gaussx`
+## Upstream: `gaussx-linalg`
 
-Structured linear algebra and Gaussians: solve / logdet / Cholesky on structured operators, Gaussian densities and KLs, GP conditioning, Kalman filters, quadrature. Use it instead of `jnp.linalg` or `cho_solve` on a covariance.
+Structured linear algebra: solve / logdet / Cholesky on structured operators, solver strategies, preconditioners and precision builders. Use it instead of `jnp.linalg` or `cho_solve` on a covariance.
 
-### `gaussx`
+### `gaussx_linalg`
 
 | Name | Kind | What it does |
 |---|---|---|
-| `AbstractIntegrator` | class | Protocol for Gaussian integral approximation. |
-| `AbstractLikelihood` | class | Base class for likelihood functions with optional analytical ELL. |
-| `AbstractLogdetStrategy` | class | Protocol for a log-determinant strategy. |
-| `AbstractPreconditioner` | class | Protocol for preconditioners that produce an approximate inverse. |
-| `AbstractSketch` | class | A random sketching matrix S ∈ ℝ^(d × M), sampled once. |
-| `AbstractSmoother` | class | A smoother u ← S(u, b) for A u = b on one level. |
-| `AbstractSolveStrategy` | class | Protocol for a linear-solve strategy. |
-| `AbstractSolverStrategy` | class | Protocol for a solver strategy that pairs a solve and a log-determinant. |
-| `AssumedDensityFilter` | class | KL-optimal Gaussian projection of g(x) via moment matching. |
-| `AutoSolver` | class | Automatic solver selection from the operator's type, size and tags. |
-| `BBMMSolver` | class | CG solve and SLQ logdet with BBMM's defaults (Gardner et al. 2018). |
-| `BYM2GMRF` | class | The BYM2 pair (b, u*) (Riebler et al., 2016), with its exact density. |
-| `BernoulliLikelihood` | class | Bernoulli likelihood with logit link. |
-| `BinomialLikelihood` | class | Binomial likelihood with logit link. |
-| `BlockDiag` | class | Block-diagonal operator A = blockdiag(A_1, …, A_D), one block per slice. |
-| `BlockTriDiag` | class | Block-tridiagonal operator A with a symmetric off-diagonal band. |
-| `CGSolver` | class | Conjugate-gradient solve with a stochastic log-determinant. |
-| `CUR` | class | CUR decomposition A ≈ C U R, with C = A_:,J and R = A_I,:. |
-| `CallableLikelihood` | class | A factorised likelihood from a per-site log density. |
-| `CapacitanceSolver` | class | Solve a base system subject to homogeneous point constraints. |
-| `Chandrupatla` | class | Chandrupatla's hybrid inverse-quadratic / bisection root finder. |
-| `ColumnID` | class | Column interpolative decomposition A ≈ A_:,J X. |
-| `ComposedSolver` | class | Mix-and-match a solve and a log-determinant from different strategies. |
-| `ConstantSDE` | class | State-space form of the constant kernel k(τ) = σ_k². |
-| `ConstrainedGMRF` | class | A `GaussianMRF` conditioned on hard linear constraints A_c x = e. |
-| `CosineSDE` | class | State-space form of the cosine kernel k(τ) = σ_k² cos(ω₀ τ). |
-| `CubatureIntegrator` | class | Third-order spherical-radial cubature on 2 D_x equally weighted points. |
-| `DAREResult` | class | Output of `dare`: the steady-state covariance Σ_x,∞ and gain G_∞. |
-| `DenseFallbackWarning` | class | Warning emitted when a structured primitive materialises an operator. |
-| `DenseLogdet` | class | Exact log-determinant by gaussx's structural dispatch. |
-| `DenseSolver` | class | Exact solver strategy through gaussx structural dispatch. |
-| `DiagonalSplit` | class | A system A = base + diag(diagonal), read back into its two parts. |
-| `DiagonalizedOperator` | class | Linear operator A = W⁻¹ diag(γ) W given by a transform pair. |
-| `EigenDecomposition` | class | Precomputed eigendecomposition A = V diag(γ) V⁻¹ of a square matrix. |
-| `EmissionModel` | class | Linear observation (emission) model with a dense observation operator H. |
-| `FITCPreconditioner` | class | Nyström-plus-diagonal ("FITC") preconditioner of A = K_XX + Λ. |
-| `FifthOrderCubatureIntegrator` | class | Fifth-order fully symmetric cubature on 2 D_x² + 1 points. |
-| `FilterState` | class | Output of ``kalman_filter``: the filtered and predicted moments of x_t. |
-| `FixedPointState` | class | Carry of the fixed-point smoother for one save time s. |
-| `GaussHermiteIntegrator` | class | Gauss-Hermite integrator: a tensor-product rule on order^D_x points. |
-| `GaussianExpFam` | class | Gaussian 𝒩(μ, Σ) held by its natural parameters (Λ μ, −½ Λ). |
-| `GaussianLikelihood` | class | Gaussian likelihood with isotropic noise, with a closed-form ELL. |
-| `GaussianMRF` | class | Gaussian Markov random field x ~ 𝒩(μ, Λ⁻¹) with a structured precision Λ. |
-| `GaussianPrior` | class | Gaussian prior z ~ 𝒩(μ, L Lᵀ), with the maps to and from the whitened ω. |
-| `GaussianSites` | class | Time-varying Gaussian likelihood sites in natural parameterization. |
-| `GaussianSketch` | class | Gaussian sketch: i.i.d. entries S_ij ~ 𝒩(0, 1/d). |
-| `GaussianState` | class | Gaussian belief as a pair of mean and covariance operator. |
-| `HeteroscedasticGaussianLikelihood` | class | Heteroscedastic Gaussian likelihood with input-dependent noise. |
-| `IndefiniteSLQLogdet` | class | Stochastic log \|det(A + σ I)\| for symmetric, possibly indefinite, A. |
-| `InformationDiagnostics` | class | Output of `information_diagnostics`. |
-| `IntegratedWienerSDE` | class | State-space form of the p-times integrated Wiener process. |
-| `InterpolatedOperator` | class | Structured kernel interpolation A = W_interp K_ℐℐ W_interpᵀ ≈ K_XX. |
-| `IntrinsicGMRF` | class | Improper Gaussian field x ~ 𝒩(μ, (τ R)⁺) on the complement of ker R. |
-| `JacobiPreconditioner` | class | Diagonal preconditioner M⁻¹ = diag(1 / \|diag(A)\|). |
-| `KeyedSolver` | class | Bind a PRNG key to a strategy's stochastic log-determinant (gh-384). |
-| `Kronecker` | class | Kronecker product A = A_1 ⊗ … ⊗ A_D, applied one factor at a time. |
-| `KroneckerSum` | class | Kronecker sum A_1 ⊕ A_2 = A_1 ⊗ I + I ⊗ A_2 of two square operators. |
-| `KroneckerSumSqrt` | class | Symmetric square root S of A_1 ⊕ A_2 from the factor eigenvectors. |
-| `LOOResult` | class | Result of `leave_one_out_cv`: the LOO log-likelihood and predictives. |
-| `LOVECache` | class | Cached rank-k Lanczos approximation Q diag(θ)⁻¹ Qᵀ of Σ_y⁻¹. |
-| `LSMRSolver` | class | LSMR iterative least-squares solver (Fong & Saunders 2011). |
-| `LaplaceModel` | class | The latent Gaussian model of a Laplace fit, with the maps one Newton step needs. |
-| `LaplaceResult` | class | The Gaussian approximation 𝒩(x̂, Λ_x\|y⁻¹) at the mode. |
-| `LinearGaussianPosterior` | class | Posterior 𝒩(x_a, P_a) of `linear_gaussian_update`. |
-| `LinearizedSDE` | class | Linear surrogate dx(t) = (F_c,t x(t) + c_t) dt + L_c db(t) of an SDE. |
-| `LineaxSolver` | class | A lineax solver as a gaussx solve strategy. |
-| `LowRankUpdate` | class | Low-rank update A = A₀ + U D Vᵀ of a base operator, with D = diag(d). |
-| `LowerBlockTriDiag` | class | Lower block-bidiagonal operator L, the block Cholesky factor of A. |
-| `MINRESSolver` | class | MINRES solver for symmetric, possibly indefinite, systems. |
-| `MaskedOperator` | class | Masked view A = A₀[m_r, m_c] of a square base operator A₀. |
-| `MaternSDE` | class | State-space form of the Matérn kernel of order p, smoothness p + ½. |
-| `MomentMatchResult` | class | Tilted log-normaliser and its derivatives with respect to the cavity mean. |
-| `MonteCarloIntegrator` | class | Monte Carlo moment matching: sample, propagate, take empirical moments. |
-| `MultigridLevel` | class | One level of a hierarchy: A_ℓ, its transfers and its smoother. |
-| `MultigridPreconditioner` | class | One V-cycle as the preconditioner M⁻¹ ≈ A⁻¹. |
-| `MultigridSolver` | class | CG preconditioned by a V-cycle over the caller's levels. |
-| `NegativeBinomialLikelihood` | class | Negative-binomial likelihood with log link (NB2, a gamma-Poisson mixture). |
-| `NystromLogdet` | class | Nyström-preconditioned SLQ log-determinant of K + σ² I (Wenger et al., 2022). |
-| `NystromPreconditioner` | class | Randomized Nyström preconditioner for K + σ² I. |
-| `OperatorPreconditioner` | class | Use an externally supplied approximate inverse as a preconditioner. |
-| `OrthonormalSketch` | class | Gaussian sketch with orthonormal rows, S Sᵀ = I_d. |
-| `PartialCholeskyPreconditioner` | class | Preconditioner from a pivoted partial Cholesky factor. |
-| `PeriodicSDE` | class | State-space form of the periodic (MacKay) kernel, as J + 1 harmonics. |
-| `PoissonLikelihood` | class | Poisson likelihood with log link. |
-| `PreconditionedCGSolver` | class | CG with a pivoted partial Cholesky preconditioner. |
-| `PredictionCache` | class | Cached training solve α = Σ_y⁻¹ y (and factor L_y) for amortized predictions. |
-| `ProductSDE` | class | Product of two SDE kernels, by Kronecker composition. |
-| `PropagationResult` | class | Output moments of a Gaussian pushed through a nonlinear map g. |
-| `QuasiPeriodicSDE` | class | Quasi-periodic kernel: a Matérn factor times a periodic factor. |
-| `RootDecomposition` | class | Tall factor R of a root decomposition, A ≈ R Rᵀ. |
-| `RowSamplingSketch` | class | Weighted row-sampling sketch. |
-| `SDEKernel` | class | Abstract state-space form of a kernel k(τ): a linear SDE. |
-| `SDEParams` | class | Continuous-time matrices (F_c, L_c, H, Q_c, Σ_x,∞) of a linear SDE. |
-| `SLQLogdet` | class | Stochastic log-determinant by stochastic Lanczos quadrature (SLQ). |
-| `SLRResult` | class | Linear-Gaussian surrogate produced by statistical linear regression. |
-| `SRHTSketch` | class | Subsampled randomized Hadamard transform sketch. |
-| `SitePosterior` | class | 𝒩(μ_f\|y, Σ_f\|y) for a covariance-form prior and diagonal sites. |
-| `SketchAndPrecondLSMR` | class | Sketch-and-precondition LSMR for tall least squares (Rokhlin & Tygert, 2008). |
-| `SoftmaxLikelihood` | class | Softmax (categorical) likelihood for multi-class classification. |
-| `SolveInfo` | class | How a solve ended, from `linear_solve_with_info`. |
-| `SparseCholeskyFactor` | class | Sparse Cholesky factor on a static symbolic pattern. |
-| `SparseCholeskySolver` | class | Exact ``solve`` / ``logdet`` / ``diag_inv`` through a sparse Cholesky factor. |
-| `SparseOperator` | class | Sparse matrix A with a static `SparsityPattern` and traced values. |
-| `SparseSignSketch` | class | Sparse sign sketch (sparse Johnson-Lindenstrauss transform). |
-| `SparsityPattern` | class | Static, hashable sparsity pattern of an M × N matrix A. |
-| `SpectralFunction` | class | f(A) = W⁻¹ diag(f(γ)) W for a symmetric A with a factored eigenbasis. |
-| `StudentTLikelihood` | class | Student-t likelihood for robust regression. |
-| `SumOfKroneckers` | class | Sum of Kronecker products ∑_j A_j ⊗ B_j, applied term by term. |
-| `SumOfKroneckersSqrt` | class | Lazy Lanczos square root A^½ of a `SumOfKroneckers` covariance. |
-| `SumSDE` | class | Sum of independent SDE kernels, stacked block-diagonally. |
-| `SymbolicCholesky` | class | Symbolic Cholesky factor of a symmetric sparsity pattern. |
-| `TaylorIntegrator` | class | First- or second-order Taylor expansion of g about the mean. |
-| `Toeplitz` | class | Symmetric Toeplitz matrix A = toeplitz(t) from its first column t. |
-| `ToeplitzCholesky` | class | Circulant-embedding sample factor L, N × M, with L Lᵀ = toeplitz(t). |
-| `UDLDecomposition` | class | Banded factorisation Λ_x = U D Uᵀ of a block-tridiagonal precision. |
-| `UnscentedIntegrator` | class | Unscented transform: 2 D_x + 1 deterministic sigma points. |
-| `UpperBlockTriDiag` | class | Upper block-bidiagonal operator U, the transpose of a `LowerBlockTriDiag`. |
-| `WeightedJacobi` | class | Weighted Jacobi: u ← u + ω D⁻¹ (b − A u), ``sweeps`` times. |
-| `add_jitter` | function | Diagonal jitter A + β I for numerical stability. |
-| `ar1_precision` | function | Precision of a stationary AR(1) process with marginal precision τ. |
-| `as_diagonalized` | function | Express an operator as one `DiagonalizedOperator`, if possible. |
-| `as_linear_operator` | function | Wrap a raw ``matvec`` callable as a tagged lineax operator. |
-| `besag_structure` | function | Validate a graph Laplacian as a Besag (ICAR) structure matrix. |
-| `block_diagonal_tag` | constant | `block_diagonal_tag` |
-| `block_tridiagonal_tag` | constant | `block_tridiagonal_tag` |
-| `blr_diag_update` | function | Damped BLR step on the natural parameters of a diagonal Gaussian. |
-| `blr_full_update` | function | Damped BLR step on the natural parameters of a full-rank Gaussian. |
-| `build_prediction_cache` | function | Solve Σ_y α = y and cache the result. |
-| `bym2_precision` | function | Joint precision Λ of the BYM2 pair (b, u*) (Riebler et al., 2016). |
-| `cavity_distribution` | function | EP cavity distribution: remove a fraction α of a site from the marginal. |
-| `cavity_from_marginal` | function | Cavity distribution: the marginal with one site divided out. |
-| `cholesky` | function | Lower Cholesky factor L of an operator, structured where A is. |
-| `cholesky_logdet` | function | Log-determinant log det A from a Cholesky factor L of A = L Lᵀ. |
-| `circulant` | function | (Block-)circulant operator C from its first column c. |
-| `circulant_from_symbol` | function | (Block-)circulant operator C = DFT⁻¹ diag(γ) DFT from its symbol γ. |
-| `collapsed_elbo` | function | Collapsed ELBO (Titsias bound) for sparse GP regression. |
-| `column_id` | function | Randomized column interpolative decomposition (Voronin & Martinsson, 2017). |
-| `compose_solver` | function | One strategy from a solver, a preconditioner and a log-determinant. |
-| `conditional` | function | Conditional p(x_A ∣ x_B = b) of a joint Gaussian 𝒩(μ, Σ) from observed entries. |
-| `conditional_interpolate` | function | Two-filter fusion at t from a filtered state and a backward message. |
-| `conditional_variance` | function | Predictive variance: the Schur-complement diagonal plus a variational term. |
-| `cost_expectation` | function | Expected cost of a prediction under an uncertain state. |
-| `cov_transform` | function | Covariance propagation through a linear map, J Σ Jᵀ. |
-| `create_grid` | function | Regular grid axes g_d = linspace(lo_d, hi_d, N_d), one per dimension. |
-| `cubature_points` | function | Spherical-radial cubature points and weights, 2 D_x of them. |
-| `cur` | function | Randomized CUR decomposition (Voronin & Martinsson, 2017, §4). |
-| `cvi_update_sites` | function | Damped natural-gradient update of CVI sites. |
-| `damped_natural_update` | function | Damped update in natural-parameter space. |
-| `dare` | function | Steady-state Kalman filter covariance and gain (the filtering DARE). |
-| `diag` | function | Diagonal diag(A) of an operator, with structural dispatch. |
-| `diag_conditional_variance` | function | Diagonal of the Schur complement, max([K_XX]_nn − [A_X K_ZX]_nn, 0). |
-| `diag_inv` | function | Diagonal of the inverse, diag(A⁻¹), without forming A⁻¹. |
+| `AbstractLogdetStrategy` | class | Re-exported from `gaussx_linalg`. |
+| `AbstractPreconditioner` | class | Re-exported from `gaussx_linalg`. |
+| `AbstractSmoother` | class | Re-exported from `gaussx_linalg`. |
+| `AbstractSolveStrategy` | class | Re-exported from `gaussx_linalg`. |
+| `AbstractSolverStrategy` | class | Re-exported from `gaussx_linalg`. |
+| `AutoSolver` | class | Re-exported from `gaussx_linalg`. |
+| `BBMMSolver` | class | Re-exported from `gaussx_linalg`. |
+| `BlockDiag` | class | Re-exported from `gaussx_linalg`. |
+| `BlockTriDiag` | class | Re-exported from `gaussx_linalg`. |
+| `CGSolver` | class | Re-exported from `gaussx_linalg`. |
+| `CapacitanceSolver` | class | Re-exported from `gaussx_linalg`. |
+| `ComposedSolver` | class | Re-exported from `gaussx_linalg`. |
+| `DenseFallbackWarning` | class | Re-exported from `gaussx_linalg`. |
+| `DenseLogdet` | class | Re-exported from `gaussx_linalg`. |
+| `DenseSolver` | class | Re-exported from `gaussx_linalg`. |
+| `DiagonalSplit` | class | Re-exported from `gaussx_linalg`. |
+| `DiagonalizedOperator` | class | Re-exported from `gaussx_linalg`. |
+| `EigenDecomposition` | class | Re-exported from `gaussx_linalg`. |
+| `FITCPreconditioner` | class | Re-exported from `gaussx_linalg`. |
+| `GaussxDeprecationWarning` | class | Re-exported from `gaussx_linalg`. |
+| `IndefiniteSLQLogdet` | class | Re-exported from `gaussx_linalg`. |
+| `InterpolatedOperator` | class | Re-exported from `gaussx_linalg`. |
+| `JacobiPreconditioner` | class | Re-exported from `gaussx_linalg`. |
+| `KeyedSolver` | class | Re-exported from `gaussx_linalg`. |
+| `Kronecker` | class | Re-exported from `gaussx_linalg`. |
+| `KroneckerSum` | class | Re-exported from `gaussx_linalg`. |
+| `KroneckerSumSqrt` | class | Re-exported from `gaussx_linalg`. |
+| `LSMRSolver` | class | Re-exported from `gaussx_linalg`. |
+| `LineaxSolver` | class | Re-exported from `gaussx_linalg`. |
+| `LowRankUpdate` | class | Re-exported from `gaussx_linalg`. |
+| `LowerBlockTriDiag` | class | Re-exported from `gaussx_linalg`. |
+| `MINRESSolver` | class | Re-exported from `gaussx_linalg`. |
+| `MaskedOperator` | class | Re-exported from `gaussx_linalg`. |
+| `MultigridLevel` | class | Re-exported from `gaussx_linalg`. |
+| `MultigridPreconditioner` | class | Re-exported from `gaussx_linalg`. |
+| `MultigridSolver` | class | Re-exported from `gaussx_linalg`. |
+| `NystromLogdet` | class | Re-exported from `gaussx_linalg`. |
+| `NystromPreconditioner` | class | Re-exported from `gaussx_linalg`. |
+| `OperatorPreconditioner` | class | Re-exported from `gaussx_linalg`. |
+| `PartialCholeskyPreconditioner` | class | Re-exported from `gaussx_linalg`. |
+| `PreconditionedCGSolver` | class | Re-exported from `gaussx_linalg`. |
+| `RootDecomposition` | class | Re-exported from `gaussx_linalg`. |
+| `SLQLogdet` | class | Re-exported from `gaussx_linalg`. |
+| `SketchAndPrecondLSMR` | class | Re-exported from `gaussx_linalg`. |
+| `SolveInfo` | class | Re-exported from `gaussx_linalg`. |
+| `SparseCholeskyFactor` | class | Re-exported from `gaussx_linalg`. |
+| `SparseCholeskySolver` | class | Re-exported from `gaussx_linalg`. |
+| `SparseOperator` | class | Re-exported from `gaussx_linalg`. |
+| `SparsityPattern` | class | Re-exported from `gaussx_linalg`. |
+| `SpectralFunction` | class | Re-exported from `gaussx_linalg`. |
+| `SumOfKroneckers` | class | Re-exported from `gaussx_linalg`. |
+| `SumOfKroneckersSqrt` | class | Re-exported from `gaussx_linalg`. |
+| `SymbolicCholesky` | class | Re-exported from `gaussx_linalg`. |
+| `Toeplitz` | class | Re-exported from `gaussx_linalg`. |
+| `ToeplitzCholesky` | class | Re-exported from `gaussx_linalg`. |
+| `UDLDecomposition` | class | Re-exported from `gaussx_linalg`. |
+| `UpperBlockTriDiag` | class | Re-exported from `gaussx_linalg`. |
+| `WeightedJacobi` | class | Re-exported from `gaussx_linalg`. |
+| `add_jitter` | function | Re-exported from `gaussx_linalg`. |
+| `ar1_precision` | function | Re-exported from `gaussx_linalg`. |
+| `as_diagonalized` | function | Re-exported from `gaussx_linalg`. |
+| `as_linear_operator` | function | Re-exported from `gaussx_linalg`. |
+| `besag_structure` | function | Re-exported from `gaussx_linalg`. |
+| `block_diagonal_tag` | constant | Re-exported from `gaussx_linalg`. |
+| `block_tridiagonal_tag` | constant | Re-exported from `gaussx_linalg`. |
+| `bym2_precision` | function | Re-exported from `gaussx_linalg`. |
+| `cholesky` | function | Re-exported from `gaussx_linalg`. |
+| `cholesky_logdet` | function | Re-exported from `gaussx_linalg`. |
+| `circulant` | function | Re-exported from `gaussx_linalg`. |
+| `circulant_from_symbol` | function | Re-exported from `gaussx_linalg`. |
+| `compose_solver` | function | Re-exported from `gaussx_linalg`. |
+| `conditional_variance` | function | Re-exported from `gaussx_linalg`. |
+| `cov_transform` | function | Re-exported from `gaussx_linalg`. |
+| `create_grid` | function | Re-exported from `gaussx_linalg`. |
+| `diag` | function | Re-exported from `gaussx_linalg`. |
+| `diag_conditional_variance` | function | Re-exported from `gaussx_linalg`. |
+| `diag_inv` | function | Re-exported from `gaussx_linalg`. |
+| `diag_inv_structured` | function | Re-exported from `gaussx_linalg`. |
 | `diagonal_tag` | constant | Re-exported from `lineax`. |
-| `discrepancy_step_size` | function | Adaptive EKI tempering step: the data misfit controller. |
-| `discrete_lyapunov_solve` | function | Solve the discrete Lyapunov equation X − A X Aᵀ = B by diagonalising A. |
-| `discretize_mfd` | function | Discretise a linear SDE by matrix-fraction decomposition. |
-| `discretize_mfd_sequence` | function | Vectorised `gaussx.discretize_mfd` over a stack of steps Δt_1:T. |
-| `eig` | function | Eigenvalues and eigenvectors of A, with structural dispatch. |
-| `eigh_generalized` | function | Generalised eigenproblem A v = γ B v, A symmetric and B symmetric PSD. |
-| `eigvals` | function | Eigenvalues of A only, with structural dispatch. |
-| `eki_step` | function | One ensemble Kalman inversion (EKI) update. |
-| `elbo` | function | Evidence lower bound (ELBO) from a likelihood and a precomputed KL. |
-| `enkf_analysis` | function | Stochastic (perturbed-observation) ensemble Kalman analysis step. |
-| `ensemble_covariance` | function | Empirical covariance from an ensemble as a low-rank operator. |
-| `ensemble_cross_covariance` | function | Cross-covariance between two ensembles with the same members. |
-| `ensemble_kalman_gain` | function | Kalman gain from an ensemble and its image in observation space. |
-| `ensemble_rts_step` | function | One backward step of the ensemble Rauch-Tung-Striebel smoother. |
-| `ep_tilted_moments` | function | Moments of the scalar EP tilted distribution, elementwise over a batch. |
-| `estimate_spectral_bounds` | function | Estimate the extreme eigenvalues (γ_min, γ_max) of a symmetric operator. |
-| `etkf_analysis` | function | ETKF analysis ensemble, without forming the (\|ℰ\|, \|ℰ\|) transform. |
-| `etkf_transform` | function | Ensemble Transform Kalman Filter (ETKF) analysis weights. |
-| `euclidean_distance` | function | Pairwise Euclidean distances ‖aₙ − bₘ‖₂. |
-| `expectation_to_mean_chol` | function | Mean μ and Cholesky factor of Σ from the expectation parameters. |
-| `expectation_to_natural` | function | Natural parameters (Λ μ, −½ Λ) from the expectation parameters. |
-| `expectations_to_ssm` | function | Marginals of a chain from its expectation parameters (𝔼[x], 𝔼[x xᵀ]). |
-| `expected_log_likelihood` | function | Unified expected log-likelihood with analytical dispatch. |
-| `fem_matrices` | function | Lumped mass C̃ and stiffness G of P1 elements on a triangle mesh. |
-| `fem_projector` | function | Observation matrix A of P1 interpolation: (A w)_k = ∑_i ψ_i(s_k) w_i. |
-| `fifth_order_cubature_points` | function | Fifth-order fully symmetric cubature points and weights. |
-| `fisher_info` | function | Fisher information of the mean μ, which is the precision Λ = Σ⁻¹. |
-| `fixed_point_init` | function | Start the fixed-point smoother at a save time s from the filtered state. |
-| `fixed_point_step` | function | One fixed-point smoother step: predict and update, then refresh x_s. |
-| `frobenius_norm` | function | Frobenius norm ‖A‖_F of an operator, with structural dispatch. |
-| `galerkin_levels` | function | A hierarchy with Galerkin coarse operators A_ℓ₊₁ = R_ℓ A_ℓ P_ℓ. |
-| `gaspari_cohn` | function | Gaspari-Cohn (1999) fifth-order compactly supported taper. |
-| `gauss_hermite_points` | function | Tensor-product Gauss-Hermite points and weights for a standard Gaussian. |
-| `gauss_kl` | function | KL(first ‖ second): KL[q(f_ℐ) ‖ p(f_ℐ)] with p(f_ℐ) = 𝒩(0, K_ℐℐ). |
-| `gauss_newton_operator` | function | Matrix-free Gauss-Newton precision of a residual function. |
-| `gauss_newton_precision` | function | Gauss-Newton precision J_rᵀ J_r, optionally plus a prior precision. |
-| `gaussian_entropy` | function | Entropy of a multivariate normal 𝒩(μ, Σ), independent of the mean. |
-| `gaussian_expected_log_lik` | function | Expected Gaussian log-likelihood under q(x), the data term of an ELBO. |
-| `gaussian_kl` | function | KL(first ‖ second): KL[p ‖ q] between two multivariate normals. |
-| `gaussian_log_prob` | function | Multivariate normal log-density log 𝒩(x; μ, Σ) of a structured covariance. |
-| `gaussian_taper` | function | Gaussian localization taper ρ(r) = exp(−r² / (2 L²)). |
-| `generalized_variance_scale` | function | Generalized variance of an intrinsic GMRF (Sørbye & Rue, 2014). |
-| `ggn_diagonal` | function | Diagonal of the generalized Gauss-Newton matrix J_hᵀ J_h. |
-| `gradient_expectation` | function | Expected gradient of a scalar map under a Gaussian, via Stein's lemma. |
-| `grid_coupling_indices` | function | Flat indices of masked-out grid cells adjacent to the masked-in region. |
-| `grid_data` | function | Inducing inputs X_ℐ, the Cartesian product of the grid axes. |
-| `hadamard_transform` | function | Unnormalized Walsh-Hadamard transform along the last axis. |
-| `haversine_distance` | function | Pairwise great-circle (haversine) distances on a sphere. |
-| `hutchinson_hessian_diag` | function | Stochastic Hessian diagonal by Hutchinson with Rademacher probes. |
-| `iid_precision` | function | Precision Λ = τ I of n independent effects with variance 1 / τ. |
-| `infinite_horizon_filter` | function | Infinite-horizon Kalman filter with the fixed steady-state gain G_∞. |
-| `infinite_horizon_smoother` | function | Infinite-horizon RTS smoother with the fixed steady-state gain G_smooth,∞. |
-| `inflate_multiplicative` | function | Multiplicative ensemble inflation about the sample mean. |
-| `inflate_rtpp` | function | Relaxation to prior perturbations (RTPP). |
-| `inflate_rtps` | function | Relaxation to prior spread (RTPS). |
-| `information_diagnostics` | function | Averaging kernel, DOFS and information content of a linear retrieval. |
-| `interpolation_operator` | function | The interpolation matrix W as a matrix-free operator, B × G. |
-| `inv` | function | Lazy inverse A⁻¹ of an operator, structured where A is. |
-| `inv_quad_logdet` | function | Joint inverse-quadratic and log-determinant via shared BBMM CG. |
-| `is_block_diagonal` | function | Check whether ``operator`` carries the block-diagonal tag. |
-| `is_block_tridiagonal` | function | Check whether ``operator`` carries the block-tridiagonal tag. |
+| `discrete_lyapunov_solve` | function | Re-exported from `gaussx_linalg`. |
+| `eig` | function | Re-exported from `gaussx_linalg`. |
+| `eigh_generalized` | function | Re-exported from `gaussx_linalg`. |
+| `eigvals` | function | Re-exported from `gaussx_linalg`. |
+| `estimate_spectral_bounds` | function | Re-exported from `gaussx_linalg`. |
+| `fem_matrices` | function | Re-exported from `gaussx_linalg`. |
+| `fem_projector` | function | Re-exported from `gaussx_linalg`. |
+| `frobenius_norm` | function | Re-exported from `gaussx_linalg`. |
+| `galerkin_levels` | function | Re-exported from `gaussx_linalg`. |
+| `gauss_newton_operator` | function | Re-exported from `gaussx_linalg`. |
+| `gauss_newton_precision` | function | Re-exported from `gaussx_linalg`. |
+| `generalized_variance_scale` | function | Re-exported from `gaussx_linalg`. |
+| `ggn_diagonal` | function | Re-exported from `gaussx_linalg`. |
+| `grid_coupling_indices` | function | Re-exported from `gaussx_linalg`. |
+| `grid_data` | function | Re-exported from `gaussx_linalg`. |
+| `hutchinson_hessian_diag` | function | Re-exported from `gaussx_linalg`. |
+| `iid_precision` | function | Re-exported from `gaussx_linalg`. |
+| `interpolation_operator` | function | Re-exported from `gaussx_linalg`. |
+| `inv` | function | Re-exported from `gaussx_linalg`. |
+| `inv_quad_logdet` | function | Re-exported from `gaussx_linalg`. |
+| `is_block_diagonal` | function | Re-exported from `gaussx_linalg`. |
+| `is_block_tridiagonal` | function | Re-exported from `gaussx_linalg`. |
 | `is_diagonal` | function | Re-exported from `lineax`. |
-| `is_eigen_reducible` | function | Whether a sum of Kronecker products has the exact two-term reduction. |
-| `is_kronecker` | function | Check whether ``operator`` carries the Kronecker tag. |
-| `is_kronecker_sum` | function | Check whether ``operator`` carries the Kronecker sum tag. |
-| `is_low_rank` | function | Check whether ``operator`` carries the low-rank tag. |
+| `is_eigen_reducible` | function | Re-exported from `gaussx_linalg`. |
+| `is_kronecker` | function | Re-exported from `gaussx_linalg`. |
+| `is_kronecker_sum` | function | Re-exported from `gaussx_linalg`. |
+| `is_low_rank` | function | Re-exported from `gaussx_linalg`. |
 | `is_lower_triangular` | function | Re-exported from `lineax`. |
 | `is_negative_semidefinite` | function | Re-exported from `lineax`. |
 | `is_positive_semidefinite` | function | Re-exported from `lineax`. |
 | `is_symmetric` | function | Re-exported from `lineax`. |
 | `is_upper_triangular` | function | Re-exported from `lineax`. |
-| `joseph_update` | function | Joseph-form posterior covariance of a Kalman update, stable for any gain. |
-| `kalman_filter` | function | Kalman filter forward pass for a linear-Gaussian state-space model. |
-| `kalman_gain` | function | Kalman gain of a linear-Gaussian observation of the state x. |
-| `kl_divergence` | function | KL(first ‖ second): KL[q ‖ p] in the Bregman form on natural parameters. |
-| `kl_standard_normal` | function | KL(first ‖ second): KL[𝒩(μ, Σ) ‖ 𝒩(0, I)] from the standard normal. |
-| `kronecker_mll` | function | Exact marginal log-likelihood log p(y) of a Kronecker-structured GP. |
-| `kronecker_posterior_predictive` | function | Posterior mean and variance of a Kronecker GP at grid test inputs. |
-| `kronecker_sum_sample` | function | Sample from 𝒩(0, A_1 ⊕ A_2) through the factor eigendecompositions. |
-| `kronecker_sum_solve` | function | Solve a shifted Kronecker-sum system in tensor (unvectorised) form. |
-| `kronecker_sum_tag` | constant | `kronecker_sum_tag` |
-| `kronecker_tag` | constant | `kronecker_tag` |
-| `laplace_model` | function | Collect and check the pieces of the latent Gaussian model of a Laplace fit. |
-| `laplace_result` | function | The Gaussian approximation and the Laplace log-marginal at a mode. |
-| `leave_one_out_cv` | function | LOO-CV via the bordered-system identity, without refitting N times. |
-| `ledoit_wolf_shrinkage` | function | Ledoit-Wolf shrinkage of an ensemble covariance, without forming it. |
-| `lift_known_values` | function | Lift prescribed values to the right-hand side of A x = b. |
-| `linear_gaussian_update` | function | Matrix-free posterior of a linear-Gaussian observation. |
-| `linear_solve` | function | Solve A x = b through the unified front door. |
-| `linear_solve_with_info` | function | Solve A x = b as `linear_solve` does, and report how the solve ended. |
-| `linearize_sde` | function | Optimal linear drift of a nonlinear SDE along a Gaussian path. |
-| `localization_matrix` | function | Pairwise Gaspari-Cohn taper ρ(d(aₙ, bₘ); c). |
-| `localized_kalman_gain` | function | Ensemble Kalman gain with Hadamard (Schur-product) localization. |
-| `log_likelihood_expectation` | function | Expected log-likelihood of a callable under a Gaussian, by integration. |
-| `log_marginal_likelihood` | function | GP log marginal likelihood, by way of `gaussx.gaussian_log_prob`. |
-| `log_partition` | function | Log-partition of a Gaussian in natural form, normaliser included. |
-| `logdet` | function | Log-determinant log ∣det A∣ with structural dispatch on the operator type. |
-| `love_cache` | function | Precompute a Lanczos approximation of Σ_y⁻¹ for fast GP variances. |
-| `love_residual` | function | Relative solve residual of a LOVE cache for one cross-covariance. |
-| `love_variance` | function | Approximate the variance reduction ``k_X*ᵀ Σ_y⁻¹ k_X*`` from a LOVE cache. |
-| `love_variance_error_bound` | function | Upper bound on the variance over-estimate of a LOVE cache. |
-| `low_rank_plus_diag` | function | Build A = diag(a) + U D Vᵀ, a low-rank update of a diagonal base. |
-| `low_rank_plus_identity` | function | Build A = c I + U D Vᵀ, a low-rank update of a scaled identity. |
-| `low_rank_tag` | constant | `low_rank_tag` |
+| `kronecker_sum_sample` | function | Re-exported from `gaussx_linalg`. |
+| `kronecker_sum_solve` | function | Re-exported from `gaussx_linalg`. |
+| `kronecker_sum_tag` | constant | Re-exported from `gaussx_linalg`. |
+| `kronecker_tag` | constant | Re-exported from `gaussx_linalg`. |
+| `lift_known_values` | function | Re-exported from `gaussx_linalg`. |
+| `linear_solve` | function | Re-exported from `gaussx_linalg`. |
+| `linear_solve_with_info` | function | Re-exported from `gaussx_linalg`. |
+| `logdet` | function | Re-exported from `gaussx_linalg`. |
+| `low_rank_plus_diag` | function | Re-exported from `gaussx_linalg`. |
+| `low_rank_plus_identity` | function | Re-exported from `gaussx_linalg`. |
+| `low_rank_tag` | constant | Re-exported from `gaussx_linalg`. |
 | `lower_triangular_tag` | constant | Re-exported from `lineax`. |
-| `masked_moment_inputs` | function | Make masked observation channels inert in a moment-matched update. |
-| `masked_obs_covariance` | function | Observation-error covariance with masked entries marginalised out. |
-| `matern_spde_params` | function | SPDE parameters (κ, τ, α) of a Matérn field. |
-| `matheron_update` | function | Posterior draws of x_A ∣ x_B = β from joint prior draws, by Matheron's rule. |
-| `mean_chol_to_expectation` | function | Expectation parameters (𝔼[x], 𝔼[x xᵀ]) from the mean and Cholesky factor. |
-| `mean_chol_to_natural` | function | Natural parameters (Λ μ, −½ Λ) from the mean and the Cholesky factor of Σ. |
-| `mean_cov_to_natural` | function | Natural parameters (Λ μ, −½ Λ) from the mean and covariance, in operator form. |
-| `mean_expectation` | function | Expectation of a map under a Gaussian: 𝔼[g(x)], x ~ 𝒩(μ_x, Σ_x). |
-| `meanfield_kalman_filter` | function | Mean-field Kalman filter over L = D_x / d independent state blocks. |
-| `meanfield_rts_smoother` | function | Mean-field RTS smoother over L = D_x / d independent state blocks. |
-| `mixture_quantile` | function | Invert a CDF at one or more quantile levels by bracketed root finding. |
-| `mixture_quantile_gaussian_approx` | function | Quantiles of the Gaussian matched to an ensemble's first two moments. |
-| `moment_match` | function | EP moment matching: tilted log-normaliser and its first two derivatives. |
-| `moment_transform` | function | Moment triple of (x, g(x)) for a Gaussian x. |
-| `natural_to_expectation` | function | Expectation parameters (𝔼[x], 𝔼[x xᵀ]) from the natural parameters. |
-| `natural_to_mean_chol` | function | Mean μ and Cholesky factor of Σ from the natural parameters (Λ μ, −½ Λ). |
-| `natural_to_mean_cov` | function | Mean μ and covariance Σ from the natural parameters, in operator form. |
-| `naturals_to_ssm` | function | Gauss-Markov chain (F_t, Σ_η,t, μ_x,0, Σ_x,0) from its natural parameters. |
+| `masked_obs_covariance` | function | Re-exported from `gaussx_linalg`. |
+| `matern_spde_params` | function | Re-exported from `gaussx_linalg`. |
 | `negative_semidefinite_tag` | constant | Re-exported from `lineax`. |
-| `newton_update` | function | Convert a Newton step into the natural parameters of a site. |
-| `nonlinear_kalman_filter` | function | Moment-matched nonlinear Kalman filter (EKF, UKF, CKF, GHKF, …). |
-| `nonlinear_kalman_predict` | function | One moment-matched predict step through the dynamics f. |
-| `nonlinear_kalman_update` | function | One moment-matched update step through the observation map h. |
-| `nonlinear_rts_smoother` | function | Moment-matched nonlinear Rauch-Tung-Striebel smoother. |
-| `nonlinear_rts_step` | function | One moment-matched RTS backward step. |
-| `oilmm_back_project` | function | Back-project latent GP predictions to the observation space. |
-| `oilmm_project` | function | Project multi-output data to independent latent GPs via OILMM. |
-| `pairwise_marginals` | function | Joint Gaussian p(x_t, x_t+1) of each pair of consecutive states. |
-| `parallel_kalman_filter` | function | Parallel Kalman filter via `jax.lax.associative_scan`. |
-| `parallel_rts_smoother` | function | Parallel RTS smoother via reverse `jax.lax.associative_scan`. |
 | `positive_semidefinite_tag` | constant | Re-exported from `lineax`. |
-| `preconditioned_transition` | function | Step-independent transition and noise of an integrated Wiener prior. |
-| `predict_mean` | function | Predictive mean of a GP at the test inputs, from a prediction cache. |
-| `predict_variance` | function | Predictive variance of a GP at the test inputs, from a prediction cache. |
-| `predictive_variance_sbpv` | function | Simulation-based predictive variance (SBPV), unbiased and consistent. |
-| `predictive_variance_spv` | function | Stochastic predictive variance (SPV) by Rademacher diagonal probes. |
-| `process_noise_covariance` | function | Model-noise covariance Σ_η,t of a step, from the stationary covariance. |
-| `product_operator` | function | Lazy product A B, applied right to left. |
-| `project` | function | Projection A_X = K_Xℐ K_ℐℐ⁻¹ onto the inducing inputs via Cholesky solves. |
-| `pseudo_logdet` | function | Log pseudo-determinant: the log of the product of the non-zero eigenvalues. |
-| `qb` | function | Randomized QB factorisation A ≈ Q B with B = Qᵀ A. |
-| `quadratic_form` | function | Quadratic form xᵀ A⁻¹ x through a single solve. |
-| `randomized_eigh` | function | Partial eigendecomposition of a symmetric operator by Rayleigh-Ritz. |
-| `randomized_nystrom` | function | Randomized Nyström approximation Â = U diag(γ̂) Uᵀ of a PSD A. |
-| `randomized_svd` | function | Truncated SVD A ≈ U diag(s) Vᵀ by randomized QB. |
-| `range_finder` | function | Orthonormal basis Q for the dominant range of A. |
-| `riemannian_psd_correction` | function | Riemannian gradient correction for PSD precision updates. |
-| `root_decomposition` | function | Root decomposition of an SPD operator: a tall factor R with A ≈ R Rᵀ. |
-| `root_inv_decomposition` | function | Inverse-root decomposition: a tall factor R⁻ with A⁻¹ ≈ R⁻ (R⁻)ᵀ. |
-| `row_kron` | function | Row-wise Kronecker (face-splitting) product A • B of two sparse operators. |
-| `rp_cholesky` | function | Randomly pivoted partial Cholesky of a PSD matrix A. |
-| `rts_interpolate` | function | Smoothed marginal at an unobserved step t from filtered and smoothed states. |
-| `rts_sample` | function | Joint draws of the state path x_1:T from p(x_1:T \| y_1:T). |
-| `rts_smoother` | function | Rauch-Tung-Striebel backward smoother for `kalman_filter` output. |
-| `rw1_structure` | function | Structure matrix R = D₁ᵀ W D₁ of a first-order random walk. |
-| `rw2_structure` | function | Structure matrix R = D₂ᵀ D₂ of a second-order random walk. |
-| `safe_cholesky` | function | Cholesky factor with adaptive diagonal jitter for near-singular matrices. |
-| `sample_joint_conditional` | function | Joint draws of a partitioned Gaussian, and conditional draws from them. |
-| `sample_mvn` | function | Draw samples from 𝒩(μ, Σ), dispatching on the structure of Σ. |
-| `sandwich` | function | The sandwich A Σ Aᵀ of two operators, keeping compatible structure. |
-| `scaled_operator` | function | Lazy scalar multiple c A, applied after the matvec. |
-| `schur_complement` | function | Schur complement K_XX − K_XZ K_ZZ⁻¹ K_ZX, kept as a low-rank update. |
-| `sde_autocovariance` | function | Stationary autocovariance k(τ) of an SDE kernel at each lag τ. |
-| `sde_kl_divergence` | function | Drift path-KL between a linear and a nonlinear SDE along a Gaussian path. |
-| `selected_inverse` | function | The band of Σ = Λ⁻¹ for a symmetric positive-definite `BlockTriDiag`. |
-| `sigma_point_kalman_update` | function | One moment-matched update from evaluations the caller already has. |
-| `sigma_points` | function | Scaled unscented sigma points and weights, 2 D_x + 1 of them. |
-| `site_evidence_correction` | function | The correction from the pseudo-observation marginal to the site evidence. |
-| `site_log_evidence` | function | log Z of a Gaussian-site posterior, from its system A = K_XX + diag(d). |
-| `site_mean_var_from_natural` | function | Mean and variance of a site from its natural parameters. |
-| `site_natural_from_tilted` | function | Site natural parameters that turn the cavity into the tilted moments. |
-| `site_posterior` | function | The Gaussian posterior of diagonal sites under a covariance-form prior. |
-| `sites_to_precision` | function | Block-diagonal precision of the sites, as a `BlockTriDiag`. |
-| `sketch_and_solve` | function | Approximate least squares from a sketch. |
-| `soar_taper` | function | Second-order auto-regressive (SOAR) taper ρ(r) = (1 + \|r\| / L) exp(−\|r\| / L). |
-| `solve` | function | Solve A x = b with structural dispatch on the operator type. |
-| `solve_columns` | function | Solve A X = B column by column, with structured dispatch per column. |
-| `solve_matrix` | function | Solve A X = B with one factorisation for the whole matrix right-hand side. |
-| `solve_rows` | function | Solve A xᵢ = bᵢ for each row bᵢ of a matrix B, with one solve per row. |
-| `solve_with_known_values` | function | Solve A x = b on the unknowns, with x prescribed on the known set. |
-| `sparse_cholesky` | function | Sparse Cholesky factorisation of a symmetric positive-definite operator. |
-| `sparse_conditional` | function | Sparse-GP conditional q(f_X) = ∫ p(f_X ∣ f_ℐ) q(f_ℐ) df_ℐ, per output r. |
-| `spde_precision` | function | SPDE precision Λ_α = τ² K (C̃⁻¹ K)^(α−1) with K = κ² C̃ + G. |
-| `spde_precision_grid` | function | SPDE precision on a regular grid: a function of a Kronecker sum. |
-| `spingp_log_likelihood` | function | Log marginal likelihood log p(y_1:T) of a zero-mean SpInGP prior. |
-| `spingp_posterior` | function | Posterior mean μ_x\|y and precision Λ_x\|y of x_1:T under SpInGP. |
-| `split_diagonal` | function | Read A = K + diag(d) back into its kernel part K and its diagonal d. |
-| `sqrt` | function | Principal matrix square root A^½ with structural dispatch, lazy where possible. |
-| `sqrt_backward_conditional` | function | Square-root backward conditional of one predict step, for a smoother. |
-| `sqrt_inv_matmul` | function | Inverse square root times a matrix, A^−½ B, by contour quadrature. |
-| `sqrt_kalman_predict` | function | Square-root Kalman predict: push a mean and a factor through the dynamics. |
-| `sqrt_kalman_update` | function | Square-root Kalman update: condition a mean and a factor on y = H x + ε. |
-| `sqrt_matmul` | function | Square root times a matrix, A^½ B, by contour quadrature. |
-| `sqrt_rts_step` | function | Square-root RTS step: carry a smoothed state one step back. |
-| `ssm_to_expectations` | function | Expectation parameters (𝔼[x], 𝔼[x xᵀ]) of a chain from its marginals. |
-| `ssm_to_naturals` | function | Natural parameters (Λ_x μ_x, −½ Λ_x) of a Gauss-Markov chain. |
-| `stable_squared_distances` | function | Squared Euclidean distances between two point sets, centred and widened. |
-| `statistical_linear_regression` | function | Moment-match a nonlinear conditional to a linear-Gaussian surrogate. |
-| `submatrix` | function | Sub-matrix A[I, J] of an operator, without forming the full matrix. |
-| `sufficient_stats` | function | Sufficient statistics (x, x xᵀ) of a Gaussian, over any batch axes. |
-| `sum_of_kroneckers_sample` | function | Sample from 𝒩(0, K) with a matrix-free Lanczos square root. |
-| `sum_operator` | function | Lazy sum A = A_1 + … + A_D, applied one summand at a time. |
-| `svd` | function | Singular value decomposition of A, with structural dispatch. |
-| `svd_low_rank_plus_diag` | function | Build A = diag(a) + U diag(s) Vᵀ from a truncated SVD. |
-| `svgp_variance_adjustment` | function | SVGP variance adjustment operator Q = K_ℐℐ⁻¹ Σ_ℐ K_ℐℐ⁻¹ − K_ℐℐ⁻¹. |
-| `symbolic_cholesky` | function | Symbolic analysis of a sparse Cholesky factorisation (host, cached). |
+| `product_operator` | function | Re-exported from `gaussx_linalg`. |
+| `project` | function | Re-exported from `gaussx_linalg`. |
+| `pseudo_logdet` | function | Re-exported from `gaussx_linalg`. |
+| `quadratic_form` | function | Re-exported from `gaussx_linalg`. |
+| `randomized_nystrom` | function | Re-exported from `gaussx_linalg`. |
+| `root_decomposition` | function | Re-exported from `gaussx_linalg`. |
+| `root_inv_decomposition` | function | Re-exported from `gaussx_linalg`. |
+| `row_kron` | function | Re-exported from `gaussx_linalg`. |
+| `rw1_structure` | function | Re-exported from `gaussx_linalg`. |
+| `rw2_structure` | function | Re-exported from `gaussx_linalg`. |
+| `safe_cholesky` | function | Re-exported from `gaussx_linalg`. |
+| `sandwich` | function | Re-exported from `gaussx_linalg`. |
+| `scaled_operator` | function | Re-exported from `gaussx_linalg`. |
+| `schur_complement` | function | Re-exported from `gaussx_linalg`. |
+| `selected_inverse` | function | Re-exported from `gaussx_linalg`. |
+| `sketch_and_solve` | function | Re-exported from `gaussx_linalg`. |
+| `solve` | function | Re-exported from `gaussx_linalg`. |
+| `solve_columns` | function | Re-exported from `gaussx_linalg`. |
+| `solve_matrix` | function | Re-exported from `gaussx_linalg`. |
+| `solve_rows` | function | Re-exported from `gaussx_linalg`. |
+| `solve_with_known_values` | function | Re-exported from `gaussx_linalg`. |
+| `sparse_cholesky` | function | Re-exported from `gaussx_linalg`. |
+| `spde_precision` | function | Re-exported from `gaussx_linalg`. |
+| `spde_precision_grid` | function | Re-exported from `gaussx_linalg`. |
+| `split_diagonal` | function | Re-exported from `gaussx_linalg`. |
+| `sqrt` | function | Re-exported from `gaussx_linalg`. |
+| `sqrt_inv_matmul` | function | Re-exported from `gaussx_linalg`. |
+| `sqrt_matmul` | function | Re-exported from `gaussx_linalg`. |
+| `stable_squared_distances` | function | Re-exported from `gaussx_linalg`. |
+| `submatrix` | function | Re-exported from `gaussx_linalg`. |
+| `sum_of_kroneckers_sample` | function | Re-exported from `gaussx_linalg`. |
+| `sum_operator` | function | Re-exported from `gaussx_linalg`. |
+| `svd` | function | Re-exported from `gaussx_linalg`. |
+| `svd_low_rank_plus_diag` | function | Re-exported from `gaussx_linalg`. |
+| `symbolic_cholesky` | function | Re-exported from `gaussx_linalg`. |
 | `symmetric_tag` | constant | Re-exported from `lineax`. |
-| `symmetrize` | function | Symmetric part of the trailing two axes, removing round-off asymmetry. |
-| `theta_design` | function | Integration points and log-weights over hyperparameters θ. |
-| `tikhonov_augment` | function | Observation augmentation for Tikhonov-regularised EKI (TEKI). |
-| `to_mean_cov` | function | Mean μ and covariance Σ of a Gaussian in natural form. |
-| `toeplitz_sample` | function | Draw from 𝒩(0, toeplitz(t)) by circulant embedding and the FFT. |
-| `trace` | function | Trace tr(A) of an operator, with structural dispatch. |
-| `trace_and_diag` | function | Joint stochastic estimate of tr(A) and diag(A) from one probe pass. |
-| `trace_correction` | function | Trace term of the Titsias collapsed ELBO, the Nyström approximation error. |
-| `trace_product` | function | Trace of a product of two operators, tr(A B), with structural dispatch. |
-| `tridiagonal_solve` | function | Solve a tridiagonal system A x = b from its three bands. |
-| `tridiagonal_solve_batched` | function | Solve independent tridiagonal systems over leading batch axes. |
+| `symmetrize` | function | Re-exported from `gaussx_linalg`. |
+| `toeplitz_sample` | function | Re-exported from `gaussx_linalg`. |
+| `trace` | function | Re-exported from `gaussx_linalg`. |
+| `trace_and_diag` | function | Re-exported from `gaussx_linalg`. |
+| `trace_product` | function | Re-exported from `gaussx_linalg`. |
+| `tridiagonal_solve` | function | Re-exported from `gaussx_linalg`. |
+| `tridiagonal_solve_batched` | function | Re-exported from `gaussx_linalg`. |
 | `tridiagonal_tag` | constant | Re-exported from `lineax`. |
-| `udl_decomposition` | function | Factorise a symmetric block-tridiagonal precision as Λ_x = U D Uᵀ. |
-| `udl_from_ssm_params` | function | Build the `UDLDecomposition` of a Gauss-Markov chain's precision. |
-| `udl_to_ssm_params` | function | Read the equivalent Gauss-Markov chain off a `UDLDecomposition`. |
+| `udl_decomposition` | function | Re-exported from `gaussx_linalg`. |
 | `unit_diagonal_tag` | constant | Re-exported from `lineax`. |
-| `unwhiten` | function | Unwhiten a variational mean: μ_ℐ = L_ℐℐ μ_z. |
-| `unwhiten_covariance` | function | Unwhiten a variational covariance: Σ_ℐ = L_ℐℐ Σ_z L_ℐℐᵀ. |
 | `upper_triangular_tag` | constant | Re-exported from `lineax`. |
-| `variational_elbo_gaussian` | function | Uncollapsed (SVGP) ELBO for a Gaussian likelihood. |
-| `variational_elbo_mc` | function | Monte Carlo ELBO for non-conjugate likelihoods. |
-| `vb_mean_correction` | function | Low-rank VB correction of the Laplace mean (Van Niekerk & Rue, 2024). |
-| `whiten_covariance` | function | Unwhiten a variational covariance: Σ_ℐ = L_ℐℐ Σ_z L_ℐℐᵀ. |
-| `whitened_svgp_predict` | function | Whitened SVGP prediction: per-input means μ_n and variances σ²_n. |
-| `woodbury_solve` | function | Solve (A + U D Uᵀ) x = b by the Woodbury identity, without the operator. |
+| `woodbury_solve` | function | Re-exported from `gaussx_linalg`. |
+
+## Upstream: `gaussx-infer`
+
+Gaussians: densities and KLs, GMRFs, GP conditioning, Kalman filters, quadrature, likelihoods and site updates.
+
+### `gaussx_infer`
+
+| Name | Kind | What it does |
+|---|---|---|
+| `AbstractIntegrator` | class | Re-exported from `gaussx_infer`. |
+| `AbstractLikelihood` | class | Re-exported from `gaussx_infer`. |
+| `AssumedDensityFilter` | class | Re-exported from `gaussx_infer`. |
+| `BYM2GMRF` | class | Re-exported from `gaussx_infer`. |
+| `BernoulliLikelihood` | class | Re-exported from `gaussx_infer`. |
+| `BinomialLikelihood` | class | Re-exported from `gaussx_infer`. |
+| `CallableLikelihood` | class | Re-exported from `gaussx_infer`. |
+| `ConstantSDE` | class | Re-exported from `gaussx_infer`. |
+| `ConstrainedGMRF` | class | Re-exported from `gaussx_infer`. |
+| `CosineSDE` | class | Re-exported from `gaussx_infer`. |
+| `CubatureIntegrator` | class | Re-exported from `gaussx_infer`. |
+| `DAREResult` | class | Re-exported from `gaussx_infer`. |
+| `EmissionModel` | class | Re-exported from `gaussx_infer`. |
+| `FifthOrderCubatureIntegrator` | class | Re-exported from `gaussx_infer`. |
+| `FilterState` | class | Re-exported from `gaussx_infer`. |
+| `FixedPointState` | class | Re-exported from `gaussx_infer`. |
+| `GaussHermiteIntegrator` | class | Re-exported from `gaussx_infer`. |
+| `GaussianExpFam` | class | Re-exported from `gaussx_infer`. |
+| `GaussianLikelihood` | class | Re-exported from `gaussx_infer`. |
+| `GaussianMRF` | class | Re-exported from `gaussx_infer`. |
+| `GaussianPrior` | class | Re-exported from `gaussx_infer`. |
+| `GaussianSites` | class | Re-exported from `gaussx_infer`. |
+| `GaussianState` | class | Re-exported from `gaussx_infer`. |
+| `HeteroscedasticGaussianLikelihood` | class | Re-exported from `gaussx_infer`. |
+| `InformationDiagnostics` | class | Re-exported from `gaussx_infer`. |
+| `IntegratedWienerSDE` | class | Re-exported from `gaussx_infer`. |
+| `IntrinsicGMRF` | class | Re-exported from `gaussx_infer`. |
+| `LOOResult` | class | Re-exported from `gaussx_infer`. |
+| `LOVECache` | class | Re-exported from `gaussx_infer`. |
+| `LaplaceModel` | class | Re-exported from `gaussx_infer`. |
+| `LaplaceResult` | class | Re-exported from `gaussx_infer`. |
+| `LinearGaussianPosterior` | class | Re-exported from `gaussx_infer`. |
+| `LinearizedSDE` | class | Re-exported from `gaussx_infer`. |
+| `MaternSDE` | class | Re-exported from `gaussx_infer`. |
+| `MomentMatchResult` | class | Re-exported from `gaussx_infer`. |
+| `MonteCarloIntegrator` | class | Re-exported from `gaussx_infer`. |
+| `NegativeBinomialLikelihood` | class | Re-exported from `gaussx_infer`. |
+| `PeriodicSDE` | class | Re-exported from `gaussx_infer`. |
+| `PoissonLikelihood` | class | Re-exported from `gaussx_infer`. |
+| `PredictionCache` | class | Re-exported from `gaussx_infer`. |
+| `ProductSDE` | class | Re-exported from `gaussx_infer`. |
+| `PropagationResult` | class | Re-exported from `gaussx_infer`. |
+| `QuasiPeriodicSDE` | class | Re-exported from `gaussx_infer`. |
+| `SDEKernel` | class | Re-exported from `gaussx_infer`. |
+| `SDEParams` | class | Re-exported from `gaussx_infer`. |
+| `SLRResult` | class | Re-exported from `gaussx_infer`. |
+| `SitePosterior` | class | Re-exported from `gaussx_infer`. |
+| `SoftmaxLikelihood` | class | Re-exported from `gaussx_infer`. |
+| `StudentTLikelihood` | class | Re-exported from `gaussx_infer`. |
+| `SumSDE` | class | Re-exported from `gaussx_infer`. |
+| `TaylorIntegrator` | class | Re-exported from `gaussx_infer`. |
+| `UnscentedIntegrator` | class | Re-exported from `gaussx_infer`. |
+| `blr_diag_update` | function | Re-exported from `gaussx_infer`. |
+| `blr_full_update` | function | Re-exported from `gaussx_infer`. |
+| `build_prediction_cache` | function | Re-exported from `gaussx_infer`. |
+| `cavity_distribution` | function | Re-exported from `gaussx_infer`. |
+| `cavity_from_marginal` | function | Re-exported from `gaussx_infer`. |
+| `collapsed_elbo` | function | Re-exported from `gaussx_infer`. |
+| `conditional` | function | Re-exported from `gaussx_infer`. |
+| `conditional_interpolate` | function | Re-exported from `gaussx_infer`. |
+| `cost_expectation` | function | Re-exported from `gaussx_infer`. |
+| `cubature_points` | function | Re-exported from `gaussx_infer`. |
+| `cvi_update_sites` | function | Re-exported from `gaussx_infer`. |
+| `damped_natural_update` | function | Re-exported from `gaussx_infer`. |
+| `dare` | function | Re-exported from `gaussx_infer`. |
+| `discrepancy_step_size` | function | Re-exported from `gaussx_infer`. |
+| `discretize_mfd` | function | Re-exported from `gaussx_infer`. |
+| `discretize_mfd_sequence` | function | Re-exported from `gaussx_infer`. |
+| `eki_step` | function | Re-exported from `gaussx_infer`. |
+| `elbo` | function | Re-exported from `gaussx_infer`. |
+| `enkf_analysis` | function | Re-exported from `gaussx_infer`. |
+| `ensemble_covariance` | function | Re-exported from `gaussx_infer`. |
+| `ensemble_cross_covariance` | function | Re-exported from `gaussx_infer`. |
+| `ensemble_kalman_gain` | function | Re-exported from `gaussx_infer`. |
+| `ensemble_rts_step` | function | Re-exported from `gaussx_infer`. |
+| `ep_tilted_moments` | function | Re-exported from `gaussx_infer`. |
+| `etkf_analysis` | function | Re-exported from `gaussx_infer`. |
+| `etkf_transform` | function | Re-exported from `gaussx_infer`. |
+| `euclidean_distance` | function | Re-exported from `gaussx_infer`. |
+| `expectation_to_mean_chol` | function | Re-exported from `gaussx_infer`. |
+| `expectation_to_natural` | function | Re-exported from `gaussx_infer`. |
+| `expectations_to_ssm` | function | Re-exported from `gaussx_infer`. |
+| `expected_log_likelihood` | function | Re-exported from `gaussx_infer`. |
+| `fifth_order_cubature_points` | function | Re-exported from `gaussx_infer`. |
+| `fisher_info` | function | Re-exported from `gaussx_infer`. |
+| `fixed_point_init` | function | Re-exported from `gaussx_infer`. |
+| `fixed_point_step` | function | Re-exported from `gaussx_infer`. |
+| `gaspari_cohn` | function | Re-exported from `gaussx_infer`. |
+| `gauss_hermite_points` | function | Re-exported from `gaussx_infer`. |
+| `gauss_kl` | function | Re-exported from `gaussx_infer`. |
+| `gaussian_entropy` | function | Re-exported from `gaussx_infer`. |
+| `gaussian_expected_log_lik` | function | Re-exported from `gaussx_infer`. |
+| `gaussian_kl` | function | Re-exported from `gaussx_infer`. |
+| `gaussian_log_prob` | function | Re-exported from `gaussx_infer`. |
+| `gaussian_taper` | function | Re-exported from `gaussx_infer`. |
+| `gradient_expectation` | function | Re-exported from `gaussx_infer`. |
+| `haversine_distance` | function | Re-exported from `gaussx_infer`. |
+| `infinite_horizon_filter` | function | Re-exported from `gaussx_infer`. |
+| `infinite_horizon_smoother` | function | Re-exported from `gaussx_infer`. |
+| `inflate_multiplicative` | function | Re-exported from `gaussx_infer`. |
+| `inflate_rtpp` | function | Re-exported from `gaussx_infer`. |
+| `inflate_rtps` | function | Re-exported from `gaussx_infer`. |
+| `information_diagnostics` | function | Re-exported from `gaussx_infer`. |
+| `joseph_update` | function | Re-exported from `gaussx_infer`. |
+| `kalman_filter` | function | Re-exported from `gaussx_infer`. |
+| `kalman_gain` | function | Re-exported from `gaussx_infer`. |
+| `kl_divergence` | function | Re-exported from `gaussx_infer`. |
+| `kl_standard_normal` | function | Re-exported from `gaussx_infer`. |
+| `kronecker_mll` | function | Re-exported from `gaussx_infer`. |
+| `kronecker_posterior_predictive` | function | Re-exported from `gaussx_infer`. |
+| `laplace_model` | function | Re-exported from `gaussx_infer`. |
+| `laplace_result` | function | Re-exported from `gaussx_infer`. |
+| `leave_one_out_cv` | function | Re-exported from `gaussx_infer`. |
+| `ledoit_wolf_shrinkage` | function | Re-exported from `gaussx_infer`. |
+| `linear_gaussian_update` | function | Re-exported from `gaussx_infer`. |
+| `linearize_sde` | function | Re-exported from `gaussx_infer`. |
+| `localization_matrix` | function | Re-exported from `gaussx_infer`. |
+| `localized_kalman_gain` | function | Re-exported from `gaussx_infer`. |
+| `log_likelihood_expectation` | function | Re-exported from `gaussx_infer`. |
+| `log_marginal_likelihood` | function | Re-exported from `gaussx_infer`. |
+| `log_partition` | function | Re-exported from `gaussx_infer`. |
+| `love_cache` | function | Re-exported from `gaussx_infer`. |
+| `love_residual` | function | Re-exported from `gaussx_infer`. |
+| `love_variance` | function | Re-exported from `gaussx_infer`. |
+| `love_variance_error_bound` | function | Re-exported from `gaussx_infer`. |
+| `masked_moment_inputs` | function | Re-exported from `gaussx_infer`. |
+| `matheron_update` | function | Re-exported from `gaussx_infer`. |
+| `mean_chol_to_expectation` | function | Re-exported from `gaussx_infer`. |
+| `mean_chol_to_natural` | function | Re-exported from `gaussx_infer`. |
+| `mean_cov_to_natural` | function | Re-exported from `gaussx_infer`. |
+| `mean_expectation` | function | Re-exported from `gaussx_infer`. |
+| `meanfield_kalman_filter` | function | Re-exported from `gaussx_infer`. |
+| `meanfield_rts_smoother` | function | Re-exported from `gaussx_infer`. |
+| `mixture_quantile_gaussian_approx` | function | Re-exported from `gaussx_infer`. |
+| `moment_match` | function | Re-exported from `gaussx_infer`. |
+| `moment_transform` | function | Re-exported from `gaussx_infer`. |
+| `natural_to_expectation` | function | Re-exported from `gaussx_infer`. |
+| `natural_to_mean_chol` | function | Re-exported from `gaussx_infer`. |
+| `natural_to_mean_cov` | function | Re-exported from `gaussx_infer`. |
+| `naturals_to_ssm` | function | Re-exported from `gaussx_infer`. |
+| `newton_update` | function | Re-exported from `gaussx_infer`. |
+| `nonlinear_kalman_filter` | function | Re-exported from `gaussx_infer`. |
+| `nonlinear_kalman_predict` | function | Re-exported from `gaussx_infer`. |
+| `nonlinear_kalman_update` | function | Re-exported from `gaussx_infer`. |
+| `nonlinear_rts_smoother` | function | Re-exported from `gaussx_infer`. |
+| `nonlinear_rts_step` | function | Re-exported from `gaussx_infer`. |
+| `oilmm_back_project` | function | Re-exported from `gaussx_infer`. |
+| `oilmm_project` | function | Re-exported from `gaussx_infer`. |
+| `pairwise_marginals` | function | Re-exported from `gaussx_infer`. |
+| `parallel_kalman_filter` | function | Re-exported from `gaussx_infer`. |
+| `parallel_rts_smoother` | function | Re-exported from `gaussx_infer`. |
+| `preconditioned_transition` | function | Re-exported from `gaussx_infer`. |
+| `predict_mean` | function | Re-exported from `gaussx_infer`. |
+| `predict_variance` | function | Re-exported from `gaussx_infer`. |
+| `predictive_variance_sbpv` | function | Re-exported from `gaussx_infer`. |
+| `predictive_variance_spv` | function | Re-exported from `gaussx_infer`. |
+| `process_noise_covariance` | function | Re-exported from `gaussx_infer`. |
+| `riemannian_psd_correction` | function | Re-exported from `gaussx_infer`. |
+| `rts_interpolate` | function | Re-exported from `gaussx_infer`. |
+| `rts_sample` | function | Re-exported from `gaussx_infer`. |
+| `rts_smoother` | function | Re-exported from `gaussx_infer`. |
+| `sample_joint_conditional` | function | Re-exported from `gaussx_infer`. |
+| `sample_mvn` | function | Re-exported from `gaussx_infer`. |
+| `sde_autocovariance` | function | Re-exported from `gaussx_infer`. |
+| `sde_kl_divergence` | function | Re-exported from `gaussx_infer`. |
+| `sigma_point_kalman_update` | function | Re-exported from `gaussx_infer`. |
+| `sigma_points` | function | Re-exported from `gaussx_infer`. |
+| `site_evidence_correction` | function | Re-exported from `gaussx_infer`. |
+| `site_log_evidence` | function | Re-exported from `gaussx_infer`. |
+| `site_mean_var_from_natural` | function | Re-exported from `gaussx_infer`. |
+| `site_natural_from_tilted` | function | Re-exported from `gaussx_infer`. |
+| `site_posterior` | function | Re-exported from `gaussx_infer`. |
+| `sites_to_precision` | function | Re-exported from `gaussx_infer`. |
+| `soar_taper` | function | Re-exported from `gaussx_infer`. |
+| `sparse_conditional` | function | Re-exported from `gaussx_infer`. |
+| `spingp_log_likelihood` | function | Re-exported from `gaussx_infer`. |
+| `spingp_posterior` | function | Re-exported from `gaussx_infer`. |
+| `sqrt_backward_conditional` | function | Re-exported from `gaussx_infer`. |
+| `sqrt_kalman_predict` | function | Re-exported from `gaussx_infer`. |
+| `sqrt_kalman_update` | function | Re-exported from `gaussx_infer`. |
+| `sqrt_rts_step` | function | Re-exported from `gaussx_infer`. |
+| `ssm_to_expectations` | function | Re-exported from `gaussx_infer`. |
+| `ssm_to_naturals` | function | Re-exported from `gaussx_infer`. |
+| `statistical_linear_regression` | function | Re-exported from `gaussx_infer`. |
+| `sufficient_stats` | function | Re-exported from `gaussx_infer`. |
+| `svgp_variance_adjustment` | function | Re-exported from `gaussx_infer`. |
+| `theta_design` | function | Re-exported from `gaussx_infer`. |
+| `tikhonov_augment` | function | Re-exported from `gaussx_infer`. |
+| `to_mean_cov` | function | Re-exported from `gaussx_infer`. |
+| `trace_correction` | function | Re-exported from `gaussx_infer`. |
+| `udl_from_ssm_params` | function | Re-exported from `gaussx_infer`. |
+| `udl_to_ssm_params` | function | Re-exported from `gaussx_infer`. |
+| `unwhiten` | function | Re-exported from `gaussx_infer`. |
+| `unwhiten_covariance` | function | Re-exported from `gaussx_infer`. |
+| `variational_elbo_gaussian` | function | Re-exported from `gaussx_infer`. |
+| `variational_elbo_mc` | function | Re-exported from `gaussx_infer`. |
+| `vb_mean_correction` | function | Re-exported from `gaussx_infer`. |
+| `whiten_covariance` | function | Re-exported from `gaussx_infer`. |
+| `whitened_svgp_predict` | function | Re-exported from `gaussx_infer`. |
 
 ## Upstream: `kernellib`
 
@@ -1820,7 +1813,7 @@ Kernels (`AbstractKernel`, stationary and dot-product families), kernel operator
 | `graph_laplacian` | function | Graph Laplacian of a symmetric adjacency matrix. |
 | `graph_null_space` | function | Orthonormal basis of the Laplacian's null space. |
 | `grid_graph` | function | The lattice graph of an array of shape ``shape``. |
-| `hadamard_transform` | function | Re-exported from `gaussx`. |
+| `hadamard_transform` | function | Re-exported from `gaussx_sketch`. |
 | `hessian` | function | Per-point Hessian $H_n[j, k] = \partial^2 f(x_n) / \partial x^j \partial x^k$. |
 | `hsic` | function | Hilbert-Schmidt Independence Criterion between paired samples. |
 | `hsic_penalty` | function | The HSIC penalty operator $M = H K_s H / n^2$ on protected attributes. |
@@ -1835,7 +1828,10 @@ Kernels (`AbstractKernel`, stationary and dot-product families), kernel operator
 | `laplacian_penalty` | function | The graph-smoothness penalty operator $M = L / n^2$. |
 | `lengthscale_grid` | function | Log-spaced lengthscales within ``decades`` orders of magnitude of ``center``. |
 | `lengthscale_to_gamma` | function | ``gamma = 1 / (2 lengthscale^2)``, the scikit-learn RBF parameter. |
+| `localization_matrix` | function | Pairwise Gaspari-Cohn taper $\rho(d(a_n, b_m); c)$ of two point sets. |
 | `matern_graph_kernel` | function | Graph Matérn kernel $K = U \Phi(\Lambda) U^\top$ (Borovitskiy et al., 2021). |
+| `mesh_fem_matrices` | function | Lumped mass $\tilde C$ and stiffness $G$ of P1 elements on a mesh. |
+| `mesh_fem_projector` | function | The P1 interpolation matrix $A$ from vertex values to points. |
 | `mesh_graph` | function | The edge graph of a triangle mesh. |
 | `mmd_squared` | function | Squared maximum mean discrepancy between samples ``X`` and ``Y``. |
 | `n_components_graph` | function | Number of connected components (an isolated node is one). |
@@ -1877,6 +1873,8 @@ Kernels (`AbstractKernel`, stationary and dot-product families), kernel operator
 | `cosine_kernel` | function | Cosine kernel. |
 | `cubic_kernel` | function | Cubic covariance model, compactly supported on ``r < 1``. |
 | `distance_kernel` | function | Distance-induced kernel (Sejdinovic et al., 2013). |
+| `gaspari_cohn` | function | Gaspari-Cohn fifth-order taper, compactly supported on $\|r\| < c$. |
+| `gaussian_taper` | function | Gaussian taper of a distance. |
 | `generalized_cauchy_kernel` | function | Generalized Cauchy covariance model (Gneiting & Schlather 2004). |
 | `graph_heat_spectrum` | function | Heat-kernel spectrum $\Phi(\lambda) = \sigma^2 \exp(-\ell^2 \lambda / 2)$. |
 | `graph_matern_spectrum` | function | Graph Matérn spectrum $\Phi(\lambda) = \sigma^2 (2\nu/\ell^2 + \lambda)^{-\nu}$. |
@@ -1894,6 +1892,7 @@ Kernels (`AbstractKernel`, stationary and dot-product families), kernel operator
 | `polynomial_kernel` | function | Polynomial kernel. |
 | `rational_quadratic_kernel` | function | Rational quadratic kernel. |
 | `rbf_kernel` | function | Radial basis function (squared exponential) kernel. |
+| `soar_taper` | function | Second-order auto-regressive (SOAR) taper of a distance. |
 | `spherical_kernel` | function | Spherical covariance model, compactly supported on ``r < 1``. |
 | `stable_kernel` | function | Stable (powered exponential) covariance model. |
 | `stable_rbf_kernel` | function | RBF (squared exponential) kernel with mixed-precision stability. |
@@ -2127,6 +2126,8 @@ Bases (Fourier, spherical-harmonic, Slepian, local, …) in one family module ea
 | `lonlat_to_ecef` | function | Geodetic (λ, φ) and height to Earth-centred, Earth-fixed coordinates. |
 | `lonlat_to_unit` | function | Lift longitude and latitude onto the unit sphere. |
 | `mesh_vertex_areas` | function | The lumped (barycentric) vertex areas of a triangle mesh. |
+| `p1_interpolation` | function | The three vertices and barycentric weights of each point on a mesh. |
+| `p1_matrices` | function | The lumped mass and the stiffness entries of P1 elements on a mesh. |
 | `pairwise_distance` | function | The distance from every source to every target, in their shared metric. |
 | `pixel_centres` | function | The x and y of every pixel centre of a grid, each of shape (rows, cols). |
 | `rotation_to_pole` | function | The rotation Q with Q e_up(centre) = (0, 0, 1). |

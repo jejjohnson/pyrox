@@ -22,8 +22,8 @@ Kalman filter) live in pyrox-ssm: see the [SSM API](ssm.md).
     (`GPPrior`, `gp_factor`, `gp_sample`). `gaussx` owns every piece of
     linear algebra: stable matrix construction, solver strategies, and
     the underlying `MultivariateNormal` distribution. The model entry
-    points accept any `gaussx.AbstractSolverStrategy` (default
-    `gaussx.DenseSolver()`).
+    points accept any `gaussx_linalg.AbstractSolverStrategy` (default
+    `gaussx_linalg.DenseSolver()`).
 
 ## Model entry points
 
@@ -56,7 +56,7 @@ The conditioned results (`ConditionedGP`, `ConditionedMultiOutputGP`, `Condition
 Swap the solver strategy at construction time:
 
 ```python
-from gaussx import CGSolver, ComposedSolver, DenseLogdet, DenseSolver
+from gaussx_linalg import CGSolver, ComposedSolver, DenseLogdet, DenseSolver
 prior = GPPrior(kernel=RBF(), X=X, solver=CGSolver())
 # Or compose — CG for solve, dense Cholesky for logdet:
 prior = GPPrior(
@@ -74,18 +74,19 @@ The solver, the preconditioner and the log-determinant are three separate fields
 | pathwise sampling | yes | no |
 
 ```python
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 
-preconditioner = gx.NystromPreconditioner.lazy(rank=300, key=key)
+preconditioner = gaussx_linalg.NystromPreconditioner.lazy(rank=300, key=key)
 # BBMM with a preconditioner, which its shared pass also uses for the log-determinant
-prior = GPPrior(kernel, X, solver=gx.BBMMSolver(num_probes=50), preconditioner=preconditioner, matrix_free=True)
+prior = GPPrior(kernel, X, solver=gaussx_linalg.BBMMSolver(num_probes=50), preconditioner=preconditioner, matrix_free=True)
 # CG with the preconditioner, plus a separate stochastic log-determinant
-prior = GPPrior(kernel, X, solver=gx.CGSolver(rtol=1e-4), preconditioner=preconditioner, logdet=gx.SLQLogdet(num_probes=50), matrix_free=True)
+prior = GPPrior(kernel, X, solver=gaussx_linalg.CGSolver(rtol=1e-4), preconditioner=preconditioner, logdet=gaussx_linalg.SLQLogdet(num_probes=50), matrix_free=True)
 ```
 
-`preconditioner` and `logdet` are keyword-only. A combination that cannot work, such as a preconditioner with the default `DenseSolver`, raises `ValueError` at construction, naming the three fields. A stochastic log-determinant without a key reuses its probes at every call, so NUTS then targets a fixed approximation of the posterior; `gx.KeyedSolver` binds a key per step.
+`preconditioner` and `logdet` are keyword-only. A combination that cannot work, such as a preconditioner with the default `DenseSolver`, raises `ValueError` at construction, naming the three fields. A stochastic log-determinant without a key reuses its probes at every call, so NUTS then targets a fixed approximation of the posterior; `gaussx_linalg.KeyedSolver` binds a key per step.
 
-For a large exact GP there are two presets, each one call that returns an ordinary gaussx strategy. `matfree_solver` is lineax conjugate gradients preconditioned by a low-rank approximation of $K$ plus a log-determinant through matfree: `logdet="nystrom"` (the default) is gaussx's `NystromLogdet`, the exact log-determinant of a Nyström preconditioner plus stochastic Lanczos quadrature on the preconditioned remainder, and `logdet="slq"` is stochastic Lanczos quadrature on the system itself. The library matfree has no conjugate gradients of its own, so "matfree" means lineax CG plus the matfree-backed log-determinant. `bbmm_solver` is gaussx's `BBMMSolver` with the same preconditioner, whose one batched pass gives both the solve and the log-determinant from probes drawn from the preconditioner. Both read the diagonal from the system with gaussx's `split_diagonal`: the scalar noise of a `matrix_free=True` system, or a diagonal that varies by point, such as site variances or heteroscedastic noise, for which the preconditioner is built by gaussx's per-point shift. `preconditioner="fitc"` is gaussx's `FITCPreconditioner`, the Nyström approximation at `rank` training inputs drawn by the `key` plus the prior variance it misses on the diagonal, so that $P$ matches $A$ there; it reads the kernel part and the diagonal from the system, evaluating only the inducing blocks and the diagonal of a `matrix_free=True` prior. To choose the inducing inputs yourself, pass `gaussx.FITCPreconditioner.from_kernel(...)` as the prior's `preconditioner`. From gaussx v0.8.4 the gradient of BBMM's log-determinant, and of a `gaussx.SLQLogdet` given a preconditioner, carries $P$ as a control variate ([gaussx#826](https://github.com/jejjohnson/gaussx/issues/826)). `preconditioned_cg_solver` is a deprecated alias of `matfree_solver` with its old defaults, kept for one release; its `shift=` is used only for a system that is one dense matrix.
+For a large exact GP there are two presets, each one call that returns an ordinary gaussx strategy. `matfree_solver` is lineax conjugate gradients preconditioned by a low-rank approximation of $K$ plus a log-determinant through matfree: `logdet="nystrom"` (the default) is gaussx's `NystromLogdet`, the exact log-determinant of a Nyström preconditioner plus stochastic Lanczos quadrature on the preconditioned remainder, and `logdet="slq"` is stochastic Lanczos quadrature on the system itself. The library matfree has no conjugate gradients of its own, so "matfree" means lineax CG plus the matfree-backed log-determinant. `bbmm_solver` is gaussx's `BBMMSolver` with the same preconditioner, whose one batched pass gives both the solve and the log-determinant from probes drawn from the preconditioner. Both read the diagonal from the system with gaussx's `split_diagonal`: the scalar noise of a `matrix_free=True` system, or a diagonal that varies by point, such as site variances or heteroscedastic noise, for which the preconditioner is built by gaussx's per-point shift. `preconditioner="fitc"` is gaussx's `FITCPreconditioner`, the Nyström approximation at `rank` training inputs drawn by the `key` plus the prior variance it misses on the diagonal, so that $P$ matches $A$ there; it reads the kernel part and the diagonal from the system, evaluating only the inducing blocks and the diagonal of a `matrix_free=True` prior. To choose the inducing inputs yourself, pass `gaussx_linalg.FITCPreconditioner.from_kernel(...)` as the prior's `preconditioner`. From gaussx v0.8.4 the gradient of BBMM's log-determinant, and of a `gaussx_linalg.SLQLogdet` given a preconditioner, carries $P$ as a control variate ([gaussx#826](https://github.com/jejjohnson/gaussx/issues/826)). `preconditioned_cg_solver` is a deprecated alias of `matfree_solver` with its old defaults, kept for one release; its `shift=` is used only for a system that is one dense matrix.
 
 Which of these to pick for a given size and kernel, with the errors and times measured on both likelihoods, is the guide [choosing the solver, preconditioner and log-determinant](../gp-solver-choices/).
 
@@ -243,7 +244,7 @@ SVGP ELBO. `WhitenedGuide` parameterizes in whitened coordinates
 `NaturalGuide` parameterizes in natural form for natural-gradient / CVI
 workflows; `DeltaGuide` is a point mass for MAP-style training.
 
-A guide's `solver` is the solver of every solve against $K_{ZZ}$ in `predict` and `kl_divergence` for `FullRankGuide`, `MeanFieldGuide` and `DeltaGuide` ([#560](https://github.com/jejjohnson/pyrox/issues/560)): `predict` forms $B = K_{ZZ}^{-1} K_{ZX}$ from one matrix right-hand side and needs no root, and the KL of the first two is `gaussx.gaussian_kl(..., solver=)` (`DeltaGuide`'s $-\log p(\mathrm{loc})$ already went through `gaussx.gaussian_log_prob` with it). With `solver=None` both keep the Cholesky route, and a diagonal $K_{ZZ}$ of inter-domain features stays $O(M)$; an explicit solver overrides that structure. An iterative solver's tolerance enters the ELBO, since a relative error $\delta$ in $B$ moves each predictive variance by about $\delta k_{nn}$, and its own log-determinant (stochastic Lanczos for CG and BBMM) moves the KL by half its error, so pass `logdet=gaussx.DenseLogdet()` through `gaussx.compose_solver` for an exact KL at moderate $M$. `WhitenedGuide` has nothing to choose there: $u = L_{ZZ} v$ needs the Cholesky factor, and its KL is against $\mathcal{N}(0, I)$. `ConjugateVI.step` solves against $K_{ZZ}$ with the prior's `solver` when it sets one.
+A guide's `solver` is the solver of every solve against $K_{ZZ}$ in `predict` and `kl_divergence` for `FullRankGuide`, `MeanFieldGuide` and `DeltaGuide` ([#560](https://github.com/jejjohnson/pyrox/issues/560)): `predict` forms $B = K_{ZZ}^{-1} K_{ZX}$ from one matrix right-hand side and needs no root, and the KL of the first two is `gaussx_infer.gaussian_kl(..., solver=)` (`DeltaGuide`'s $-\log p(\mathrm{loc})$ already went through `gaussx_infer.gaussian_log_prob` with it). With `solver=None` both keep the Cholesky route, and a diagonal $K_{ZZ}$ of inter-domain features stays $O(M)$; an explicit solver overrides that structure. An iterative solver's tolerance enters the ELBO, since a relative error $\delta$ in $B$ moves each predictive variance by about $\delta k_{nn}$, and its own log-determinant (stochastic Lanczos for CG and BBMM) moves the KL by half its error, so pass `logdet=gaussx_linalg.DenseLogdet()` through `gaussx_linalg.compose_solver` for an exact KL at moderate $M$. `WhitenedGuide` has nothing to choose there: $u = L_{ZZ} v$ needs the Cholesky factor, and its KL is against $\mathcal{N}(0, I)$. `ConjugateVI.step` solves against $K_{ZZ}$ with the prior's `solver` when it sets one.
 
 ::: pyrox_gp.FullRankGuide
 ::: pyrox_gp.MeanFieldGuide
@@ -315,11 +316,11 @@ convergence (quasi-Newton). Each `fit(prior, likelihood, y)` returns a
 
 The Laplace and Gauss-Newton loops run on `argminax.solve.laplace_mode_covariance`, the quasi-Newton one on `optimistix.LBFGS`, and the posterior-linearisation and EP loops on `argminax.solve.site_fixed_point`, so all five fits run under `jax.jit` and `jax.vmap` (over datasets, say) and their `n_iter` and `converged` are arrays. Close over the prior rather than passing it through the transform, since its kernel's priors live in a registry that a rebuilt module loses.
 
-`PosteriorLinearization` and `ExpectationPropagation` build the posterior of their sites with `gaussx.site_posterior` and report `gaussx.site_log_evidence`, the Laplace-type evidence at the posterior mean (not the EP evidence). They take `solver`, `preconditioner` and `logdet`, and each one left `None` comes from the prior, so they work on a `matrix_free=True` prior with an iterative solver. Unlike Laplace, they need the posterior marginal variances at every iteration, because each cavity removes its site from its marginal: with a dense solver that is one Cholesky of $K + \mathrm{diag}(1 / \Lambda)$ per iteration, and with an iterative one it is $N$ solves per iteration, `batch_size` at a time, so the exact route suits a moderate $N$. For a large $N$ they take the stochastic variances of gaussx's `SitePosterior.variance_and_error` ([gaussx#827](https://github.com/jejjohnson/gaussx/issues/827)), `num_probes` solves per iteration whatever $N$: `variance="stochastic"`, or `variance="auto"` with an iterative solver above $N = 2048$. The `key` of `fit` is then required, and one key serves every iteration, so the update is a fixed function of the sites and `converged` refers to that surrogate. Each estimate is clamped for its cavity to at most $(1 - 10^{-3}) / \lambda_n$, so that every cavity precision stays positive, and to at least $10^{-6} K_{nn}$. The `estimator` defaults to SBPV, which draws from the prior and the sites, on a dense prior, and to SPV, which needs only products with $K$, on a matrix-free one, since SBPV would densify the prior for its draws. SPV is much the noisier: on a 200-point Bernoulli problem with 200 probes its standard error was about 4.7 times the variance it estimates, against 0.67 for SBPV, so it needs many more probes. CG's own log-determinant is stochastic Lanczos, so pass `logdet=gaussx.DenseLogdet()` beside it for an exact evidence at moderate $N$.
+`PosteriorLinearization` and `ExpectationPropagation` build the posterior of their sites with `gaussx_infer.site_posterior` and report `gaussx_infer.site_log_evidence`, the Laplace-type evidence at the posterior mean (not the EP evidence). They take `solver`, `preconditioner` and `logdet`, and each one left `None` comes from the prior, so they work on a `matrix_free=True` prior with an iterative solver. Unlike Laplace, they need the posterior marginal variances at every iteration, because each cavity removes its site from its marginal: with a dense solver that is one Cholesky of $K + \mathrm{diag}(1 / \Lambda)$ per iteration, and with an iterative one it is $N$ solves per iteration, `batch_size` at a time, so the exact route suits a moderate $N$. For a large $N$ they take the stochastic variances of gaussx's `SitePosterior.variance_and_error` ([gaussx#827](https://github.com/jejjohnson/gaussx/issues/827)), `num_probes` solves per iteration whatever $N$: `variance="stochastic"`, or `variance="auto"` with an iterative solver above $N = 2048$. The `key` of `fit` is then required, and one key serves every iteration, so the update is a fixed function of the sites and `converged` refers to that surrogate. Each estimate is clamped for its cavity to at most $(1 - 10^{-3}) / \lambda_n$, so that every cavity precision stays positive, and to at least $10^{-6} K_{nn}$. The `estimator` defaults to SBPV, which draws from the prior and the sites, on a dense prior, and to SPV, which needs only products with $K$, on a matrix-free one, since SBPV would densify the prior for its draws. SPV is much the noisier: on a 200-point Bernoulli problem with 200 probes its standard error was about 4.7 times the variance it estimates, against 0.67 for SBPV, so it needs many more probes. CG's own log-determinant is stochastic Lanczos, so pass `logdet=gaussx_linalg.DenseLogdet()` beside it for an exact evidence at moderate $N$.
 
 `LaplaceInference` and `GaussNewtonInference` take the same `solver`, `preconditioner` and `logdet`, each falling back to the prior's ([#551](https://github.com/jejjohnson/pyrox/issues/551)). Every Newton step solves against $A = K + \mathrm{diag}(1 / \Lambda)$ through that solver on the prior's own operator, so a `matrix_free=True` prior with CG or BBMM never forms the $N \times N$ kernel matrix, and unlike the cavity loops they need no marginal variances until `q_var` is read. Their `variance`, `estimator`, `num_probes` and `batch_size` mean what they mean for the cavity loops, and only `q_var` uses them: a stochastic `q_var` of a fit given no `key` raises. Give the solver a tolerance at least ten times tighter than the strategy's `tol`; an inner solve that misses its tolerance makes `converged` false, and inside a sampler the solver should be built with `throw=False`. With a stochastic log-determinant the evidence is an estimate whose probes come from the `key` of `fit`, `condition_nongauss` or `gp_laplace_factor`. `QuasiNewtonInference` still raises a `ValueError` on a matrix-free prior, since it whitens its search with a Cholesky root of the kernel matrix.
 
-Every fit keeps its posterior as a `gaussx.SitePosterior` (`site_posterior`), with `q_mean`, `site_nat1` and `site_nat2` read from it, and predicts from its weights with the hyperparameters the fit used: a kernel with priors is drawn once per fit, and `predict` registers no new site (before #551 it drew again). Refit to resample.
+Every fit keeps its posterior as a `gaussx_infer.SitePosterior` (`site_posterior`), with `q_mean`, `site_nat1` and `site_nat2` read from it, and predicts from its weights with the hyperparameters the fit used: a kernel with priors is drawn once per fit, and `predict` registers no new site (before #551 it drew again). Refit to resample.
 
 ::: pyrox_gp.LaplaceInference
 ::: pyrox_gp.GaussNewtonInference
@@ -335,8 +336,8 @@ coregionalization (LMC) mixes `Q` independent latent processes through
 a learned matrix, the intrinsic coregionalization model (ICM) shares
 one latent kernel, and the orthogonal instantaneous linear mixing model
 (OILMM) constrains the mixing to be orthogonal so inference decouples
-per latent process (the projections delegate to `gaussx.oilmm_project`
-/ `gaussx.oilmm_back_project`).
+per latent process (the projections delegate to `gaussx_infer.oilmm_project`
+/ `gaussx_infer.oilmm_back_project`).
 
 ::: pyrox_gp.LMCKernel
 ::: pyrox_gp.ICMKernel
@@ -425,7 +426,7 @@ A GP's predictive moments at an uncertain input $x \sim \mathcal{N}(\mu_x, \Sigm
 Abstract pyrox-local bases for the orthogonal component stack — the
 contracts that the concrete kernels, guides, and likelihoods above
 implement. Cubature integrators (Gauss-Hermite,
-Monte Carlo) come from `gaussx.AbstractIntegrator` and its concrete
+Monte Carlo) come from `gaussx_infer.AbstractIntegrator` and its concrete
 subclasses; solver strategies live in
 [`gaussx`](https://github.com/jejjohnson/gaussx).
 
