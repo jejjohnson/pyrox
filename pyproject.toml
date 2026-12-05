@@ -17,11 +17,11 @@ members = ["packages/*"]
 [tool.uv]
 # kernellib's own `[tool.uv.sources]` pins older tags of gaussx and `functax[jax]` than the workspace needs (v0.0.24 needs functax v0.0.17 for its P1 mesh matrices). uv honours that for a
 # git dependency, which conflicts with the newer tags the workspace needs; the
-# override keeps one gaussx, one functax and one geonnax for every member (gaussx v0.9.0 (v0.7.0 was the first without NumPyro), functax v0.0.17, geonnax at the commit below). Move it in step with pyrox-gp's gaussx and geonnax sources, and with the
+# override keeps one gaussx, one functax and one geonnax for every member (gaussx 0.10.0, the package that re-exports gaussx-linalg, gaussx-infer and gaussx-sketch, so that kernellib's and filterax's operators are pyrox's; functax v0.0.17, geonnax at the commit below). Move it in step with pyrox-gp's gaussx and geonnax sources, and with the
 # override snippet users copy from README.md (Installation).
-# argminax v0.0.11 (pyrox-gp, pyrox-nn, pyrox-lgm, pyrox-ssm) pins gaussx v0.8.3 by its own URL; the same override moves it to v0.9.0 and keeps one source.
-# filterax v0.0.10 (pyrox-ssm's ensemble extra) pins integrix v0.0.18, kernellib v0.0.24, functax v0.0.17 and geophysix v0.0.12 by URLs without the .git suffix, which uv treats as other sources, and diagnostix v0.0.11 pins geophysix v0.0.11; the overrides keep one of each (integrix at v0.0.17, whose resamplers filterax uses unchanged). filterax's own Gaussian algebra comes from gaussx-infer and gaussx-linalg 0.10.0, which install beside gaussx v0.9.0 under other module names.
-# integrix v0.0.17 (pyrox-gp's kernel expectations, filterax's resamplers and pyrox-xtreme's Hawkes intensity on `VolterraOperator`) pins gaussx v0.9.0 and functax v0.0.15; the overrides keep gaussx v0.9.0 and move functax to v0.0.17.
+# argminax v0.0.11 (pyrox-gp, pyrox-nn, pyrox-lgm, pyrox-ssm) pins gaussx v0.8.3 by its own URL; the same override moves it to 0.10.0 and keeps one source.
+# filterax v0.0.10 (pyrox-ssm's ensemble extra) pins integrix v0.0.18, kernellib v0.0.24, functax v0.0.17 and geophysix v0.0.12 by URLs without the .git suffix, which uv treats as other sources, and diagnostix v0.0.11 pins geophysix v0.0.11; the overrides keep one of each (integrix at v0.0.17, whose resamplers filterax uses unchanged).
+# integrix v0.0.17 (pyrox-gp's kernel expectations, filterax's resamplers and pyrox-xtreme's Hawkes intensity on `VolterraOperator`) pins gaussx v0.9.0 and functax v0.0.15; the overrides move them to gaussx 0.10.0 and functax v0.0.17.
 # geonnax is pinned by the commit of its PR #215 (geonnax on gauss-flows-maps 0.3.0), which becomes the geonnax v0.2.0 tag.
 override-dependencies = [
     "gaussx @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx",

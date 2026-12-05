@@ -114,12 +114,12 @@ We have not put pyrox-ssm on PyPI, and the name `pyrox` there belongs to an unre
 uv add "pyrox-ssm @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-ssm"
 ```
 
-argminax v0.0.11 pins gaussx v0.8.3 by a URL that uv treats as a different source while pyrox-ssm needs gaussx v0.9.0 and integrix v0.0.17 from one source each, so add this override to your project's `pyproject.toml`; without it uv cannot resolve the install. filterax v0.0.10, behind the `ensemble` extra, also pins integrix, kernellib, functax and geophysix by URLs that uv treats as different sources, so with that extra keep the last three lines too.
+argminax v0.0.11 pins gaussx v0.8.3 by a URL that uv treats as a different source while pyrox-ssm needs gaussx 0.10.0 (the package that re-exports gaussx-linalg, gaussx-infer and gaussx-sketch) and integrix v0.0.17 from one source each, so add this override to your project's `pyproject.toml`; without it uv cannot resolve the install. filterax v0.0.10, behind the `ensemble` extra, also pins integrix, kernellib, functax and geophysix by URLs that uv treats as different sources, so with that extra keep the last three lines too.
 
 ```toml
 [tool.uv]
 override-dependencies = [
-    "gaussx @ git+https://github.com/jejjohnson/gaussx.git@v0.9.0",
+    "gaussx @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx",
     "integrix @ git+https://github.com/jejjohnson/integrix.git@v0.0.17",
     "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.24",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
