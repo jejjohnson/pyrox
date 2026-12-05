@@ -112,7 +112,7 @@ from pyrox_nn._sngp import RandomFeatureGaussianProcess
 from pyrox_nn._vssgp import DeepVSSGP
 
 
-__version__ = "0.3.1"  # x-release-please-version
+__version__ = "0.3.2"  # x-release-please-version
 
 __all__ = [
     "SIREN",
