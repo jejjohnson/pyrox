@@ -32,6 +32,7 @@ overrides = [
     { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&rev=gaussx-v0.10.0" },
     { name = "gaussx-sketch", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-sketch&rev=gaussx-v0.10.0" },
     { name = "geonnax", git = "https://github.com/jejjohnson/geonnax.git?rev=v0.2.0" },
+    { name = "geophysix", git = "https://github.com/jejjohnson/geophysix.git?rev=v0.0.12" },
     { name = "integrix", git = "https://github.com/jejjohnson/integrix.git?rev=v0.0.18" },
     { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?rev=v0.0.24" },
 ]
@@ -625,6 +626,19 @@ wheels = [
 ]
 
 [[package]]
+name = "diagnostix"
+version = "0.0.11"
+source = { git = "https://github.com/jejjohnson/diagnostix?rev=v0.0.11#de59e3ac00fdf6b5d390f7b25fa88c7d4159b794" }
+dependencies = [
+    { name = "geophysix" },
+    { name = "gridax" },
+    { name = "jaxtyping" },
+    { name = "numpy" },
+    { name = "pipekit-array", extra = ["compat", "numpy"] },
+    { name = "pipekit-ops" },
+]
+
+[[package]]
 name = "diffrax"
 version = "0.7.2"
 source = { registry = "https://pypi.org/simple" }
@@ -742,16 +756,21 @@ wheels = [
 
 [[package]]
 name = "filterax"
-version = "0.0.8"
-source = { git = "https://github.com/jejjohnson/filterax?rev=v0.0.8#bd580761f908fea35f7e6b797aa43838a12a2919" }
+version = "0.0.10"
+source = { git = "https://github.com/jejjohnson/filterax?rev=v0.0.10#38694d7f5571066ff7172a7ae84bb4dbfe4bc06b" }
 dependencies = [
+    { name = "diagnostix" },
     { name = "einops" },
     { name = "einx" },
     { name = "equinox" },
-    { name = "gaussx" },
+    { name = "gaussx-infer" },
+    { name = "gaussx-linalg" },
+    { name = "geophysix" },
+    { name = "integrix" },
     { name = "jax" },
     { name = "jaxlib" },
     { name = "jaxtyping" },
+    { name = "kernellib" },
     { name = "lineax" },
     { name = "optax" },
 ]
@@ -969,7 +988,7 @@ wheels = [
 [[package]]
 name = "geophysix"
 version = "0.0.12"
-source = { git = "https://github.com/jejjohnson/geophysix.git?tag=v0.0.12#fd978d0b1c163fe0af0cac6cad4f3ae6cb8cbeda" }
+source = { git = "https://github.com/jejjohnson/geophysix.git?rev=v0.0.12#fd978d0b1c163fe0af0cac6cad4f3ae6cb8cbeda" }
 dependencies = [
     { name = "numpy" },
     { name = "pipekit-array", extra = ["compat", "numpy"] },
@@ -985,6 +1004,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/d9/29/d40217cbe2f6b1359e00c6c307bb3fc876ba74068cbab3dde77f03ca0dc4/ghp-import-2.1.0.tar.gz", hash = "sha256:9c535c4c61193c2df8871222567d7fd7e5014d835f97dc7b7439069e2413d343", size = 10943, upload-time = "2022-05-02T15:47:16.11Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f7/ec/67fbef5d497f86283db54c22eec6f6140243aae73265799baaaa19cd17fb/ghp_import-2.1.0-py3-none-any.whl", hash = "sha256:8337dd7b50877f163d4c0289bc1f1c7f127550241988d568c1db512c4324a619", size = 11034, upload-time = "2022-05-02T15:47:14.552Z" },
+]
+
+[[package]]
+name = "gridax"
+version = "0.4.0"
+source = { git = "https://github.com/jejjohnson/gridax?subdirectory=packages%2Fgridax&tag=gridax-v0.4.0#f9146f3c1b605ae34510779d0a5fe64a7d33a6ce" }
+dependencies = [
+    { name = "geophysix" },
+    { name = "jaxtyping" },
+    { name = "numpy" },
+    { name = "pipekit-array", extra = ["compat", "numpy"] },
+    { name = "pipekit-ops" },
+    { name = "scipy" },
 ]
 
 [[package]]
@@ -2859,7 +2891,7 @@ requires-dist = [
     { name = "argminax", git = "https://github.com/jejjohnson/argminax.git?tag=v0.0.11" },
     { name = "einx", specifier = ">=0.4.3" },
     { name = "equinox", specifier = ">=0.13.8" },
-    { name = "filterax", marker = "extra == 'ensemble'", git = "https://github.com/jejjohnson/filterax?rev=v0.0.8" },
+    { name = "filterax", marker = "extra == 'ensemble'", git = "https://github.com/jejjohnson/filterax?rev=v0.0.10" },
     { name = "flowjax", marker = "extra == 'flows'", specifier = ">=0.9" },
     { name = "gauss-flows", marker = "extra == 'flows'", git = "https://github.com/jejjohnson/gauss_flows.git?rev=bdb23f076ebaaf1ba042aa52ea593487cef3204e" },
     { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-v0.10.0" },

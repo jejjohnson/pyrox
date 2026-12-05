@@ -45,7 +45,7 @@ flows = [
 # Kalman log likelihood of a filterax assimilation run. Not on PyPI yet; pinned
 # by release tag.
 ensemble = [
-    "filterax @ git+https://github.com/jejjohnson/filterax@v0.0.8",
+    "filterax @ git+https://github.com/jejjohnson/filterax@v0.0.10",
 ]
 
 [project.urls]

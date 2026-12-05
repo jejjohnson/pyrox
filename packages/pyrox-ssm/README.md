@@ -114,7 +114,7 @@ We have not put pyrox-ssm on PyPI, and the name `pyrox` there belongs to an unre
 uv add "pyrox-ssm @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-ssm"
 ```
 
-gaussx 0.10.0 is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`) and a thin `gaussx` that re-exports them, all cut from the one tag `gaussx-v0.10.0`. pyrox-ssm declares the split packages, while the releases of argminax (v0.0.11) and filterax (v0.0.8) that it installs still declare the one-package `gaussx` at older tags, and uv refuses two refs of one package. So add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
+gaussx 0.10.0 is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`) and a thin `gaussx` that re-exports them, all cut from the one tag `gaussx-v0.10.0`. pyrox-ssm declares the split packages, while the argminax release it installs (v0.0.11) still declares the one-package `gaussx` at an older tag, and uv refuses two refs of one package. The `ensemble` extra's filterax v0.0.10 pins geophysix v0.0.12 while its diagnostix pins v0.0.11, hence the geophysix line. So add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
 
 ```toml
 [tool.uv]
@@ -127,6 +127,7 @@ override-dependencies = [
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
     "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.24",
+    "geophysix @ git+https://github.com/jejjohnson/geophysix.git@v0.0.12",
 ]
 ```
 
