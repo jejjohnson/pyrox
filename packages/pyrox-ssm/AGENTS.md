@@ -18,6 +18,7 @@ One facade, `pyrox_ssm` (`__init__.py` re-exports; implementation in private `_*
 | Per-site numerics (private) | `_markov_sites.py` | `as_gaussx_likelihood`, `_cavity_site_derivatives`, `_check_scalar_latent`, `_require_gauss_hermite`, `_pushforward_moments` |
 | Normalizing Kalman filter (`[flows]`) | `flows/_markov_flow.py` | `pyrox_ssm.flows.NormalizingKalmanPrior`, `ConditionedNormalizingKalman`, `normalizing_kalman_factor` |
 | Ensemble Kalman log likelihood of a filterax run (`[ensemble]`) | `ensemble.py` | `pyrox_ssm.ensemble.ensemble_factor` |
+| Particle filter log-evidence of a filterax state-space model (`[ensemble]`) | `particle.py` | `pyrox_ssm.particle.particle_factor` |
 | SDE kernels (re-exported from gaussx) | `__init__.py` | `SDEKernel`, `SDEParams`, `MaternSDE`, `SumSDE`, `ProductSDE`, … |
 
 ## Contracts
@@ -26,7 +27,7 @@ One facade, `pyrox_ssm` (`__init__.py` re-exports; implementation in private `_*
 - **Linear algebra goes through gaussx** (`kalman_filter`, `rts_smoother`, Gaussian densities); never `jnp.linalg` on a covariance.
 - **Per-site likelihood numerics** go through `_markov_sites.as_gaussx_likelihood` and gaussx (`site_derivatives`, `expected_log_likelihood`): it wraps the `(log_density, data)` pair that `pyrox.likelihoods.DistLikelihood.build` returns into a `gaussx.CallableLikelihood`, calls `build` on one site for any other `AbstractObservation` and `log_prob` on one point for any other `Likelihood`; a check pyrox-gp also needs is copied into `_markov_sites.py`, never imported.
 - **`pyrox_ssm.flows` needs the `[flows]` extra**: importing it needs `flowjax`, and a non-`None` warp needs `gauss_flows` (imported lazily by `_require_flows`). `pyrox_ssm` itself never imports `flows`.
-- **`pyrox_ssm.ensemble` needs the `[ensemble]` extra** (filterax). It is the only module that imports filterax, and `pyrox_ssm` itself never imports it, so `import pyrox_ssm` works without filterax (`tests/test_ssm_import_guard.py`). The root `dev` group installs `pyrox-ssm[ensemble]`, so its tests run in CI.
+- **`pyrox_ssm.ensemble` needs the `[ensemble]` extra** (filterax). It and `pyrox_ssm.particle` are the only modules that import filterax, and `pyrox_ssm` itself never imports either, so `import pyrox_ssm` works without filterax (`tests/test_ssm_import_guard.py`). The root `dev` group installs `pyrox-ssm[ensemble]`, so its tests run in CI.
 
 ## Docs and tests
 

@@ -357,6 +357,10 @@ After fitting, `prior.condition(y, mask)` filters once and returns the `Conditio
 
 ::: pyrox_ssm.ensemble.ensemble_factor
 
+`particle_factor` adds the log-evidence of a filterax particle filter (`filterax.smc.particle_filter`) to a NumPyro model, for state-space models whose likelihood is non-Gaussian or whose posterior is multimodal. The filter's random numbers are fixed by a key, so the factor is a deterministic function of the parameters that SVI, an optimiser or NUTS can use; it is one realisation of a noisy estimate, so the posterior is not exact for a finite number of particles. For exact posterior samples use `filterax.smc.pmmh`. It lives in `pyrox_ssm.particle`, behind the same `ensemble` extra.
+
+::: pyrox_ssm.particle.particle_factor
+
 ## Non-Gaussian inference (Markov)
 
 The Markov-aware counterparts of pyrox-gp's site-based strategies
