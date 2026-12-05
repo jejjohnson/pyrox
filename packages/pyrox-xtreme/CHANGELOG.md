@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.4](https://github.com/jejjohnson/pyrox/compare/pyrox-xtreme-v0.0.3...pyrox-xtreme-v0.0.4) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** declare gaussx-linalg and gaussx-infer in place of gaussx ([#619](https://github.com/jejjohnson/pyrox/issues/619)) ([86fde20](https://github.com/jejjohnson/pyrox/commit/86fde201877a8046d1633641fca31b9ce30e8d65)), closes [#608](https://github.com/jejjohnson/pyrox/issues/608) [#609](https://github.com/jejjohnson/pyrox/issues/609) [#610](https://github.com/jejjohnson/pyrox/issues/610)
+
 ## [0.0.3](https://github.com/jejjohnson/pyrox/compare/pyrox-xtreme-v0.0.2...pyrox-xtreme-v0.0.3) (2026-12-05)
 
 
