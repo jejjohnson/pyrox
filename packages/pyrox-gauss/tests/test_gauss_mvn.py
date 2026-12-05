@@ -19,7 +19,7 @@ from gaussx import (
     KroneckerSum,
     LowRankUpdate,
 )
-from gaussx._testing import (
+from gaussx_linalg._testing import (
     assert_sample_moments,
     psd_operator,
     random_pd_matrix,
@@ -488,7 +488,7 @@ def test_sample_singular_covariance_is_finite_and_in_span():
 @pytest.mark.parametrize("name", list(_STRUCTURED))
 def test_sample_keeps_the_covariance_structure(name, monkeypatch):
     """No dense square root for structured covariances (spy on _dense_draws)."""
-    import gaussx._distributions._sample as sample_module
+    import gaussx_infer._gaussians._sample as sample_module
 
     calls = []
     original = sample_module._dense_draws

@@ -133,12 +133,12 @@ We have not put pyrox-lgm on PyPI, and the name `pyrox` there belongs to an unre
 uv add "pyrox-lgm @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-lgm"
 ```
 
-kernellib v0.0.23 pins an older gaussx release, and argminax v0.0.11 pins gaussx v0.8.3 by a URL that uv treats as a different source, while pyrox-lgm needs gaussx v0.9.0 from one source, so add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
+kernellib v0.0.24 pins an older gaussx release, and argminax v0.0.11 pins gaussx v0.8.3 by a URL that uv treats as a different source, while pyrox-lgm needs gaussx 0.10.0 (the package that re-exports gaussx-linalg, gaussx-infer and gaussx-sketch) from one source, so add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
 
 ```toml
 [tool.uv]
 override-dependencies = [
-    "gaussx @ git+https://github.com/jejjohnson/gaussx.git@v0.9.0",
+    "gaussx @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx",
 ]
 ```
 

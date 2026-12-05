@@ -5,7 +5,7 @@ import jax
 import jax.numpy as jnp
 import lineax as lx
 import pytest
-from gaussx._testing import random_pd_operator
+from gaussx_linalg._testing import random_pd_operator
 
 
 class TestDistKLDivergence:

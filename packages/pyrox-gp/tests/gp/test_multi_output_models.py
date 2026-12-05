@@ -21,7 +21,7 @@ from gaussx import (
     is_block_diagonal,
     log_marginal_likelihood,
 )
-from gaussx._operators._sum_kronecker import _is_eigen_reducible
+from gaussx_linalg._operators._sum_kronecker import _is_eigen_reducible
 from numpyro import handlers
 from pyrox_gp import (
     RBF,

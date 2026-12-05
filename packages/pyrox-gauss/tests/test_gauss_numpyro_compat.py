@@ -23,7 +23,7 @@ import numpyro.distributions as nd
 import numpyro.infer as infer
 import pyrox_gauss
 from gaussx import Kronecker
-from gaussx._testing import tree_allclose
+from gaussx_linalg._testing import tree_allclose
 from numpyro import handlers
 from numpyro.infer import SVI, Predictive, Trace_ELBO
 from numpyro.infer.autoguide import AutoNormal

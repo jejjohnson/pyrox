@@ -105,12 +105,12 @@ We have not put pyrox-nn on PyPI, and the name `pyrox` there belongs to an unrel
 uv add "pyrox-nn @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-nn"
 ```
 
-kernellib v0.0.24 pins older tags of gaussx and functax, and argminax v0.0.11 pins gaussx v0.8.3 by a URL that uv treats as a different source, while pyrox-nn needs geonnax at the commit of its PR 215 (the future v0.2.0), functax v0.0.17 and gaussx v0.9.0, so add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
+kernellib v0.0.24 pins older tags of gaussx and functax, and argminax v0.0.11 pins gaussx v0.8.3 by a URL that uv treats as a different source, while pyrox-nn needs geonnax at the commit of its PR 215 (the future v0.2.0), functax v0.0.17 and gaussx 0.10.0 (the package that re-exports gaussx-linalg, gaussx-infer and gaussx-sketch), so add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
 
 ```toml
 [tool.uv]
 override-dependencies = [
-    "gaussx @ git+https://github.com/jejjohnson/gaussx.git@v0.9.0",
+    "gaussx @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx",
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
     "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.24",

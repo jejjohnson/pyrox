@@ -12,7 +12,7 @@ import jax.numpy as jnp
 import jax.random as jr
 import numpyro.distributions as nd
 import pyrox_gauss
-from gaussx._testing import (
+from gaussx_linalg._testing import (
     default_tolerances,
     psd_operator,
     random_pd_matrix,

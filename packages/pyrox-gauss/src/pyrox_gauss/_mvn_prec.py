@@ -19,11 +19,11 @@ from gaussx import (
     SparseOperator,
     cholesky as _cholesky,
     diag as _diag,
+    diag_inv_structured as _diag_inv_structured,
     inv as _inv,
     solve as _solve,
     symmetrize,
 )
-from gaussx._linalg._diag_inv import _diag_inv_structured
 from jaxtyping import Array, Float
 from numpyro.distributions.util import lazy_property
 
