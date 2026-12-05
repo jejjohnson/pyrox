@@ -169,7 +169,9 @@ def test_kronecker_with_an_odd_rw2_reads_past_its_padding_node():
 
 def test_markov_gp_validates_its_inputs():
     t = jnp.arange(5.0)
-    with pytest.raises(TypeError, match=r"MaternSDE or gaussx_infer\.IntegratedWienerSDE"):
+    with pytest.raises(
+        TypeError, match=r"MaternSDE or gaussx_infer\.IntegratedWienerSDE"
+    ):
         lgm.MarkovGP(gaussx_infer.PeriodicSDE(1.0, 1.0, 2.0), t)
     with pytest.raises(ValueError, match="strictly increasing"):
         lgm.MarkovGP(
