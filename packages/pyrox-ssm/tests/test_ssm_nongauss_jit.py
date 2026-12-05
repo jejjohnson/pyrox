@@ -491,7 +491,8 @@ def test_gradient_at_a_non_finite_fit_is_a_value_not_an_error(implicit) -> None:
 
 def test_gauss_hermite_default_survives_the_new_field() -> None:
     """``adjoint`` is appended, so the integrator still resolves as before."""
-    assert PosteriorLinearizationMarkov().integrator == gaussx_infer.GaussHermiteIntegrator(
-        order=20
+    assert (
+        PosteriorLinearizationMarkov().integrator
+        == gaussx_infer.GaussHermiteIntegrator(order=20)
     )
     assert isinstance(ExpectationPropagationMarkov().adjoint, optx.ImplicitAdjoint)

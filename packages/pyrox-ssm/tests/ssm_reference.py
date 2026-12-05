@@ -93,7 +93,9 @@ class FullRankGuide(Guide):
         cov = lx.MatrixLinearOperator(
             self.scale_tril @ self.scale_tril.T, lx.positive_semidefinite_tag
         )
-        return gaussx_infer.gaussian_kl(self.mean, cov, jnp.zeros_like(self.mean), prior_cov)
+        return gaussx_infer.gaussian_kl(
+            self.mean, cov, jnp.zeros_like(self.mean), prior_cov
+        )
 
     def predict(self, K_xz, K_zz_op, K_xx_diag):
         # μ = K_xz K_zz⁻¹ m,  σ² = k_xx − diag(K_xz K_zz⁻¹ K_zx) + diag(A S Aᵀ)

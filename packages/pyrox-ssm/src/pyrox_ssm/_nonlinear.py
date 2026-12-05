@@ -2,7 +2,8 @@ r"""A nonlinear state-space model: its prior, its factor and its posterior.
 
 `NonlinearGaussianSSMPrior` holds a state-space model with nonlinear
 dynamics or observations and runs the moment-matched Gaussian filter
-`gaussx_infer.nonlinear_kalman_filter` and smoother `gaussx_infer.nonlinear_rts_smoother`
+`gaussx_infer.nonlinear_kalman_filter` and smoother
+`gaussx_infer.nonlinear_rts_smoother`
 over a series; `condition` returns `ConditionedNonlinearGaussianSSM`, the
 smoothed states and each observation's predictive moments.
 `nonlinear_ssm_factor` adds the filter's log likelihood to a NumPyro model,

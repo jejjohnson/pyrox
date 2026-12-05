@@ -85,7 +85,9 @@ class AbstractComponent(eqx.Module):
         """
 
     def assembly_precision(
-        self, theta: dict[str, Array], gmrf: gaussx_infer.GaussianMRF | gaussx_infer.IntrinsicGMRF
+        self,
+        theta: dict[str, Array],
+        gmrf: gaussx_infer.GaussianMRF | gaussx_infer.IntrinsicGMRF,
     ) -> lx.AbstractLinearOperator:
         """The precision an `LGM` assembles into its sparse block-diagonal.
 
@@ -111,7 +113,9 @@ class AbstractComponent(eqx.Module):
         """
         return gmrf.null_space if isinstance(gmrf, gaussx_infer.IntrinsicGMRF) else None
 
-    def projector(self, index: Int[ArrayLike, " n_obs"]) -> gaussx_linalg.SparseOperator:
+    def projector(
+        self, index: Int[ArrayLike, " n_obs"]
+    ) -> gaussx_linalg.SparseOperator:
         """``(n_obs, n_nodes)`` selector with a one where observation i sits.
 
         Args:

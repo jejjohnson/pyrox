@@ -145,7 +145,9 @@ class LastLayerLaplace(eqx.Module):
         if self.structure == "diag":
             return lx.DiagonalLinearOperator(self.ggn + shift)
         p = self.w_map.shape[0]
-        h = gaussx_linalg.symmetrize(self.ggn) + shift * jnp.eye(p, dtype=self.ggn.dtype)
+        h = gaussx_linalg.symmetrize(self.ggn) + shift * jnp.eye(
+            p, dtype=self.ggn.dtype
+        )
         return lx.MatrixLinearOperator(h, lx.positive_semidefinite_tag)
 
     def _posterior(

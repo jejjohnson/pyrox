@@ -12,7 +12,6 @@ The dense default is checked against frozen values in
 
 from __future__ import annotations
 
-import gaussx_infer
 import gaussx_linalg
 import jax
 import jax.numpy as jnp
@@ -97,7 +96,9 @@ def _configurations(key):
         "cg-nystrom-matrix-free": (
             {
                 "solver": gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500),
-                "preconditioner": gaussx_linalg.NystromPreconditioner.lazy(rank=150, key=key),
+                "preconditioner": gaussx_linalg.NystromPreconditioner.lazy(
+                    rank=150, key=key
+                ),
                 "matrix_free": True,
             },
             LaplaceInference(),
@@ -402,7 +403,9 @@ def test_gradient_matches_finite_differences(name) -> None:
     if name == "dense":
         strategy = cls(max_iter=50, tol=1e-10)
     else:
-        strategy = cls(max_iter=50, tol=1e-10, solver=cg, logdet=gaussx_linalg.DenseLogdet())
+        strategy = cls(
+            max_iter=50, tol=1e-10, solver=cg, logdet=gaussx_linalg.DenseLogdet()
+        )
     evidence = _evidence_and_convergence(strategy, X, y)
     (_, converged), grad = jax.value_and_grad(evidence, has_aux=True)(0.3)
     assert bool(converged)
@@ -422,7 +425,9 @@ def test_iterative_gradient_matches_dense_at_200() -> None:
     cg = gaussx_linalg.CGSolver(rtol=1e-12, atol=1e-12, max_steps=1000)
     dense = _evidence_and_convergence(LaplaceInference(max_iter=50, tol=1e-10), X, y)
     iterative = _evidence_and_convergence(
-        LaplaceInference(max_iter=50, tol=1e-10, solver=cg, logdet=gaussx_linalg.DenseLogdet()),
+        LaplaceInference(
+            max_iter=50, tol=1e-10, solver=cg, logdet=gaussx_linalg.DenseLogdet()
+        ),
         X,
         y,
     )
@@ -439,7 +444,9 @@ def test_float32_matrix_free_stays_finite(x64) -> None:
         X = jnp.linspace(-3.0, 3.0, 60, dtype=jnp.float32)[:, None]
         y = (jnp.sin(2.0 * X[:, 0]) > 0.0).astype(jnp.float32)
         kernel = RBF(init_lengthscale=0.6, init_variance=1.5)
-        solver = gaussx_linalg.CGSolver(rtol=1e-6, atol=1e-6, max_steps=200, throw=False)
+        solver = gaussx_linalg.CGSolver(
+            rtol=1e-6, atol=1e-6, max_steps=200, throw=False
+        )
         prior = GPPrior(kernel, X, solver=solver, matrix_free=True)
         fit = LaplaceInference(max_iter=50).fit(
             prior, BernoulliLikelihood(), y, key=jr.key(0)

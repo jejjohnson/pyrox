@@ -35,7 +35,9 @@ jax.config.update("jax_enable_x64", True)
 FIXTURE = Path(__file__).parent / "fixtures" / "rinla" / "ar1_gaussian.json"
 
 
-def _markov_precision(sde: gaussx_infer.SDEKernel, times: Float[Array, " N"]) -> gaussx_linalg.BlockTriDiag:
+def _markov_precision(
+    sde: gaussx_infer.SDEKernel, times: Float[Array, " N"]
+) -> gaussx_linalg.BlockTriDiag:
     """$\\Lambda$ of the discretised SDE on ``times``, ``(N d) x (N d)``.
 
     ``ssm_to_naturals`` returns $-\\tfrac12\\Lambda$, built from the
@@ -116,7 +118,9 @@ def test_matern12_precision_is_the_ar1_precision(rho, tau, step):
 
 def test_matern12_marginal_variances_are_the_kernel_variance():
     sde = _ar1_sde(0.8, 4.0, 1.0)
-    gmrf = gaussx_infer.GaussianMRF(jnp.zeros(20), _markov_precision(sde, jnp.arange(20.0)))
+    gmrf = gaussx_infer.GaussianMRF(
+        jnp.zeros(20), _markov_precision(sde, jnp.arange(20.0))
+    )
     # Round-off only: measured 1.7e-15 relative.
     np.testing.assert_allclose(gmrf.marginal_variances(), 0.25, rtol=1e-12)
 

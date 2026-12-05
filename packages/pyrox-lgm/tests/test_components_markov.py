@@ -172,12 +172,16 @@ def test_markov_gp_validates_its_inputs():
     with pytest.raises(TypeError, match=r"MaternSDE or gaussx\.IntegratedWienerSDE"):
         lgm.MarkovGP(gaussx_infer.PeriodicSDE(1.0, 1.0, 2.0), t)
     with pytest.raises(ValueError, match="strictly increasing"):
-        lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=1), jnp.array([0.0, 2.0, 1.0]))
+        lgm.MarkovGP(
+            gaussx_infer.MaternSDE(1.0, 1.0, order=1), jnp.array([0.0, 2.0, 1.0])
+        )
     with pytest.raises(ValueError, match="at least 2"):
         lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=1), jnp.array([0.0]))
     with pytest.raises(ValueError, match="pass prior="):
         lgm.MarkovGP(
-            gaussx_infer.MaternSDE(1.0, 1.0, order=1), t, tau_prior=lgm.PCPrecision(1.0, 0.01)
+            gaussx_infer.MaternSDE(1.0, 1.0, order=1),
+            t,
+            tau_prior=lgm.PCPrecision(1.0, 0.01),
         )
     with pytest.raises(ValueError, match="pass tau_prior="):
         lgm.MarkovGP(gaussx_infer.IntegratedWienerSDE(1.0), t, prior=lgm.PCMatern(d=1))
@@ -190,7 +194,9 @@ def test_default_priors_and_formula():
     prior = mgp.theta_spec()[key][0]
     assert key == "range_sigma" and isinstance(prior, lgm.PCMatern)
     assert (float(prior.range0), prior.d) == (10.0, 1)  # span / 5, in 1-D
-    assert list(lgm.MarkovGP(gaussx_infer.IntegratedWienerSDE(1.0), t).theta_spec()) == ["tau"]
+    assert list(
+        lgm.MarkovGP(gaussx_infer.IntegratedWienerSDE(1.0), t).theta_spec()
+    ) == ["tau"]
     pc = lgm.PCMatern(5.0, 0.1, 2.0, 0.05, d=1)
     comp = lgm.f(
         "day",
@@ -232,7 +238,11 @@ def test_matern12_evidence_equals_ar1_at_matched_theta():
     fixed, lik = lgm.FixedEffects(("intercept",)), lgm.Gaussian()
     ar1 = lgm.LGM((lgm.AR1(n, name="t"),), fixed, lik)
     mgp = lgm.LGM(
-        (lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=0), jnp.arange(n), name="t"),),
+        (
+            lgm.MarkovGP(
+                gaussx_infer.MaternSDE(1.0, 1.0, order=0), jnp.arange(n), name="t"
+            ),
+        ),
         fixed,
         lik,
     )
@@ -335,6 +345,6 @@ def test_float32_times_stay_float32():
     spline = lgm.MarkovGP(gaussx_infer.IntegratedWienerSDE(1.0, order=1), t)
     assert spline.structure.diagonal.dtype == spline.null_space.dtype == jnp.float32
     # Integer times take the default float dtype.
-    assert lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=0), jnp.arange(6)).times.dtype == (
-        jnp.float64
-    )
+    assert lgm.MarkovGP(
+        gaussx_infer.MaternSDE(1.0, 1.0, order=0), jnp.arange(6)
+    ).times.dtype == (jnp.float64)

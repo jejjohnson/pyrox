@@ -75,7 +75,9 @@ def test_preconditioning_converges_where_plain_cg_does_not():
     value, _ = _value_and_grad(0.3, 0.04, solver)
     assert np.isfinite(float(value))
     with pytest.raises(Exception, match=r"(?i)max_steps|converge|maximum"):
-        _value_and_grad(0.3, 0.04, gaussx_linalg.CGSolver(rtol=1e-6, atol=1e-6, max_steps=60))
+        _value_and_grad(
+            0.3, 0.04, gaussx_linalg.CGSolver(rtol=1e-6, atol=1e-6, max_steps=60)
+        )
 
 
 # --- logdet="nystrom" (pyrox#556) -------------------------------------------
@@ -142,7 +144,9 @@ def test_nystrom_logdet_gradient_matches_dense():
     # 10 keys at N = 400, rank 50: the mean gradient is within 3 standard
     # errors of the dense one (measured 1.7 for both hyperparameters).
     x, y = X[:N_LOGDET], Y[:N_LOGDET]
-    dense = _mf_value_and_grad(x, y, 0.3, 0.04, gaussx_linalg.DenseSolver(), matrix_free=False)
+    dense = _mf_value_and_grad(
+        x, y, 0.3, 0.04, gaussx_linalg.DenseSolver(), matrix_free=False
+    )
     dense_grad = np.asarray(dense[1])
     grads = []
     for index in range(10):
@@ -279,8 +283,12 @@ def test_matrix_free_operator_is_a_noise_sum():
 
 def test_matrix_free_dense_solver_matches_dense():
     x, y = X[:80], Y[:80]
-    ref = _mf_value_and_grad(x, y, 0.3, 0.04, gaussx_linalg.DenseSolver(), matrix_free=False)
-    got = _mf_value_and_grad(x, y, 0.3, 0.04, gaussx_linalg.DenseSolver(), matrix_free=True)
+    ref = _mf_value_and_grad(
+        x, y, 0.3, 0.04, gaussx_linalg.DenseSolver(), matrix_free=False
+    )
+    got = _mf_value_and_grad(
+        x, y, 0.3, 0.04, gaussx_linalg.DenseSolver(), matrix_free=True
+    )
     np.testing.assert_allclose(got[0], ref[0], rtol=1e-10)
     np.testing.assert_allclose(np.asarray(got[1]), np.asarray(ref[1]), rtol=1e-8)
 

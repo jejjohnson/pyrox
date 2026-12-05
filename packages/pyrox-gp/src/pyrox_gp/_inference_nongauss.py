@@ -750,7 +750,8 @@ class LaplaceInference(eqx.Module):
             >>> # CG on a matrix-free prior: K is never formed, and the
             >>> # evidence is CG's stochastic Lanczos estimate from the key
             >>> prior = GPPrior(kernel=RBF(), X=X, matrix_free=True)
-            >>> strategy = LaplaceInference(solver=gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10))
+            >>> solver = gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10)
+            >>> strategy = LaplaceInference(solver=solver)
             >>> fit = jax.jit(
             ...     lambda labels: strategy.fit(
             ...         prior, BernoulliLikelihood(), labels, key=jr.key(0)

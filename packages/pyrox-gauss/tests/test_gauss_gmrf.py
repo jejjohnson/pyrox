@@ -32,7 +32,9 @@ def _fields():
         "proper": proper,
         "constrained": proper.condition_on_constraints(jnp.ones(n), 0.0),
         "intrinsic": gaussx_infer.IntrinsicGMRF(jnp.zeros(n), 1.5, structure, null),
-        "soft": gaussx_infer.IntrinsicGMRF(jnp.zeros(n), 1.5, structure, null, constraint="soft"),
+        "soft": gaussx_infer.IntrinsicGMRF(
+            jnp.zeros(n), 1.5, structure, null, constraint="soft"
+        ),
         "dense": gaussx_infer.GaussianMRF(
             jnp.ones(3),
             lx.MatrixLinearOperator(2.0 * jnp.eye(3), lx.positive_semidefinite_tag),

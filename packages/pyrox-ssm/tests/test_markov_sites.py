@@ -92,7 +92,9 @@ def test_expected_log_likelihood_matches_a_hermite_grid(name) -> None:
     lik, y = SCALAR_LIKELIHOODS[name]
     rule = gaussx_infer.GaussHermiteIntegrator(order=20)
     state = gaussx_infer.GaussianState(F, lx.DiagonalLinearOperator(VAR))
-    got = gaussx_infer.expected_log_likelihood(as_gaussx_likelihood(lik, y), state, rule)
+    got = gaussx_infer.expected_log_likelihood(
+        as_gaussx_likelihood(lik, y), state, rule
+    )
     expected = _hermite_ell(lambda f, y_i: lik.log_prob(f[None], y_i[None]), y)
     assert jnp.allclose(got, expected, rtol=1e-6)
 
@@ -118,7 +120,9 @@ def test_inputs_reach_only_a_likelihood_that_takes_them(lik) -> None:
     X = jnp.linspace(0.5, 2.0, 10).reshape(5, 2)
     rule = gaussx_infer.GaussHermiteIntegrator(order=20)
     state = gaussx_infer.GaussianState(F, lx.DiagonalLinearOperator(VAR))
-    got = gaussx_infer.expected_log_likelihood(as_gaussx_likelihood(lik, y, X), state, rule)
+    got = gaussx_infer.expected_log_likelihood(
+        as_gaussx_likelihood(lik, y, X), state, rule
+    )
     # Closed form: 𝔼[log N(y; f, s²)] = −½ log(2π s²) − ((y − m)² + v) / 2s²,
     # with s² = ‖Xᵢ‖² when the likelihood takes inputs and 1 otherwise.
     s2 = jnp.sum(X**2, axis=1) if isinstance(lik, _InputScaledGaussian) else 1.0
@@ -138,7 +142,10 @@ def test_adapter_rejects_a_multi_latent_likelihood(lik) -> None:
 
 @pytest.mark.parametrize(
     "rule",
-    [gaussx_infer.GaussHermiteIntegrator(order=20), gaussx_infer.UnscentedIntegrator(alpha=1.0)],
+    [
+        gaussx_infer.GaussHermiteIntegrator(order=20),
+        gaussx_infer.UnscentedIntegrator(alpha=1.0),
+    ],
     ids=["hermite", "unscented"],
 )
 @pytest.mark.parametrize("name", ["bernoulli", "poisson", "student_t"])

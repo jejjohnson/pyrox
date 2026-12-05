@@ -100,7 +100,9 @@ def diagnostics(result: INLAResult, *, order: int = 80) -> Diagnostics:
     model, data = result.model, result.data
     y = jnp.asarray(data["y"])
     # Not y.dtype: count data can be integer.
-    points, gh = gaussx_infer.gauss_hermite_points(order, 1, dtype=result.predictor_means.dtype)
+    points, gh = gaussx_infer.gauss_hermite_points(
+        order, 1, dtype=result.predictor_means.dtype
+    )
     log_g = jnp.log(gh / gh.sum())
     z = points[:, 0]
     lik = model.likelihood

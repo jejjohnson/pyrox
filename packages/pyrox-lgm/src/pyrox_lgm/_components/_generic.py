@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import equinox as eqx
 import gaussx_infer
-import gaussx_linalg
 import jax.numpy as jnp
 import lineax as lx
 import numpyro.distributions as dist
@@ -97,7 +96,9 @@ class Generic(AbstractComponent):
     ) -> gaussx_infer.GaussianMRF | gaussx_infer.IntrinsicGMRF:
         loc = jnp.zeros(self.n_nodes)
         if self.null_space is None:
-            return gaussx_infer.GaussianMRF(loc, scale_operator(self.structure, theta["tau"]))
+            return gaussx_infer.GaussianMRF(
+                loc, scale_operator(self.structure, theta["tau"])
+            )
         return gaussx_infer.IntrinsicGMRF(
             loc,
             theta["tau"],

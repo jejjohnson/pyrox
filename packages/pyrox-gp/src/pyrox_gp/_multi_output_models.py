@@ -204,7 +204,8 @@ class MultiOutputGPPrior(eqx.Module):
     `pyrox_gp.LMCKernel` with one latent — it is never materialized:
     the noisy covariance ``B ⊗ K + Σ`` (scalar or per-output ``Σ``)
     reaches gaussx as a two-term sum of Kronecker products, which
-    ``gaussx_linalg.solve`` / ``gaussx_linalg.logdet`` diagonalize per factor. Conditioning
+    ``gaussx_linalg.solve`` / ``gaussx_linalg.logdet`` diagonalize per factor.
+    Conditioning
     and the marginal likelihood then cost ``O(P^3 + N^3)`` time and
     ``O(P^2 + N^2 + PN)`` memory rather than ``O(P^3 N^3)`` and
     ``O(P^2 N^2)`` — the Kronecker-exact GP of Saatçi (2011). Prediction

@@ -13,7 +13,6 @@ from __future__ import annotations
 import importlib.util
 import pathlib
 
-import gaussx_infer
 import gaussx_linalg
 import jax
 import jax.numpy as jnp
@@ -235,7 +234,9 @@ def test_matrix_free_exact_variance_never_forms_n_by_n() -> None:
     n = 2100
     X = jnp.linspace(-3.0, 3.0, n)[:, None]
     y = (X[:, 0] > 0.0).astype(jnp.float64)
-    prior = GPPrior(RBF(), X, solver=gaussx_linalg.CGSolver(max_steps=50), matrix_free=True)
+    prior = GPPrior(
+        RBF(), X, solver=gaussx_linalg.CGSolver(max_steps=50), matrix_free=True
+    )
     strategy = PosteriorLinearization(max_iter=2, variance="exact", batch_size=16)
 
     def fit(labels):

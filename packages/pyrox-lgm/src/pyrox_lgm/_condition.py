@@ -75,7 +75,9 @@ class _ConditionedLatent(eqx.Module):
         return self.fit.mode, self.posterior.marginal_variances()
 
     def _predict(
-        self, new_data: Mapping[str, ArrayLike], projector: gaussx_linalg.SparseOperator | None
+        self,
+        new_data: Mapping[str, ArrayLike],
+        projector: gaussx_linalg.SparseOperator | None,
     ) -> tuple[Float[Array, " M"], Float[Array, " M"]]:
         A = self.prior.projector(new_data) if projector is None else projector
         mean = A.mv(self.fit.mode)
@@ -84,7 +86,9 @@ class _ConditionedLatent(eqx.Module):
             mean = mean + offset
         return mean, self._predictor_variance(A)
 
-    def _predictor_variance(self, A: gaussx_linalg.SparseOperator) -> Float[Array, " M"]:
+    def _predictor_variance(
+        self, A: gaussx_linalg.SparseOperator
+    ) -> Float[Array, " M"]:
         r"""$a_i^\top \Sigma a_i$ for every row of ``A``, one solve per row.
 
         A new row may couple nodes that no observation couples, so the
@@ -271,7 +275,9 @@ class ConditionedNonGaussLGM(_ConditionedLatent):
         return self._predict(new_data, projector)
 
 
-def row_entries(A: gaussx_linalg.SparseOperator) -> tuple[Int[Array, "M k"], Float[Array, "M k"]]:
+def row_entries(
+    A: gaussx_linalg.SparseOperator,
+) -> tuple[Int[Array, "M k"], Float[Array, "M k"]]:
     """Columns and values of each row of ``A``, padded with zeros to one length.
 
     The layout is host work on the static pattern; the values stay traced.

@@ -162,8 +162,6 @@ def test_lgm_validation():
 
 def test_batched_hyperparameter_priors_count_every_entry():
     import equinox as eqx
-    import gaussx_infer
-    import gaussx_linalg
     import numpyro.distributions as dist
 
     class Scaled(lgm.AbstractObservation):
@@ -183,8 +181,6 @@ def test_batched_hyperparameter_priors_count_every_entry():
 
 
 def test_a_theta_dependent_intrinsic_structure_is_rejected():
-    import gaussx_infer
-    import gaussx_linalg
     import lineax as lx
     import numpyro.distributions as dist
 

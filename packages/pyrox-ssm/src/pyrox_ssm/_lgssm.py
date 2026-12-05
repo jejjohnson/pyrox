@@ -324,7 +324,9 @@ class LinearGaussianSSMPrior(eqx.Module):
         mask = self._mask(mask)
         residual = self._residual(self._sanitise(self._observations(y), mask))
         kalman_filter = (
-            gaussx_infer.parallel_kalman_filter if self.parallel else gaussx_infer.kalman_filter
+            gaussx_infer.parallel_kalman_filter
+            if self.parallel
+            else gaussx_infer.kalman_filter
         )
         return kalman_filter(
             transition=self.transition,
@@ -600,7 +602,9 @@ class ConditionedLinearGaussianSSM(eqx.Module):
             (16, 4, 1)
         """
         state = self.prior.filter(self.y, mask=self.mask)
-        return gaussx_infer.rts_sample(state, self.prior.transition, key, num_samples=n_paths)
+        return gaussx_infer.rts_sample(
+            state, self.prior.transition, key, num_samples=n_paths
+        )
 
     def predict(
         self, *, include_noise: bool = False

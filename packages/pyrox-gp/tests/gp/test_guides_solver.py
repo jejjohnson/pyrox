@@ -110,7 +110,10 @@ def test_dense_solver_form_matches_the_cholesky_route(cls) -> None:
     _, _, (K_zz_op, K_xz, K_xx_diag) = _blocks()
     default = _random_guide(cls, 8, jr.key(2))
     explicit = eqx.tree_at(
-        lambda g: g.solver, default, gaussx_linalg.DenseSolver(), is_leaf=lambda x: x is None
+        lambda g: g.solver,
+        default,
+        gaussx_linalg.DenseSolver(),
+        is_leaf=lambda x: x is None,
     )
     for got, want in zip(
         explicit.predict(K_xz, K_zz_op, K_xx_diag),
@@ -146,11 +149,14 @@ def _solvers():
         "cg": gaussx_linalg.compose_solver(cg, logdet=exact),
         "pcg": gaussx_linalg.compose_solver(
             cg,
-            preconditioner=gaussx_linalg.PartialCholeskyPreconditioner(rank=10, shift=1e-4),
+            preconditioner=gaussx_linalg.PartialCholeskyPreconditioner(
+                rank=10, shift=1e-4
+            ),
             logdet=exact,
         ),
         "bbmm": gaussx_linalg.compose_solver(
-            gaussx_linalg.BBMMSolver(rtol=1e-10, atol=1e-10, max_steps=2000), logdet=exact
+            gaussx_linalg.BBMMSolver(rtol=1e-10, atol=1e-10, max_steps=2000),
+            logdet=exact,
         ),
     }
 

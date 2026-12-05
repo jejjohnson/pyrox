@@ -22,8 +22,8 @@ from gaussx_infer import (
 from gaussx_linalg import (
     DenseFallbackWarning,
     is_block_diagonal,
+    is_eigen_reducible,
 )
-from gaussx_linalg import is_eigen_reducible
 from numpyro import handlers
 from pyrox_gp import (
     RBF,

@@ -171,7 +171,8 @@ class GPPrior(eqx.Module):
         import pyrox_gp as px
 
         # X: (100_000, 2) station coordinates
-        preconditioner = gaussx_linalg.NystromPreconditioner.lazy(rank=300, key=jr.key(0))
+        preconditioner = gaussx_linalg.NystromPreconditioner.lazy(rank=300,
+        key=jr.key(0))
         prior = px.GPPrior(
             px.Matern(nu=1.5),
             X,

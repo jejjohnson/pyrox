@@ -70,7 +70,9 @@ def _diag_mask(op: gaussx_linalg.SparseOperator) -> Array:
     return jnp.asarray(np.asarray(op.pattern.rows) == np.asarray(op.pattern.cols))
 
 
-def _affine_sparse(op: gaussx_linalg.SparseOperator, a, b) -> gaussx_linalg.SparseOperator:
+def _affine_sparse(
+    op: gaussx_linalg.SparseOperator, a, b
+) -> gaussx_linalg.SparseOperator:
     """``a * op + b * I`` on the stored pattern (which holds the diagonal)."""
     values = a * op.values + jnp.where(_diag_mask(op), b, 0.0)
     return eqx.tree_at(lambda o: o.values, op, values)
@@ -230,7 +232,9 @@ class BYM2(AbstractComponent):
             else scaled
         )
         self.null_space = kl.graph_null_space(graph)
-        self.log_pdet = gaussx_linalg.pseudo_logdet(self.structure, structure="laplacian")
+        self.log_pdet = gaussx_linalg.pseudo_logdet(
+            self.structure, structure="laplacian"
+        )
         self.name = name
         self.tau_prior = _tau_prior(tau_prior)
         if phi_prior is None:
@@ -380,7 +384,9 @@ class CAR(_ProperAreal):
                 + self.log_degree
                 + jnp.sum(jnp.log1p(-rho * self.spectrum))
             )
-        return gaussx_infer.GaussianMRF(jnp.zeros(self.n_nodes), Q, log_det_precision=log_det)
+        return gaussx_infer.GaussianMRF(
+            jnp.zeros(self.n_nodes), Q, log_det_precision=log_det
+        )
 
 
 class Leroux(_ProperAreal):
@@ -462,4 +468,6 @@ class Leroux(_ProperAreal):
             log_det = self.n_nodes * jnp.log(tau) + jnp.sum(
                 jnp.log(rho * self.spectrum + 1.0 - rho)
             )
-        return gaussx_infer.GaussianMRF(jnp.zeros(self.n_nodes), Q, log_det_precision=log_det)
+        return gaussx_infer.GaussianMRF(
+            jnp.zeros(self.n_nodes), Q, log_det_precision=log_det
+        )

@@ -199,7 +199,9 @@ class Kronecker(AbstractComponent):
     def n_index(self) -> int:
         return self.main.n_index * self.group.n_index
 
-    def projector(self, index: Int[ArrayLike, " n_obs"]) -> gaussx_linalg.SparseOperator:
+    def projector(
+        self, index: Int[ArrayLike, " n_obs"]
+    ) -> gaussx_linalg.SparseOperator:
         """Observation ``i * group.n_index + j`` reads main ``i`` and group ``j``."""
         i, j = np.divmod(_check_index(index, self.n_index), self.group.n_index)
         return gaussx_linalg.row_kron(self.main.projector(i), self.group.projector(j))
@@ -293,11 +295,15 @@ class Replicate(AbstractComponent):
     def n_index(self) -> int:
         return self.n_rep * self.component.n_index
 
-    def projector(self, index: Int[ArrayLike, " n_obs"]) -> gaussx_linalg.SparseOperator:
+    def projector(
+        self, index: Int[ArrayLike, " n_obs"]
+    ) -> gaussx_linalg.SparseOperator:
         """Observation ``r * component.n_index + i`` reads node ``i`` of copy ``r``."""
         r, i = np.divmod(_check_index(index, self.n_index), self.component.n_index)
         m = r.shape[0]
-        copy = gaussx_linalg.SparseOperator.from_coo(np.arange(m), r, jnp.ones(m), (m, self.n_rep))
+        copy = gaussx_linalg.SparseOperator.from_coo(
+            np.arange(m), r, jnp.ones(m), (m, self.n_rep)
+        )
         return gaussx_linalg.row_kron(copy, self.component.projector(i))
 
     def field_at(self, x, index=None):

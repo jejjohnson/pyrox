@@ -512,7 +512,8 @@ class DistLikelihood(AbstractObservation, Likelihood):
     def build(
         self, y: Array, theta: dict[str, Array], data: Mapping[str, ArrayLike]
     ) -> tuple[Callable[[Float[Array, ""], PyTree], Float[Array, ""]], PyTree]:
-        r"""The per-site log density and data that `gaussx_infer.CallableLikelihood` takes.
+        r"""The per-site log density and data that `gaussx_infer.CallableLikelihood`
+        takes.
 
         Args:
             y: Observations, ``(N,)``.

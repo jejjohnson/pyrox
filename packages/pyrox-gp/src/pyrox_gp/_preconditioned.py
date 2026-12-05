@@ -144,7 +144,9 @@ class _NoiseSplitPreconditioner(gaussx_linalg.AbstractPreconditioner):
         identity = lx.IdentityLinearOperator(operator.in_structure())
         return operator - self.shift * identity, self.shift
 
-    def _built(self, operator: lx.AbstractLinearOperator) -> gaussx_linalg.AbstractPreconditioner:
+    def _built(
+        self, operator: lx.AbstractLinearOperator
+    ) -> gaussx_linalg.AbstractPreconditioner:
         """The gaussx preconditioner of this system, built from its kernel part."""
         psd_part, shift = self._psd_part_and_shift(operator)
         psd_part = lx.TaggedLinearOperator(psd_part, lx.positive_semidefinite_tag)
@@ -163,7 +165,8 @@ class _NoiseSplitPreconditioner(gaussx_linalg.AbstractPreconditioner):
 
 
 class _NoiseSplitNystromLogdet(gaussx_linalg.AbstractLogdetStrategy):
-    """`gaussx_linalg.NystromLogdet` of ``K + diag(d)``, ``d`` read from the system per call.
+    """`gaussx_linalg.NystromLogdet` of ``K + diag(d)``, ``d`` read from the system per
+    call.
 
     `gaussx_linalg.NystromLogdet` needs the shift contained in the system at
     construction, and a learned noise changes it at every call. If the
@@ -217,7 +220,8 @@ def _untagged(operator: lx.AbstractLinearOperator) -> lx.AbstractLinearOperator:
 
 
 class _SystemFITCPreconditioner(gaussx_linalg.AbstractPreconditioner):
-    r"""`gaussx_linalg.FITCPreconditioner` of $A = K + \mathrm{diag}(d)$, built per system.
+    r"""`gaussx_linalg.FITCPreconditioner` of $A = K + \mathrm{diag}(d)$, built per
+    system.
 
     $$
     P = U U^\top + \mathrm{diag}(r + d), \qquad
@@ -291,7 +295,9 @@ class _SystemFITCPreconditioner(gaussx_linalg.AbstractPreconditioner):
                 # the operator's dtype, as in KernelOperator.mv
                 return frozen(left, right).astype(inputs.dtype)
 
-            return gaussx_linalg.FITCPreconditioner.from_kernel(kernel, inputs, inputs[index])
+            return gaussx_linalg.FITCPreconditioner.from_kernel(
+                kernel, inputs, inputs[index]
+            )
         if not isinstance(kernel_part, lx.MatrixLinearOperator):
             raise ValueError(
                 'preconditioner="fitc" builds its inducing blocks from a '
@@ -305,7 +311,9 @@ class _SystemFITCPreconditioner(gaussx_linalg.AbstractPreconditioner):
             return matrix[left[:, 0][:, None], right[:, 0][None, :]]
 
         positions = jnp.arange(size)[:, None]
-        return gaussx_linalg.FITCPreconditioner.from_kernel(entries, positions, positions[index])
+        return gaussx_linalg.FITCPreconditioner.from_kernel(
+            entries, positions, positions[index]
+        )
 
     def as_operator(
         self, operator: lx.AbstractLinearOperator | None = None

@@ -299,7 +299,8 @@ def _toy_moments(M: int = 4, seed: int = 0) -> tuple[jnp.ndarray, jnp.ndarray]:
 
 
 def test_gaussx_natural_round_trip_through_pyrox_wrappers():
-    """``gaussx_infer.natural_to_mean_cov(gaussx_infer.mean_cov_to_natural(m, S)) == (m, S)``.
+    """``gaussx_infer.natural_to_mean_cov(gaussx_infer.mean_cov_to_natural(m, S)) == (m,
+    S)``.
 
     Sanity check that the gaussx primitives :class:`NaturalGuide`
     delegates to round-trip cleanly via the operator-form API. The
@@ -592,7 +593,8 @@ def test_delta_kl_with_zero_loc_is_just_log_normalizer():
 
 def test_all_guides_default_solver_to_none():
     """Every guide accepts an optional ``solver`` field that defaults to
-    ``None`` — the user opts in to a custom :class:`gaussx_linalg.AbstractSolverStrategy`
+    ``None`` — the user opts in to a custom
+    :class:`gaussx_linalg.AbstractSolverStrategy`
     by passing one to the constructor or to ``init``."""
     M = 4
     assert FullRankGuide.init(num_inducing=M).solver is None

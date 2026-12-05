@@ -9,7 +9,7 @@ import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
 import pytest
-from gaussx_infer import CubatureIntegrator, GaussianState, MonteCarloIntegrator
+from gaussx_infer import GaussianState, MonteCarloIntegrator
 from pyrox_gp import (
     uncertain_bgplvm_predict,
     uncertain_gp_predict,

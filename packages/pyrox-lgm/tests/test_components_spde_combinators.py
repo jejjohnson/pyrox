@@ -50,7 +50,7 @@ def test_spde_mesh_is_gaussx_fem_precision():
     spde = lgm.SPDE(mesh=(V, T))
     range_, sigma = 0.4, 2.0
     Q = spde.prior({"range_sigma": jnp.array([range_, sigma])}).precision
-    C, G = gaussx_linalg.fem_matrices(V, T)
+    C, G = kl.mesh_fem_matrices(V, T)
     kappa, tau, alpha = gaussx_linalg.matern_spde_params(range_, sigma, 1.0, 2)
     ref = gaussx_linalg.spde_precision(C, G, kappa, tau, alpha)
     assert np.allclose(Q.as_matrix(), ref.as_matrix())

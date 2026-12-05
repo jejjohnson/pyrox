@@ -22,7 +22,8 @@ def full_coo(op: lx.AbstractLinearOperator) -> tuple[np.ndarray, np.ndarray, Arr
 
     Duplicates are allowed (they sum). Sparse forms for the operators the
     components produce: `gaussx_linalg.SparseOperator`, diagonal, tridiagonal,
-    symmetric `gaussx_linalg.BlockTriDiag`, `gaussx_linalg.Kronecker` / `gaussx_linalg.KroneckerSum`
+    symmetric `gaussx_linalg.BlockTriDiag`, `gaussx_linalg.Kronecker` /
+    `gaussx_linalg.KroneckerSum`
     of those, and scalar multiples. Any other operator (a `Generic` structure
     can be any lineax operator) is assembled densely: its values may be
     traced, so its pattern cannot be read from them.
@@ -159,7 +160,9 @@ def block_diagonal(
     )
 
 
-def hstack(blocks: list[lx.AbstractLinearOperator], n_rows: int) -> gaussx_linalg.SparseOperator:
+def hstack(
+    blocks: list[lx.AbstractLinearOperator], n_rows: int
+) -> gaussx_linalg.SparseOperator:
     """``[B_1 | ... | B_k]`` as a (general) `gaussx_linalg.SparseOperator`."""
     rows, cols, vals = [], [], []
     start = 0

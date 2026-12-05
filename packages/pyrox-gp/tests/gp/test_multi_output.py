@@ -347,7 +347,8 @@ def test_shared_inducing_K_uu_operator_is_block_diagonal_tagged():
 
 
 def test_shared_inducing_block_diag_solve_matches_dense():
-    """gaussx_linalg.solve dispatches on BlockDiag and decomposes into per-block solves."""
+    """gaussx_linalg.solve dispatches on BlockDiag and decomposes into per-block
+    solves."""
     Z = jnp.array([[-1.0], [0.0], [1.0]])
     shared = SharedInducingPoints(locations=Z)
     kernels = (

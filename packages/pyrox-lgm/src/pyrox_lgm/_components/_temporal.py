@@ -81,7 +81,9 @@ class IID(AbstractComponent):
         soft_constraint_scale: float = 1e-3,
     ) -> gaussx_infer.GaussianMRF:
         del constraint, soft_constraint_scale  # proper
-        return gaussx_infer.GaussianMRF(jnp.zeros(self.n), gaussx_linalg.iid_precision(self.n, theta["tau"]))
+        return gaussx_infer.GaussianMRF(
+            jnp.zeros(self.n), gaussx_linalg.iid_precision(self.n, theta["tau"])
+        )
 
 
 class _IntrinsicWalk(AbstractComponent):
@@ -232,7 +234,9 @@ class RW2(_IntrinsicWalk):
         basis = basis.at[: self.n, 1].set(t - t.mean())
         self.null_space, _ = jnp.linalg.qr(basis)  # zero on the padding row
         if scale_model:
-            s_all = gaussx_linalg.generalized_variance_scale(self.structure, self.null_space)
+            s_all = gaussx_linalg.generalized_variance_scale(
+                self.structure, self.null_space
+            )
             # The padding node has unit variance under R, so it pulls the
             # geometric mean over all N nodes towards 1: undo it to get the
             # scale over the n real nodes, s_n = s_N^(N/n).

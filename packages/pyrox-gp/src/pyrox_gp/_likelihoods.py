@@ -292,7 +292,8 @@ class SoftmaxLikelihood(_GPObservation):
         theta: dict[str, Array],
         data: Mapping[str, ArrayLike],
     ) -> gaussx_infer.SoftmaxLikelihood:
-        """`gaussx_infer.SoftmaxLikelihood` holding ``y`` over ``num_classes`` classes."""
+        """`gaussx_infer.SoftmaxLikelihood` holding ``y`` over ``num_classes``
+        classes."""
         return gaussx_infer.SoftmaxLikelihood(y, self.num_classes)
 
 

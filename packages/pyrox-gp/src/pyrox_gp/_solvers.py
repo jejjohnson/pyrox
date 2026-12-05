@@ -76,7 +76,9 @@ def compose_solver_fields(
             naming the three fields.
     """
     try:
-        return gaussx_linalg.compose_solver(solver, preconditioner=preconditioner, logdet=logdet)
+        return gaussx_linalg.compose_solver(
+            solver, preconditioner=preconditioner, logdet=logdet
+        )
     except ValueError as error:
         raise ValueError(
             f"{owner}(solver={_field_name(solver)}, "
@@ -257,7 +259,8 @@ def bbmm_solver(
 
     `gaussx_linalg.BBMMSolver` with a rank-``rank`` preconditioner of the kind
     `matfree_solver` takes (Nyström by default in both): gaussx's lazy
-    `gaussx_linalg.NystromPreconditioner` or `gaussx_linalg.PartialCholeskyPreconditioner`,
+    `gaussx_linalg.NystromPreconditioner` or
+    `gaussx_linalg.PartialCholeskyPreconditioner`,
     rebuilt from $A = K + \mathrm{diag}(d)$ at every solve by symmetric
     scaling, so its $P$ is at the scale of $A$. The solve is CG with
     $P^{-1}$, and the log-determinant comes from one modified batched CG
@@ -291,7 +294,8 @@ def bbmm_solver(
             posterior (pyrox#550).
 
     Returns:
-        A `gaussx_linalg.KeyedSolver` around the preconditioned `gaussx_linalg.BBMMSolver`.
+        A `gaussx_linalg.KeyedSolver` around the preconditioned
+        `gaussx_linalg.BBMMSolver`.
 
     Raises:
         ValueError: For an unknown ``preconditioner``.
@@ -336,7 +340,9 @@ def bbmm_solver(
         num_probes=num_probes,
         throw=throw,
     )
-    return gaussx_linalg.KeyedSolver(gaussx_linalg.compose_solver(bbmm, preconditioner=built), probe_key)
+    return gaussx_linalg.KeyedSolver(
+        gaussx_linalg.compose_solver(bbmm, preconditioner=built), probe_key
+    )
 
 
 def preconditioned_cg_solver(

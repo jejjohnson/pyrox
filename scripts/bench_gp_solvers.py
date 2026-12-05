@@ -211,7 +211,9 @@ def build_solver(config: str, key: jax.Array, problem: Problem) -> Any:
         return gaussx_linalg.KeyedSolver(cg, probe_key)
     if config in ("cg-nystrom", "cg-nystrom-fixedP"):
         if config == "cg-nystrom":
-            preconditioner = gaussx_linalg.NystromPreconditioner.lazy(rank, key=sketch_key)
+            preconditioner = gaussx_linalg.NystromPreconditioner.lazy(
+                rank, key=sketch_key
+            )
         else:
             # built once at the evaluation point: P has no gradient, so the
             # control variate of gaussx#826 contributes none
@@ -221,7 +223,9 @@ def build_solver(config: str, key: jax.Array, problem: Problem) -> Any:
                 operator, rank, shift=shift, key=sketch_key
             )
         composed = gaussx_linalg.compose_solver(
-            cg, preconditioner=preconditioner, logdet=gaussx_linalg.SLQLogdet(num_probes=50)
+            cg,
+            preconditioner=preconditioner,
+            logdet=gaussx_linalg.SLQLogdet(num_probes=50),
         )
         return gaussx_linalg.KeyedSolver(composed, probe_key)
     if config in ("matfree", "matfree-r50", "matfree-r800"):

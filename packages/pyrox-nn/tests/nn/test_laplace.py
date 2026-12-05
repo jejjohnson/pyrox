@@ -380,7 +380,9 @@ def test_posterior_logdet_and_mode_match_gaussx(stale, structure):
     post = _fit(stale, structure=structure, prior_precision=50.0)
     laplace = post._posterior(2.0)
     assert jnp.allclose(
-        laplace.logdet_precision(), gaussx_linalg.logdet(post.precision(2.0)), rtol=1e-10
+        laplace.logdet_precision(),
+        gaussx_linalg.logdet(post.precision(2.0)),
+        rtol=1e-10,
     )
     assert jnp.allclose(laplace.mode, post.mode(2.0), rtol=1e-12)
 

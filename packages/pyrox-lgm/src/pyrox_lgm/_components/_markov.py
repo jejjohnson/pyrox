@@ -108,7 +108,8 @@ class MarkovGP(AbstractComponent):
         >>> import jax.numpy as jnp
         >>> import pyrox_lgm as lgm
         >>> times = jnp.linspace(0.0, 10.0, 20)
-        >>> trend = lgm.MarkovGP(gaussx_infer.MaternSDE(1.0, 1.0, order=1), times, name="trend")
+        >>> sde = gaussx_infer.MaternSDE(1.0, 1.0, order=1)
+        >>> trend = lgm.MarkovGP(sde, times, name="trend")
         >>> trend.n_nodes, trend.n_index
         (40, 20)
         >>> gmrf = trend.prior({"range_sigma": jnp.array([3.0, 2.0])})
@@ -195,7 +196,8 @@ class MarkovGP(AbstractComponent):
             self.null_space, _ = jnp.linalg.qr(basis)
         else:
             raise TypeError(
-                "MarkovGP takes a gaussx_infer.MaternSDE or gaussx_infer.IntegratedWienerSDE, "
+                "MarkovGP takes a gaussx_infer.MaternSDE or "
+                "gaussx_infer.IntegratedWienerSDE, "
                 f"got {type(sde).__name__}"
             )
 
@@ -248,7 +250,9 @@ class MarkovGP(AbstractComponent):
             return None
         return self.null_space[:, :1]
 
-    def projector(self, index: Int[ArrayLike, " n_obs"]) -> gaussx_linalg.SparseOperator:
+    def projector(
+        self, index: Int[ArrayLike, " n_obs"]
+    ) -> gaussx_linalg.SparseOperator:
         """``(n_obs, N d)``: row $j$ reads $f = H x$ at time ``index[j]``.
 
         Args:
@@ -269,7 +273,9 @@ class MarkovGP(AbstractComponent):
         rows = np.repeat(np.arange(m), c.size)
         cols = (index[:, None] * d + c[None, :]).ravel()
         vals = jnp.tile(jnp.asarray(H[c]), m)
-        return gaussx_linalg.SparseOperator.from_coo(rows, cols, vals, (m, self.n_nodes))
+        return gaussx_linalg.SparseOperator.from_coo(
+            rows, cols, vals, (m, self.n_nodes)
+        )
 
     def field_at(
         self, x: Float[Array, " Nd"], index: Int[ArrayLike, " n_obs"] | None = None

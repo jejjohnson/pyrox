@@ -19,6 +19,7 @@ import functax.interp as finterp
 import gaussx_infer
 import gaussx_linalg
 import jax.numpy as jnp
+import kernellib
 import lineax as lx
 import numpy as np
 import numpyro.distributions as dist
@@ -42,7 +43,7 @@ class SPDE(AbstractComponent):
     - ``mesh=(vertices, triangles)``: P1 finite elements on a triangulated
       surface (``vertices`` of shape ``(V, 2)`` or ``(V, 3)`` on a manifold),
       with lumped mass ``C̃`` and stiffness ``G`` from
-      `gaussx_linalg.fem_matrices`; the precision is `gaussx_linalg.spde_precision`
+      `kernellib.mesh_fem_matrices`; the precision is `gaussx_linalg.spde_precision`
       (sparse). Nodes are the vertices; `project_points` builds the
       barycentric projector for arbitrary locations. The field is 2-D
       (``d = 2``).
@@ -110,7 +111,7 @@ class SPDE(AbstractComponent):
             V = jnp.asarray(mesh[0])
             T = jnp.asarray(mesh[1])
             self.vertices, self.triangles = V, T
-            self.mass, self.stiffness = gaussx_linalg.fem_matrices(V, T)
+            self.mass, self.stiffness = kernellib.mesh_fem_matrices(V, T)
             self.shape = None
             self.d = 2
             extent = np.asarray(V.max(axis=0) - V.min(axis=0))
@@ -156,14 +157,18 @@ class SPDE(AbstractComponent):
     ) -> gaussx_infer.GaussianMRF:
         del constraint, soft_constraint_scale  # proper
         range_, sigma = theta["range_sigma"][0], theta["range_sigma"][1]
-        kappa, tau, alpha = gaussx_linalg.matern_spde_params(range_, sigma, self.nu, self.d)
+        kappa, tau, alpha = gaussx_linalg.matern_spde_params(
+            range_, sigma, self.nu, self.d
+        )
         if self.shape is not None:
             Q = gaussx_linalg.spde_precision_grid(
                 self.shape, kappa, tau, alpha, spacing=self.spacing
             )
         else:
             assert self.mass is not None and self.stiffness is not None
-            Q = gaussx_linalg.spde_precision(self.mass, self.stiffness, kappa, tau, alpha)
+            Q = gaussx_linalg.spde_precision(
+                self.mass, self.stiffness, kappa, tau, alpha
+            )
         return gaussx_infer.GaussianMRF(jnp.zeros(self.n_nodes), Q)
 
     def assembly_precision(self, theta, gmrf):
@@ -176,7 +181,9 @@ class SPDE(AbstractComponent):
         if self.shape is None:
             return gmrf.precision
         range_, sigma = theta["range_sigma"][0], theta["range_sigma"][1]
-        kappa, tau, alpha = gaussx_linalg.matern_spde_params(range_, sigma, self.nu, self.d)
+        kappa, tau, alpha = gaussx_linalg.matern_spde_params(
+            range_, sigma, self.nu, self.d
+        )
         h = self.spacing
         laplacian = _path_laplacians(self.shape)
         r, c, v = full_coo(laplacian)
@@ -188,9 +195,13 @@ class SPDE(AbstractComponent):
             jnp.concatenate([v / h**2, jnp.full(n, kappa**2)]),
         )
         rows, cols, vals = coo_power(base, alpha, n)
-        return gaussx_linalg.SparseOperator.from_coo(rows, cols, tau**2 * h**self.d * vals, (n, n))
+        return gaussx_linalg.SparseOperator.from_coo(
+            rows, cols, tau**2 * h**self.d * vals, (n, n)
+        )
 
-    def project_points(self, points: Float[ArrayLike, "n D"]) -> gaussx_linalg.SparseOperator:
+    def project_points(
+        self, points: Float[ArrayLike, "n D"]
+    ) -> gaussx_linalg.SparseOperator:
         r"""The ``(n, N)`` projector $A$ from the field's nodes to ``points``.
 
         Row $k$ holds the weights $\psi_i(s_k)$ of the nodes around location
@@ -198,7 +209,7 @@ class SPDE(AbstractComponent):
         field $w$; each row sums to one and reproduces affine fields exactly.
 
         - On a mesh, $\psi_i$ are the P1 hat functions: the barycentric
-          weights of the triangle holding $s_k$ (`gaussx_linalg.fem_projector`,
+          weights of the triangle holding $s_k$ (`kernellib.mesh_fem_projector`,
           ``N = V``).
         - On a grid, $\psi_i$ are the multilinear hat functions of the
           lattice, $2^d$ entries per row (a functax `Linear` plan onto the
@@ -228,7 +239,7 @@ class SPDE(AbstractComponent):
         if self.shape is not None:
             return _grid_projector(self.shape, self.spacing, points)
         assert self.vertices is not None and self.triangles is not None
-        return gaussx_linalg.fem_projector(self.vertices, self.triangles, points)
+        return kernellib.mesh_fem_projector(self.vertices, self.triangles, points)
 
 
 def _grid_projector(

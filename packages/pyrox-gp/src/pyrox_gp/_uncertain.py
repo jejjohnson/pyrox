@@ -3,7 +3,8 @@
 These moved here from gaussx (pyrox#605): they are GP models, and gaussx is
 the Gaussian-algebra layer below. The Ψ statistics come from
 `integrix.expect.kernel_expectations`; the Gaussian input
-(`gaussx_infer.GaussianState`), the integration rules (`gaussx_infer.AbstractIntegrator`)
+(`gaussx_infer.GaussianState`), the integration rules
+(`gaussx_infer.AbstractIntegrator`)
 and the linear algebra stay gaussx's.
 """
 
@@ -150,7 +151,8 @@ def uncertain_svgp_predict(
         >>> inducing = jnp.array([[0.0, 0.0], [1.0, 1.0]])
         >>> Q = lx.MatrixLinearOperator(-jnp.eye(2))
         >>> mean, variance = uncertain_svgp_predict(
-        ...     kernel_fn, inducing, jnp.ones(2), Q, state, gaussx_infer.CubatureIntegrator()
+        ...     kernel_fn, inducing, jnp.ones(2), Q, state,
+        gaussx_infer.CubatureIntegrator()
         ... )
         >>> mean.shape, bool(variance >= 0.0)
         ((), True)
@@ -224,7 +226,8 @@ def uncertain_vgp_predict(
         >>> X_train = jnp.array([[0.0, 0.0], [1.0, 1.0]])
         >>> Q = lx.MatrixLinearOperator(-jnp.eye(2))
         >>> mean, variance = uncertain_vgp_predict(
-        ...     kernel_fn, X_train, jnp.ones(2), Q, state, gaussx_infer.CubatureIntegrator()
+        ...     kernel_fn, X_train, jnp.ones(2), Q, state,
+        gaussx_infer.CubatureIntegrator()
         ... )
         >>> mean.shape, bool(variance >= 0.0)
         ((), True)

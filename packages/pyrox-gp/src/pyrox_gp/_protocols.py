@@ -9,7 +9,8 @@ Kalman-based Markov GP moved to pyrox-ssm (``pyrox_ssm.SDEKernel``,
 Solver strategies intentionally live in `gaussx`, not here. Use
 ``gaussx_linalg.AbstractSolverStrategy`` (combined solve + logdet),
 ``AbstractSolveStrategy``, or ``AbstractLogdetStrategy`` — with concretes
-like ``gaussx_linalg.DenseSolver``, ``gaussx_linalg.CGSolver``, ``gaussx_linalg.BBMMSolver``,
+like ``gaussx_linalg.DenseSolver``, ``gaussx_linalg.CGSolver``,
+``gaussx_linalg.BBMMSolver``,
 and ``gaussx_linalg.ComposedSolver``. The pyrox model entry points
 (``GPPrior``, ``gp_factor``, ``gp_sample``) accept any solver strategy.
 A prior takes the linear-algebra choices as three separate fields,

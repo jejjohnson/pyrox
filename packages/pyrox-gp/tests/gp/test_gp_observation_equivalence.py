@@ -321,7 +321,9 @@ def test_heteroscedastic_model_gets_each_site_its_input_in_the_ell() -> None:
     mean = jnp.zeros_like(y)
     var = 0.4 * jnp.ones_like(y)
     std = lik.noise_std(X)
-    got = _ell_numerical(lik, y, mean, var, gaussx_infer.GaussHermiteIntegrator(order=10), X)
+    got = _ell_numerical(
+        lik, y, mean, var, gaussx_infer.GaussHermiteIntegrator(order=10), X
+    )
     # E[log N(y; f, s²)] = log N(y; m, s²) - v / (2 s²), per site
     expected = (nd.Normal(mean, std).log_prob(y) - var / (2.0 * std**2)).sum()
     assert jnp.allclose(got, expected, rtol=1e-12, atol=0.0)

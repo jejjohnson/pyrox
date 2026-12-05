@@ -110,7 +110,9 @@ CONFIGURATIONS = {
     ),
     "keyed-bbmm+nystrom": (
         {
-            "solver": gaussx_linalg.KeyedSolver(gaussx_linalg.BBMMSolver(num_probes=50, **TIGHT), jr.key(7)),
+            "solver": gaussx_linalg.KeyedSolver(
+                gaussx_linalg.BBMMSolver(num_probes=50, **TIGHT), jr.key(7)
+            ),
             "preconditioner": _nystrom(),
         },
         3.0,
@@ -222,7 +224,10 @@ def test_svi_step_with_bbmm(name):
         # a preconditioner with the default exact solver
         ({"preconditioner": _nystrom()}, "DenseSolver"),
         # a solver with no preconditioned solve
-        ({"solver": gaussx_linalg.MINRESSolver(), "preconditioner": _nystrom()}, "MINRES"),
+        (
+            {"solver": gaussx_linalg.MINRESSolver(), "preconditioner": _nystrom()},
+            "MINRES",
+        ),
         # NystromLogdet builds its own preconditioner
         (
             {
@@ -290,7 +295,9 @@ def test_other_priors_take_the_fields():
             preconditioner=preconditioner,
             logdet=logdet,
         )
-    expected = gaussx_linalg.compose_solver(solver, preconditioner=preconditioner, logdet=logdet)
+    expected = gaussx_linalg.compose_solver(
+        solver, preconditioner=preconditioner, logdet=logdet
+    )
     assert sparse.solver_strategy() == expected
     assert multi.solver_strategy() == expected
     for latent in oilmm.latent_priors():
