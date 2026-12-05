@@ -29,6 +29,21 @@ the time-rescaling theorem.
         - GeneralHawkesProcess
         - MarkedTemporalPointProcess
         - ThinningProcess
+        - MarkovModulatedPoisson
+
+## Observation operators
+
+Retentions for `ThinningProcess`. `AbstractRetention` is the retention protocol `(t, history=None, proposed_mark=None) -> p`; its subclasses compose by product with each other, with plain callables of that signature and with constants, so an overpass schedule and a probability of detection combine as `schedule * detection`.
+
+::: pyrox_xtreme.point_processes.operators
+    options:
+      merge_init_into_class: true
+      show_root_heading: false
+      show_root_toc_entry: false
+      members:
+        - AbstractRetention
+        - ProductRetention
+        - ScheduleRetention
 
 ## Spatial processes
 

@@ -9,6 +9,8 @@ form against 0.354 in 20,000 simulations).
 
 from __future__ import annotations
 
+import itertools
+
 import equinox as eqx
 import jax
 import jax.numpy as jnp
@@ -54,7 +56,7 @@ def dense_mmpp_likelihood(generator, rates, pi0, events, T, retention, cuts):
     lam = np.diag(np.asarray(rates, dtype=np.float64))
     nodes = np.unique(np.concatenate([[0.0, T], np.clip(cuts, 0.0, T), events]))
     v = np.asarray(pi0, dtype=np.float64)
-    for a, b in zip(nodes[:-1], nodes[1:], strict=True):
+    for a, b in itertools.pairwise(nodes):
         p = float(retention(0.5 * (a + b)))
         v = v @ expm((b - a) * (generator - p * lam))
         if np.any(np.isclose(b, events)):
@@ -104,7 +106,7 @@ class TestRetentionProduct:
         self.schedule = ScheduleRetention(jnp.array([1.0]), jnp.array([0.4]), 0.25)
 
     def test_product_with_constant_callable_and_retention(self):
-        detect = lambda t, h=None, q=None: pod(q)  # noqa: E731
+        detect = lambda t, h=None, q=None: pod(q)
         product = 0.5 * self.schedule * detect
         assert isinstance(product, ProductRetention)
         assert len(product.factors) == 3
@@ -129,9 +131,7 @@ class TestRetentionProduct:
         # p = 0.3 at 0.9; ∫ p λ = 0.3 · 2 · 0.25 over the overpass window, to
         # the trapezoid rule's error at the two jumps (≈ Δt = 1.25 × 10⁻³).
         expected = np.log(0.3 * 2.0) - 0.3 * 2.0 * 0.25
-        assert float(thinned.log_prob(times, mask)) == pytest.approx(
-            expected, abs=2e-3
-        )
+        assert float(thinned.log_prob(times, mask)) == pytest.approx(expected, abs=2e-3)
 
 
 class TestNoEventLogProb:
@@ -150,7 +150,9 @@ class TestNoEventLogProb:
         generator = np.array([[-0.3, 0.2, 0.1], [0.5, -0.7, 0.2], [0.1, 0.4, -0.5]])
         rates = np.array([0.0, 1.5, 4.0])
         pi = np.array([0.2, 0.5, 0.3])
-        expected = np.log(pi @ expm(horizon * (generator - np.diag(rates))) @ np.ones(3))
+        expected = np.log(
+            pi @ expm(horizon * (generator - np.diag(rates))) @ np.ones(3)
+        )
         got = mmpp_no_event_log_prob(
             jnp.asarray(generator), jnp.asarray(rates), jnp.asarray(pi), horizon
         )
@@ -281,7 +283,7 @@ class TestStatisticalOracles:
             HomogeneousPoissonProcess(rate, window),
             constant_mark_distribution(dist.LogNormal(jnp.log(300.0), 1.0)),
         )
-        detect = lambda t, h=None, q=None: pod(q)  # noqa: E731
+        detect = lambda t, h=None, q=None: pod(q)
         observed = ThinningProcess(base, retention_fn=schedule * detect)
         keys = jax.random.split(jax.random.PRNGKey(0), n_years)
         _, mask, _ = jax.jit(jax.vmap(lambda k: observed.sample(k, 260)))(keys)
@@ -314,13 +316,11 @@ class TestStatisticalOracles:
         source = MarkovModulatedPoisson(
             ALPHA, BETA, RATE_ON, window, n_integration_points=16
         )
-        schedule = ScheduleRetention(
-            1.0 + jnp.arange(30.0), jnp.full(30, 0.4), 0.25
-        )
+        schedule = ScheduleRetention(1.0 + jnp.arange(30.0), jnp.full(30, 0.4), 0.25)
         base = MarkedTemporalPointProcess(
             source, constant_mark_distribution(dist.LogNormal(jnp.log(300.0), 1.0))
         )
-        detect = lambda t, h=None, q=None: pod(q)  # noqa: E731
+        detect = lambda t, h=None, q=None: pod(q)
         observed = ThinningProcess(base, retention_fn=schedule * detect)
         mark_averaged = schedule * expected_pod()
 

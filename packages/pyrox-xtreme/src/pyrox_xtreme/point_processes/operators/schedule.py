@@ -5,7 +5,8 @@ overpass at ``tₖ`` falls inside it, ``t ≤ tₖ ≤ t + d``, and the sky is c
 then, which happens with probability ``1 − cₖ`` for the cloud fraction
 ``cₖ``. Treating the overpasses as independent,
 
-    p_sched(t) = 1 − ∏ₖ (1 − 𝟙[t ≤ tₖ ≤ t + d] (1 − cₖ)) = 1 − ∏_{k : t ≤ tₖ ≤ t + d} cₖ.
+    p_sched(t) = 1 − ∏ₖ (1 − 𝟙[t ≤ tₖ ≤ t + d] (1 − cₖ))
+               = 1 − ∏_{k : t ≤ tₖ ≤ t + d} cₖ.
 
 The schedule composes with a probability of detection ``P_d(q)`` by product
 (:class:`~pyrox_xtreme.point_processes.operators.AbstractRetention`), giving
@@ -16,7 +17,6 @@ would enter as a Markov cloud state.
 
 from __future__ import annotations
 
-import equinox as eqx
 import jax.numpy as jnp
 from jax.typing import ArrayLike
 from jaxtyping import Array, Float

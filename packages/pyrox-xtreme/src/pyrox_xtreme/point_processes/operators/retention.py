@@ -1,4 +1,4 @@
-"""The retention protocol of :class:`ThinningProcess`, and composition by product.
+"""The retention protocol of ``ThinningProcess``, and composition by product.
 
 A retention is a callable ``(t, history=None, proposed_mark=None) -> p``
 returning the probability ``p ∈ [0, 1]`` that an event at ``t`` (with mark
