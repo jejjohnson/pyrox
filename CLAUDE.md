@@ -21,7 +21,7 @@ specific to Claude Code.
     `add-notebook`; for pyrox-xtreme, `add-evt-distribution`,
     `add-point-process` and `add-extraction-utility`;
   - shipping: `pre-pr-check`, `pyrox-review`, `squash-commit`;
-  - GitHub housekeeping: `create-gh-issue`, `link-gh-issues`.
+  - GitHub housekeeping: `link-gh-issues`; the maintainer's `report` skill writes an issue body and `gh-issue` files it.
 - **Subagents** (`.claude/agents/`), all read-only; `pyrox-review` uses the
   first two. Run them on any diff that adds code, before committing:
   - `reuse-reviewer`: does the diff re-implement something in
