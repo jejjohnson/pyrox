@@ -3,6 +3,9 @@ name = "pyrox-docs"
 version = "0.0.0"
 description = "Shared helpers and dependencies for the pyrox tutorials (docs workspace; never published)."
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = ["Private :: Do Not Upload"]
 # The helpers themselves need only plotting; everything the tutorials import is in
 # the `notebooks` extra, so the library packages never depend on any of it.
 dependencies = [
@@ -38,3 +41,7 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pyrox_docs"]
+
+[tool.hatch.build.targets.sdist]
+# Only the helpers, not the docs pages and notebooks that share this folder.
+include = ["src/pyrox_docs", "LICENSE", "pyproject.toml"]
