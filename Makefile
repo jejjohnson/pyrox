@@ -70,7 +70,7 @@ check-env-%:
 # ---------------------------------------------------------------------------
 .PHONY: help install lint format typecheck test test-cov \
         precommit build clean version docs docs-check docs-api docs-serve \
-        capabilities gh-labels gh-sub gh-block gh-show
+        equations capabilities gh-labels gh-sub gh-block gh-show
 
 .DEFAULT_GOAL := help
 
@@ -186,6 +186,9 @@ docs-api: ## 📚 Build only the Zensical API reference into site/
 
 docs-serve: docs ## 🌐 Build, then serve the assembled site at http://127.0.0.1:8000
 	uv run python -m http.server 8000 --directory public
+
+equations: ## 🧮 Regenerate docs/equations.md (every labelled tutorial equation)
+	uv run python scripts/equations.py
 
 capabilities: ## 🗂️  Regenerate docs/capabilities.md (every public name, for reuse)
 	uv run python scripts/capabilities.py

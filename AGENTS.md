@@ -379,6 +379,7 @@ Two tools, one site for the workspace (`docs/README.md` explains the split): mys
   `plt.show()`: no `savefig`, no separate image files (the
   `docs/images/readme/` PNGs are README figures). Full standards:
   `.github/instructions/docs-examples.instructions.md`.
+- **The tutorials** live in `docs/notebooks/NN_<part>/`, one folder per part of the curriculum on `docs/notebooks/tutorials.md`, and build on the docs workspace package `pyrox-docs` (`docs/pyproject.toml`, import `pyrox_docs`): its `notebooks` extra holds what they import, and its helpers give every figure one look and store it as a palette PNG. The packages never import it. Each display equation is written once with an `eq-<topic>-<name>` label; `make equations` collects them into `docs/equations.md`, which an agent can read instead of every notebook. `packages/pyrox/tests/test_equations.py` and `test_tutorial_notebook_sizes.py` enforce both, and the "Tutorials" section of `.github/instructions/docs-examples.instructions.md` has the rest.
 - **Icons and the logo** come from `docs/assets/render.py`
   (`uv run --no-project python docs/assets/render.py`); the schematics are
   drawn in geostack, under `docs/images/libraries/`.

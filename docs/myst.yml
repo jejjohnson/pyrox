@@ -24,8 +24,18 @@ project:
     - name: J. Emmanuel Johnson
   references:
     api: http://127.0.0.1:8910/
+  # Maths macros from the style-math standard; regenerate with its
+  # scripts/emit_macros.py myst.
+  math:
+    '\vect': '\mathbf{#1}'
+    '\mat': '\mathbf{#1}'
+    '\gvect': '\boldsymbol{#1}'
+    '\gmat': '\boldsymbol{#1}'
+    '\op': '\mathrm{#1}'
   exclude:
     - README.md
+    - pyproject.toml
+    - src/**
     - templates/**
     - api/**
     - xtreme/tutorials/spatial_extremes/_helpers/**
@@ -41,6 +51,9 @@ project:
           title: Building with agents
         - file: capabilities.md
           title: Capability index
+    - file: notebooks/tutorials.md
+      children:
+        - file: equations.md
     - title: Core (pyrox)
       children:
         - title: Three ways to write a model

@@ -74,6 +74,8 @@ dev = [
     # scripts/bench_gp_solvers.py, whose smoke test runs in the pyrox-gp suite.
     "cyclopts>=4",
     "loguru>=0.7",
+    # scripts/equations.py, whose check runs in the pyrox suite (test_equations.py).
+    "pyyaml>=6",
 ]
 lint = [
     "ruff>=0.15.15",

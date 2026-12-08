@@ -241,6 +241,17 @@ $$\log p(y \mid X, \theta)
 
 mystmd renders inline and display math with KaTeX. KaTeX is stricter than MathJax: escape underscores inside `\text{…}` and `\texttt{…}` (`\texttt{tree\_at}`), or `myst build --strict` fails.
 
+## Tutorials
+
+The Gaussian-process tutorials live in `docs/notebooks/NN_<part>/`, one folder per part of the curriculum on [`docs/notebooks/tutorials.md`](../../docs/notebooks/tutorials.md), each with a landing page `<part>.md` and notebooks `00_<topic>.ipynb`, `01_<topic>.ipynb`, …. They follow the maintainer's `repo-tutorials` standard (in the geostack plugin), which holds the full rules and the two code-cell checkers; on top of the rules above:
+
+- **Equations.** Every display equation is written once, where it is first derived, with a label of the form `eq-<topic>-<name>` after its closing `$$` (`$$ (eq-gp-posterior)`), and every other page references the label (`[](#eq-gp-posterior)`). `make equations` regenerates the equation bank `docs/equations.md` from them, with the notation table in `docs/notation.yml` (add a symbol there when a tutorial first uses it). `packages/pyrox/tests/test_equations.py` fails on an unlabelled or repeated display equation and on a stale bank.
+- **Figures.** The setup cell calls `use_compact_figures()` from `pyrox_docs.plotting` (the docs workspace package, `docs/pyproject.toml`), which stores every figure as a palette PNG about a third of the size, and the figures use its colours (`OBS_KW`, `MEAN_COLOR`, `SAMPLE_COLOR`, `TRUTH_KW`). `packages/pyrox/tests/test_tutorial_notebook_sizes.py` holds every figure to 150 KB and every notebook to 500 KB.
+- **Code cells** read as maths first, in the form of `style-code-sketch`: above each operation a marker on a call into the stack (`# today (pyrox)`, `# today (gaussx)`) or on a function the notebook defines (`# user`), then the equation in Unicode ending with the dimension names of what it makes (`# Kₓₓ = k(X, X), (sample, sample)`); one operation per line, at most 15 lines of code per cell, and shapes as jaxtyping annotations from one vocabulary (`sample`, `test`, `input`, `inducing`, `feature`, `output`, `member`, `param`, `step`, …), never as comments.
+- **Reuse.** A tutorial calls pyrox, gaussx and kernellib as a user would and never re-implements what they provide (the "Reuse before you write" table in `AGENTS.md`); a by-hand version is allowed only as the check of a library call, with the difference printed.
+
+The other notebooks in `docs/notebooks/` and `docs/notebooks/ssm/` are examples that predate the curriculum; each moves into its part when that part is written.
+
 ## Checklist for New Notebooks
 
 - [ ] Authored in jupytext `.py` percent format during development

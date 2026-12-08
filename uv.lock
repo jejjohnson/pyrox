@@ -2769,6 +2769,7 @@ dev = [
     { name = "pyrox-xtreme", extra = ["threshold"] },
     { name = "pytest" },
     { name = "pytest-cov" },
+    { name = "pyyaml" },
     { name = "xarray" },
 ]
 docs = [
@@ -2814,6 +2815,7 @@ dev = [
     { name = "pyrox-xtreme", extras = ["threshold"], editable = "packages/pyrox-xtreme" },
     { name = "pytest", specifier = ">=9.0.3" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
+    { name = "pyyaml", specifier = ">=6" },
     { name = "xarray", specifier = ">=2025.1" },
 ]
 docs = [
