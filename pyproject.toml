@@ -12,7 +12,8 @@ classifiers = ["Private :: Do Not Upload"]
 dependencies = []
 
 [tool.uv.workspace]
-members = ["packages/*"]
+# docs/ is the docs workspace package pyrox-docs: the tutorials' helpers and imports.
+members = ["packages/*", "docs"]
 
 [tool.uv]
 # gaussx 0.10.0 is three packages (gaussx-sketch, gaussx-linalg, gaussx-infer) and a thin `gaussx` that re-exports them, all cut from the one tag gaussx-v0.10.0. The members declare the split packages.
@@ -40,6 +41,7 @@ pyrox-ssm = { workspace = true }
 pyrox-gauss = { workspace = true }
 pyrox-flows = { workspace = true }
 pyrox-xtreme = { workspace = true }
+pyrox-docs = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
@@ -104,6 +106,9 @@ docs = [
     # through as None. Pin to the last 2.19.x until a fixed pymdown-extensions
     # release ships.
     "pygments>=2.20.0,<2.22",
+    # Everything the tutorials in docs/notebooks/<part>/ import, with their shared
+    # helpers: the docs workspace package (docs/pyproject.toml).
+    "pyrox-docs[notebooks]",
 ]
 examples = [
     "matplotlib>=3.10.9",

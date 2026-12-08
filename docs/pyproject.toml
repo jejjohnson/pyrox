@@ -1,0 +1,40 @@
+[project]
+name = "pyrox-docs"
+version = "0.0.0"
+description = "Shared helpers and dependencies for the pyrox tutorials (docs workspace; never published)."
+requires-python = ">=3.12"
+# The helpers themselves need only plotting; everything the tutorials import is in
+# the `notebooks` extra, so the library packages never depend on any of it.
+dependencies = [
+    "matplotlib>=3.10.9",
+    # Palette PNGs for compact executed notebooks (plotting.compact_png).
+    "pillow>=11",
+]
+
+[project.optional-dependencies]
+notebooks = [
+    "pyrox",
+    "pyrox-gauss",
+    "pyrox-gp",
+    "pyrox-lgm",
+    "pyrox-ssm",
+    "numpy>=2.4.6",
+    "optax>=0.2.8",
+    "scipy>=1.13",
+    "watermark>=2.6.0",
+    "ipykernel>=7.2.0",
+]
+
+[tool.uv.sources]
+pyrox = { workspace = true }
+pyrox-gauss = { workspace = true }
+pyrox-gp = { workspace = true }
+pyrox-lgm = { workspace = true }
+pyrox-ssm = { workspace = true }
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pyrox_docs"]

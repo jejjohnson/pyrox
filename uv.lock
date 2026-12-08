@@ -16,6 +16,7 @@ resolution-markers = [
 [manifest]
 members = [
     "pyrox",
+    "pyrox-docs",
     "pyrox-flows",
     "pyrox-gauss",
     "pyrox-gp",
@@ -2567,6 +2568,46 @@ requires-dist = [
 provides-extras = ["optax", "colab"]
 
 [[package]]
+name = "pyrox-docs"
+version = "0.0.0"
+source = { editable = "docs" }
+dependencies = [
+    { name = "matplotlib" },
+    { name = "pillow" },
+]
+
+[package.optional-dependencies]
+notebooks = [
+    { name = "ipykernel" },
+    { name = "numpy" },
+    { name = "optax" },
+    { name = "pyrox" },
+    { name = "pyrox-gauss" },
+    { name = "pyrox-gp" },
+    { name = "pyrox-lgm" },
+    { name = "pyrox-ssm" },
+    { name = "scipy" },
+    { name = "watermark" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "ipykernel", marker = "extra == 'notebooks'", specifier = ">=7.2.0" },
+    { name = "matplotlib", specifier = ">=3.10.9" },
+    { name = "numpy", marker = "extra == 'notebooks'", specifier = ">=2.4.6" },
+    { name = "optax", marker = "extra == 'notebooks'", specifier = ">=0.2.8" },
+    { name = "pillow", specifier = ">=11" },
+    { name = "pyrox", marker = "extra == 'notebooks'", editable = "packages/pyrox" },
+    { name = "pyrox-gauss", marker = "extra == 'notebooks'", editable = "packages/pyrox-gauss" },
+    { name = "pyrox-gp", marker = "extra == 'notebooks'", editable = "packages/pyrox-gp" },
+    { name = "pyrox-lgm", marker = "extra == 'notebooks'", editable = "packages/pyrox-lgm" },
+    { name = "pyrox-ssm", marker = "extra == 'notebooks'", editable = "packages/pyrox-ssm" },
+    { name = "scipy", marker = "extra == 'notebooks'", specifier = ">=1.13" },
+    { name = "watermark", marker = "extra == 'notebooks'", specifier = ">=2.6.0" },
+]
+provides-extras = ["notebooks"]
+
+[[package]]
 name = "pyrox-flows"
 version = "0.0.1"
 source = { editable = "packages/pyrox-flows" }
@@ -2738,6 +2779,7 @@ docs = [
     { name = "matplotlib" },
     { name = "mkdocstrings", extra = ["python"] },
     { name = "pygments" },
+    { name = "pyrox-docs", extra = ["notebooks"] },
     { name = "watermark" },
     { name = "zensical" },
 ]
@@ -2782,6 +2824,7 @@ docs = [
     { name = "matplotlib", specifier = ">=3.10.9" },
     { name = "mkdocstrings", extras = ["python"], specifier = ">=1.0.8" },
     { name = "pygments", specifier = ">=2.20.0,<2.22" },
+    { name = "pyrox-docs", extras = ["notebooks"], editable = "docs" },
     { name = "watermark", specifier = ">=2.6.0" },
     { name = "zensical", specifier = ">=0.0.74" },
 ]
