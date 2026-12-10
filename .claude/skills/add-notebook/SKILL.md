@@ -5,6 +5,12 @@ description: Add or update an example notebook in pyrox's docs — authored as a
 
 # Add an example notebook
 
+A notebook in a tutorial part, `docs/notebooks/NN_<part>/`, also follows the
+maintainer's `repo-tutorials` standard (geostack plugin) and the "Tutorials"
+section of the instructions file: labelled equations and `make equations`,
+`use_compact_figures()`, and code cells in the sketch form, checked with the
+standard's two scripts.
+
 The full standards are `.github/instructions/docs-examples.instructions.md`;
 this is the workflow. The committed artefact is the **executed `.ipynb`
 only**: `docs/notebooks/*.py` is gitignored, and there are no separate image

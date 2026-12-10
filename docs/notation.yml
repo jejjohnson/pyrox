@@ -1,0 +1,41 @@
+# The notation of the pyrox tutorials, rendered at the top of docs/equations.md
+# by scripts/equations.py. One entry per symbol, in the style-math macros;
+# `shape` is left out for a function or a density, and `code` gives the
+# dimension name the tutorials' jaxtyping annotations use. Add a symbol here
+# when a tutorial first uses it.
+
+- symbol: '\mat{X}'
+  meaning: training inputs, one row per point
+  shape: '\mathbb{R}^{N \times D}'
+  code: 'sample input'
+- symbol: '\vect{y}'
+  meaning: training outputs, one per input
+  shape: '\mathbb{R}^{N}'
+  code: 'sample'
+- symbol: '\mat{X}_*'
+  meaning: test inputs, where the posterior is evaluated
+  shape: '\mathbb{R}^{M \times D}'
+  code: 'test input'
+- symbol: 'N, M, D'
+  meaning: numbers of training inputs and test inputs, and the input dimension
+  shape: '\mathbb{N}'
+  code: 'sample, test, input'
+- symbol: 'f'
+  meaning: the latent function, $f \sim \mathcal{GP}(m, k)$
+- symbol: 'm(\vect{x})'
+  meaning: mean function
+  shape: '\mathbb{R}'
+- symbol: "k(\\vect{x}, \\vect{x}')"
+  meaning: covariance function (kernel)
+  shape: '\mathbb{R}'
+- symbol: '\mat{K}_{XX}'
+  meaning: Gram matrix of the kernel on the training inputs
+  shape: '\mathbb{R}^{N \times N}'
+  code: 'sample sample'
+- symbol: '\sigma_\varepsilon^2'
+  meaning: observation noise variance
+  shape: '\mathbb{R}_{>0}'
+- symbol: '\gvect{\theta}'
+  meaning: kernel and likelihood hyperparameters
+  shape: '\mathbb{R}^{D_\theta}'
+  code: 'param'

@@ -28,6 +28,9 @@ jobs:
   #   - any package change, scripts/, plugins/ or docs/capabilities.md runs the
   #     core suite too, because its capability index, dependency rules and
   #     plugin-skill checks scan every package;
+  #   - the tutorials (docs/notebooks/NN_<part>/), the equation bank, its
+  #     notation and the docs toc run the core suite, whose test_equations.py
+  #     and test_tutorial_notebook_sizes.py check them;
   #   - other docs and notebooks run no tests.
   changes:
     runs-on: ubuntu-latest
@@ -57,6 +60,10 @@ jobs:
               - scripts/**
               - plugins/**
               - docs/capabilities.md
+              - docs/myst.yml
+              - docs/equations.md
+              - docs/notation.yml
+              - docs/notebooks/[0-9][0-9]_*/**
             gp:
               - packages/pyrox-gp/**
             nn:
@@ -218,7 +225,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
       - name: Per-package LICENSE copies match the root LICENSE
-        run: for f in packages/*/LICENSE; do cmp LICENSE "$f"; done
+        run: for f in packages/*/LICENSE docs/LICENSE; do cmp LICENSE "$f"; done
       - name: Build every package (sdist, then wheel from the sdist)
         run: uv build --all-packages -o dist
       - name: Every sdist and wheel carries the license text
