@@ -24,6 +24,7 @@ from pyrox_xtreme.point_processes.operators.marked_spatiotemporal import (
     MarkedSpatioTemporalPP,
 )
 from pyrox_xtreme.point_processes.operators.mmpp import MarkovModulatedPoisson
+from pyrox_xtreme.point_processes.operators.onoff import OnOffRateSource
 from pyrox_xtreme.point_processes.operators.renewal import RenewalProcess
 from pyrox_xtreme.point_processes.operators.retention import (
     AbstractRetention,
@@ -55,6 +56,7 @@ __all__ = [
     "MarkedSpatioTemporalPP",
     "MarkedTemporalPointProcess",
     "MarkovModulatedPoisson",
+    "OnOffRateSource",
     "PiecewiseConstantLogIntensity",
     "ProductRetention",
     "RenewalProcess",
