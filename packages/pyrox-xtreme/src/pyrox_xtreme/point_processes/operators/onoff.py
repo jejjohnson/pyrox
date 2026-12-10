@@ -89,10 +89,17 @@ class OnOffRateSource(eqx.Module):
         level_probs: ArrayLike,
         levels_kg_h: ArrayLike,
     ) -> None:
-        self.switch_on_rate = jnp.asarray(switch_on_rate)
-        self.switch_off_rate = jnp.asarray(switch_off_rate)
-        self.level_probs = jnp.asarray(level_probs)
-        self.levels_kg_h = jnp.asarray(levels_kg_h)
+        on, off, probs, levels = (
+            jnp.asarray(x)
+            for x in (switch_on_rate, switch_off_rate, level_probs, levels_kg_h)
+        )
+        # A floating working dtype even for integer inputs (a lag or a
+        # probability truncated to an integer is wrong); float32 stays float32.
+        dtype = jnp.result_type(on, off, probs, levels, 1.0)
+        self.switch_on_rate = on.astype(dtype)
+        self.switch_off_rate = off.astype(dtype)
+        self.level_probs = probs.astype(dtype)
+        self.levels_kg_h = levels.astype(dtype)
 
     def __check_init__(self) -> None:
         if self.level_probs.ndim != 1 or self.level_probs.shape != (

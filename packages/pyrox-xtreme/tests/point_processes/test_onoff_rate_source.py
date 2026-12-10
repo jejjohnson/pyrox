@@ -111,6 +111,17 @@ class TestStructure:
         np.testing.assert_allclose(got, ref, atol=10 * eps())
         np.testing.assert_allclose(got.sum(axis=1), 1.0, atol=10 * eps())
 
+    def test_integer_parameters_work_in_floating_point(self):
+        source = OnOffRateSource(1, 2, [1], [800])
+        assert jnp.issubdtype(source.generator().dtype, jnp.floating)
+        ref = make_source(1.0, 2.0, (1.0,), (800.0,))
+        np.testing.assert_allclose(
+            source.transition_matrix(0.5), ref.transition_matrix(0.5)
+        )
+        np.testing.assert_allclose(
+            source.stationary_state_probs(), [2 / 3, 1 / 3], rtol=10 * eps()
+        )
+
     def test_rejects_mismatched_levels(self):
         with pytest.raises(ValueError, match="one length S"):
             OnOffRateSource(A, B, jnp.array([0.5, 0.5]), jnp.array([1.0, 2.0, 3.0]))
