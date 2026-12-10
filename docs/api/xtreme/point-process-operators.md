@@ -31,6 +31,18 @@ the time-rescaling theorem.
         - ThinningProcess
         - MarkovModulatedPoisson
 
+## Panel-observed on–off sources
+
+An on–off source with S held rate levels, seen only at satellite overpasses: the state $Z(t) \in \{0, 1, \dots, S\}$ is a continuous-time Markov chain (off, or on at level $Q_s$), the caller supplies each overpass's observation vector $e_{k,i} = p(\text{observation } k \mid Z(t_k) = i)$, and the exact forward filter gives the log-likelihood, the filtered state and the forecast that the source is on after a lag. It is also exported from `pyrox_xtreme.point_processes`.
+
+::: pyrox_xtreme.point_processes.operators.onoff
+    options:
+      merge_init_into_class: true
+      show_root_heading: false
+      show_root_toc_entry: false
+      members:
+        - OnOffRateSource
+
 ## Observation operators
 
 Retentions for `ThinningProcess`. `AbstractRetention` is the retention protocol `(t, history=None, proposed_mark=None) -> p`; its subclasses compose by product with each other, with plain callables of that signature and with constants, so an overpass schedule and a probability of detection combine as `schedule * detection`.
