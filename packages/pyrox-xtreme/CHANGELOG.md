@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.5](https://github.com/jejjohnson/pyrox/compare/pyrox-xtreme-v0.0.4...pyrox-xtreme-v0.0.5) (2026-12-10)
+
+
+### Features
+
+* **pyrox-xtreme:** add OnOffRateSource, an on–off source with held rate levels seen at overpasses ([#628](https://github.com/jejjohnson/pyrox/issues/628)) ([77e7f21](https://github.com/jejjohnson/pyrox/commit/77e7f21ceaf9ea2ec9ff850e9ef583c7e72944a1)), closes [#627](https://github.com/jejjohnson/pyrox/issues/627)
+
 ## [0.0.4](https://github.com/jejjohnson/pyrox/compare/pyrox-xtreme-v0.0.3...pyrox-xtreme-v0.0.4) (2026-12-05)
 
 
