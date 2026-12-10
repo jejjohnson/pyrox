@@ -8,7 +8,18 @@ continuous-time Markov chain with generator
     G_{0,s} = a w_s,    G_{s,0} = b,    G_{i,i} = −Σ_{j≠i} G_{i,j},
 
 all other entries zero. The duty cycle is π_on = a / (a + b), the stationary
-distribution π = (b, a w₁, …, a w_S) / (a + b).
+distribution π = (b, a w₁, …, a w_S) / (a + b). The on/off indicator is itself
+a two-state chain with rate λ = a + b, and a level is kept only while its
+episode lasts, so exp(G τ) has the closed form (with ε = e^{−λτ},
+h = e^{−bτ})
+
+    P_{0,0} = π_off + π_on ε,
+    P_{0,s} = w_s π_on (1 − ε),
+    P_{s,0} = π_off (1 − ε),
+    P_{s,s'} = w_{s'} (1 − h − π_off (1 − ε)) + δ_{ss'} h,
+
+which the filter uses in place of a matrix exponential: it is exact in
+float32 and its gradient is cheap inside NUTS.
 
 A satellite record is a panel: at each overpass the caller's sensor model
 gives the observation vector e_k with e_{k,i} = p(observation k | Z(t_k) = i)
@@ -30,7 +41,6 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 from jax import random
-from jax.scipy.linalg import expm
 from jax.typing import ArrayLike
 from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 
@@ -124,6 +134,38 @@ class OnOffRateSource(eqx.Module):
         weights = jnp.concatenate([b[None], a * self.level_probs])
         return weights / (a + b)
 
+    def transition_matrix(
+        self, lag_days: Float[Array, ""] | float
+    ) -> Float[Array, "S+1 S+1"]:
+        """exp(G τ) in closed form: the state distribution after τ days, by row.
+
+        Args:
+            lag_days: τ ≥ 0, in days.
+
+        Returns:
+            The row-stochastic matrix ``P[i, j] = Pr(Z(t + τ) = j | Z(t) = i)``.
+        """
+        a, b, w = self.switch_on_rate, self.switch_off_rate, self.level_probs
+        dtype = jnp.result_type(a, b, w)
+        lag = jnp.asarray(lag_days, dtype=dtype)
+        total = a + b
+        p_on, p_off = a / total, b / total
+        reached = -jnp.expm1(-total * lag)  # 1 − ε
+        kept = jnp.exp(-b * lag)  # h, the episode at τ = 0 still running
+        # 1 − h − π_off (1 − ε) = Pr(on at τ in a later episode | on at 0) ≥ 0;
+        # the clip removes rounding below zero at small τ.
+        renewed = jnp.maximum(-jnp.expm1(-b * lag) - p_off * reached, 0.0)
+        n_levels = w.shape[0]
+        off_row = jnp.concatenate([(1.0 - p_on * reached)[None], w * p_on * reached])
+        on_rows = jnp.concatenate(
+            [
+                jnp.broadcast_to(p_off * reached, (n_levels, 1)),
+                w[None] * renewed + kept * jnp.eye(n_levels, dtype=dtype),
+            ],
+            axis=1,
+        )
+        return jnp.concatenate([off_row[None], on_rows], axis=0).astype(dtype)
+
     def mean_rate_kg_h(self) -> Float[Array, ""]:
         """Σ_s w_s Q_s, the mean emission rate while on, in kg/h.
 
@@ -164,7 +206,12 @@ class OnOffRateSource(eqx.Module):
             Scalar log-likelihood, differentiable in every parameter.
         """
         log_prob, _ = panel_forward_filter(
-            self.generator(), self._initial(initial), times, obs_probs, mask
+            self.generator(),
+            self._initial(initial),
+            times,
+            obs_probs,
+            mask,
+            transition_fn=self.transition_matrix,
         )
         return log_prob
 
@@ -189,7 +236,12 @@ class OnOffRateSource(eqx.Module):
             last row is the state at the last real overpass.
         """
         _, states = panel_forward_filter(
-            self.generator(), self._initial(initial), times, obs_probs, mask
+            self.generator(),
+            self._initial(initial),
+            times,
+            obs_probs,
+            mask,
+            transition_fn=self.transition_matrix,
         )
         return states
 
@@ -211,12 +263,12 @@ class OnOffRateSource(eqx.Module):
         Returns:
             The probability that the source is on after each lag, ``(L,)``.
         """
-        generator = self.generator()
-        state = jnp.asarray(state, dtype=generator.dtype)
-        lags = jnp.asarray(lag_days, dtype=generator.dtype)
+        dtype = self.generator().dtype
+        state = jnp.asarray(state, dtype=dtype)
+        lags = jnp.asarray(lag_days, dtype=dtype)
 
         def off_after(lag: Float[Array, ""]) -> Float[Array, ""]:
-            return (state @ expm(lag * generator))[0]
+            return state @ self.transition_matrix(lag)[:, 0]
 
         return 1.0 - jax.vmap(off_after)(lags)
 
@@ -234,7 +286,8 @@ class OnOffRateSource(eqx.Module):
         """Draw the hidden states Z(t_k) at sorted times.
 
         Z(t₁) is drawn from ``initial`` (π by default), then each step from the
-        row of exp(G Δt_k) of the previous state: exact for any spacing.
+        row of :meth:`transition_matrix` at Δt_k of the previous state: exact
+        for any spacing.
 
         Args:
             key: JAX PRNG key.
@@ -245,10 +298,9 @@ class OnOffRateSource(eqx.Module):
             States in ``{0, …, S}`` (0 off, s ≥ 1 on at ``levels_kg_h[s-1]``),
             ``(N,)``.
         """
-        generator = self.generator()
-        times = jnp.asarray(times, dtype=generator.dtype)
+        times = jnp.asarray(times, dtype=self.generator().dtype)
         gaps = jnp.diff(times, prepend=times[:1])
-        propagators = jax.vmap(expm)(gaps[:, None, None] * generator[None])
+        propagators = jax.vmap(self.transition_matrix)(gaps)
         keys = random.split(key, times.shape[0])
         probs0 = self._initial(initial)
         state0 = random.categorical(keys[0], jnp.log(probs0))

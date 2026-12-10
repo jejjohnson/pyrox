@@ -10,11 +10,12 @@ recursion is
     φ̃_k = φ_{k−1} exp(G Δt_k) diag(e_k),    c_k = φ̃_k 1,    φ_k = φ̃_k / c_k,
 
 with ``Δt_k = t_k − t_{k−1}`` (``Δt₁ = 0``), and the log-likelihood is
-``Σ_k log c_k`` [Kalbfleisch and Lawless, 1985; Jackson, 2011]. It differs from
-the event scheme of :func:`~pyrox_xtreme.point_processes.primitives.mmpp_forward_filter`,
-which treats detections as point events in continuous time: here each
-observation is a snapshot of the state, so two snapshots inside one sojourn see
-the same state.
+``Σ_k log c_k`` [Kalbfleisch and Lawless, 1985; Jackson, 2011]. It differs
+from the event scheme of
+:func:`~pyrox_xtreme.point_processes.primitives.mmpp_forward_filter`, which
+treats detections as point events in continuous time: here each observation is
+a snapshot of the state, so two snapshots inside one sojourn see the same
+state.
 
 References:
     Kalbfleisch, J. D. and Lawless, J. F. (1985). The analysis of panel data
@@ -25,6 +26,8 @@ References:
 """
 
 from __future__ import annotations
+
+from collections.abc import Callable
 
 import jax
 import jax.numpy as jnp
@@ -38,6 +41,8 @@ def panel_forward_filter(
     times: Float[Array, " N"],
     obs_probs: Float[Array, "N M"],
     mask: Bool[Array, " N"],
+    *,
+    transition_fn: Callable[[Float[Array, ""]], Float[Array, "M M"]] | None = None,
 ) -> tuple[Float[Array, ""], Float[Array, "N M"]]:
     """Log-likelihood and filtered states of a panel-observed Markov chain.
 
@@ -63,6 +68,12 @@ def panel_forward_filter(
         times: Sorted observation times, ``(N,)``.
         obs_probs: ``e_{k,i} = p(observation k | Z(t_k) = i)``, ``(N, M)``.
         mask: ``True`` for real observations, ``(N,)``.
+        transition_fn: ``Δt -> exp(G Δt)`` in closed form, for a chain that
+            has one (as :meth:`OnOffRateSource.transition_matrix
+            <pyrox_xtreme.point_processes.operators.OnOffRateSource.transition_matrix>`
+            does); ``None`` uses ``jax.scipy.linalg.expm``. A closed form is
+            both more accurate in float32 and far cheaper to differentiate,
+            which matters inside NUTS.
 
     Returns:
         ``(log_prob, states)``: the scalar log-likelihood ``Σ_k log c_k`` and
@@ -87,6 +98,8 @@ def panel_forward_filter(
     times = jnp.asarray(times, dtype=dtype)
     mask = jnp.asarray(mask, dtype=jnp.bool_)
     obs_probs = jnp.where(mask[:, None], jnp.asarray(obs_probs, dtype=dtype), 1.0)
+    if times.shape[0] == 0:  # an empty record: nothing observed
+        return jnp.zeros((), dtype=dtype), jnp.zeros((0, *initial.shape), dtype=dtype)
 
     # The time of the last unmasked step before each step; the first unmasked
     # step has none, so its gap is zero, and a masked step's gap is unused.
@@ -96,7 +109,14 @@ def panel_forward_filter(
     has_previous = previous >= 0
     previous_times = times[jnp.maximum(previous, 0)]
     gaps = jnp.where(mask & has_previous, times - previous_times, 0.0)
-    propagators = jax.vmap(expm)(gaps[:, None, None] * generator[None])
+    if transition_fn is None:
+        propagators = jax.vmap(expm)(gaps[:, None, None] * generator[None])
+        # Scaling and squaring loses the unit row sums of exp(G Δt) in
+        # float32 over long gaps (about 1e-5 at Δt = 1000 / b); restoring them
+        # keeps an all-invalid record at log-likelihood 0 and long gaps at π.
+        propagators = propagators / jnp.sum(propagators, axis=-1, keepdims=True)
+    else:
+        propagators = jax.vmap(transition_fn)(gaps).astype(dtype)
 
     def step(
         carry: tuple[Float[Array, " M"], Float[Array, ""]],

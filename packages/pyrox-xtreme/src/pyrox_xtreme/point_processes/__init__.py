@@ -98,7 +98,6 @@ from pyrox_xtreme.point_processes._integration_spatial import (
 from pyrox_xtreme.point_processes._integration_spatiotemporal import (
     integrate_log_intensity_spatiotemporal,
 )
-from pyrox_xtreme.point_processes.operators.onoff import OnOffRateSource
 from pyrox_xtreme.point_processes._results import (
     GoodnessOfFit,
     MarkedSampleResult,
@@ -108,6 +107,7 @@ from pyrox_xtreme.point_processes._results import (
     SpatialSampleResult,
     SpatiotemporalSampleResult,
 )
+from pyrox_xtreme.point_processes.operators.onoff import OnOffRateSource
 
 
 __all__ = [
