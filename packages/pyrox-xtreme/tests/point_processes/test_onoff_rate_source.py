@@ -369,6 +369,7 @@ class TestTransforms:
             w = jax.nn.softmax(jnp.concatenate([theta[2:], jnp.zeros(1)]))
             return make_source(a, b, w).log_prob(times, obs, mask)
 
+        loglik = jax.jit(loglik)
         theta = jnp.array([np.log(A), np.log(B), 0.3, -0.2])
         grad = np.asarray(jax.grad(loglik)(theta))
         # Central differences: step ~ eps^(1/3) balances truncation and rounding.
