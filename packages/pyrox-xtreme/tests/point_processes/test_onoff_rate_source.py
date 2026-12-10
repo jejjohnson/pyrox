@@ -18,7 +18,12 @@ import jax
 import jax.numpy as jnp
 import jax.random as jr
 import numpy as np
+import numpyro
+import numpyro.distributions as dist
 import pytest
+from numpyro.infer import init_to_median
+from numpyro.infer.hmc import hmc
+from numpyro.infer.util import initialize_model
 from pyrox_xtreme.point_processes import OnOffRateSource
 from pyrox_xtreme.point_processes.operators import MarkovModulatedPoisson
 from pyrox_xtreme.point_processes.primitives import panel_forward_filter
@@ -395,3 +400,93 @@ class TestSimulate:
         # rows, ≤ 40 correlated draws each; five binomial standard errors.
         se = np.sqrt(pi * (1 - pi) / 4000)
         assert np.all(np.abs(freq - pi) < 5 * se), (freq, pi)
+
+
+# ------------------------------------------------------------------
+# Recovery of the duty cycle by NUTS (jejjohnson/pyrox#627, decided 10 Dec 2026)
+# ------------------------------------------------------------------
+
+POD = 0.9  # probability of detecting the source while it is on
+LOG_RATE_SD = 0.3  # retrieval error of log Q
+N_RECORDS, N_WARMUP, N_SAMPLES = 60, 400, 400
+
+
+def simulate_observations(key, source, times):
+    """Observation vectors of one unselected record: 60 % valid overpasses.
+
+    A valid overpass detects an on source with probability POD (no false
+    positives) and then retrieves log Q_s with a Gaussian error; a cloudy one
+    has e = 1.
+    """
+    k_state, k_valid, k_detect, k_rate = jr.split(key, 4)
+    n, log_levels = times.shape[0], jnp.log(source.levels_kg_h)
+    states = source.simulate(k_state, times)
+    valid = jr.bernoulli(k_valid, 0.6, (n,))
+    detected = valid & (states > 0) & jr.bernoulli(k_detect, POD, (n,))
+    log_rate = log_levels[jnp.maximum(states - 1, 0)]
+    log_rate = log_rate + LOG_RATE_SD * jr.normal(k_rate, (n,))
+    z = (log_rate[:, None] - log_levels[None]) / LOG_RATE_SD
+    density = jnp.exp(-0.5 * z**2) / (LOG_RATE_SD * jnp.sqrt(2 * jnp.pi))
+    hit = jnp.concatenate([jnp.zeros((n, 1)), POD * density], axis=1)
+    miss = jnp.concatenate(
+        [jnp.ones((n, 1)), jnp.full((n, log_levels.shape[0]), 1 - POD)], axis=1
+    )
+    obs = jnp.where(detected[:, None], hit, miss)
+    return jnp.where(valid[:, None], obs, 1.0)
+
+
+def onoff_model(times, obs, mask):
+    a = numpyro.sample("a", dist.LogNormal(jnp.log(A), 1.0))
+    b = numpyro.sample("b", dist.LogNormal(jnp.log(B), 1.0))
+    w = numpyro.sample("w", dist.Dirichlet(jnp.ones(len(LEVEL_PROBS))))
+    source = OnOffRateSource(a, b, w, jnp.asarray(LEVELS_KG_H))
+    numpyro.factor("log_lik", source.log_prob(times, obs, mask))
+
+
+@pytest.mark.slow
+def test_nuts_recovers_the_duty_cycle():
+    """90 % intervals on π_on cover the truth in at least 50 of 60 records.
+
+    Each record is a year of overpasses every 2.5 days, 60 % valid, simulated
+    from the stationary chain (no selection). The 60 fits run as one batch:
+    NumPyro's functional NUTS kernel, ``vmap``-ed over the records, each with
+    its own step size and dense mass matrix. At nominal coverage the count is
+    Binomial(60, 0.9), mean 54, sd 2.3, so 50 is about 1.7 sd below it.
+    """
+    truth = make_source()
+    times = jnp.arange(146) * 2.5
+    keys = jr.split(jr.key(2026), N_RECORDS)
+    obs = jax.vmap(lambda k: simulate_observations(k, truth, times))(keys)
+    mask = jnp.ones((N_RECORDS, times.shape[0]), dtype=bool)
+
+    init, potential_gen, postprocess_gen, _ = initialize_model(
+        jr.key(0),
+        onoff_model,
+        model_args=(times, obs[0], mask[0]),
+        dynamic_args=True,
+        init_strategy=init_to_median,
+    )
+    init_kernel, sample_kernel = hmc(potential_fn_gen=potential_gen, algo="NUTS")
+
+    def fit(key, record_obs, record_mask):
+        args = (times, record_obs, record_mask)
+        state = init_kernel(
+            init.z, N_WARMUP, dense_mass=True, model_args=args, rng_key=key
+        )
+
+        def step(state, _):
+            state = sample_kernel(state, model_args=args)
+            return state, state.z
+
+        _, draws = jax.lax.scan(step, state, None, length=N_WARMUP + N_SAMPLES)
+        draws = jax.tree.map(lambda x: x[N_WARMUP:], draws)
+        values = jax.vmap(postprocess_gen(*args))(draws)
+        return values["a"] / (values["a"] + values["b"])
+
+    fit_keys = jr.split(jr.key(1), N_RECORDS)
+    pi_on = jax.jit(jax.vmap(fit))(fit_keys, obs, mask)
+    lo, hi = jnp.quantile(pi_on, jnp.array([0.05, 0.95]), axis=1)
+    truth_on = A / (A + B)
+    covered = int(jnp.sum((lo <= truth_on) & (hi >= truth_on)))
+    print(f"90 % intervals on π_on cover the truth in {covered} of {N_RECORDS}")
+    assert covered >= 50, f"90 % intervals covered π_on in {covered} of 60"
