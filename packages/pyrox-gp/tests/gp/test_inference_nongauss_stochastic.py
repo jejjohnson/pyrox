@@ -94,7 +94,8 @@ def test_stochastic_variances_within_their_standard_error(name, matrix_free) -> 
     np.testing.assert_array_equal(fit.q_var, jnp.maximum(estimate, 0.0))
 
 
-@pytest.mark.parametrize("name", ["pl", pytest.param("ep", marks=pytest.mark.slow)])
+@pytest.mark.slow
+@pytest.mark.parametrize("name", ["pl", "ep"])
 def test_stochastic_fit_mean_within_two_percent(name) -> None:
     """pyrox#552's bar: N = 200 Bernoulli, 200 probes, mean within 2 percent.
 

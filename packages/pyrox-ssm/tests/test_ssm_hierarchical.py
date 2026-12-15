@@ -237,12 +237,11 @@ def test_one_site_with_zero_site_variance_is_markov_gp_on_g():
 # --- decompose -------------------------------------------------------------
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("site", "noise"),
-    [
-        pytest.param(POOLED_SITE, NOISE, id="pooled", marks=pytest.mark.slow),
-        pytest.param(PER_SITE, NOISE_PER_SITE, id="per-site-noise"),
-    ],
+    [(POOLED_SITE, NOISE), (PER_SITE, NOISE_PER_SITE)],
+    ids=["pooled", "per-site-noise"],
 )
 def test_decompose_matches_smoother_and_dense(site, noise):
     times, ys = _dataset(jr.key(5), site, noise)
@@ -377,12 +376,11 @@ def _dense_component_posterior(model, y_grid, noise, site, t_star):
     return g_mean, jnp.stack(h_mean, 1), g_var, jnp.stack(h_var, 1)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("site", "noise"),
-    [
-        pytest.param(POOLED_SITE, NOISE, id="pooled", marks=pytest.mark.slow),
-        pytest.param(PER_SITE, NOISE_PER_SITE, id="per-site-noise"),
-    ],
+    [(POOLED_SITE, NOISE), (PER_SITE, NOISE_PER_SITE)],
+    ids=["pooled", "per-site-noise"],
 )
 def test_predict_matches_the_dense_conditional(site, noise):
     """At observed, gap and forecast times, unsorted, with a repeated time."""

@@ -44,6 +44,7 @@ def test_bnf_estimator_returns_fitted_bnf():
     assert fitted.losses.shape == (2, 200)
 
 
+@pytest.mark.slow
 def test_bnf_estimator_predict_shape():
     df_train, df_test, _, _ = _toy_dataset()
     est = BNFEstimator(

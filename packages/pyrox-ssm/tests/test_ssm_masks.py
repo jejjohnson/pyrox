@@ -189,10 +189,11 @@ def test_masking_step_k_equals_dropping_it(order: int) -> None:
         assert jnp.allclose(a, b, rtol=RTOL, atol=1e-13)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "strategy",
     [
-        pytest.param(LaplaceMarkovInference(), id="laplace", marks=SLOW),
+        pytest.param(LaplaceMarkovInference(), id="laplace"),
         pytest.param(GaussNewtonMarkovInference(), id="gauss-newton", marks=SLOW),
         pytest.param(PosteriorLinearizationMarkov(), id="pl", marks=SLOW),
         pytest.param(ExpectationPropagationMarkov(), id="ep"),

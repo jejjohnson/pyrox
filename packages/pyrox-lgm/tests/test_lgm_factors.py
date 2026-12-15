@@ -47,6 +47,7 @@ def test_the_factors_register_the_evidence_and_nothing_else():
     assert _value(poisson) == float(evidence)
 
 
+@pytest.mark.slow
 def test_the_laplace_factor_is_exact_for_a_gaussian_likelihood():
     prior, data = _prior(), _data()
     theta = {"t.tau": 1.7, "lik.prec": 1.0 / 0.3}

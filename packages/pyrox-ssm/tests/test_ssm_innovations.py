@@ -280,6 +280,7 @@ def test_runs_under_nuts_smoke() -> None:
     assert jnp.all(jnp.isfinite(samples["f"]))
 
 
+@pytest.mark.slow
 def test_runs_under_svi_smoke() -> None:
     times, y = _bernoulli_series(30)
     svi = SVI(_model, AutoNormal(_model), numpyro.optim.Adam(0.05), Trace_ELBO())

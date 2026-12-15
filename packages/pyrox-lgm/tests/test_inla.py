@@ -111,9 +111,8 @@ def _improper_rw2(likelihood):
     return model, {"y": np.array([1.0, 2.0, 1.0]), "t": np.array([3, 3, 3])}
 
 
-@pytest.mark.parametrize(
-    "likelihood", [pytest.param(lgm.Gaussian(), marks=pytest.mark.slow), lgm.Poisson()]
-)
+@pytest.mark.slow
+@pytest.mark.parametrize("likelihood", [lgm.Gaussian(), lgm.Poisson()])
 def test_inla_pieces_reject_an_improper_posterior(likelihood):
     model, data = _improper_rw2(likelihood)
     u = jnp.zeros(model.n_theta)

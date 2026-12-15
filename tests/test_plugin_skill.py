@@ -51,6 +51,7 @@ def test_worked_example_runs_and_recovers_the_slope():
     } <= set(ns["gp_result"].params)
 
 
+@pytest.mark.docs
 @pytest.mark.parametrize("path", [SKILL, AGENT], ids=lambda p: p.name)
 def test_named_api_is_current(path: Path):
     stale = []

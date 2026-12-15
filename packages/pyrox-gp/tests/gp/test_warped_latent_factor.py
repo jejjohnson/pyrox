@@ -241,6 +241,7 @@ def test_inverting_a_mixture_cdf_warp_changes_the_model(problem):
     assert not jnp.allclose(direct, inverted, rtol=1e-3)
 
 
+@pytest.mark.slow
 def test_bisection_inverse_agrees_with_its_own_closed_form_identity(problem):
     """The expensive ``inverse`` and the identity
     ``log|dG^-1/dy|(y) = -log|dG/dx|(G^-1(y))`` describe the same model, so
