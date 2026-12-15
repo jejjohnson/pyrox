@@ -269,6 +269,7 @@ def test_sample_under_a_plate_gives_one_independent_path_per_index() -> None:
     np.testing.assert_allclose(trace["f"]["value"], expected, rtol=1e-14)
 
 
+@pytest.mark.slow
 def test_runs_under_nuts_smoke() -> None:
     times, y = _bernoulli_series(30)
     mcmc = MCMC(NUTS(_model), num_warmup=20, num_samples=20, progress_bar=False)

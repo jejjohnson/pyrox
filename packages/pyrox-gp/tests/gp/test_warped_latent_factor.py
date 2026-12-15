@@ -101,6 +101,7 @@ def test_warped_density_integrates_to_one_and_log_det_is_load_bearing():
     assert jnp.abs(no_det - 1.0) > 1e-3
 
 
+@pytest.mark.slow
 def test_warped_density_integrates_to_one_spline():
     """Same proper-density check with a genuinely nonlinear warp."""
     pytest.importorskip("gauss_flows")
@@ -152,6 +153,7 @@ def test_warped_decoder_posterior_matches_blr_on_warped_data(problem):
 # --- gradients ----------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_gradients_reach_z_noise_and_warp(problem):
     Y, Z, s2 = problem
     warp = _perturbed_spline(P)
@@ -166,6 +168,7 @@ def test_gradients_reach_z_noise_and_warp(problem):
     assert all(jnp.all(jnp.isfinite(leaf)) for leaf in leaves)
 
 
+@pytest.mark.slow
 def test_all_four_blocks_move_under_one_svi_step():
     """Z, noise, kernel hyperparameters, and warp params must all update
     under one SVI step of ``lfr_model`` with a warp on the prior."""
@@ -213,6 +216,7 @@ def test_all_four_blocks_move_under_one_svi_step():
 # --- direction trap -----------------------------------------------------
 
 
+@pytest.mark.slow
 def test_inverting_a_mixture_cdf_warp_changes_the_model(problem):
     """Wrapping a warp in ``Invert`` is not a free speedup.
 

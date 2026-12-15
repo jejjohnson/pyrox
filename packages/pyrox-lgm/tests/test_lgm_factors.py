@@ -30,6 +30,7 @@ def _value(model):
     return float(handlers.trace(model).get_trace()["y"]["fn"].log_factor)
 
 
+@pytest.mark.slow
 def test_the_factors_register_the_evidence_and_nothing_else():
     prior, data, theta = _prior(), _data(), {"t.tau": 1.7}
 
@@ -89,6 +90,7 @@ def _hybrid(prior, data, projector=None):
     lgm.lgm_laplace_factor("y", prior, theta, lgm.Poisson(), data, projector=projector)
 
 
+@pytest.mark.slow
 def test_the_gradient_through_the_factor_matches_central_differences():
     prior, data = _prior(), _data()
     A = prior.projector(data)
@@ -101,6 +103,7 @@ def test_the_gradient_through_the_factor_matches_central_differences():
     assert np.isclose(float(jax.grad(density)(1.3)), float(fd), rtol=1e-6)
 
 
+@pytest.mark.slow
 def test_nuts_runs_on_the_laplace_factor():
     prior, data = _prior(), _data()
     mcmc = MCMC(NUTS(_hybrid), num_warmup=5, num_samples=5, progress_bar=False)

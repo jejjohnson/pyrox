@@ -257,7 +257,7 @@ uv run pytest --no-cov packages/pyrox-gp/tests/gp/test_kernel_classes.py -v
 
 The tiers, their names and the workflows are the same in every repository of the stack; the rules are in geostack's [testing strategy](https://github.com/jejjohnson/geostack/blob/main/docs/design/testing_strategy.md).
 
-- **Unmarked (unit):** offline, deterministic, at most 5 s. CI fails an unmarked test that takes longer when the pull request changes its file, and lists the others in the job summary, because the first test to need a compiled JAX function pays for it.
+- **Unmarked (unit):** offline, deterministic, at most 5 s. The job summary lists every test over that, and CI fails one that takes over 10 s in a file the pull request changes. The margin is for slow runners and for compilation, which the first test to need a function pays for.
 - **`@pytest.mark.docs`:** reads a README, a docs page, a notebook or a skill card. A docs-only pull request runs only these, so CI fails an unmarked test that opens such a file.
 - **`@pytest.mark.slow`:** correct but over 5 s (convergence sweeps, long SVI / NUTS fits, R-INLA comparisons). Make it smaller first. For a parametrised test, mark only the expensive cases (`pytest.param(64, marks=pytest.mark.slow)`).
 - **`@pytest.mark.integration`:** an end-to-end workflow (an MCMC fit through NumPyro, a subprocess run), or several stack libraries together.

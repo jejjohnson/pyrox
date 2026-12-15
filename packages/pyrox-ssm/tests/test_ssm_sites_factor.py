@@ -91,6 +91,7 @@ def test_registers_one_factor_site() -> None:
     assert tr["y"]["fn"].log_prob(tr["y"]["value"]).shape == ()
 
 
+@pytest.mark.slow
 def test_runs_under_nuts_smoke() -> None:
     t, y, mask = pad_sites(*_ragged())
 

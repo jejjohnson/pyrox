@@ -37,6 +37,7 @@ def _check(res, data):
     assert np.allclose(var, w @ (v + (m - ref) ** 2), rtol=1e-7)
 
 
+@pytest.mark.slow
 def test_predict_moments_is_the_mixture_at_the_training_rows():
     res, data = _fit("eb")  # one design point: the smoke test of the fast tier
     _check(res, data)

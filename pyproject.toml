@@ -251,6 +251,7 @@ markers = [
     "slow: correct but over the 5 s unit budget; runs after the merge",
     "integration: an end-to-end workflow, or several stack libraries together; runs after the merge",
     "validation: compares with a reference outside the repository; runs weekly",
+    "x64_only: needs float64; a label only, since no lane skips on it",
 ]
 
 # What this repository's CI does differently from the rest of the stack; the

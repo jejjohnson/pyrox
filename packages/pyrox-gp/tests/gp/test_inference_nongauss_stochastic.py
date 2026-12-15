@@ -65,6 +65,7 @@ def _fit(name, prior, y, **settings):
     return strategy.fit(prior, BernoulliLikelihood(), y, key=jr.key(7))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("name", "matrix_free"),
     [
@@ -173,6 +174,7 @@ def test_laplace_reads_the_key_only_for_q_var() -> None:
         GaussNewtonInference(variance="sampled")
 
 
+@pytest.mark.slow
 def test_defaults_stay_exact() -> None:
     """A dense solver, or N <= 2048, keeps the exact variances and needs no key."""
     prior, y = _problem(30)
@@ -183,6 +185,7 @@ def test_defaults_stay_exact() -> None:
             assert fit.marginal_variance.key is None
 
 
+@pytest.mark.slow
 def test_jit_equals_eager() -> None:
     """The stochastic PL fit traces, with the key as an argument."""
     prior, y = _problem(40)

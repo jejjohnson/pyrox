@@ -171,6 +171,7 @@ def _dense_reference(cond, X_star):
     )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("D", [1, 2])
 def test_full_cov_matches_dense_joint_reference(D):
     cond, X_star = _condition(px.RBF(init_lengthscale=0.5), D)

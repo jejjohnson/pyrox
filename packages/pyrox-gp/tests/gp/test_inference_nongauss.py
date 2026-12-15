@@ -311,7 +311,7 @@ _SITE_LOOP = ("PosteriorLinearization", "ExpectationPropagation")
 @pytest.mark.parametrize(
     "name",
     [
-        "LaplaceInference",
+        pytest.param("LaplaceInference", marks=pytest.mark.slow),
         "GaussNewtonInference",
         pytest.param("PosteriorLinearization", marks=pytest.mark.slow),
     ],

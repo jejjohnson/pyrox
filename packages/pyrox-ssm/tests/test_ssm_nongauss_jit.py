@@ -153,6 +153,7 @@ def _masked_series():
 # quadratically and agrees to ~1e-15.
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("strategy", "reference", "problem"),
     [
@@ -281,6 +282,7 @@ def _laplace_evidence(strategy):
     return lambda theta: _fit(theta, strategy).log_marginal_approx
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("implicit", [False, True], ids=["checkpoint", "implicit"])
 def test_laplace_gradient_matches_central_differences(implicit) -> None:
     # tol=1e-10 puts the fit at the fixed point to round-off, so the central
@@ -303,6 +305,7 @@ def test_laplace_gradient_matches_central_differences(implicit) -> None:
     assert jnp.allclose(grad, fd, rtol=1e-4, atol=0.0)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("damping", [1.0, pytest.param(0.3, marks=SLOW)])
 def test_implicit_gradient_equals_the_unrolled_gradient_at_round_off(damping) -> None:
     implicit = LaplaceMarkovInference(
@@ -336,6 +339,7 @@ def test_zero_tolerance_is_deprecated_and_runs_to_round_off() -> None:
     assert jnp.array_equal(zero.q_mean, floor.q_mean)
 
 
+@pytest.mark.slow
 def test_implicit_gradient_does_not_depend_on_the_damping() -> None:
     adjoint = markov_implicit_adjoint()
     full = LaplaceMarkovInference(max_iter=50, tol=1e-10, damping=1.0, adjoint=adjoint)
@@ -348,6 +352,7 @@ def test_implicit_gradient_does_not_depend_on_the_damping() -> None:
     assert jnp.allclose(g_full, g_damped, rtol=1e-8, atol=1e-10)
 
 
+@pytest.mark.slow
 def test_laplace_defaults_to_the_checkpoint_adjoint_and_agrees_with_implicit():
     """At the default tol the two adjoints give the same converged gradient."""
     assert isinstance(LaplaceMarkovInference().adjoint, optx.RecursiveCheckpointAdjoint)
@@ -359,6 +364,7 @@ def test_laplace_defaults_to_the_checkpoint_adjoint_and_agrees_with_implicit():
     assert jnp.allclose(g_default, g_implicit, rtol=1e-6, atol=1e-8)
 
 
+@pytest.mark.slow
 def test_only_the_implicit_adjoint_supports_forward_mode() -> None:
     """The trade-off in LaplaceMarkovInference.adjoint: jacfwd needs implicit."""
     implicit = LaplaceMarkovInference(adjoint=markov_implicit_adjoint())
@@ -436,6 +442,7 @@ def _run_nuts(num_warmup: int, num_samples: int) -> MCMC:
     return mcmc
 
 
+@pytest.mark.slow
 def test_factor_runs_under_nuts_smoke() -> None:
     samples = _run_nuts(num_warmup=5, num_samples=5).get_samples()
     for name in ("variance", "lengthscale"):
@@ -455,6 +462,7 @@ def test_factor_runs_200_nuts_draws() -> None:
     assert not jnp.any(mcmc.get_extra_fields()["diverging"])
 
 
+@pytest.mark.slow
 def test_factor_runs_under_svi_smoke() -> None:
     prior, y = _bernoulli_series()
     svi = SVI(
@@ -471,6 +479,7 @@ def test_factor_runs_under_svi_smoke() -> None:
     assert result.losses[-1] < result.losses[0]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("implicit", [False, True], ids=["checkpoint", "implicit"])
 def test_gradient_at_a_non_finite_fit_is_a_value_not_an_error(implicit) -> None:
     """Far out in a NUTS step-size search the SDE discretisation overflows.

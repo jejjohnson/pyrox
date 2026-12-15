@@ -73,6 +73,7 @@ def _dense_posterior(model, data, u):
 # --- fast: model-level exactness ---------------------------------------------
 
 
+@pytest.mark.slow
 def test_log_posterior_theta_is_the_exact_gaussian_marginal():
     t = np.arange(12)
     y = np.sin(t / 2.0) + 0.3 * np.random.default_rng(0).normal(size=12) + 1.0
@@ -110,7 +111,9 @@ def _improper_rw2(likelihood):
     return model, {"y": np.array([1.0, 2.0, 1.0]), "t": np.array([3, 3, 3])}
 
 
-@pytest.mark.parametrize("likelihood", [lgm.Gaussian(), lgm.Poisson()])
+@pytest.mark.parametrize(
+    "likelihood", [pytest.param(lgm.Gaussian(), marks=pytest.mark.slow), lgm.Poisson()]
+)
 def test_inla_pieces_reject_an_improper_posterior(likelihood):
     model, data = _improper_rw2(likelihood)
     u = jnp.zeros(model.n_theta)
@@ -211,6 +214,7 @@ def test_a_theta_dependent_intrinsic_structure_is_rejected():
     lgm.LGM((lgm.Generic(op, jnp.ones(3), name="g"),))  # theta-free: fine
 
 
+@pytest.mark.slow
 def test_covariates_can_be_traced_through_the_log_posterior():
     # The MCMC-INLA hybrid: a covariate depending on a parameter phi outside
     # the LGM; d/dphi log pi(y | theta, phi) must flow through the projector.
@@ -283,6 +287,7 @@ def test_theta_mode_reports_an_unconverged_start_without_raising():
     assert not ok
 
 
+@pytest.mark.slow
 def test_laplace_log_marginal_gradient_matches_central_differences():
     # d/du of argminax's Laplace log-marginal, through the implicit mode, for
     # a Poisson RW1 + intercept model, against central differences in x64
@@ -804,6 +809,7 @@ def test_theta_marginals_of_a_symmetric_posterior_are_its_gaussian():
         assert np.isclose(float(out[key].mean), np.exp(m + v / 2), rtol=1e-4)
 
 
+@pytest.mark.slow
 def test_vb_subspace_is_r_inlas_node_selection():
     # f.enable.limit = 30: a component of n > 30 nodes contributes 30 nodes
     # j * (n // 30) + max(1, (n // 30) // 2); R-INLA's verbose log of the

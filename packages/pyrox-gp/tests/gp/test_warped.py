@@ -102,6 +102,7 @@ def _ell_at_order(warp, order: int) -> float:
     )
 
 
+@pytest.mark.slow
 def test_quadrature_convergence_smooth_warp():
     """An analytic warp (``MixtureGaussianCDF``) must converge spectrally:
     successive deltas decreasing past order 32 and below 1e-9 by 128."""
@@ -117,6 +118,7 @@ def test_quadrature_convergence_smooth_warp():
     assert deltas[-1] < 1e-9
 
 
+@pytest.mark.slow
 def test_quadrature_convergence_spline_plateaus():
     """A piecewise warp must *not* reach the analytic floor — this pins the
     docs' warning so nobody 'simplifies' it away later."""
@@ -218,6 +220,7 @@ def test_scalar_and_shape1_warps_both_work():
 # --- end to end ---------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_one_svi_step_through_svgp_elbo_moves_warp():
     prior, X, y = _toy()
     guide = FullRankGuide.init(num_inducing=prior.num_inducing)
@@ -422,6 +425,7 @@ def test_nonstationarity_is_real():
     assert float(g.std()) > 1e-3
 
 
+@pytest.mark.slow
 def test_gradients_reach_conditioner_network():
     warp = _conditioner()
     lik = WarpedGaussianLikelihood(warp=warp, noise_var=jnp.asarray(0.1))
@@ -441,6 +445,7 @@ def test_conditional_warp_without_x_raises():
         lik.log_prob(jnp.zeros(2), jnp.zeros(2))
 
 
+@pytest.mark.slow
 def test_conditional_shapes_per_point_and_batched():
     """``((1,), (D,))`` is what ``svgp_elbo`` passes; ``((N,), (N, D))`` is
     the predictive path. Per-point must equal batched."""
@@ -455,6 +460,7 @@ def test_conditional_shapes_per_point_and_batched():
     assert batched == pytest.approx(per_point, abs=1e-10)
 
 
+@pytest.mark.slow
 def test_conditional_predictive_moments_broadcast():
     warp = _conditioner()
     lik = WarpedGaussianLikelihood(warp=warp, noise_var=jnp.asarray(0.1))
@@ -494,6 +500,7 @@ def test_end_to_end_conditional_warp_through_svgp_elbo():
     assert any(not jnp.allclose(a, b) for a, b in zip(before, after, strict=True))
 
 
+@pytest.mark.slow
 def test_conditional_warp_broadcasts_over_a_sample_batch():
     """Vectorized latent samples ``(S, N)`` against per-point ``(N, D)``.
 

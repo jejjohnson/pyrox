@@ -48,7 +48,13 @@ def _site_prior(s, t_s):
     return MarkovGPPrior(MaternSDE(0.7, ELLS[s], order=1), t_s)
 
 
-@pytest.mark.parametrize("per_site_noise", [False, True], ids=["shared", "per-site"])
+@pytest.mark.parametrize(
+    "per_site_noise",
+    [
+        pytest.param(False, id="shared", marks=pytest.mark.slow),
+        pytest.param(True, id="per-site"),
+    ],
+)
 def test_log_marginal_is_the_sum_of_site_log_marginals_and_the_factor(
     per_site_noise,
 ):
@@ -69,7 +75,13 @@ def test_log_marginal_is_the_sum_of_site_log_marginals_and_the_factor(
     assert jnp.allclose(log_density(model, (), {}, {})[0], got, rtol=1e-12)
 
 
-@pytest.mark.parametrize("include_noise", [False, True], ids=["latent", "noisy"])
+@pytest.mark.parametrize(
+    "include_noise",
+    [
+        pytest.param(False, id="latent", marks=pytest.mark.slow),
+        pytest.param(True, id="noisy"),
+    ],
+)
 def test_condition_predict_equals_each_site_markov_gp(include_noise):
     times, ys = _ragged()
     t, y, mask = pad_sites(times, ys)
@@ -90,6 +102,7 @@ def test_condition_predict_equals_each_site_markov_gp(include_noise):
     )
 
 
+@pytest.mark.slow
 def test_padding_further_changes_neither_the_log_marginal_nor_the_predictions():
     times, ys = _ragged()
     t, y, mask = pad_sites(times, ys)
@@ -118,6 +131,7 @@ def test_predict_takes_one_row_of_test_times_per_site():
         assert jnp.allclose(mean[s], m_one[s], rtol=1e-12, atol=1e-14)
 
 
+@pytest.mark.slow
 def test_an_unmasked_prior_with_a_mean_function():
     t = jnp.stack([jnp.linspace(0.0, 3.0, 6), jnp.linspace(0.5, 3.5, 6)])
     y = jnp.sin(t)

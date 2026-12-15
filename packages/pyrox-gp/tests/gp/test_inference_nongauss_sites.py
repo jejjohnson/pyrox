@@ -199,6 +199,7 @@ def test_iterative_solver_matches_dense(name) -> None:
         np.testing.assert_allclose(var, ref_var, rtol=1e-6)
 
 
+@pytest.mark.slow
 def test_strategy_fields_override_the_prior() -> None:
     """A strategy's solver overrides the prior's, field by field."""
     X = jnp.linspace(-3.0, 3.0, 8)[:, None]

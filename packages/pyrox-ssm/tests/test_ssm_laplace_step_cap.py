@@ -81,6 +81,7 @@ def test_the_cap_keeps_the_fixed_point() -> None:
     )
 
 
+@pytest.mark.slow
 def test_evidence_gradient_matches_central_differences_at_a_large_variance() -> None:
     """At σ_f² = 16, where the uncapped gradient was wrong by orders of magnitude."""
     strategy = LaplaceMarkovInference(tol=1e-10)

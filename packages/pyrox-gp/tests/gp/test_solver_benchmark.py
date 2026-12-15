@@ -27,6 +27,7 @@ bench = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bench)
 
 
+@pytest.mark.slow
 def test_dense_and_matfree_rows_at_n50() -> None:
     problem = bench.make_problem("gaussian", "smooth", 50)
     dense, reference = bench.measure(problem, "dense", keys=2, reference=None)

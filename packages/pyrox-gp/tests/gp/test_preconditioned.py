@@ -92,6 +92,7 @@ def _matrix_free_system(n, lengthscale, noise_var):
     return prior._noisy_operator(noise_var)
 
 
+@pytest.mark.slow
 def test_nystrom_logdet_builds_and_is_more_accurate():
     # Matérn-3/2 at N = 400, noise 0.04, rank 50, 20 probes, over 20 keys:
     # RMS error about 2 nats for "nystrom" against 10 for "slq" (measured).
