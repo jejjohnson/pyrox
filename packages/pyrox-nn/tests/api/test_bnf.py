@@ -62,6 +62,7 @@ def test_bnf_estimator_predict_shape():
     assert mean.shape == (len(df_test),)
 
 
+@pytest.mark.slow
 def test_bnf_estimator_predict_quantiles_shape():
     df_train, df_test, _, _ = _toy_dataset()
     est = BNFEstimator(

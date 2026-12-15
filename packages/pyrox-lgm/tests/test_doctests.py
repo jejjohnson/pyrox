@@ -23,6 +23,7 @@ _SLOW = {
     "pyrox_lgm._diagnostics",
     "pyrox_lgm._inla",
     "pyrox_lgm._model",
+    "pyrox_lgm._numpyro",
 }
 
 

@@ -110,6 +110,7 @@ def test_padding_further_changes_neither_the_log_marginal_nor_the_predictions():
     assert jnp.allclose(v_s, v_l, rtol=1e-10, atol=1e-12)
 
 
+@pytest.mark.slow
 def test_predict_takes_one_row_of_test_times_per_site():
     times, ys = _ragged()
     t, y, mask = pad_sites(times, ys)
@@ -144,6 +145,7 @@ class _Linear(eqx.Module):
         return self.a + self.b * t
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("per_site", [False, True], ids=["shared", "per-site"])
 def test_a_mean_module_is_shared_or_one_per_site(per_site):
     times, ys = _ragged()
