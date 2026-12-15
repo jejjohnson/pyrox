@@ -232,7 +232,10 @@ invalid-return-type = "ignore"
 invalid-argument-type = "ignore"
 
 [tool.pytest.ini_options]
+xfail_strict = true
+strict_markers = true
 testpaths = [
+    "tests",
     "packages/pyrox/tests",
     "packages/pyrox-gp/tests",
     "packages/pyrox-nn/tests",
@@ -244,9 +247,47 @@ testpaths = [
 ]
 addopts = "--cov --cov-report=term-missing --cov-report=xml:coverage.xml"
 markers = [
-    "slow: long-running tests (convergence / integration); skip with `-m 'not slow'`",
-    "integration: end-to-end workflows (MCMC fits through NumPyro, subprocess runs); pyrox-xtreme runs them in their own CI job",
+    "docs: reads a README, a docs page, a notebook or a skill card",
+    "slow: correct but over the 5 s unit budget; runs after the merge",
+    "integration: an end-to-end workflow, or several stack libraries together; runs after the merge",
+    "validation: compares with a reference outside the repository; runs weekly",
 ]
+
+# What this repository's CI does differently from the rest of the stack; the
+# options are listed in .github/scripts/ci.py.
+[[tool.geostack.ci.lanes]]
+name = "core"
+paths = [
+    "tests",
+    "packages/pyrox/tests",
+    "packages/pyrox-gauss/tests",
+    "packages/pyrox-flows/tests",
+]
+
+[[tool.geostack.ci.lanes]]
+name = "gp"
+paths = ["packages/pyrox-gp/tests"]
+shards = 3
+
+[[tool.geostack.ci.lanes]]
+name = "nn"
+paths = ["packages/pyrox-nn/tests"]
+
+[[tool.geostack.ci.lanes]]
+name = "lgm"
+paths = ["packages/pyrox-lgm/tests"]
+shards = 2
+
+[[tool.geostack.ci.lanes]]
+name = "ssm"
+paths = ["packages/pyrox-ssm/tests"]
+shards = 3
+
+# Float32 accuracy is one of pyrox-xtreme's contracts (its AGENTS.md).
+[[tool.geostack.ci.lanes]]
+name = "xtreme"
+paths = ["packages/pyrox-xtreme/tests"]
+env = { PYROX_TEST_X64 = "0" }
 
 [tool.coverage.run]
 source = [

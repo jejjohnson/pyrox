@@ -18,7 +18,7 @@ import numpy as np
 import pytest
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins" / "pyrox"
 SKILL = PLUGIN / "skills" / "bayesian-models-with-pyrox" / "SKILL.md"
 AGENT = PLUGIN / "agents" / "pyrox-reuse-reviewer.md"

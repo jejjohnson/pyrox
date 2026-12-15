@@ -14,7 +14,8 @@ honestly: what ran, what passed, what was skipped and why.
 uv run --group lint ruff check .          # entire repo, incl. every package's tests/ and scripts/
 uv run --group lint ruff format --check .
 make typecheck                            # ty on all four packages
-uv run pytest -m "not slow"               # the whole fast tier, with the 80 % coverage gate (CI runs it per package)
+make test-cov                             # the unit tier with the coverage gate
+make test-docs                            # the tests that read a README, a page or a notebook
 ```
 
 While iterating, run the touched package's tests with `--no-cov` (a subset
@@ -28,7 +29,7 @@ other diagnostic is yours.
 
 ## The slow tests of what you touched
 
-No workflow runs `@pytest.mark.slow`, so run them yourself and say so in the
+CI runs `@pytest.mark.slow` only after the merge or with the `ci:full` label, so run them yourself and say so in the
 PR:
 
 ```bash
@@ -43,7 +44,7 @@ pyrox-nn too; pyrox-lgm changes run `test_inla.py` and
 
 ```bash
 make capabilities
-uv run pytest --no-cov packages/pyrox/tests/test_capabilities.py
+uv run pytest --no-cov tests/test_capabilities.py
 ```
 
 …and add the `::: package.Name` entry to the `docs/api` page (no test

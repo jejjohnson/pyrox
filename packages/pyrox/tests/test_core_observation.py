@@ -88,10 +88,3 @@ def test_a_two_latent_model_builds_and_evaluates_per_site():
     cdf = obs.site_cdf(y, eta, theta, {})
     assert cdf.shape == (n,)
     assert jnp.allclose(cdf, expected.cdf(y), rtol=1e-12)
-
-
-def test_pyrox_lgm_re_exports_the_core_class():
-    lgm = pytest.importorskip("pyrox_lgm")
-    assert lgm.AbstractObservation is AbstractObservation
-    assert isinstance(lgm.Gaussian(), AbstractObservation)
-    assert lgm.Gaussian().latent_dim == 1

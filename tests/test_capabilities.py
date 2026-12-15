@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "capabilities.py"
 if not SCRIPT.is_file() or not (ROOT / "docs" / "capabilities.md").is_file():
     # A built distribution ships tests/ without the workspace root.
