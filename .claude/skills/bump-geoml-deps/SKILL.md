@@ -30,7 +30,7 @@ tag.
 2. Update every file in the table consistently (floor = new version, tag =
    new tag, override = new tag).
 3. `uv lock` and `uv sync --all-packages --all-groups --all-extras`.
-4. `make capabilities`: the upstream sections and their recorded versions
+4. `uv run poe capabilities`: the upstream sections and their recorded versions
    change; a new upstream name may now clash with a pyrox one (rename, or
    add it to `ALLOWED_SHARED_NAMES` with the reason).
 
@@ -43,7 +43,7 @@ tag.
 - If the upstream now provides something pyrox hand-rolls (a `cho_solve`
   that a new gaussx primitive covers), mention it in the PR; converting it
   is a separate change unless it is a one-liner.
-- `make typecheck`, lint and format, then the `pre-pr-check` skill.
+- `uv run poe typecheck`, lint and format, then the `pre-pr-check` skill.
 
 The PR title is `build(deps): bump gaussx to vX.Y.Z` (or the upstreams
 bumped together).

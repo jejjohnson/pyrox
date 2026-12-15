@@ -83,7 +83,7 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
 1. **Search the capability index.** The workspace's [`docs/capabilities.md`](../../docs/capabilities.md)
    lists every public name, each once at its subpackage home, grouped by the
    module that defines it, with a one-line summary. It is generated
-   (`make capabilities`) and checked by `tests/test_capabilities.py`.
+   (`uv run poe capabilities`) and checked by `tests/test_capabilities.py`.
 2. **Search the shared private helpers** in the table below.
 3. **If it is missing, add it at its layer**, in the module that owns the
    concept: the maths of a new quantity as a primitive first, then the class
@@ -226,7 +226,7 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
 - Export a public name from its subpackage `__init__.py` (import + `__all__`)
   — and from `src/pyrox_xtreme/__init__.py` if it is a distribution class or a
   `pyrox_xtreme.primitives` function — add it to the `members:` list of the right
-  section on its `docs/api/xtreme/*.md` page, and run `make capabilities`.
+  section on its `docs/api/xtreme/*.md` page, and run `uv run poe capabilities`.
 - `tests/test_xtreme_docs_api_coverage.py` fails when a name in a documented
   module's `__all__` is on no page, on two, or listed but no longer
   exported.

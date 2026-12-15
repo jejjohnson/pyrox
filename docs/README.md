@@ -10,10 +10,10 @@ pyrox's documentation is built by **two tools**, deployed as one site for the wh
 Build both and assemble them with:
 
 ```bash
-make docs          # build both halves into public/ and check every link
-make docs-serve    # build, then serve public/ at http://127.0.0.1:8000
-make docs-check    # validate the sources without rendering the MyST theme
-make docs-api      # build only the API reference into site/
+uv run poe docs          # build both halves into public/ and check every link
+uv run poe docs-serve    # build, then serve public/ at http://127.0.0.1:8000
+uv run poe docs-check    # validate the sources without rendering the MyST theme
+uv run poe docs-api      # build only the API reference into site/
 ```
 
 mystmd is a Node CLI: install it with `npm install -g mystmd`. `.github/workflows/docs.yml` builds and checks the site on every pull request, and `.github/workflows/pages.yml` deploys `public/` from `main` with GitHub Actions.

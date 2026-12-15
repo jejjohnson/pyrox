@@ -95,7 +95,7 @@ Exemplar: `distributions/temporal.py` (temporal),
 
 `members:` entries on `docs/api/xtreme/point-process-primitives.md`,
 `point-process-operators.md` and `point-process-distributions.md` (shared
-types on `point-processes.md`); `make capabilities`. A from-scratch
+types on `point-processes.md`); `uv run poe capabilities`. A from-scratch
 notebook, if wanted, follows the `add-notebook` skill (the existing ones
 are `docs/xtreme/notebooks/<family>_from_scratch_and_numpyro.ipynb`).
 

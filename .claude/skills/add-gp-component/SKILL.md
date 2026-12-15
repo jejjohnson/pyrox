@@ -48,7 +48,7 @@ Rules for all of them:
 ## 3. Export and document
 
 `src/pyrox_gp/__init__.py` (import + `__all__`), `::: pyrox_gp.Name` in
-`docs/api/gp.md`, `make capabilities`.
+`docs/api/gp.md`, `uv run poe capabilities`.
 
 ## 4. Tests (`packages/pyrox-gp/tests/gp/test_<area>.py`)
 

@@ -411,13 +411,13 @@ The package is developed inside the workspace, so clone the repository and run t
 ```bash
 git clone https://github.com/jejjohnson/pyrox.git
 cd pyrox
-make install                                                     # uv sync --all-groups + pre-commit hooks
+uv run poe install                                                     # uv sync --all-groups + pre-commit hooks
 uv run pytest --no-cov packages/pyrox-ssm/tests -m "not slow"    # this package's fast tests
-make lint                                                        # ruff check on the whole repo
-make typecheck                                                   # ty check on every package
+uv run poe lint                                                        # ruff check on the whole repo
+uv run poe typecheck                                                   # ty check on every package
 ```
 
-`make help` lists every task. The root [`AGENTS.md`](../../AGENTS.md) holds the rules for the whole workspace, and this package's [`AGENTS.md`](AGENTS.md) adds the contracts of the state-space models.
+`uv run poe` lists every task. The root [`AGENTS.md`](../../AGENTS.md) holds the rules for the whole workspace, and this package's [`AGENTS.md`](AGENTS.md) adds the contracts of the state-space models.
 
 ## 🎓 References
 

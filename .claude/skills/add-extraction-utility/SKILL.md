@@ -49,7 +49,7 @@ them; don't wrap a one-liner in a new public function.
 `extraction/__init__.py` (import + `__all__`); the `members:` list of the
 right section (Block maxima / Threshold selection / Declustering & the
 extremal index / Quantile-regression thresholds) on
-`docs/api/xtreme/extraction.md`; `make capabilities`.
+`docs/api/xtreme/extraction.md`; `uv run poe capabilities`.
 
 ## 4. Tests (`packages/pyrox-xtreme/tests/test_xtreme_extraction.py`)
 
