@@ -24,9 +24,9 @@ The essentials, in case you only read this file:
     rebuilt pytree loses its registry;
   - **numerics**: `eqx.Module` (never dataclasses), explicit keys, gaussx on
     PSD-tagged operators, `_kernel_context` for repeated kernel calls.
-- Before committing, from the repo root: `make test`, `make test-docs`,
+- Before committing, from the repo root: `uv run poe test`, `uv run poe test-docs`,
   `uv run --group lint ruff check .`, `uv run --group lint ruff format --check .`,
-  `make typecheck`; `make capabilities` after a public API change.
+  `uv run poe typecheck`; `uv run poe capabilities` after a public API change.
 - Step-by-step recipes (add a layer, a kernel, a GP or LGM component;
   change the core; bump the GeoML pins; pre-PR check; review) are plain
   Markdown in `.claude/skills/<name>/SKILL.md`; the "Recipes" table in

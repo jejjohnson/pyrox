@@ -84,7 +84,7 @@ Exemplar: `GeneralizedExtremeValueDistribution` (`gevd.py`).
 - Class: `distributions/__init__.py`, `packages/pyrox-xtreme/src/pyrox_xtreme/__init__.py`, a section
   on `docs/api/xtreme/distributions.md`, and a row in the table on
   `docs/api/xtreme/index.md` if it changes a subpackage's summary.
-- `make capabilities`.
+- `uv run poe capabilities`.
 
 ## 5. Tests
 

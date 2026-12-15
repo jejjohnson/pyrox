@@ -60,7 +60,7 @@ fails under a handler, a transform or a second instance.
 1. **Search the capability index.** [`docs/capabilities.md`](docs/capabilities.md)
    lists every public name in the packages, grouped by the module that
    defines it, with a one-line summary; then the public API of gaussx,
-   kernellib, geonnax and functax. It is generated (`make capabilities`) and checked
+   kernellib, geonnax and functax. It is generated (`uv run poe capabilities`) and checked
    by `tests/test_capabilities.py`.
 2. **Search the shared helpers** in the table below and the package's
    `AGENTS.md`.
@@ -170,7 +170,7 @@ fails under a handler, a transform or a second instance.
 
 - Export a public name from its package `__init__.py` (import + `__all__`),
   add a `::: package.Name` entry to its page in `docs/api/` (no test enforces
-  this: check it), and run `make capabilities`.
+  this: check it), and run `uv run poe capabilities`.
 - Google-style docstrings with jaxtyping shapes, the model in MathJax
   (`$…$`, `$$…$$`), **the site names the module registers**, and an
   `Examples:` block. No Sphinx / RST markup (`:math:`, `.. math::`,
@@ -216,7 +216,7 @@ agent can read and follow them):
 | Verify before a PR | `pre-pr-check` |
 | Review a change | `pyrox-review` (+ the read-only `.claude/agents/reuse-reviewer.md` and `model-reviewer.md`) |
 | Write a squash commit message | `squash-commit` |
-| Open or link GitHub issues | `report` (write the body), `gh-issue` (file it), `link-gh-issues` (templates in `.github/ISSUE_TEMPLATE/`; `make gh-labels`, `gh-sub`, `gh-block`, `gh-show`) |
+| Open or link GitHub issues | `report` (write the body), `gh-issue` (file it), `link-gh-issues` (templates in `.github/ISSUE_TEMPLATE/`; `uv run poe gh-labels`, `gh-sub`, `gh-block`, `gh-show`) |
 
 Downstream users get pyrox's guidance through the Claude Code plugin in
 `plugins/pyrox/` (published by `.claude-plugin/marketplace.json`) and
@@ -231,18 +231,18 @@ mention still exists.
 Always run Python tools through `uv run` (never the system Python).
 
 ```bash
-make install              # uv sync --all-groups + pre-commit hooks
-make test                 # the unit tier (no coverage)
-make test-docs            # the tests that read a README, a page or a notebook
-make test-extended        # the slow and integration tests (CI runs them after the merge)
-make test-all             # every tier
-make test-cov             # the unit tier with coverage (fail_under in pyproject.toml)
-make lint                 # ruff check .   (entire repo)
-make format               # ruff format . && ruff check --fix .
-make typecheck            # ty check on all four package src dirs
-make capabilities         # regenerate docs/capabilities.md
-make docs                 # build the docs site into public/ and check its links
-make docs-serve           # build, then serve it at http://127.0.0.1:8000
+uv run poe install              # uv sync --all-groups + pre-commit hooks
+uv run poe test                 # the unit tier (no coverage)
+uv run poe test-docs            # the tests that read a README, a page or a notebook
+uv run poe test-extended        # the slow and integration tests (CI runs them after the merge)
+uv run poe test-all             # every tier
+uv run poe test-cov             # the unit tier with coverage (fail_under in pyproject.toml)
+uv run poe lint                 # ruff check .   (entire repo)
+uv run poe format               # ruff format . && ruff check --fix .
+uv run poe typecheck            # ty check on all four package src dirs
+uv run poe capabilities         # regenerate docs/capabilities.md
+uv run poe docs                 # build the docs site into public/ and check its links
+uv run poe docs-serve           # build, then serve it at http://127.0.0.1:8000
 ```
 
 Run tests from the repo root (the root `conftest.py` and pytest config apply).
@@ -287,18 +287,18 @@ Also:
 
 All of these must pass, from the repo root:
 
-1. `make test` and `make test-docs`, plus the slow tests of what you touched.
+1. `uv run poe test` and `uv run poe test-docs`, plus the slow tests of what you touched.
 2. `uv run --group lint ruff check .` — the **entire** repo, which includes
    every package's `tests/` and `scripts/`. Never lint a subdirectory.
 3. `uv run --group lint ruff format --check .`
-4. `make typecheck` (all four packages; CI checks the same four). In an
-   environment with every extra installed (`make install` plus extras), ty
+4. `uv run poe typecheck` (all four packages; CI checks the same four). In an
+   environment with every extra installed (`uv run poe install` plus extras), ty
    reports two unused `ty: ignore` comments on the optional `gauss_flows`
    imports; CI's environment does not have it, so those two are expected
    locally.
-5. After changing a public API: `make capabilities`, and the `docs/api` page.
+5. After changing a public API: `uv run poe capabilities`, and the `docs/api` page.
 6. After changing a dependency: `uv lock`, and commit `uv.lock`.
-7. After changing docs: `make docs` (it must build and be link-clean; CI checks it on the pull request and deploys from `main`).
+7. After changing docs: `uv run poe docs` (it must build and be link-clean; CI checks it on the pull request and deploys from `main`).
 
 ## Coding principles
 
@@ -375,7 +375,7 @@ operations.
 
 ## Documentation
 
-Two tools, one site for the workspace (`docs/README.md` explains the split): mystmd builds the prose, the explainers and the executed notebooks from `docs/myst.yml`, and Zensical + mkdocstrings builds the API reference from `mkdocs.yml` into `/reference/`. `scripts/build_docs.py` (`make docs`) builds both, assembles them into `public/` and fails on any broken link, including links between the halves; `docs.yml` runs it on every pull request and `pages.yml` deploys `public/` on every push to `main`. mystmd is a Node CLI (`npm install -g mystmd`).
+Two tools, one site for the workspace (`docs/README.md` explains the split): mystmd builds the prose, the explainers and the executed notebooks from `docs/myst.yml`, and Zensical + mkdocstrings builds the API reference from `mkdocs.yml` into `/reference/`. `scripts/build_docs.py` (`uv run poe docs`) builds both, assembles them into `public/` and fails on any broken link, including links between the halves; `docs.yml` runs it on every pull request and `pages.yml` deploys `public/` on every push to `main`. mystmd is a Node CLI (`npm install -g mystmd`).
 
 - **The table of contents** is the `toc` in `docs/myst.yml`, grouped by package; a page missing from it is not built. Page URLs are flat (from the file name), so keep file names unique across the prose tree.
 - **Prose is MyST Markdown**: `:::{note}` directives rather than `!!! note`, `(label)=` before a heading to link to it, and API links as ``[`GPPrior`](xref:api#pyrox_gp.GPPrior)``, which `myst build --strict` checks against the API inventory. Never link to a file under `docs/api/`: mystmd would publish it as a raw download, and `build_docs.py` fails on it.
