@@ -61,7 +61,7 @@ fails under a handler, a transform or a second instance.
    lists every public name in the packages, grouped by the module that
    defines it, with a one-line summary; then the public API of gaussx,
    kernellib, geonnax and functax. It is generated (`make capabilities`) and checked
-   by `packages/pyrox/tests/test_capabilities.py`.
+   by `tests/test_capabilities.py`.
 2. **Search the shared helpers** in the table below and the package's
    `AGENTS.md`.
 3. **If it is missing, add it at the right level.** Kernel math → kernellib;
@@ -188,7 +188,7 @@ fails under a handler, a transform or a second instance.
 | `packages/pyrox/tests/test_core_numpyro_integration.py` | The bridge under every NumPyro handler, MCMC, SVI, `Predictive`, `jit`, `vmap`, `grad` |
 | `packages/pyrox/tests/test_core_pyrox_module.py`, `test_core_parameterized.py` | Site naming, the per-call cache, the duplicate-param guard, `Parameterized` priors / guides / rebuild errors |
 | `packages/pyrox/tests/test_pyrox.py` | `pyrox._core`'s exports and types |
-| `packages/pyrox/tests/test_capabilities.py` | `docs/capabilities.md` is current; no name bound to two objects |
+| `tests/test_capabilities.py` | `docs/capabilities.md` is current; no name bound to two objects |
 | `tests/**/test_docstrings.py` (pyrox, pyrox-gp, pyrox-nn), `packages/pyrox-ssm/tests/test_ssm_docstrings.py` | No Sphinx / RST markup in source |
 | `packages/pyrox-lgm/tests/test_import_guard.py`, `packages/pyrox-nn/tests/test_nn_import_guard.py` | pyrox-lgm and pyrox-nn never import pyrox-gp |
 | `packages/pyrox-ssm/tests/test_ssm_import_guard.py` | pyrox-ssm never imports pyrox-gp, pyrox-lgm or pyrox-nn |
@@ -222,7 +222,7 @@ Downstream users get pyrox's guidance through the Claude Code plugin in
 `plugins/pyrox/` (published by `.claude-plugin/marketplace.json`) and
 `docs/llms.txt`; see `docs/agents.md`. When the public API or the modelling
 patterns change, update `plugins/pyrox/skills/bayesian-models-with-pyrox/`
-too: `packages/pyrox/tests/test_plugin_skill.py` runs its worked example
+too: `tests/test_plugin_skill.py` runs its worked example
 (slow tier) and checks that every pyrox name it and the plugin reviewer
 mention still exists.
 
@@ -232,8 +232,11 @@ Always run Python tools through `uv run` (never the system Python).
 
 ```bash
 make install              # uv sync --all-groups + pre-commit hooks
-make test                 # every test, no coverage (uv run pytest -v -o addopts=)
-make test-cov             # every test with coverage (fail_under = 80)
+make test                 # the unit tier (no coverage)
+make test-docs            # the tests that read a README, a page or a notebook
+make test-extended        # the slow and integration tests (CI runs them after the merge)
+make test-all             # every tier
+make test-cov             # the unit tier with coverage (fail_under in pyproject.toml)
 make lint                 # ruff check .   (entire repo)
 make format               # ruff format . && ruff check --fix .
 make typecheck            # ty check on all four package src dirs
@@ -252,21 +255,26 @@ uv run pytest --no-cov packages/pyrox-gp/tests/gp/test_kernel_classes.py -v
 
 ### Test tiers
 
-- CI ("Tests", `ci.yml`) runs the fast tier (`-m "not slow"`) as one parallel
-  job per package, each gating its own package's coverage at 80 % (75 % for
-  pyrox-xtreme, whose `integration` tests run in a job of their own). On a pull
-  request it runs only the packages the change can affect, on Python 3.13: the
-  core or shared config (`pyproject.toml`, `uv.lock`, `conftest.py`) runs every
-  package, pyrox-gp also runs pyrox-nn (whose tests import it), any package
-  change also runs the core suite (its capability and dependency checks scan
-  every package), and docs or notebooks alone run none. On `main` every package
-  runs on 3.12 and 3.13. The "Tests passed" check summarises the matrix. To
-  reproduce one job: `uv run pytest -m "not slow" -o addopts="" --cov=packages/<pkg>/src --cov-fail-under=80 packages/<pkg>/tests`.
-- `@pytest.mark.slow` marks the expensive tests (convergence sweeps, long
-  SVI / NUTS fits, R-INLA comparisons; the core bridge's short NUTS / SVI
-  checks are unmarked and run in CI). **No workflow runs the slow ones**, so run the slow tests of what you touched
-  locally (`uv run pytest --no-cov -m slow packages/<pkg>/tests/...`).
-- Keep one unmarked, tiny smoke test per feature so the fast tier still
+The tiers, their names and the workflows are the same in every repository of the stack; the rules are in geostack's [testing strategy](https://github.com/jejjohnson/geostack/blob/main/docs/design/testing_strategy.md).
+
+- **Unmarked (unit):** offline, deterministic, at most 5 s. The job summary lists every test over that, and CI fails one that takes over 10 s in a file the pull request changes. The margin is for slow runners and for compilation, which the first test to need a function pays for.
+- **`@pytest.mark.docs`:** reads a README, a docs page, a notebook or a skill card. A docs-only pull request runs only these, so CI fails an unmarked test that opens such a file.
+- **`@pytest.mark.slow`:** correct but over 5 s (convergence sweeps, long SVI / NUTS fits, R-INLA comparisons). Make it smaller first. For a parametrised test, mark only the expensive cases (`pytest.param(64, marks=pytest.mark.slow)`).
+- **`@pytest.mark.integration`:** an end-to-end workflow (an MCMC fit through NumPyro, a subprocess run), or several stack libraries together.
+- **`@pytest.mark.validation`:** compares with a reference outside the repository: published numbers, data, another implementation.
+
+| Event | Tiers |
+|---|---|
+| Pull request | unit and docs, by what changed |
+| Pull request with the `ci:full` label | slow and integration too |
+| Push to main, or `gh workflow run ci.yml --ref <branch>` | unit, docs, slow, integration |
+| Weekly (`full-tests.yml`) | all, on the lowest and the newest Python |
+
+Each lane in `[tool.geostack.ci]` is a job of its own; pyrox-xtreme's runs in float32. A pull request runs the tests of the packages it changes and of every package that depends on them, and the root `tests/`, which holds the checks that read the whole workspace, on any source change. When a package's tests import a sibling that it does not depend on, add the sibling to its `test` dependency group, so that a change there runs them. Coverage of the unit tier, over all packages, is gated by `fail_under` in `pyproject.toml`. A failure on main files an issue labelled `ci-failure`, and the next run that passes the same tests closes it. `uv run --script .github/scripts/ci.py plan origin/main` shows what a branch would run. What differs from other repositories goes in `[tool.geostack.ci]` in `pyproject.toml`; `ci.yml`, `full-tests.yml`, `stack-top.yml` and the `ci*.py` scripts are synced from pypackage_template and are never edited here.
+
+Also:
+
+- Keep one unmarked, tiny smoke test per feature so the unit tier still
   exercises it.
 - The root `conftest.py` enables x64 for the whole session (unless
   `PYROX_TEST_X64=0`, which CI sets for pyrox-xtreme, whose contracts are
@@ -279,8 +287,7 @@ uv run pytest --no-cov packages/pyrox-gp/tests/gp/test_kernel_classes.py -v
 
 All of these must pass, from the repo root:
 
-1. `uv run pytest -m "not slow"` (what CI runs, with the coverage gate), plus
-   the slow tests of what you touched.
+1. `make test` and `make test-docs`, plus the slow tests of what you touched.
 2. `uv run --group lint ruff check .` — the **entire** repo, which includes
    every package's `tests/` and `scripts/`. Never lint a subdirectory.
 3. `uv run --group lint ruff format --check .`

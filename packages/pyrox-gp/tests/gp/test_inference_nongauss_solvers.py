@@ -68,6 +68,7 @@ def _shapes(fn, *args):
 # --- smoke -------------------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_matrix_free_cg_smoke() -> None:
     """Laplace with CG on a matrix-free prior fits, predicts and converges."""
     X, y, kernel = _smooth_problem(30)
@@ -120,6 +121,7 @@ def _configurations(key):
 _CONFIGURATIONS = list(_configurations(jr.key(0)))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "name",
     [
@@ -242,6 +244,7 @@ def test_slow_20k_never_densifies(name) -> None:
 # --- fields ----------------------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_inherits_from_prior_and_overrides() -> None:
     """Each unset field comes from the prior; a set one overrides it."""
     X = jnp.linspace(-3.0, 3.0, 8)[:, None]
@@ -281,6 +284,7 @@ def test_inner_solve_failure_is_not_converged() -> None:
     assert not bool(fit.converged)
 
 
+@pytest.mark.slow
 def test_key_reaches_the_evidence() -> None:
     """BBMM's evidence depends on the key of condition_nongauss and the factor."""
     X, y, kernel = _smooth_problem(30)
@@ -352,6 +356,7 @@ def test_one_hyperparameter_draw(strategy) -> None:
 # --- transforms ------------------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_matrix_free_jit_and_vmap_equal_eager() -> None:
     """CG on a matrix-free prior under ``jit`` and ``jit(vmap)`` over datasets."""
     X, y, kernel = _smooth_problem(40)
@@ -387,6 +392,7 @@ def _evidence_and_convergence(strategy, X, y, *, matrix_free=False, solver=None)
     return evidence
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "name",
     ["dense", "cg", pytest.param("gauss-newton-cg", marks=pytest.mark.slow)],
@@ -437,6 +443,7 @@ def test_iterative_gradient_matches_dense_at_200() -> None:
     np.testing.assert_allclose(cg_grad, dense_grad, rtol=1e-3)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("x64", [True, False])
 def test_float32_matrix_free_stays_finite(x64) -> None:
     """The quasi-Newton notebook's float32 problem, by CG on a matrix-free prior."""

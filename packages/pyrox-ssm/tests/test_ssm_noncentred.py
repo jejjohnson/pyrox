@@ -11,6 +11,7 @@ import jax.numpy as jnp
 import jax.random as jr
 import numpyro
 import numpyro.distributions as dist
+import pytest
 from numpyro import handlers
 from numpyro.infer import MCMC, NUTS, Predictive
 from pyrox_ssm import (
@@ -58,6 +59,7 @@ def test_matches_the_centred_log_normal_in_distribution() -> None:
     )
 
 
+@pytest.mark.slow
 def test_pooled_sites_model_runs_under_nuts_smoke() -> None:
     t, y, mask = pad_sites(
         [jnp.arange(8.0), jnp.arange(5.0)], [jnp.sin(jnp.arange(8.0)), jnp.zeros(5)]

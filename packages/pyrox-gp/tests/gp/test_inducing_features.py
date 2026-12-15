@@ -180,6 +180,7 @@ def test_vish_rejects_negative_l_max():
         SphericalHarmonicInducingFeatures.init(l_max=-1)
 
 
+@pytest.mark.slow
 def test_slepian_inducing_features_shape_and_finite():
     kernel = RBF(init_lengthscale=1.0, init_variance=1.0)
     features = SlepianInducingFeatures.init(
@@ -210,6 +211,7 @@ def test_slepian_inducing_rejects_bad_radius():
         )
 
 
+@pytest.mark.slow
 def test_slepian_inducing_k_ux_respects_cap_centre():
     """k_ux must depend on cap_centre_lonlat_deg; both centres should
     not produce the same cross-covariance (regression guard against the

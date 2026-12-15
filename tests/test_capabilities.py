@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "capabilities.py"
 if not SCRIPT.is_file() or not (ROOT / "docs" / "capabilities.md").is_file():
     # A built distribution ships tests/ without the workspace root.
@@ -27,6 +27,7 @@ capabilities = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(capabilities)
 
 
+@pytest.mark.docs
 def test_capability_index_is_current() -> None:
     current = capabilities.INDEX.read_text(encoding="utf-8")
     assert not capabilities.stale(current, capabilities.render()), (

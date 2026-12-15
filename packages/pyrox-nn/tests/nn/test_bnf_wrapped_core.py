@@ -301,6 +301,7 @@ def _lonlat_inputs(key, n):
     return jnp.stack([t, lon, lat], axis=-1)
 
 
+@pytest.mark.slow
 def test_encoder_adds_one_gated_block_last():
     enc = SphericalHarmonicEncoder(l_max=3, input_mode="lonlat")
     bnf = BayesianNeuralField(
@@ -324,6 +325,7 @@ def test_encoder_adds_one_gated_block_last():
     assert tr_plain["bnf.layer_0_W"]["value"].shape == (3 + 4, 8)
 
 
+@pytest.mark.slow
 def test_encoder_forward_matches_batched_reference():
     """The encoder sees x[encoder_cols] raw, its block gated by the last gain."""
     enc = SphericalHarmonicEncoder(l_max=4, input_mode="lonlat")
@@ -340,6 +342,7 @@ def test_encoder_forward_matches_batched_reference():
         assert jnp.allclose(f, ref, rtol=1e-12, atol=1e-12)
 
 
+@pytest.mark.slow
 def test_spherical_harmonic_encoder_field_has_no_dateline_seam():
     """Lon/lat enter only through the SH encoder: f(t, π, φ) = f(t, −π, φ)."""
     enc = SphericalHarmonicEncoder(l_max=6, input_mode="lonlat")
@@ -366,6 +369,7 @@ def test_encoder_column_order_matters():
     assert not jnp.allclose(f12, f21)
 
 
+@pytest.mark.slow
 def test_encoder_jit_grad_and_predictive():
     enc = SphericalHarmonicEncoder(l_max=2, input_mode="lonlat")
     bnf = BayesianNeuralField(**_ENC_CFG, encoder=enc, encoder_cols=(1, 2))

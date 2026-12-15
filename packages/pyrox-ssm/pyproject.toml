@@ -39,7 +39,7 @@ dependencies = [
 # as `pyrox-gp[flows]` does. Pinned by commit, matching pyrox-gp.
 flows = [
     "flowjax>=0.9",
-    "gauss-flows @ git+https://github.com/jejjohnson/gauss_flows.git@bdb23f076ebaaf1ba042aa52ea593487cef3204e",
+    "gauss-flows @ git+https://github.com/jejjohnson/gauss_flows.git@v0.1.9",
 ]
 # `pip install pyrox-ssm[ensemble]` enables `pyrox_ssm.ensemble`, the ensemble
 # Kalman log likelihood of a filterax assimilation run. Not on PyPI yet; pinned

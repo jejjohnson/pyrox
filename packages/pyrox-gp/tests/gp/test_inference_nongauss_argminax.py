@@ -230,6 +230,7 @@ def _float32_classification(n: int = 60):
     return GPPrior(kernel=RBF(init_lengthscale=0.6, init_variance=1.5), X=X), y
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("x64", [True, False])
 def test_float32_fits_stay_float32_and_finite(x64):
     """Float32 data, with x64 on (the suite) and off (the notebooks)."""

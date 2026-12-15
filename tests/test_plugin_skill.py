@@ -18,7 +18,7 @@ import numpy as np
 import pytest
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins" / "pyrox"
 SKILL = PLUGIN / "skills" / "bayesian-models-with-pyrox" / "SKILL.md"
 AGENT = PLUGIN / "agents" / "pyrox-reuse-reviewer.md"
@@ -51,6 +51,7 @@ def test_worked_example_runs_and_recovers_the_slope():
     } <= set(ns["gp_result"].params)
 
 
+@pytest.mark.docs
 @pytest.mark.parametrize("path", [SKILL, AGENT], ids=lambda p: p.name)
 def test_named_api_is_current(path: Path):
     stale = []

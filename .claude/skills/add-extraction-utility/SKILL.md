@@ -72,7 +72,7 @@ extremal index / Quantile-regression thresholds) on
 
 ```bash
 uv run --with dask pytest --no-cov packages/pyrox-xtreme/tests/test_xtreme_extraction.py packages/pyrox-xtreme/tests/test_xtreme_quantile_regression.py
-uv run pytest packages/pyrox-xtreme/tests/test_xtreme_docs_api_coverage.py packages/pyrox/tests/test_capabilities.py
+uv run pytest packages/pyrox-xtreme/tests/test_xtreme_docs_api_coverage.py tests/test_capabilities.py
 ```
 
 then the `pre-pr-check` skill.

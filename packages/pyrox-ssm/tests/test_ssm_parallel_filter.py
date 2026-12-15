@@ -40,6 +40,7 @@ def _prior(theta, parallel, order=1):
     return MarkovGPPrior(sde, TIMES, mean_fn=lambda t: 0.2 * t, parallel=parallel)
 
 
+@pytest.mark.slow
 def test_lgssm_parallel_filter_matches_the_sequential_filter() -> None:
     lgssm = _prior(THETA, False).as_lgssm(jnp.exp(THETA[2]))
     assert not lgssm.parallel
@@ -64,6 +65,7 @@ def test_lgssm_parallel_filter_matches_the_sequential_filter() -> None:
         np.testing.assert_allclose(a, b, rtol=RTOL, atol=ATOL)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("order", [1, 2])
 def test_markov_log_marginal_and_its_gradient_match(order) -> None:
     def log_marginal(theta, parallel):
@@ -77,6 +79,7 @@ def test_markov_log_marginal_and_its_gradient_match(order) -> None:
     np.testing.assert_allclose(par[1], seq[1], rtol=RTOL, atol=ATOL)
 
 
+@pytest.mark.slow
 def test_smooth_and_predict_match() -> None:
     noise = jnp.exp(THETA[2])
     seq, par = _prior(THETA, False), _prior(THETA, True)
@@ -93,6 +96,7 @@ def test_smooth_and_predict_match() -> None:
         np.testing.assert_allclose(a, b, rtol=RTOL, atol=ATOL)
 
 
+@pytest.mark.slow
 def test_a_laplace_fit_on_a_parallel_prior_matches() -> None:
     """The non-Gaussian strategies filter through the prior's flag too."""
     wet = (Y > 0.3).astype(jnp.float64)

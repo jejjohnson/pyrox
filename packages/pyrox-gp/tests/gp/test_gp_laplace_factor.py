@@ -81,6 +81,7 @@ def _priored_model():
     return model
 
 
+@pytest.mark.slow
 def test_gradient_in_the_lengthscale_matches_finite_differences():
     model = _priored_model()
 
@@ -96,6 +97,7 @@ def test_gradient_in_the_lengthscale_matches_finite_differences():
     assert jnp.allclose(grad, central, rtol=1e-4)
 
 
+@pytest.mark.slow
 def test_short_nuts_run_on_a_bernoulli_model():
     mcmc = MCMC(
         NUTS(_priored_model()), num_warmup=30, num_samples=30, progress_bar=False

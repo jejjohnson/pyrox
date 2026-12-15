@@ -111,7 +111,7 @@ Exemplar: `GeneralizedExtremeValueDistribution` (`gevd.py`).
 # no addopts marker filter: a bare pytest runs every lane of these files
 uv run pytest --no-cov packages/pyrox-xtreme/tests/test_xtreme_oracles.py packages/pyrox-xtreme/tests/test_xtreme_gradients.py \
   packages/pyrox-xtreme/tests/test_xtreme_primitives.py packages/pyrox-xtreme/tests/test_xtreme_distributions.py
-uv run pytest packages/pyrox-xtreme/tests/test_xtreme_docs_api_coverage.py packages/pyrox/tests/test_capabilities.py
+uv run pytest packages/pyrox-xtreme/tests/test_xtreme_docs_api_coverage.py tests/test_capabilities.py
 ```
 
 then the `pre-pr-check` skill.

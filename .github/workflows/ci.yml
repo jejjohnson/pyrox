@@ -1,227 +1,184 @@
 name: Tests
 
+# The test tiers of the stack, the same file in every repository:
+#   unit        unmarked tests, at most 5 s each    pull requests
+#   docs        read a README, a page or a notebook pull requests
+#   extended    slow and integration tests          pushes to main, or the ci:full label
+#   validation  against an outside reference        weekly (full-tests.yml)
+#
+# `scope` decides from the changed paths which of them a pull request runs, and
+# a pull request that another one is stacked on leaves its tests to the top.
+# What differs between repositories is in [tool.geostack.ci] in pyproject.toml.
+#
+# For every tier but validation, on any branch:
+#   gh workflow run ci.yml --ref <branch>
+# The ci:full label counts from the next push, or from a re-run.
+#
+# Synced from pypackage_template; change it there.
+
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+  pull_request: # every base, so the top of a stack is tested
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      weekly:
+        type: boolean
+        default: false
+
+# A push to a pull request cancels its older run; runs on main never cancel.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
-# A new push to a pull request cancels the run for its previous commit; runs on
-# main are never cancelled, so every merged commit is tested.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  # Decide which packages' tests to run, and on which Python versions.
-  #
-  # On main every package runs on 3.12 and 3.13. On a pull request only the
-  # packages its changes can affect run, on 3.13:
-  #   - the core (packages/pyrox) or shared config (pyproject.toml, uv.lock,
-  #     conftest.py, this workflow) runs every package;
-  #   - pyrox-gp also runs pyrox-nn, whose tests import pyrox_gp;
-  #   - pyrox-xtreme also runs on changes to its plugin and API pages, which
-  #     its tests check;
-  #   - any package change, scripts/, plugins/ or docs/capabilities.md runs the
-  #     core suite too, because its capability index, dependency rules and
-  #     plugin-skill checks scan every package;
-  #   - other docs and notebooks run no tests.
-  changes:
-    runs-on: ubuntu-latest
+  scope:
+    uses: ./.github/workflows/stack-top.yml
     permissions:
       contents: read
       pull-requests: read
-    outputs:
-      matrix: ${{ steps.select.outputs.matrix }}
-      any: ${{ steps.select.outputs.any }}
-      xtreme: ${{ steps.select.outputs.xtreme }}
-    steps:
-      - name: Classify changed paths
-        id: filter
-        if: github.event_name == 'pull_request'
-        uses: dorny/paths-filter@v4
-        with:
-          filters: |
-            shared:
-              - pyproject.toml
-              - uv.lock
-              - conftest.py
-              - .python-version
-              - .github/workflows/ci.yml
-            core:
-              - packages/pyrox/**
-            core_checks:
-              - scripts/**
-              - plugins/**
-              - docs/capabilities.md
-            gp:
-              - packages/pyrox-gp/**
-            nn:
-              - packages/pyrox-nn/**
-            lgm:
-              - packages/pyrox-lgm/**
-            ssm:
-              - packages/pyrox-ssm/**
-            gauss:
-              - packages/pyrox-gauss/**
-            flows:
-              - packages/pyrox-flows/**
-            xtreme:
-              - packages/pyrox-xtreme/**
-              - plugins/pyrox-xtreme/**
-              - docs/api/xtreme/**
-      - name: Select packages and Python versions
-        id: select
-        env:
-          EVENT: ${{ github.event_name }}
-          SHARED: ${{ steps.filter.outputs.shared }}
-          CORE: ${{ steps.filter.outputs.core }}
-          CORE_CHECKS: ${{ steps.filter.outputs.core_checks }}
-          GP: ${{ steps.filter.outputs.gp }}
-          NN: ${{ steps.filter.outputs.nn }}
-          LGM: ${{ steps.filter.outputs.lgm }}
-          SSM: ${{ steps.filter.outputs.ssm }}
-          GAUSS: ${{ steps.filter.outputs.gauss }}
-          FLOWS: ${{ steps.filter.outputs.flows }}
-          XTREME: ${{ steps.filter.outputs.xtreme }}
-        run: |
-          all="pyrox pyrox-gp pyrox-nn pyrox-lgm pyrox-ssm pyrox-gauss pyrox-flows pyrox-xtreme"
-          if [[ "$EVENT" != "pull_request" ]]; then
-            packages="$all"
-            pythons="3.12 3.13"
-          elif [[ "$SHARED" == "true" || "$CORE" == "true" ]]; then
-            packages="$all"
-            pythons="3.13"
-          else
-            packages=""
-            [[ "$GP" == "true" ]] && packages+=" pyrox-gp pyrox-nn"
-            [[ "$NN" == "true" ]] && packages+=" pyrox-nn"
-            [[ "$LGM" == "true" ]] && packages+=" pyrox-lgm"
-            [[ "$SSM" == "true" ]] && packages+=" pyrox-ssm"
-            [[ "$GAUSS" == "true" ]] && packages+=" pyrox-gauss"
-            [[ "$FLOWS" == "true" ]] && packages+=" pyrox-flows"
-            [[ "$XTREME" == "true" ]] && packages+=" pyrox-xtreme"
-            if [[ -n "$packages" || "$CORE_CHECKS" == "true" ]]; then
-              packages="pyrox $packages"
-            fi
-            pythons="3.13"
-          fi
-          matrix=$(jq -cn --arg pkgs "$packages" --arg pys "$pythons" '
-            ($pkgs | split(" ") | map(select(length > 0)) | unique) as $p
-            | ($pys | split(" ")) as $v
-            | {include: [$p[] as $pkg | $v[] as $py | {package: $pkg, python: $py}]}')
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-          if [[ $(jq '.include | length' <<< "$matrix") -gt 0 ]]; then
-            echo "any=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "any=false" >> "$GITHUB_OUTPUT"
-          fi
-          if [[ " $packages " == *" pyrox-xtreme "* ]]; then
-            echo "xtreme=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "xtreme=false" >> "$GITHUB_OUTPUT"
-          fi
-          echo "Selected: $matrix"
+    with:
+      weekly: ${{ inputs.weekly || false }}
 
-  # One job per package and Python version, in parallel. Each job measures and
-  # gates the coverage of its own package's source.
-  test:
-    name: test (${{ matrix.package }}, ${{ matrix.python }})
-    needs: changes
-    if: needs.changes.outputs.any == 'true'
-    runs-on: ubuntu-latest
+  unit:
+    name: unit (${{ matrix.label }}, ${{ matrix.python }}, ${{ matrix.os }})
+    needs: scope
+    if: needs.scope.outputs.unit != '[]'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
+      matrix:
+        include: ${{ fromJSON(needs.scope.outputs.unit) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/run-tier
+        with:
+          tier: unit
+          job: ${{ toJSON(matrix) }}
+          changed-tests: ${{ needs.scope.outputs.changed-tests }}
+          packages: ${{ needs.scope.outputs.packages }}
+
+  docs:
+    name: docs (${{ matrix.label }}, ${{ matrix.python }}, ${{ matrix.os }})
+    needs: scope
+    if: needs.scope.outputs.docs != '[]'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.scope.outputs.docs) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/run-tier
+        with:
+          tier: docs
+          job: ${{ toJSON(matrix) }}
+          packages: ${{ needs.scope.outputs.packages }}
+
+  extended:
+    name: extended (${{ matrix.label }}, ${{ matrix.python }}, ${{ matrix.os }})
+    needs: scope
+    if: needs.scope.outputs.extended != '[]'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.scope.outputs.extended) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/run-tier
+        with:
+          tier: extended
+          job: ${{ toJSON(matrix) }}
+          packages: ${{ needs.scope.outputs.packages }}
+
+  validation:
+    name: validation (${{ matrix.label }}, ${{ matrix.python }}, ${{ matrix.os }})
+    needs: scope
+    if: needs.scope.outputs.validation != '[]'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.scope.outputs.validation) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/run-tier
+        with:
+          tier: validation
+          job: ${{ toJSON(matrix) }}
+          packages: ${{ needs.scope.outputs.packages }}
+
+  coverage:
+    needs: [scope, unit]
+    if: needs.scope.outputs.coverage == 'true'
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version: ${{ matrix.python }}
-      - name: Install dependencies
-        run: uv sync --group dev
-      - name: Run tests with coverage
-        env:
-          # pyrox-xtreme's end-to-end fits run in their own job below, and its
-          # suite runs in float32, as its contracts require (root conftest.py).
-          MARKERS: ${{ matrix.package == 'pyrox-xtreme' && 'not slow and not integration' || 'not slow' }}
-          PYROX_TEST_X64: ${{ matrix.package == 'pyrox-xtreme' && '0' || '1' }}
-          # pyrox-xtreme came from xtremax at 79 % (its gate there was 40 %).
-          FAIL_UNDER: ${{ matrix.package == 'pyrox-xtreme' && '75' || '80' }}
-        run: |
-          uv run pytest -v -m "$MARKERS" -o addopts="" \
-            --cov="packages/${{ matrix.package }}/src" \
-            --cov-report=term-missing \
-            --cov-report=xml:coverage.xml \
-            --cov-fail-under="$FAIL_UNDER" \
-            "packages/${{ matrix.package }}/tests"
-      - name: Upload coverage report
-        if: matrix.python == '3.13'
-        uses: actions/upload-artifact@v7
+          python-version: ${{ needs.scope.outputs.python }}
+      - uses: actions/download-artifact@v8
         with:
-          name: coverage-${{ matrix.package }}
-          path: coverage.xml
-      - name: Upload coverage to Codecov
-        if: matrix.python == '3.13'
-        uses: codecov/codecov-action@v7
+          pattern: ci-unit-*
+          path: ci-reports
+          merge-multiple: true
+      - name: Combine and check the floor
+        run: uv run --script .github/scripts/ci.py coverage
+      - uses: codecov/codecov-action@v7
+        if: ${{ !cancelled() }}
         with:
-          files: ./coverage.xml
-          flags: ${{ matrix.package }}
+          files: coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
 
-  # pyrox-xtreme's `integration` tests (end-to-end NumPyro fits, subprocess
-  # runs), whenever its fast tier runs.
-  integration:
-    name: integration (pyrox-xtreme)
-    needs: changes
-    if: needs.changes.outputs.xtreme == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
-        with:
-          python-version: "3.13"
-      - name: Install dependencies
-        run: uv sync --group dev
-      - name: Run the integration tests
-        env:
-          PYROX_TEST_X64: "0"
-        run: |
-          uv run pytest -v -m "integration and not slow" -o addopts="" \
-            packages/pyrox-xtreme/tests
-
-  # One stable check that summarises the matrix: it passes when every selected
-  # test job passed, or when the change needed no tests.
-  tests-passed:
+  # One stable check for the whole workflow: a job that was not needed passes.
+  passed:
     name: Tests passed
-    if: always()
-    needs: [changes, test, integration]
+    if: ${{ always() }}
+    needs: [scope, unit, docs, extended, validation, coverage]
     runs-on: ubuntu-latest
     steps:
-      - name: Check the test jobs
+      - name: Check the jobs
         env:
-          CHANGES: ${{ needs.changes.result }}
-          TEST: ${{ needs.test.result }}
-          INTEGRATION: ${{ needs.integration.result }}
+          RESULTS: ${{ toJSON(needs) }}
         run: |
-          echo "changes: $CHANGES, test: $TEST, integration: $INTEGRATION"
-          [[ "$CHANGES" == "success" ]] || exit 1
-          [[ "$TEST" == "success" || "$TEST" == "skipped" ]] || exit 1
-          [[ "$INTEGRATION" == "success" || "$INTEGRATION" == "skipped" ]] || exit 1
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
+          jq -e 'all(.[]; .result == "success" or .result == "skipped")
+            and .scope.result == "success"' <<< "$RESULTS"
 
-  build:
+  # A failure on main files an issue, and the next run that passes the same
+  # tier in the same environment closes it.
+  issue:
+    needs: [scope, unit, docs, extended, validation]
+    if: >-
+      always() && needs.scope.result == 'success' && github.ref == 'refs/heads/main'
+      && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
-      - name: Per-package LICENSE copies match the root LICENSE
-        run: for f in packages/*/LICENSE; do cmp LICENSE "$f"; done
-      - name: Build every package (sdist, then wheel from the sdist)
-        run: uv build --all-packages -o dist
-      - name: Every sdist and wheel carries the license text
-        run: |
-          for f in dist/*.tar.gz; do tar tzf "$f" | grep -q '/LICENSE$' || { echo "no LICENSE in $f"; exit 1; }; done
-          for f in dist/*.whl; do unzip -l "$f" | grep -q 'dist-info/licenses/LICENSE' || { echo "no LICENSE in $f"; exit 1; }; done
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ci-*
+          path: ci-reports
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: |
+            ${{ needs.scope.outputs.unit }}
+            ${{ needs.scope.outputs.docs }}
+            ${{ needs.scope.outputs.extended }}
+            ${{ needs.scope.outputs.validation }}
+        run: uv run --script .github/scripts/ci.py issue "$JOBS"

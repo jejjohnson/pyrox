@@ -151,6 +151,7 @@ def test_log_marginal_matches_dense(site, noise):
     np.testing.assert_allclose(got, want, rtol=1e-10)
 
 
+@pytest.mark.slow
 def test_lgssm_layout():
     model, _ = SharedPlusSiteMarkovGPPrior.from_sites(
         SHARED, PER_SITE, *_dataset(jr.key(1), PER_SITE)
@@ -199,6 +200,7 @@ def test_lgssm_factor_on_as_lgssm_matches_log_marginal():
 # --- reduction to MarkovGPPrior -------------------------------------------
 
 
+@pytest.mark.slow
 def test_one_site_with_zero_site_variance_is_markov_gp_on_g():
     """With S = 1 and k_h = 0, y = g + ε: the log marginal of `MarkovGPPrior`.
 
@@ -235,6 +237,7 @@ def test_one_site_with_zero_site_variance_is_markov_gp_on_g():
 # --- decompose -------------------------------------------------------------
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("site", "noise"),
     [(POOLED_SITE, NOISE), (PER_SITE, NOISE_PER_SITE)],
@@ -373,6 +376,7 @@ def _dense_component_posterior(model, y_grid, noise, site, t_star):
     return g_mean, jnp.stack(h_mean, 1), g_var, jnp.stack(h_var, 1)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("site", "noise"),
     [(POOLED_SITE, NOISE), (PER_SITE, NOISE_PER_SITE)],
@@ -400,6 +404,7 @@ def test_predict_matches_the_dense_conditional(site, noise):
         np.testing.assert_allclose(g, w, rtol=1e-10, atol=1e-12)
 
 
+@pytest.mark.slow
 def test_predict_matches_the_extended_grid_workaround():
     """The same numbers as building the model on grid ∪ test times by hand."""
     times, ys = _dataset(jr.key(10))
@@ -437,6 +442,7 @@ def test_predict_jits_given_a_precomputed_grid():
         np.testing.assert_allclose(g, w, rtol=1e-12, atol=1e-14)
 
 
+@pytest.mark.slow
 def test_predict_rejects_a_backcast_with_a_non_stationary_kernel():
     """The prior of an integrated Wiener process starts at the first grid time."""
     times, ys = _dataset(jr.key(13))
@@ -493,6 +499,7 @@ def test_from_sites_merges_grid_mask_and_nan():
     assert y_grid[np.asarray(want_mask)].tolist() == [1.0, 6.0, 2.0, 4.0, 5.0, 3.0, 7.0]
 
 
+@pytest.mark.slow
 def test_nan_placeholders_keep_value_and_gradient_finite():
     times, ys = _dataset(jr.key(6))
     model, y_grid = SharedPlusSiteMarkovGPPrior.from_sites(
@@ -569,6 +576,7 @@ def _loss_and_dense(model, y_grid):
     return kalman, dense
 
 
+@pytest.mark.slow
 def test_jit_grad_matches_dense_gradient():
     model, y_grid = SharedPlusSiteMarkovGPPrior.from_sites(
         SHARED, PER_SITE, *_dataset(jr.key(7), PER_SITE, NOISE_PER_SITE)
@@ -616,6 +624,7 @@ def _run_nuts(n_warmup: int, n_samples: int, key: int):
     return mcmc.get_samples()
 
 
+@pytest.mark.slow
 def test_runs_inside_nuts():
     samples = _run_nuts(n_warmup=10, n_samples=10, key=0)
     assert samples["log_ell_g"].shape == (10,)

@@ -336,7 +336,7 @@ The package is developed inside the workspace, so clone the repository and run t
 git clone https://github.com/jejjohnson/pyrox.git
 cd pyrox
 make install                                                                         # uv sync --all-groups + pre-commit hooks
-PYROX_TEST_X64=0 uv run pytest --no-cov -m "not slow and not integration" packages/pyrox-xtreme/tests   # the fast tests, in float32 as CI runs them
+PYROX_TEST_X64=0 uv run pytest --no-cov -m "not slow and not integration and not validation" packages/pyrox-xtreme/tests   # the unit and docs tests, in float32 as CI runs them
 make lint                                                                            # ruff check on the whole repo
 make typecheck                                                                       # ty check on every package
 ```

@@ -12,7 +12,7 @@ Usage::
     make capabilities                                   # rewrite the index
     uv run python scripts/capabilities.py --check       # fail if stale
 
-``packages/pyrox/tests/test_capabilities.py`` runs the check. Run it in the
+``tests/test_capabilities.py`` runs the check. Run it in the
 full environment (``make install``: every package and group; pandas comes
 from the dev group); the
 ``pyrox_nn.api`` / ``pyrox_nn.preprocessing`` namespaces need pandas. The
@@ -378,7 +378,7 @@ def render() -> str:
         "Search this page before writing a helper: if what you need is here,",
         "compose it; if it is almost here, extend it where it lives. Regenerate with",
         "`make capabilities` after changing a public API",
-        "(`packages/pyrox/tests/test_capabilities.py` checks it is current).",
+        "(`tests/test_capabilities.py` checks it is current).",
         "",
         *pyrox_part,
         UPSTREAM_MARKER,

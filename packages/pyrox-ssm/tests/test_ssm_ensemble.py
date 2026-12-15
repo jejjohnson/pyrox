@@ -252,6 +252,7 @@ def _toy_model(X0, y):
     )
 
 
+@pytest.mark.slow
 def test_runs_inside_svi_on_a_two_parameter_model():
     X0, y = _toy_data()
     svi = SVI(_toy_model, AutoDelta(_toy_model), numpyro.optim.Adam(0.02), Trace_ELBO())

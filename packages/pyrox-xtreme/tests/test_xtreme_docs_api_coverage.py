@@ -70,6 +70,7 @@ def _actual(module_path: str, documented: dict[str, list[str]]) -> list[str]:
     return names
 
 
+@pytest.mark.docs
 @pytest.mark.parametrize("module_path", DOCUMENTED_MODULES)
 def test_every_public_symbol_is_documented(module_path: str) -> None:
     documented = _documented()
@@ -84,6 +85,7 @@ def test_every_public_symbol_is_documented(module_path: str) -> None:
     )
 
 
+@pytest.mark.docs
 @pytest.mark.parametrize("module_path", DOCUMENTED_MODULES)
 def test_no_symbol_is_documented_twice(module_path: str) -> None:
     names = [n for n in _actual(module_path, _documented()) if n != "*"]
@@ -96,6 +98,7 @@ def test_no_symbol_is_documented_twice(module_path: str) -> None:
     )
 
 
+@pytest.mark.docs
 @pytest.mark.parametrize("module_path", DOCUMENTED_MODULES)
 def test_no_documented_symbol_is_missing_from_the_package(module_path: str) -> None:
     """A members: entry that no longer exists renders as an empty section."""

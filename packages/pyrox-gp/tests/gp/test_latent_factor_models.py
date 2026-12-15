@@ -157,6 +157,7 @@ def test_lfr_factor_tempering_default_and_override(prior):
     assert tr["collapsed_lfr"]["scale"] == pytest.approx(0.5)
 
 
+@pytest.mark.slow
 def test_model_traces_and_one_svi_step_runs(prior):
     X, Y = _data()
     tr = handlers.trace(handlers.seed(lfr_model, jr.PRNGKey(0))).get_trace(X, Y, prior)
@@ -216,6 +217,7 @@ def test_recovers_planted_low_rank_signal():
 # --- diagnostics --------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_latent_total_correlation_separates_independent_from_mixed():
     pytest.importorskip("gauss_flows")
     from pyrox_gp import latent_total_correlation

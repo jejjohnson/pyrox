@@ -123,7 +123,7 @@ are `docs/xtreme/notebooks/<family>_from_scratch_and_numpyro.ipynb`).
 
 ```bash
 uv run pytest --no-cov tests/point_processes   # every lane: no addopts filter
-uv run pytest packages/pyrox-xtreme/tests/test_xtreme_docs_api_coverage.py packages/pyrox/tests/test_capabilities.py
+uv run pytest packages/pyrox-xtreme/tests/test_xtreme_docs_api_coverage.py tests/test_capabilities.py
 ```
 
 then the `pre-pr-check` skill.

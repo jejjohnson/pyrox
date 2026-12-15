@@ -81,7 +81,7 @@ tutorials = [
 
 [tool.uv.sources]
 # xrreader is not on PyPI; the tutorials group resolves it from GitHub.
-xrreader = { git = "https://github.com/jejjohnson/xrreader.git" }
+xrreader = { git = "https://github.com/jejjohnson/xrreader.git", tag = "v0.0.2" }
 # integrix is not on PyPI; v0.0.17 was the first tag with `VolterraOperator`
 # (integrix#138), in step with pyrox-gp's integrix source and the root override.
 integrix = { git = "https://github.com/jejjohnson/integrix.git", tag = "v0.0.18" }
