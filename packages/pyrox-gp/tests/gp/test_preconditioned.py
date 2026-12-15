@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import gaussx_infer
 import gaussx_linalg
 import jax
@@ -356,21 +358,38 @@ Y_LARGE = jnp.sin(6 * X_LARGE[:, 0]) * jnp.cos(4 * X_LARGE[:, 1]) + 0.2 * jr.nor
 _LARGE_SOLVER = preconditioned_cg_solver(rank=200, lanczos_order=80, key=jr.key(2))
 
 
+def _dense_subset():
+    return _mf_value_and_grad(
+        X_LARGE[:N_SUBSET],
+        Y_LARGE[:N_SUBSET],
+        0.2,
+        0.04,
+        gaussx_linalg.DenseSolver(),
+        matrix_free=False,
+    )
+
+
 @pytest.mark.slow
-def test_matrix_free_n20000_matches_dense_subset():
+def test_matrix_free_matches_dense_subset():
     # Matern-3/2, lengthscale 0.2, noise 0.04. On the n = 3000 subset the
     # matrix-free path matches DenseSolver to SLQ tolerance (measured: value
-    # 8 nats, gradients 0.9 % / 1.5 %). At n = 20 000 (K alone would be
-    # 3.2 GB) it runs in O(block_size n) memory and its gradient has the
-    # dense subset's signs.
+    # 8 nats, gradients 0.9 % / 1.5 %).
     x, y = X_LARGE[:N_SUBSET], Y_LARGE[:N_SUBSET]
-    dense, dense_grad = _mf_value_and_grad(
-        x, y, 0.2, 0.04, gaussx_linalg.DenseSolver(), matrix_free=False
-    )
+    dense, dense_grad = _dense_subset()
     value, grad = _mf_value_and_grad(x, y, 0.2, 0.04, _LARGE_SOLVER, matrix_free=True)
     assert abs(float(value) - float(dense)) < 25.0
     assert np.allclose(np.asarray(grad), np.asarray(dense_grad), rtol=0.03)
 
+
+@pytest.mark.slow
+@pytest.mark.skipif(
+    os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") < 32 * 2**30,
+    reason="the backward pass allocates about 20 GB, over a hosted CI runner's memory",
+)
+def test_matrix_free_n20000_has_the_dense_subset_signs():
+    # At n = 20 000 (K alone would be 3.2 GB) the gradient has the dense
+    # subset's signs.
+    _, dense_grad = _dense_subset()
     value, grad = _mf_value_and_grad(
         X_LARGE, Y_LARGE, 0.2, 0.04, _LARGE_SOLVER, matrix_free=True
     )
