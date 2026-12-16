@@ -165,6 +165,7 @@ Only then does it open up the rest of the model: the mean, the kernel, the hyper
 **The running example** of Part I is a sea-surface-height field with a Matérn covariance in space, a Matérn covariance in time and a few cosines for the season.
 It lives on an evenly spaced periodic grid, so it can be written exactly in all four forms and every notebook can be checked against the others.
 Two choices make that true: the spatial Matérn is the one defined on the grid itself, whose precision is sparse with nothing dropped, and the filter in time also carries its first state, which closes the periodic loop.
+In time, the sparse precision is the one over the state, the function together with its derivatives; the precision of the function values alone is dense.
 
 (gp-part-1)=
 ## Part I · One Gaussian, four forms
@@ -230,6 +231,7 @@ What differs is how long each one takes, and that depends on the shape of your d
 
 **What it is.**
 One Matérn-3/2 process on one periodic grid is written as a covariance matrix, a sparse precision, a spectrum and a Kalman filter.
+The sparse precision is over the function and its slope at every point, because the function values alone have a dense one.
 The four log-likelihoods of the same data are then computed and compared.
 The second notebook times the same four operations (marginalise, condition, invert, sample) in each form as the grid grows, and then breaks the setup on purpose.
 
@@ -242,14 +244,14 @@ The second notebook times the same four operations (marginalise, condition, inve
 
 **Key equations**
 - Moment form: $\vect{f} \sim \mathcal{N}(\gvect{\mu}, \gmat{\Sigma})$ with $\Sigma_{ij} = k(\vect{x}_i, \vect{x}_j)$
-- Precision form: $\log p(\vect{f}) = -\frac{1}{2} \vect{f}^\top \gmat{\Lambda} \vect{f} + \gvect{\eta}^\top \vect{f} + c$ with $\gmat{\Lambda} = \gmat{\Sigma}^{-1}$ and $\gvect{\eta} = \gmat{\Lambda} \gvect{\mu}$
+- Precision form: $\log p(\vect{f}) = -\frac{1}{2} \vect{f}^\top \gmat{\Lambda} \vect{f} + \gvect{\eta}^\top \vect{f} + c$ with $\gmat{\Lambda} = \gmat{\Sigma}^{-1}$ and $\gvect{\eta} = \gmat{\Lambda} \gvect{\mu}$; for this process it is sparse once $\vect{f}$ is replaced by the state $\vect{s} = (f, f')$ at every point
 - Spectral form: $S(\omega) = \int k(\tau) e^{-i \omega \tau} \mathrm{d}\tau$, and on a periodic grid $\gmat{\Sigma} = \mathcal{F}^{-1} \mathrm{diag}(\vect{s}) \mathcal{F}$
 - State-space form: $\mathrm{d}\vect{s}(t) = \mat{F} \vect{s}(t) \mathrm{d}t + \mat{L} \mathrm{d}\vect{w}(t)$ and $f(t) = \mat{H} \vect{s}(t)$
 - The Matérn sweet spot in 1-D: $S(\omega) \propto (\kappa^2 + \omega^2)^{-(p + 1)}$ for $\nu = p + \frac{1}{2}$, and $(\kappa^2 - \Delta)^{\alpha/2} f = \mathcal{W}$ with $\alpha = \nu + \frac{1}{2}$
 
 | # | Tutorial | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- |
-| 1.1 | One Matérn process, written four ways | one log-likelihood computed four ways, agreement to round-off, the bridges as code | — | new, on `GPPrior`, `MaternSDE`, `udl_from_ssm_params`, `circulant_from_symbol` |
+| 1.1 | One Matérn process, written four ways | one log-likelihood computed four ways, agreement to round-off, a precision that is sparse over values and slopes but dense over values alone, the bridges as code | — | new, on `GPPrior`, `MaternSDE`, `udl_from_ssm_params`, `circulant_from_symbol` |
 | 1.2 | What each form makes cheap | four operations timed against $N$, then a non-rational kernel, an irregular grid and a second dimension; the map of the series | — | new |
 
 (gp-ch2)=
