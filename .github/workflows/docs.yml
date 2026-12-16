@@ -1,16 +1,32 @@
 name: Docs
 
+# Builds the site and checks every link when docs or source changed and no pull
+# request stacked on this one runs instead. pages.yml deploys it from main.
+# To build any branch:
+#   gh workflow run docs.yml --ref <branch>
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+  pull_request: # every base, so the top of a stack is built
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
+  scope:
+    uses: ./.github/workflows/stack-top.yml
+    permissions:
+      contents: read
+      pull-requests: read
+
   build:
+    needs: scope
+    if: needs.scope.outputs.docs-build == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

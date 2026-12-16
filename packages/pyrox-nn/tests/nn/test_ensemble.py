@@ -230,6 +230,7 @@ def test_dense_rank1_bayesian_priors_centred_on_inits():
     assert jnp.allclose(r_fn.base_dist.scale, 0.25)
 
 
+@pytest.mark.slow
 def test_dense_rank1_bayesian_svi_elbo_decreases_with_observation_plate():
     """Canonical SVI pattern: forward outside the data plate, obs inside."""
     rng = jr.PRNGKey(0)

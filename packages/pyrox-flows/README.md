@@ -70,7 +70,7 @@ pyrox-flows is a package of the pyrox [uv workspace](https://docs.astral.sh/uv/c
 ```bash
 git clone https://github.com/jejjohnson/pyrox.git
 cd pyrox
-make install                                                     # uv sync --all-groups + pre-commit hooks
+uv run poe install                                                     # uv sync --all-groups + pre-commit hooks
 uv run pytest --no-cov packages/pyrox-flows/tests                # this package's tests
 ```
 

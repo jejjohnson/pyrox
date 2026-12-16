@@ -9,11 +9,11 @@ people search it before writing a helper ("Reuse before you write" in
 
 Usage::
 
-    make capabilities                                   # rewrite the index
+    uv run poe capabilities                                   # rewrite the index
     uv run python scripts/capabilities.py --check       # fail if stale
 
-``packages/pyrox/tests/test_capabilities.py`` runs the check. Run it in the
-full environment (``make install``: every package and group; pandas comes
+``tests/test_capabilities.py`` runs the check. Run it in the
+full environment (``uv run poe install``: every package and group; pandas comes
 from the dev group); the
 ``pyrox_nn.api`` / ``pyrox_nn.preprocessing`` namespaces need pandas. The
 upstream sections depend on the installed versions, which the index records;
@@ -377,8 +377,8 @@ def render() -> str:
         "gaussx, kernellib, geonnax and functax, which the packages build on.",
         "Search this page before writing a helper: if what you need is here,",
         "compose it; if it is almost here, extend it where it lives. Regenerate with",
-        "`make capabilities` after changing a public API",
-        "(`packages/pyrox/tests/test_capabilities.py` checks it is current).",
+        "`uv run poe capabilities` after changing a public API",
+        "(`tests/test_capabilities.py` checks it is current).",
         "",
         *pyrox_part,
         UPSTREAM_MARKER,
@@ -418,7 +418,7 @@ def main() -> int:
     if args.check:
         current = INDEX.read_text(encoding="utf-8") if INDEX.exists() else ""
         if stale(current, text):
-            print(f"{INDEX.relative_to(ROOT)} is stale; run `make capabilities`")
+            print(f"{INDEX.relative_to(ROOT)} is stale; run `uv run poe capabilities`")
             status = 1
     else:
         INDEX.write_text(text, encoding="utf-8")

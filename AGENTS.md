@@ -60,8 +60,8 @@ fails under a handler, a transform or a second instance.
 1. **Search the capability index.** [`docs/capabilities.md`](docs/capabilities.md)
    lists every public name in the packages, grouped by the module that
    defines it, with a one-line summary; then the public API of gaussx,
-   kernellib, geonnax and functax. It is generated (`make capabilities`) and checked
-   by `packages/pyrox/tests/test_capabilities.py`.
+   kernellib, geonnax and functax. It is generated (`uv run poe capabilities`) and checked
+   by `tests/test_capabilities.py`.
 2. **Search the shared helpers** in the table below and the package's
    `AGENTS.md`.
 3. **If it is missing, add it at the right level.** Kernel math → kernellib;
@@ -170,7 +170,7 @@ fails under a handler, a transform or a second instance.
 
 - Export a public name from its package `__init__.py` (import + `__all__`),
   add a `::: package.Name` entry to its page in `docs/api/` (no test enforces
-  this: check it), and run `make capabilities`.
+  this: check it), and run `uv run poe capabilities`.
 - Google-style docstrings with jaxtyping shapes, the model in MathJax
   (`$…$`, `$$…$$`), **the site names the module registers**, and an
   `Examples:` block. No Sphinx / RST markup (`:math:`, `.. math::`,
@@ -188,7 +188,7 @@ fails under a handler, a transform or a second instance.
 | `packages/pyrox/tests/test_core_numpyro_integration.py` | The bridge under every NumPyro handler, MCMC, SVI, `Predictive`, `jit`, `vmap`, `grad` |
 | `packages/pyrox/tests/test_core_pyrox_module.py`, `test_core_parameterized.py` | Site naming, the per-call cache, the duplicate-param guard, `Parameterized` priors / guides / rebuild errors |
 | `packages/pyrox/tests/test_pyrox.py` | `pyrox._core`'s exports and types |
-| `packages/pyrox/tests/test_capabilities.py` | `docs/capabilities.md` is current; no name bound to two objects |
+| `tests/test_capabilities.py` | `docs/capabilities.md` is current; no name bound to two objects |
 | `tests/**/test_docstrings.py` (pyrox, pyrox-gp, pyrox-nn), `packages/pyrox-ssm/tests/test_ssm_docstrings.py` | No Sphinx / RST markup in source |
 | `packages/pyrox-lgm/tests/test_import_guard.py`, `packages/pyrox-nn/tests/test_nn_import_guard.py` | pyrox-lgm and pyrox-nn never import pyrox-gp |
 | `packages/pyrox-ssm/tests/test_ssm_import_guard.py` | pyrox-ssm never imports pyrox-gp, pyrox-lgm or pyrox-nn |
@@ -216,13 +216,13 @@ agent can read and follow them):
 | Verify before a PR | `pre-pr-check` |
 | Review a change | `pyrox-review` (+ the read-only `.claude/agents/reuse-reviewer.md` and `model-reviewer.md`) |
 | Write a squash commit message | `squash-commit` |
-| Open or link GitHub issues | `report` (write the body), `gh-issue` (file it), `link-gh-issues` (templates in `.github/ISSUE_TEMPLATE/`; `make gh-labels`, `gh-sub`, `gh-block`, `gh-show`) |
+| Open or link GitHub issues | `report` (write the body), `gh-issue` (file it), `link-gh-issues` (templates in `.github/ISSUE_TEMPLATE/`; `uv run poe gh-labels`, `gh-sub`, `gh-block`, `gh-show`) |
 
 Downstream users get pyrox's guidance through the Claude Code plugin in
 `plugins/pyrox/` (published by `.claude-plugin/marketplace.json`) and
 `docs/llms.txt`; see `docs/agents.md`. When the public API or the modelling
 patterns change, update `plugins/pyrox/skills/bayesian-models-with-pyrox/`
-too: `packages/pyrox/tests/test_plugin_skill.py` runs its worked example
+too: `tests/test_plugin_skill.py` runs its worked example
 (slow tier) and checks that every pyrox name it and the plugin reviewer
 mention still exists.
 
@@ -231,15 +231,18 @@ mention still exists.
 Always run Python tools through `uv run` (never the system Python).
 
 ```bash
-make install              # uv sync --all-groups + pre-commit hooks
-make test                 # every test, no coverage (uv run pytest -v -o addopts=)
-make test-cov             # every test with coverage (fail_under = 80)
-make lint                 # ruff check .   (entire repo)
-make format               # ruff format . && ruff check --fix .
-make typecheck            # ty check on all four package src dirs
-make capabilities         # regenerate docs/capabilities.md
-make docs                 # build the docs site into public/ and check its links
-make docs-serve           # build, then serve it at http://127.0.0.1:8000
+uv run poe install              # uv sync --all-groups + pre-commit hooks
+uv run poe test                 # the unit tier (no coverage)
+uv run poe test-docs            # the tests that read a README, a page or a notebook
+uv run poe test-extended        # the slow and integration tests (CI runs them after the merge)
+uv run poe test-all             # every tier
+uv run poe test-cov             # the unit tier with coverage (fail_under in pyproject.toml)
+uv run poe lint                 # ruff check .   (entire repo)
+uv run poe format               # ruff format . && ruff check --fix .
+uv run poe typecheck            # ty check on all four package src dirs
+uv run poe capabilities         # regenerate docs/capabilities.md
+uv run poe docs                 # build the docs site into public/ and check its links
+uv run poe docs-serve           # build, then serve it at http://127.0.0.1:8000
 ```
 
 Run tests from the repo root (the root `conftest.py` and pytest config apply).
@@ -252,21 +255,26 @@ uv run pytest --no-cov packages/pyrox-gp/tests/gp/test_kernel_classes.py -v
 
 ### Test tiers
 
-- CI ("Tests", `ci.yml`) runs the fast tier (`-m "not slow"`) as one parallel
-  job per package, each gating its own package's coverage at 80 % (75 % for
-  pyrox-xtreme, whose `integration` tests run in a job of their own). On a pull
-  request it runs only the packages the change can affect, on Python 3.13: the
-  core or shared config (`pyproject.toml`, `uv.lock`, `conftest.py`) runs every
-  package, pyrox-gp also runs pyrox-nn (whose tests import it), any package
-  change also runs the core suite (its capability and dependency checks scan
-  every package), and docs or notebooks alone run none. On `main` every package
-  runs on 3.12 and 3.13. The "Tests passed" check summarises the matrix. To
-  reproduce one job: `uv run pytest -m "not slow" -o addopts="" --cov=packages/<pkg>/src --cov-fail-under=80 packages/<pkg>/tests`.
-- `@pytest.mark.slow` marks the expensive tests (convergence sweeps, long
-  SVI / NUTS fits, R-INLA comparisons; the core bridge's short NUTS / SVI
-  checks are unmarked and run in CI). **No workflow runs the slow ones**, so run the slow tests of what you touched
-  locally (`uv run pytest --no-cov -m slow packages/<pkg>/tests/...`).
-- Keep one unmarked, tiny smoke test per feature so the fast tier still
+The tiers, their names and the workflows are the same in every repository of the stack; the rules are in geostack's [testing strategy](https://github.com/jejjohnson/geostack/blob/main/docs/design/testing_strategy.md).
+
+- **Unmarked (unit):** offline, deterministic, at most 5 s. The job summary lists every test over that, and CI fails one that takes over 10 s in a file the pull request changes. The margin is for slow runners and for compilation, which the first test to need a function pays for.
+- **`@pytest.mark.docs`:** reads a README, a docs page, a notebook or a skill card. A docs-only pull request runs only these, so CI fails an unmarked test that opens such a file.
+- **`@pytest.mark.slow`:** correct but over 5 s (convergence sweeps, long SVI / NUTS fits, R-INLA comparisons). Make it smaller first. For a parametrised test, mark only the expensive cases (`pytest.param(64, marks=pytest.mark.slow)`).
+- **`@pytest.mark.integration`:** an end-to-end workflow (an MCMC fit through NumPyro, a subprocess run), or several stack libraries together.
+- **`@pytest.mark.validation`:** compares with a reference outside the repository: published numbers, data, another implementation.
+
+| Event | Tiers |
+|---|---|
+| Pull request | unit and docs, by what changed |
+| Pull request with the `ci:full` label | slow and integration too |
+| Push to main, or `gh workflow run ci.yml --ref <branch>` | unit, docs, slow, integration |
+| Weekly (`full-tests.yml`) | all, on the lowest and the newest Python |
+
+Each lane in `[tool.geostack.ci]` is a job of its own; pyrox-xtreme's runs in float32. A pull request runs the tests of the packages it changes and of every package that depends on them, and the root `tests/`, which holds the checks that read the whole workspace, on any source change. When a package's tests import a sibling that it does not depend on, add the sibling to its `test` dependency group, so that a change there runs them. Coverage of the unit tier, over all packages, is gated by `fail_under` in `pyproject.toml`. A failure on main files an issue labelled `ci-failure`, and the next run that passes the same tests closes it. `uv run --script .github/scripts/ci.py plan origin/main` shows what a branch would run. What differs from other repositories goes in `[tool.geostack.ci]` in `pyproject.toml`; `ci.yml`, `full-tests.yml`, `stack-top.yml` and the `ci*.py` scripts are synced from pypackage_template and are never edited here.
+
+Also:
+
+- Keep one unmarked, tiny smoke test per feature so the unit tier still
   exercises it.
 - The root `conftest.py` enables x64 for the whole session (unless
   `PYROX_TEST_X64=0`, which CI sets for pyrox-xtreme, whose contracts are
@@ -279,19 +287,18 @@ uv run pytest --no-cov packages/pyrox-gp/tests/gp/test_kernel_classes.py -v
 
 All of these must pass, from the repo root:
 
-1. `uv run pytest -m "not slow"` (what CI runs, with the coverage gate), plus
-   the slow tests of what you touched.
+1. `uv run poe test` and `uv run poe test-docs`, plus the slow tests of what you touched.
 2. `uv run --group lint ruff check .` — the **entire** repo, which includes
    every package's `tests/` and `scripts/`. Never lint a subdirectory.
 3. `uv run --group lint ruff format --check .`
-4. `make typecheck` (all four packages; CI checks the same four). In an
-   environment with every extra installed (`make install` plus extras), ty
+4. `uv run poe typecheck` (all four packages; CI checks the same four). In an
+   environment with every extra installed (`uv run poe install` plus extras), ty
    reports two unused `ty: ignore` comments on the optional `gauss_flows`
    imports; CI's environment does not have it, so those two are expected
    locally.
-5. After changing a public API: `make capabilities`, and the `docs/api` page.
+5. After changing a public API: `uv run poe capabilities`, and the `docs/api` page.
 6. After changing a dependency: `uv lock`, and commit `uv.lock`.
-7. After changing docs: `make docs` (it must build and be link-clean; CI checks it on the pull request and deploys from `main`).
+7. After changing docs: `uv run poe docs` (it must build and be link-clean; CI checks it on the pull request and deploys from `main`).
 
 ## Coding principles
 
@@ -368,7 +375,7 @@ operations.
 
 ## Documentation
 
-Two tools, one site for the workspace (`docs/README.md` explains the split): mystmd builds the prose, the explainers and the executed notebooks from `docs/myst.yml`, and Zensical + mkdocstrings builds the API reference from `mkdocs.yml` into `/reference/`. `scripts/build_docs.py` (`make docs`) builds both, assembles them into `public/` and fails on any broken link, including links between the halves; `docs.yml` runs it on every pull request and `pages.yml` deploys `public/` on every push to `main`. mystmd is a Node CLI (`npm install -g mystmd`).
+Two tools, one site for the workspace (`docs/README.md` explains the split): mystmd builds the prose, the explainers and the executed notebooks from `docs/myst.yml`, and Zensical + mkdocstrings builds the API reference from `mkdocs.yml` into `/reference/`. `scripts/build_docs.py` (`uv run poe docs`) builds both, assembles them into `public/` and fails on any broken link, including links between the halves; `docs.yml` runs it on every pull request and `pages.yml` deploys `public/` on every push to `main`. mystmd is a Node CLI (`npm install -g mystmd`).
 
 - **The table of contents** is the `toc` in `docs/myst.yml`, grouped by package; a page missing from it is not built. Page URLs are flat (from the file name), so keep file names unique across the prose tree.
 - **Prose is MyST Markdown**: `:::{note}` directives rather than `!!! note`, `(label)=` before a heading to link to it, and API links as ``[`GPPrior`](xref:api#pyrox_gp.GPPrior)``, which `myst build --strict` checks against the API inventory. Never link to a file under `docs/api/`: mystmd would publish it as a raw download, and `build_docs.py` fails on it.
@@ -379,7 +386,7 @@ Two tools, one site for the workspace (`docs/README.md` explains the split): mys
   `plt.show()`: no `savefig`, no separate image files (the
   `docs/images/readme/` PNGs are README figures). Full standards:
   `.github/instructions/docs-examples.instructions.md`.
-- **The tutorials** live in `docs/notebooks/NN_<chapter>/`, one folder per chapter of the contents on `docs/notebooks/tutorials.md`, and build on the docs workspace package `pyrox-docs` (`docs/pyproject.toml`, import `pyrox_docs`): its `notebooks` extra holds what they import, and its helpers give every figure one look and store it as a palette PNG. The packages never import it. Each display equation is written once with an `eq-<topic>-<name>` label; `make equations` collects them into `docs/equations.md`, which an agent can read instead of every notebook. `packages/pyrox/tests/test_equations.py` and `test_tutorial_notebook_sizes.py` enforce both, and the "Tutorials" section of `.github/instructions/docs-examples.instructions.md` has the rest.
+- **The tutorials** live in `docs/notebooks/NN_<chapter>/`, one folder per chapter of the contents on `docs/notebooks/tutorials.md`, and build on the docs workspace package `pyrox-docs` (`docs/pyproject.toml`, import `pyrox_docs`): its `notebooks` extra holds what they import, and its helpers give every figure one look and store it as a palette PNG. The packages never import it. Each display equation is written once with an `eq-<topic>-<name>` label; `uv run poe equations` collects them into `docs/equations.md`, which an agent can read instead of every notebook. `tests/test_equations.py` and `test_tutorial_notebook_sizes.py` enforce both, and the "Tutorials" section of `.github/instructions/docs-examples.instructions.md` has the rest.
 - **Icons and the logo** come from `docs/assets/render.py`
   (`uv run --no-project python docs/assets/render.py`); the schematics are
   drawn in geostack, under `docs/images/libraries/`.

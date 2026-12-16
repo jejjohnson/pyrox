@@ -14,6 +14,7 @@ from __future__ import annotations
 import jax
 import jax.numpy as jnp
 import jax.random as jr
+import pytest
 from pyrox_ssm import (
     LinearGaussianSSMPrior,
     MarkovGPPrior,
@@ -68,6 +69,7 @@ def _dense_conditional(t_star, mean_fn=None):
     return mean, k(t_star, t_star) - gain @ K_so.T
 
 
+@pytest.mark.slow
 def test_markov_gp_draws_have_the_dense_conditional_joint_moments():
     cond = _prior().condition(Y, jnp.asarray(NOISE), mask=MASK)
     draws = cond.sample(jr.key(0), n_paths=S, t_star=T_STAR)

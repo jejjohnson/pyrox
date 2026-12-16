@@ -86,6 +86,7 @@ def test_car_rejects_isolated_nodes():
 # --- Besag ------------------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_besag_constraints_per_connected_component():
     g = kl.graph_from_edges([0, 1, 3], [1, 2, 4], 5)  # {0,1,2} and {3,4}
     comp = lgm.Besag(g)

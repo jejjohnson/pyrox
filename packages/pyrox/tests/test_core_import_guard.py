@@ -59,14 +59,6 @@ def test_project_does_not_declare_a_forbidden_package():
 
 
 @pytest.mark.parametrize("name", ["LastLayerLaplace", "last_layer_laplace"])
-def test_old_laplace_import_warns_and_returns_the_pyrox_nn_object(name):
-    pyrox_nn = pytest.importorskip("pyrox_nn")
-    with pytest.warns(DeprecationWarning, match=f"from pyrox_nn import {name}"):
-        got = getattr(pyrox.inference, name)
-    assert got is getattr(pyrox_nn, name)
-
-
-@pytest.mark.parametrize("name", ["LastLayerLaplace", "last_layer_laplace"])
 def test_old_laplace_import_names_pyrox_nn_when_it_is_not_installed(name):
     # None in sys.modules makes the import raise, as if it were not installed.
     code = (

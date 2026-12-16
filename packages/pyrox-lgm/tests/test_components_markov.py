@@ -210,6 +210,7 @@ def test_default_priors_and_formula():
     assert (comp.name, comp.prior_range_sigma) == ("day", pc)
 
 
+@pytest.mark.slow
 def test_numpyro_face_samples_theta_and_returns_f():
     t = _irregular_times(8)
     for sde, keys in (

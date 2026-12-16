@@ -65,6 +65,7 @@ def _fit(name, prior, y, **settings):
     return strategy.fit(prior, BernoulliLikelihood(), y, key=jr.key(7))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("name", "matrix_free"),
     [
@@ -93,7 +94,8 @@ def test_stochastic_variances_within_their_standard_error(name, matrix_free) -> 
     np.testing.assert_array_equal(fit.q_var, jnp.maximum(estimate, 0.0))
 
 
-@pytest.mark.parametrize("name", ["pl", pytest.param("ep", marks=pytest.mark.slow)])
+@pytest.mark.slow
+@pytest.mark.parametrize("name", ["pl", "ep"])
 def test_stochastic_fit_mean_within_two_percent(name) -> None:
     """pyrox#552's bar: N = 200 Bernoulli, 200 probes, mean within 2 percent.
 
@@ -173,6 +175,7 @@ def test_laplace_reads_the_key_only_for_q_var() -> None:
         GaussNewtonInference(variance="sampled")
 
 
+@pytest.mark.slow
 def test_defaults_stay_exact() -> None:
     """A dense solver, or N <= 2048, keeps the exact variances and needs no key."""
     prior, y = _problem(30)
@@ -183,6 +186,7 @@ def test_defaults_stay_exact() -> None:
             assert fit.marginal_variance.key is None
 
 
+@pytest.mark.slow
 def test_jit_equals_eager() -> None:
     """The stochastic PL fit traces, with the key as an argument."""
     prior, y = _problem(40)

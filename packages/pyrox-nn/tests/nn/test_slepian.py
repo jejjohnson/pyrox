@@ -6,6 +6,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 import numpyro.handlers as handlers
+import pytest
 from functax.basis.slepian import slepian_cap_basis
 from pyrox_nn import (
     BayesianSlepianEncoder,
@@ -14,6 +15,7 @@ from pyrox_nn import (
 )
 
 
+@pytest.mark.slow
 def test_slepian_encoder_matches_basis_direct_call():
     basis = slepian_cap_basis(4, jnp.deg2rad(45.0), n_modes=5)
     encoder = SlepianEncoder(
@@ -34,6 +36,7 @@ def test_slepian_encoder_matches_basis_direct_call():
     )
 
 
+@pytest.mark.slow
 def test_slepian_encoder_lonlat_shape_and_eigenvalue_weighting():
     basis = slepian_cap_basis(3, jnp.deg2rad(60.0), n_modes=4)
     weighted = SlepianEncoder(basis=basis, input_mode="lonlat")
@@ -50,6 +53,7 @@ def test_slepian_encoder_lonlat_shape_and_eigenvalue_weighting():
     )
 
 
+@pytest.mark.slow
 def test_hybrid_spherical_slepian_encoder_concatenates_features():
     encoder = HybridSphericalSlepianEncoder.from_cap(
         sh_l_max=2,
@@ -65,6 +69,7 @@ def test_hybrid_spherical_slepian_encoder_concatenates_features():
     assert encoder.num_features == 13
 
 
+@pytest.mark.slow
 def test_bayesian_slepian_encoder_registers_cap_sites():
     encoder = BayesianSlepianEncoder(
         l_max=2,
@@ -80,6 +85,7 @@ def test_bayesian_slepian_encoder_registers_cap_sites():
     assert encoder(lonlat).shape == (1, 3)
 
 
+@pytest.mark.slow
 def test_bayesian_slepian_encoder_named_siblings_get_distinct_sites():
     """Two encoders in one model disambiguate via per-instance pyrox_name
     (unnamed siblings share the class-name scope and would collide in a

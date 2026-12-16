@@ -1,6 +1,6 @@
 [project]
 name = "pyrox-xtreme"
-version = "0.0.4"
+version = "0.0.5"
 description = "Extreme value modelling in JAX and NumPyro: GEV, GPD, Gumbel, Fréchet and Weibull distributions, temporal, spatial and spatiotemporal point processes, and xarray extraction of block maxima and threshold exceedances."
 authors = [
     {name="J. Emmanuel Johnson", email="jemanjohnson34@gmail.com"},
@@ -81,7 +81,7 @@ tutorials = [
 
 [tool.uv.sources]
 # xrreader is not on PyPI; the tutorials group resolves it from GitHub.
-xrreader = { git = "https://github.com/jejjohnson/xrreader.git" }
+xrreader = { git = "https://github.com/jejjohnson/xrreader.git", tag = "v0.0.2" }
 # integrix is not on PyPI; v0.0.17 was the first tag with `VolterraOperator`
 # (integrix#138), in step with pyrox-gp's integrix source and the root override.
 integrix = { git = "https://github.com/jejjohnson/integrix.git", tag = "v0.0.18" }

@@ -30,6 +30,7 @@ def _data():
 # --- the prior and the model that holds it -----------------------------------
 
 
+@pytest.mark.slow
 def test_an_lgm_built_from_a_prior_is_the_same_model():
     components, fixed = _parts()
     data, u = _data(), jnp.array([0.3, 0.7, -0.2])
@@ -116,6 +117,7 @@ def test_draws_of_an_intrinsic_component_leave_its_null_space_empty():
     assert draws.std() > 0.1
 
 
+@pytest.mark.slow
 def test_every_component_family_draws():
     import kernellib as kl
 
@@ -156,7 +158,10 @@ def _dense_marginal(prior, theta, data, noise_var):
     return multivariate_normal(np.zeros(A.shape[0]), cov_y).logpdf(data["y"])
 
 
-@pytest.mark.parametrize("component", [lgm.RW1(N, name="t"), lgm.AR1(N, name="t")])
+@pytest.mark.parametrize(
+    "component",
+    [pytest.param(lgm.RW1(N, name="t"), marks=pytest.mark.slow), lgm.AR1(N, name="t")],
+)
 def test_log_marginal_is_the_dense_gaussian_density(component):
     prior = lgm.LGMPrior((component,), lgm.FixedEffects(("intercept",)))
     data = _data()
@@ -190,6 +195,7 @@ def test_log_posterior_theta_is_the_log_marginal_plus_the_hyperprior(likelihood)
     assert float(whole) == float(parts)
 
 
+@pytest.mark.slow
 def test_log_marginal_gradient_matches_central_differences():
     prior, data = lgm.LGMPrior(*_parts()), _data()
     model = lgm.LGM(prior, likelihood=lgm.Poisson())
@@ -206,6 +212,7 @@ def test_log_marginal_gradient_matches_central_differences():
         assert np.isclose(float(jax.grad(f)(1.3)), float(fd), rtol=1e-6)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("component", "index"),
     [
@@ -234,6 +241,7 @@ def test_the_noise_variance_is_a_scalar():
         lgm.LGMPrior(*_parts()).log_marginal({"t.tau": 1.0, "g.tau": 1.0}, _data(), [1])
 
 
+@pytest.mark.slow
 def test_an_unread_part_of_a_graph_keeps_the_evidence():
     import kernellib as kl
     from scipy.stats import multivariate_normal

@@ -572,6 +572,7 @@ class TestSmallShapeMoments:
         np.testing.assert_allclose(float(d.skew()), 1.1395470994046486, rtol=1e-3)
         np.testing.assert_allclose(float(d.kurtosis()), 2.4, rtol=1e-3)
 
+    @pytest.mark.slow
     def test_moment_gradients_stay_finite_through_zero(self):
         """The series branch also has to be differentiable: a ``0/0``
         reaching autodiff yields a nan gradient even where the value

@@ -50,7 +50,7 @@ colab = [
 # diffrax / matfree transitively, hence an extra rather than a hard
 # dependency. Pinned by commit, matching geonnax.
 flows = [
-    "gauss-flows @ git+https://github.com/jejjohnson/gauss_flows.git@bdb23f076ebaaf1ba042aa52ea593487cef3204e",
+    "gauss-flows @ git+https://github.com/jejjohnson/gauss_flows.git@v0.1.9",
 ]
 
 [project.urls]

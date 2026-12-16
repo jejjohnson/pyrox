@@ -157,6 +157,7 @@ def test_two_instances_distinct_names():
 # --- transforms and inference --------------------------------------------------
 
 
+@pytest.mark.slow
 def test_jit_and_grad():
     layer = SphericalHarmonicFeatures.init(l_max=6, kernel=Matern(nu=1.5))
     x = _unit_points(jr.key(0), 8)
@@ -212,6 +213,7 @@ def test_output_dtype_follows_input():
     assert f.dtype == jnp.float32
 
 
+@pytest.mark.slow
 def test_svi_and_predictive_smoke():
     layer = SphericalHarmonicFeatures.init(
         l_max=1, kernel=Matern(nu=1.5), pyrox_name="shf"

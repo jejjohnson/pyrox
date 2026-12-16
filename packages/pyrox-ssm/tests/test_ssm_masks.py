@@ -77,6 +77,7 @@ def _f_marginals(prior: MarkovGPPrior, m, P) -> tuple[jax.Array, jax.Array]:
 # --- mask=None is today's result -----------------------------------------
 
 
+@pytest.mark.slow
 def test_mask_none_is_the_unmasked_filter_bit_for_bit() -> None:
     """Every Gaussian entry point with ``mask=None`` equals the all-ones path.
 
@@ -118,7 +119,7 @@ def test_mask_none_is_the_unmasked_filter_bit_for_bit() -> None:
 @pytest.mark.parametrize(
     "strategy",
     [
-        pytest.param(LaplaceMarkovInference(max_iter=5), id="laplace"),
+        pytest.param(LaplaceMarkovInference(max_iter=5), id="laplace", marks=SLOW),
         pytest.param(
             GaussNewtonMarkovInference(max_iter=5), id="gauss-newton", marks=SLOW
         ),
@@ -162,6 +163,7 @@ def test_mask_none_matches_the_unmasked_sparse_elbo() -> None:
 # --- masking a step equals dropping it -----------------------------------
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("order", [0, 1], ids=["matern12", "matern32"])
 def test_masking_step_k_equals_dropping_it(order: int) -> None:
     times, y = _series()
@@ -187,6 +189,7 @@ def test_masking_step_k_equals_dropping_it(order: int) -> None:
         assert jnp.allclose(a, b, rtol=RTOL, atol=1e-13)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "strategy",
     [
@@ -290,6 +293,7 @@ def test_sparse_elbo_masking_equals_dropping(gaussian: bool) -> None:
 # --- NaN safety ----------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_nan_at_a_masked_step_gives_a_finite_gradient() -> None:
     times, y = _series()
     keep = _mask_k()
@@ -386,6 +390,7 @@ def _run_pooled_nuts(num_warmup: int, num_samples: int):
     return mcmc
 
 
+@pytest.mark.slow
 def test_pooled_two_site_model_runs_under_nuts_smoke() -> None:
     mcmc = _run_pooled_nuts(num_warmup=5, num_samples=5)
     samples = mcmc.get_samples()

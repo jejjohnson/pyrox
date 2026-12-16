@@ -138,7 +138,7 @@ see.
 - New names: in their subpackage `__all__` (and the top-level
   `src/pyrox_xtreme/__init__.py` for distributions and `pyrox_xtreme.primitives`), in
   the `members:` list of the right section of their `docs/api/xtreme/*.md` page,
-  and `../../docs/capabilities.md` regenerated (`make capabilities`).
+  and `../../docs/capabilities.md` regenerated (`uv run poe capabilities`).
 - Docstrings: Google style (NumPy style in `extraction/`); the formula, the
   parameterisation and its relation to scipy's sign convention, a
   reference for a published method, and an `Examples:` block that is

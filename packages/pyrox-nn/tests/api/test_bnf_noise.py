@@ -217,7 +217,7 @@ def test_config_validation():
         ).fit(df, seed=0)
 
 
-@pytest.mark.parametrize("kind", ["map", "vi"])
+@pytest.mark.parametrize("kind", ["map", pytest.param("vi", marks=pytest.mark.slow)])
 def test_learned_noise_with_sigma_column_fits_and_predicts(kind):
     df, _ = _hetero_df(0, 40)
     est = BNFEstimator(

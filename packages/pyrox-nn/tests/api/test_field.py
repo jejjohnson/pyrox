@@ -152,7 +152,9 @@ def test_multi_output_field_is_rejected():
 # -- fitting on arrays ----------------------------------------------------------
 
 
-@pytest.mark.parametrize("inference", ["map", "vi"])
+@pytest.mark.parametrize(
+    "inference", ["map", pytest.param("vi", marks=pytest.mark.slow)]
+)
 def test_fit_and_predict_shapes(inference):
     x, y, sigma = _data(0, 20)
     est = NeuralFieldEstimator(
@@ -301,6 +303,7 @@ def test_map_rejects_fields_that_draw_prng_keys():
     assert fitted.predict(x).shape == (10,)
 
 
+@pytest.mark.slow
 def test_vi_padding_invariance_of_the_fit():
     x, y, _ = _data(5, 20)
     est = NeuralFieldEstimator(

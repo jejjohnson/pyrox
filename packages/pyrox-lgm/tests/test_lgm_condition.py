@@ -65,7 +65,14 @@ COMPONENTS = [lgm.RW1(N, name="t"), lgm.RW2(N, name="t"), lgm.AR1(N, name="t")]
 # --- Gaussian noise: exact ---------------------------------------------------
 
 
-@pytest.mark.parametrize("component", COMPONENTS, ids=["rw1", "rw2", "ar1"])
+@pytest.mark.parametrize(
+    "component",
+    [
+        pytest.param(COMPONENTS[0], id="rw1", marks=pytest.mark.slow),
+        pytest.param(COMPONENTS[1], id="rw2", marks=pytest.mark.slow),
+        pytest.param(COMPONENTS[2], id="ar1"),
+    ],
+)
 def test_condition_is_the_dense_posterior(component):
     prior, data = _prior(component), _data()
     posterior = prior.condition(THETA, data, NOISE)
@@ -159,6 +166,7 @@ def test_an_unconverged_fit_says_so():
 # --- transforms --------------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_condition_under_jit_and_its_gradient():
     prior, data = _prior(COMPONENTS[0]), _data()
     A = prior.projector(data)
@@ -261,6 +269,7 @@ def _several(name):
     return components, {k: v for k, v in data.items() if v is not None}
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("fixed", [(), ("intercept",)], ids=["bare", "intercept"])
 @pytest.mark.parametrize("name", SEVERAL)
 def test_a_singular_precision_still_gives_the_exact_posterior(name, fixed):
@@ -286,6 +295,7 @@ def test_a_singular_precision_still_gives_the_exact_posterior(name, fixed):
     assert np.allclose(eta_var, np.diag(A @ cov @ A.T), atol=1e-8)
 
 
+@pytest.mark.slow
 def test_an_improper_posterior_is_an_error():
     # An RW2 leaves its trend to the data. Nothing fixes it when the only reading
     # is at the centre, where the trend is zero, or in a replicate with none.

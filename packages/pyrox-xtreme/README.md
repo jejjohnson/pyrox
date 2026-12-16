@@ -335,13 +335,13 @@ The package is developed inside the workspace, so clone the repository and run t
 ```bash
 git clone https://github.com/jejjohnson/pyrox.git
 cd pyrox
-make install                                                                         # uv sync --all-groups + pre-commit hooks
-PYROX_TEST_X64=0 uv run pytest --no-cov -m "not slow and not integration" packages/pyrox-xtreme/tests   # the fast tests, in float32 as CI runs them
-make lint                                                                            # ruff check on the whole repo
-make typecheck                                                                       # ty check on every package
+uv run poe install                                                                         # uv sync --all-groups + pre-commit hooks
+PYROX_TEST_X64=0 uv run pytest --no-cov -m "not slow and not integration and not validation" packages/pyrox-xtreme/tests   # the unit and docs tests, in float32 as CI runs them
+uv run poe lint                                                                            # ruff check on the whole repo
+uv run poe typecheck                                                                       # ty check on every package
 ```
 
-`make help` lists every task. The root [`AGENTS.md`](../../AGENTS.md) holds the rules for the whole workspace, and this package's [`AGENTS.md`](AGENTS.md) adds the numerical contracts and the test markers.
+`uv run poe` lists every task. The root [`AGENTS.md`](../../AGENTS.md) holds the rules for the whole workspace, and this package's [`AGENTS.md`](AGENTS.md) adds the numerical contracts and the test markers.
 
 ## 🎓 References
 

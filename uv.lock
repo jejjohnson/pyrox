@@ -865,7 +865,7 @@ jax = [
 [[package]]
 name = "gauss-flows"
 version = "0.1.9"
-source = { git = "https://github.com/jejjohnson/gauss_flows.git?rev=bdb23f076ebaaf1ba042aa52ea593487cef3204e#bdb23f076ebaaf1ba042aa52ea593487cef3204e" }
+source = { git = "https://github.com/jejjohnson/gauss_flows.git?rev=v0.1.9#bdb23f076ebaaf1ba042aa52ea593487cef3204e" }
 dependencies = [
     { name = "diffrax" },
     { name = "einops" },
@@ -2280,6 +2280,18 @@ wheels = [
 ]
 
 [[package]]
+name = "poethepoet"
+version = "0.49.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyyaml" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/4e/7e/160d391368d359f7dd6dd647575499c395687beb4a6b2ebfbfbf8a20b817/poethepoet-0.49.0.tar.gz", hash = "sha256:256b72c057b5f60341bbe09498212939e558341fac4ab59d0ce478aca04f0d2a", size = 157750, upload-time = "2026-10-15T06:08:57.094Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a1/f5/a2404b9cb3c299cd148533d07e1a378b60aa4ae640c69fb522596ca157ae/poethepoet-0.49.0-py3-none-any.whl", hash = "sha256:97b456f3c52c9af75d4bc504e0f5cfee44545a84f446ba645a0a8f6a0131422f", size = 195985, upload-time = "2026-10-15T06:08:55.332Z" },
+]
+
+[[package]]
 name = "pre-commit"
 version = "4.6.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2624,7 +2636,7 @@ dependencies = [
 requires-dist = [
     { name = "equinox", specifier = ">=0.13.8" },
     { name = "flowjax", specifier = ">=0.9" },
-    { name = "gauss-flows", git = "https://github.com/jejjohnson/gauss_flows.git?rev=bdb23f076ebaaf1ba042aa52ea593487cef3204e" },
+    { name = "gauss-flows", git = "https://github.com/jejjohnson/gauss_flows.git?rev=v0.1.9" },
     { name = "jax", specifier = ">=0.10.1" },
     { name = "jaxtyping", specifier = ">=0.2.36" },
     { name = "numpyro", specifier = ">=0.21" },
@@ -2692,7 +2704,7 @@ requires-dist = [
     { name = "einx", specifier = ">=0.4.3" },
     { name = "flowjax", specifier = ">=0.9" },
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.7" },
-    { name = "gauss-flows", marker = "extra == 'flows'", git = "https://github.com/jejjohnson/gauss_flows.git?rev=bdb23f076ebaaf1ba042aa52ea593487cef3204e" },
+    { name = "gauss-flows", marker = "extra == 'flows'", git = "https://github.com/jejjohnson/gauss_flows.git?rev=v0.1.9" },
     { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-v0.10.0" },
     { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-v0.10.0" },
     { name = "integrix", git = "https://github.com/jejjohnson/integrix.git?tag=v0.0.18" },
@@ -2758,6 +2770,7 @@ dev = [
     { name = "loguru" },
     { name = "optax" },
     { name = "pandas" },
+    { name = "poethepoet" },
     { name = "pre-commit" },
     { name = "pyrox" },
     { name = "pyrox-flows" },
@@ -2804,6 +2817,7 @@ dev = [
     { name = "loguru", specifier = ">=0.7" },
     { name = "optax", specifier = ">=0.2.8" },
     { name = "pandas", specifier = ">=3.0.3" },
+    { name = "poethepoet", specifier = ">=0.49.0" },
     { name = "pre-commit", specifier = ">=4.6.0" },
     { name = "pyrox", editable = "packages/pyrox" },
     { name = "pyrox-flows", editable = "packages/pyrox-flows" },
@@ -2873,6 +2887,11 @@ xarray = [
     { name = "xarray" },
 ]
 
+[package.dev-dependencies]
+test = [
+    { name = "pyrox-gp" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "argminax", git = "https://github.com/jejjohnson/argminax.git?tag=v0.1.2" },
@@ -2895,6 +2914,9 @@ requires-dist = [
     { name = "xarray", marker = "extra == 'xarray'", specifier = ">=2025.1" },
 ]
 provides-extras = ["optax", "bnf", "xarray", "colab"]
+
+[package.metadata.requires-dev]
+test = [{ name = "pyrox-gp", editable = "packages/pyrox-gp" }]
 
 [[package]]
 name = "pyrox-ssm"
@@ -2929,7 +2951,7 @@ requires-dist = [
     { name = "equinox", specifier = ">=0.13.8" },
     { name = "filterax", marker = "extra == 'ensemble'", git = "https://github.com/jejjohnson/filterax?rev=v0.0.10" },
     { name = "flowjax", marker = "extra == 'flows'", specifier = ">=0.9" },
-    { name = "gauss-flows", marker = "extra == 'flows'", git = "https://github.com/jejjohnson/gauss_flows.git?rev=bdb23f076ebaaf1ba042aa52ea593487cef3204e" },
+    { name = "gauss-flows", marker = "extra == 'flows'", git = "https://github.com/jejjohnson/gauss_flows.git?rev=v0.1.9" },
     { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-v0.10.0" },
     { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-v0.10.0" },
     { name = "lineax", specifier = ">=0.1.1" },
@@ -2942,7 +2964,7 @@ provides-extras = ["flows", "ensemble"]
 
 [[package]]
 name = "pyrox-xtreme"
-version = "0.0.4"
+version = "0.0.5"
 source = { editable = "packages/pyrox-xtreme" }
 dependencies = [
     { name = "einops" },
@@ -3029,7 +3051,7 @@ tutorials = [
     { name = "pyrox", editable = "packages/pyrox" },
     { name = "seaborn", specifier = ">=0.13" },
     { name = "shapely", specifier = ">=2.0" },
-    { name = "xrreader", extras = ["cds-insitu"], git = "https://github.com/jejjohnson/xrreader.git" },
+    { name = "xrreader", extras = ["cds-insitu"], git = "https://github.com/jejjohnson/xrreader.git?tag=v0.0.2" },
 ]
 
 [[package]]
@@ -3879,7 +3901,7 @@ wheels = [
 [[package]]
 name = "xrreader"
 version = "0.0.2"
-source = { git = "https://github.com/jejjohnson/xrreader.git#358c69ef2bb52399e41d678d26726d1216dbc25a" }
+source = { git = "https://github.com/jejjohnson/xrreader.git?tag=v0.0.2#358c69ef2bb52399e41d678d26726d1216dbc25a" }
 dependencies = [
     { name = "numpy" },
     { name = "pandas" },

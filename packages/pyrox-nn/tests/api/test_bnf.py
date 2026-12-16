@@ -26,6 +26,7 @@ def _toy_dataset(seed: int = 42, n: int = 200, train_frac: float = 0.5):
 # -- API contract tests -----------------------------------------------------
 
 
+@pytest.mark.slow
 def test_bnf_estimator_returns_fitted_bnf():
     df_train, _, _, _ = _toy_dataset()
     est = BNFEstimator(
@@ -43,6 +44,7 @@ def test_bnf_estimator_returns_fitted_bnf():
     assert fitted.losses.shape == (2, 200)
 
 
+@pytest.mark.slow
 def test_bnf_estimator_predict_shape():
     df_train, df_test, _, _ = _toy_dataset()
     est = BNFEstimator(
@@ -60,6 +62,7 @@ def test_bnf_estimator_predict_shape():
     assert mean.shape == (len(df_test),)
 
 
+@pytest.mark.slow
 def test_bnf_estimator_predict_quantiles_shape():
     df_train, df_test, _, _ = _toy_dataset()
     est = BNFEstimator(
@@ -89,6 +92,7 @@ def test_bnf_estimator_vi_inference_kind():
     assert est.inference_kind == "vi"
 
 
+@pytest.mark.slow
 def test_bnf_estimator_standardize_subset_end_to_end():
     """`standardize_columns` as a strict subset must not break fit/predict.
 
@@ -214,6 +218,7 @@ def test_bnf_estimator_encoder_sees_columns_in_dataframe_units():
     np.testing.assert_allclose(seen, df[["lat", "lon"]].to_numpy(), atol=1e-5)
 
 
+@pytest.mark.slow
 def test_bnf_estimator_with_encoder_fits_and_predicts():
     from geonnax import SphericalHarmonicEncoder
 

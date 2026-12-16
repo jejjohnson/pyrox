@@ -171,6 +171,7 @@ def _dense_reference(cond, X_star):
     )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("D", [1, 2])
 def test_full_cov_matches_dense_joint_reference(D):
     cond, X_star = _condition(px.RBF(init_lengthscale=0.5), D)
@@ -181,6 +182,7 @@ def test_full_cov_matches_dense_joint_reference(D):
     np.testing.assert_allclose(post.cov, ref_cov, atol=1e-9)
 
 
+@pytest.mark.slow
 def test_full_cov_matrix_free_cg_matches_dense_joint_reference():
     solver = px.preconditioned_cg_solver(rank=10, key=jr.key(0), rtol=1e-10, atol=1e-10)
     cond, X_star = _condition(

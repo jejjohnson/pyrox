@@ -155,6 +155,7 @@ def _zip_model(times, y, max_iter):
     )
 
 
+@pytest.mark.slow
 def test_zero_inflated_poisson_markov_laplace_smoke() -> None:
     """The ZIP evidence is finite and differentiable in the gate and the kernel."""
     times, y = _zip_series(12)

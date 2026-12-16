@@ -12,8 +12,13 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
 
-ROOT = Path(__file__).resolve().parents[3]
+
+pytestmark = pytest.mark.docs
+
+
+ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "equations.py"
 
 _spec = importlib.util.spec_from_file_location("equations", SCRIPT)
@@ -33,7 +38,7 @@ def test_tutorials_keep_the_equation_rules() -> None:
 def test_equation_bank_is_current() -> None:
     current = equations.BANK.read_text(encoding="utf-8")
     assert current == equations.render(equations.collect()), (
-        "docs/equations.md is stale: run `make equations`"
+        "docs/equations.md is stale: run `uv run poe equations`"
     )
 
 
