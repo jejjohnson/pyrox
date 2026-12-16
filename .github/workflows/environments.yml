@@ -31,7 +31,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Per-package LICENSE copies match the root LICENSE
-        run: for f in packages/*/LICENSE; do cmp LICENSE "$f"; done
+        run: for f in packages/*/LICENSE docs/LICENSE; do cmp LICENSE "$f"; done
       - name: Build every package (sdist, then wheel from the sdist)
         run: uv build --all-packages -o dist
       - name: Every sdist and wheel carries the license text
