@@ -26,6 +26,8 @@ Families currently available:
   (``ScheduleRetention`` for overpasses and clouds).
 * Markov-modulated Poisson (``MarkovModulatedPoisson``) — an on–off source
   with its persistency in closed form and the forward filter of its state.
+* On–off source with held rate levels (``OnOffRateSource``) — the same chain
+  with S emission levels, observed as a panel at satellite overpasses.
 
 Padded-buffer invariant
 -----------------------
@@ -105,6 +107,7 @@ from pyrox_xtreme.point_processes._results import (
     SpatialSampleResult,
     SpatiotemporalSampleResult,
 )
+from pyrox_xtreme.point_processes.operators.onoff import OnOffRateSource
 
 
 __all__ = [
@@ -113,6 +116,7 @@ __all__ = [
     "MarkedSampleResult",
     "MarkedSpatialSampleResult",
     "MarkedSpatiotemporalSampleResult",
+    "OnOffRateSource",
     "RectangularDomain",
     "SampleResult",
     "SpatialSampleResult",

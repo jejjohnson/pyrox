@@ -43,6 +43,7 @@ def _make_bernoulli_timeseries(N: int = 16):
     return prior, times, y
 
 
+@pytest.mark.slow
 def test_markov_laplace_smoke_tiny() -> None:
     """Fast smoke for ``LaplaceMarkovInference`` fit + predict on a tiny grid.
 
@@ -206,6 +207,7 @@ def test_prior_marginal_variance_grows_for_a_trend_prior() -> None:
     assert jnp.allclose(var, expected, rtol=1e-6)
 
 
+@pytest.mark.slow
 def test_markov_laplace_runs_with_a_trend_prior() -> None:
     """The motivating case: a non-Gaussian likelihood over a trend prior."""
     N = 16
@@ -359,7 +361,7 @@ def _ep_sites(cav_mean, cav_var, y):
 @pytest.mark.parametrize(
     ("markov", "target_sites"),
     [
-        (PosteriorLinearizationMarkov, _pl_sites),
+        pytest.param(PosteriorLinearizationMarkov, _pl_sites, marks=pytest.mark.slow),
         (ExpectationPropagationMarkov, _ep_sites),
     ],
 )

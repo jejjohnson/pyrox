@@ -13,22 +13,23 @@ honestly: what ran, what passed, what was skipped and why.
 ```bash
 uv run --group lint ruff check .          # entire repo, incl. every package's tests/ and scripts/
 uv run --group lint ruff format --check .
-make typecheck                            # ty on all four packages
-uv run pytest -m "not slow"               # the whole fast tier, with the 80 % coverage gate (CI runs it per package)
+uv run poe typecheck                            # ty on all four packages
+uv run poe test-cov                             # the unit tier with the coverage gate
+uv run poe test-docs                            # the tests that read a README, a page or a notebook
 ```
 
 While iterating, run the touched package's tests with `--no-cov` (a subset
 never reaches the coverage gate):
 `uv run pytest --no-cov packages/<package>/tests -m "not slow"`.
 
-`make typecheck` in an environment with every extra installed reports two
+`uv run poe typecheck` in an environment with every extra installed reports two
 unused `ty: ignore` comments on the optional `gauss_flows` imports; those two
 are expected locally (CI's environment lacks the extra). Any
 other diagnostic is yours.
 
 ## The slow tests of what you touched
 
-No workflow runs `@pytest.mark.slow`, so run them yourself and say so in the
+CI runs `@pytest.mark.slow` only after the merge or with the `ci:full` label, so run them yourself and say so in the
 PR:
 
 ```bash
@@ -42,8 +43,8 @@ pyrox-nn too; pyrox-lgm changes run `test_inla.py` and
 ## When the public API changed
 
 ```bash
-make capabilities
-uv run pytest --no-cov packages/pyrox/tests/test_capabilities.py
+uv run poe capabilities
+uv run pytest --no-cov tests/test_capabilities.py
 ```
 
 …and add the `::: package.Name` entry to the `docs/api` page (no test
@@ -56,7 +57,7 @@ skill.
 
 ## When docs or docstrings changed
 
-`make docs` must build (non-strict; it renders 29 executed notebooks, so it
+`uv run poe docs` must build (non-strict; it renders 29 executed notebooks, so it
 takes several minutes). Docstrings: no Sphinx markup
 (`tests/**/test_docstrings.py`).
 

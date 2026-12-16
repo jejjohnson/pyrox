@@ -308,6 +308,7 @@ def test_dense_prior_is_unchanged(name):
 _SITE_LOOP = ("PosteriorLinearization", "ExpectationPropagation")
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "name",
     [

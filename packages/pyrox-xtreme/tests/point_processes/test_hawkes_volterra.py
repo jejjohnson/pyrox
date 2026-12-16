@@ -285,6 +285,7 @@ _OLD_AND_NEW = textwrap.dedent(
 )
 
 
+@pytest.mark.slow
 def test_float64_unchanged_to_1e_12():
     """Log-likelihood, intensity, compensator and gradients unchanged to 10⁻¹².
 

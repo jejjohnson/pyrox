@@ -84,6 +84,7 @@ def test_pl_and_ep_evidence_sit_beside_laplace_on_bernoulli():
         assert abs(float(cond.log_marginal_approx - laplace.log_marginal_approx)) < 1.0
 
 
+@pytest.mark.slow
 def test_evidence_stays_on_scale_with_floored_sites():
     # Student-t readings with spikes: sites at the outliers are floored to a
     # tiny precision, whose huge pseudo-targets made the uncorrected marginal

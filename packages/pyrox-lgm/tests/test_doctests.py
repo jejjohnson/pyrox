@@ -15,8 +15,16 @@ MODULES = sorted(
 )
 
 
-# The inla() example runs a full fit (~20 s of compilation): slow tier.
-_SLOW = {"pyrox_lgm._inla"}
+# These examples run whole fits (6 to 27 s, most of it compilation): slow tier.
+_SLOW = {
+    "pyrox_lgm._components._areal",
+    "pyrox_lgm._components._temporal",
+    "pyrox_lgm._condition",
+    "pyrox_lgm._diagnostics",
+    "pyrox_lgm._inla",
+    "pyrox_lgm._model",
+    "pyrox_lgm._numpyro",
+}
 
 
 @pytest.mark.parametrize(

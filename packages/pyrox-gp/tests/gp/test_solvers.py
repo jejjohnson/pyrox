@@ -47,6 +47,7 @@ def _no_kernel_matrix(monkeypatch):
     monkeypatch.setattr(KernelOperator, "as_matrix", forbidden)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("name", list(PRESETS))
 def test_preset_smoke(name, monkeypatch):
     # one key at rank 150 and rtol 1e-8: the predictions match dense at
@@ -111,6 +112,7 @@ def test_presets_on_a_site_system(name, monkeypatch):
     np.testing.assert_allclose(got.mean, dense.mean, atol=1e-6)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("name", list(PRESETS))
 def test_fitc_preset(name, monkeypatch):
     """preconditioner="fitc" builds gaussx's FITCPreconditioner (gaussx#824).
@@ -152,6 +154,7 @@ def test_fitc_preset(name, monkeypatch):
     np.testing.assert_allclose(got.mean, dense.mean, atol=1e-6)
 
 
+@pytest.mark.slow
 def test_fitc_is_gaussx_fitc_at_drawn_training_inputs():
     """The preset's P is `FITCPreconditioner.from_kernel` at R drawn inputs.
 
@@ -237,7 +240,9 @@ def test_presets_are_ordinary_strategies():
     assert isinstance(keyed, gaussx_linalg.AbstractSolverStrategy)
 
 
-@pytest.mark.parametrize("logdet", ["slq", "nystrom"])
+@pytest.mark.parametrize(
+    "logdet", [pytest.param("slq", marks=pytest.mark.slow), "nystrom"]
+)
 def test_deprecated_alias(logdet):
     # It warns, and builds the matfree_solver strategy with its old
     # defaults, so a scalar-noise system gets the same numbers.

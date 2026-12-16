@@ -211,6 +211,18 @@ Events at a rate set by a hidden continuous-time Markov chain with generator $G$
         - mmpp_forward_filter
         - mmpp_sample
 
+## Panel-observed Markov chains
+
+The forward filter of a continuous-time Markov chain seen only at observation times, through observation terms the caller supplies: $\tilde\phi_k = \phi_{k-1} \exp(G \Delta t_k) \mathrm{diag}(e_k)$, renormalised every step, with the log-likelihood $\sum_k \log c_k$.
+
+::: pyrox_xtreme.point_processes.primitives
+    options:
+      merge_init_into_class: true
+      show_root_heading: false
+      show_root_toc_entry: false
+      members:
+        - panel_forward_filter
+
 ## Marks
 
 Marked processes factorise as *ground process × mark distribution*, so the

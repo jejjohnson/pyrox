@@ -83,7 +83,7 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
 1. **Search the capability index.** The workspace's [`docs/capabilities.md`](../../docs/capabilities.md)
    lists every public name, each once at its subpackage home, grouped by the
    module that defines it, with a one-line summary. It is generated
-   (`make capabilities`) and checked by `packages/pyrox/tests/test_capabilities.py`.
+   (`uv run poe capabilities`) and checked by `tests/test_capabilities.py`.
 2. **Search the shared private helpers** in the table below.
 3. **If it is missing, add it at its layer**, in the module that owns the
    concept: the maths of a new quantity as a primitive first, then the class
@@ -226,7 +226,7 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
 - Export a public name from its subpackage `__init__.py` (import + `__all__`)
   — and from `src/pyrox_xtreme/__init__.py` if it is a distribution class or a
   `pyrox_xtreme.primitives` function — add it to the `members:` list of the right
-  section on its `docs/api/xtreme/*.md` page, and run `make capabilities`.
+  section on its `docs/api/xtreme/*.md` page, and run `uv run poe capabilities`.
 - `tests/test_xtreme_docs_api_coverage.py` fails when a name in a documented
   module's `__all__` is on no page, on two, or listed but no longer
   exported.
@@ -255,8 +255,8 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
 | `tests/test_xtreme_docs_api_coverage.py` | Every public name on exactly one `docs/api/xtreme/` page, no stale entries |
 | `tests/test_xtreme_plugin_skill.py` | The downstream plugin's names exist; its worked example runs and its claims hold (slow) |
 
-| `packages/pyrox/tests/test_capabilities.py` | The workspace index is current; no name bound to two objects across the packages, outside the operator / wrapper pattern |
-| `packages/pyrox/tests/test_dependency_rules.py` | Every import of a stack library is declared, and none sits above pyrox in geostack's graph |
+| `tests/test_capabilities.py` | The workspace index is current; no name bound to two objects across the packages, outside the operator / wrapper pattern |
+| `tests/test_dependency_rules.py` | Every import of a stack library is declared, and none sits above pyrox in geostack's graph |
 
 ## Recipes
 
@@ -276,19 +276,20 @@ Downstream users get pyrox-xtreme's guidance through the Claude Code plugin in `
 Run them from the repo root, so the root `conftest.py` and pytest configuration apply:
 
 ```bash
-uv run pytest --no-cov -m "not slow and not integration" packages/pyrox-xtreme/tests
+uv run pytest --no-cov -m "not slow and not integration and not validation" packages/pyrox-xtreme/tests
 ```
 
 The `[threshold]` extra (scikit-learn) is in the dev group, so `tests/test_xtreme_quantile_regression.py` runs instead of skipping. The `notebooks` and `tutorials` dependency groups in this package's `pyproject.toml` are needed only to re-run the notebooks under `docs/xtreme/` (`uv sync --package pyrox-xtreme --group notebooks`).
 
 | Marker | Meaning | Runs in CI |
 |---|---|---|
-| *(none)* | fast: primitives, oracles, gradients, extraction | the "Tests" job for pyrox-xtreme |
-| `integration` | end-to-end MCMC fits, subprocess runs | its own step in that job, after the fast tier |
-| `slow` | samplers, Monte Carlo, `jit` + `grad` sweeps | no workflow; run the slow tests of what you touched locally |
+| *(none)* | primitives, oracles, gradients, extraction, at most 5 s each | every pull request that can affect pyrox-xtreme |
+| `docs` | read the plugin, the API pages or a README | every pull request that changes source or docs |
+| `integration` | end-to-end MCMC fits, subprocess runs | after the merge, or with the `ci:full` label |
+| `slow` | samplers, Monte Carlo, `jit` + `grad` sweeps | after the merge, or with the `ci:full` label; run those of what you touched locally |
 
 - Add `@pytest.mark.slow` to any new test that draws point-process realisations or does a statistical check; sampler-heavy modules set `pytestmark` at module level instead. Mark by behaviour, not by stopwatch.
-- **x64 is off in CI.** The root `conftest.py` turns x64 on for the workspace; CI runs this package with `PYROX_TEST_X64=0`, so the float32 contract stays tested, and the suite also passes with x64 on (a whole-workspace run). Reproduce a CI job with `PYROX_TEST_X64=0 uv run pytest -m "not slow and not integration" -o addopts="" --cov=packages/pyrox-xtreme/src --cov-fail-under=75 packages/pyrox-xtreme/tests`; its coverage gate is 75 %, below the workspace's 80 % (it was 40 % in xtremax). Never call `jax.config.update("jax_enable_x64", …)` in a test; a float64 check runs in a subprocess, as `TestFloat64Isolation` in `tests/test_xtreme_oracles.py` does.
+- **x64 is off in CI.** The root `conftest.py` turns x64 on for the workspace; CI runs this package with `PYROX_TEST_X64=0`, so the float32 contract stays tested, and the suite also passes with x64 on (a whole-workspace run). Reproduce a CI job with `uv run --script .github/scripts/ci.py run unit --lane xtreme`. Never call `jax.config.update("jax_enable_x64", …)` in a test; a float64 check runs in a subprocess, as `TestFloat64Isolation` in `tests/test_xtreme_oracles.py` does.
 
 ### Tests that assert on random draws
 

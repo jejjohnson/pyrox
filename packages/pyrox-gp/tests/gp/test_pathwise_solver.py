@@ -47,6 +47,7 @@ def _matrix_free_posterior():
     return prior.condition(Y, jnp.asarray(0.1))
 
 
+@pytest.mark.slow
 def test_matrix_free_paths_never_densify(monkeypatch):
     # The issue's reproducer: sample_paths called as_matrix once before
     # pyrox#558, for the N x N kernel matrix.

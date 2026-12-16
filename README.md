@@ -303,14 +303,14 @@ pyrox/
 With [uv](https://docs.astral.sh/uv/) installed:
 
 ```bash
-make install    # every package and dependency group, plus the pre-commit hooks
-make test       # every test of every package
-make lint       # ruff on the whole repository
-make typecheck  # ty, per package
-make docs       # build the documentation site into public/ and check its links
+uv run poe install    # every package and dependency group, plus the pre-commit hooks
+uv run poe test       # the unit tests of every package
+uv run poe lint       # ruff on the whole repository
+uv run poe typecheck  # ty, per package
+uv run poe docs       # build the documentation site into public/ and check its links
 ```
 
-`make help` lists every target. The rules for contributors and coding agents are in [AGENTS.md](AGENTS.md), with one more per package, and the review checklist is in [CODE_REVIEW.md](CODE_REVIEW.md). The icons come from [`docs/assets/render.py`](docs/assets/render.py).
+`uv run poe` lists every task. The rules for contributors and coding agents are in [AGENTS.md](AGENTS.md), with one more per package, and the review checklist is in [CODE_REVIEW.md](CODE_REVIEW.md). The icons come from [`docs/assets/render.py`](docs/assets/render.py).
 
 ## 🎓 References
 

@@ -48,7 +48,13 @@ _STORED = {
 }
 
 
-@pytest.mark.parametrize("case", sorted(_STORED))
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(name, marks=pytest.mark.slow) if name == "vi_fixed" else name
+        for name in sorted(_STORED)
+    ],
+)
 def test_bnf_estimator_matches_stored_predictions(case):
     kwargs, mean_ref, q10_ref, q90_ref = _STORED[case]
     df = _df()

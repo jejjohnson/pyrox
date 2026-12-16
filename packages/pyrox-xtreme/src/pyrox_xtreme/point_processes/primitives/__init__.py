@@ -113,6 +113,7 @@ from pyrox_xtreme.point_processes.primitives.mmpp import (
     mmpp_no_event_log_prob,
     mmpp_sample,
 )
+from pyrox_xtreme.point_processes.primitives.panel import panel_forward_filter
 from pyrox_xtreme.point_processes.primitives.renewal import (
     renewal_cumulative_hazard,
     renewal_expected_count,
@@ -195,6 +196,7 @@ __all__ = [
     "mmpp_forward_filter",
     "mmpp_no_event_log_prob",
     "mmpp_sample",
+    "panel_forward_filter",
     "qq_exp1_quantiles",
     "renewal_cumulative_hazard",
     "renewal_expected_count",

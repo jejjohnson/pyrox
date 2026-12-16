@@ -18,7 +18,10 @@ from pathlib import Path
 import pytest
 
 
-ROOT = Path(__file__).resolve().parents[3]
+pytestmark = pytest.mark.docs
+
+
+ROOT = Path(__file__).resolve().parents[1]
 TUTORIALS = sorted((ROOT / "docs" / "notebooks").glob("[0-9][0-9]_*/*.ipynb"))
 
 #: largest stored size of one notebook, outputs included

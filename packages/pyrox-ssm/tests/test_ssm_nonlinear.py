@@ -338,6 +338,7 @@ def test_trace_registers_the_factor_site() -> None:
     assert jnp.allclose(trace["y"]["fn"].log_factor, _log_emission_loglik(a, y))
 
 
+@pytest.mark.slow
 def test_svi_recovers_the_surrogate_maximiser() -> None:
     y = _log_emission_data(a=0.8, T=60)
     # The prior on a is flat on (-1, 1), so the MAP that AutoDelta finds is

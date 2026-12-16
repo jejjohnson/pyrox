@@ -46,6 +46,7 @@ def test_rw2_scale_matches_dense_including_odd_n(n):
     assert np.isclose(float(lgm.RW2(n).scale), _scale(_diff_structure(n, 2)), rtol=1e-9)
 
 
+@pytest.mark.slow
 def test_a_long_rw2_has_unit_generalized_variance():
     # The scaled field's variances have geometric mean 1 at tau = 1, whatever n.
     n = 400

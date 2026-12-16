@@ -63,7 +63,7 @@ Read "The contracts" in the root `AGENTS.md` (sites) and
 - `src/pyrox_nn/__init__.py`: import it and add it to `__all__`.
 - A `::: pyrox_nn.Name` entry in `docs/api/nn.md` or the topic page under
   `docs/api/nn/`.
-- `make capabilities`. If the new name equals a geonnax core's name (the
+- `uv run poe capabilities`. If the new name equals a geonnax core's name (the
   usual case for a wrapper), add it to `ALLOWED_SHARED_NAMES` in
   `scripts/capabilities.py` (the `_GEONNAX` reason already covers it).
 

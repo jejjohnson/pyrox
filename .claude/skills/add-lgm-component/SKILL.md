@@ -58,7 +58,7 @@ data) -> gaussx_infer.AbstractLikelihood` (a gaussx likelihood), and
 Docstring with the precision / density in MathJax, the R-INLA equivalent
 (model name, hyperparameter mapping), and an `Examples:` block that **runs**
 (`tests/test_doctests.py`, ELLIPSIS). A `::: pyrox_lgm.Name` entry in
-`docs/api/lgm.md`; `make capabilities`.
+`docs/api/lgm.md`; `uv run poe capabilities`.
 
 ## 4. Tests
 

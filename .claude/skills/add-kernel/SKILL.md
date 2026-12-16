@@ -45,7 +45,7 @@ Copy `RBF` (or `Matern` when there is a static structural field such as
 
 - `src/pyrox_gp/__init__.py`: import + `__all__`.
 - `::: pyrox_gp.NewKernel` in `docs/api/gp.md`.
-- `make capabilities`; a name equal to the kernellib kernel's goes into
+- `uv run poe capabilities`; a name equal to the kernellib kernel's goes into
   `ALLOWED_SHARED_NAMES` (the `_KERNEL` reason) in `scripts/capabilities.py`.
 
 ## 4. Tests (`packages/pyrox-gp/tests/gp/test_kernel_classes.py`, `test_frozen.py`)

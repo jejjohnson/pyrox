@@ -73,6 +73,12 @@ kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.2
 # pyrox-ssm's sources.
 argminax = { git = "https://github.com/jejjohnson/argminax.git", tag = "v0.1.2" }
 
+[dependency-groups]
+# Siblings that only the tests import, so that a change to one runs them.
+test = [
+    "pyrox-gp",
+]
+
 [build-system]
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"

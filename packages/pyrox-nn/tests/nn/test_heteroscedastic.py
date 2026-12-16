@@ -153,6 +153,7 @@ def test_softmax_fa_low_noise_limit_approaches_softmax_of_mu():
 # --- SVI smoke test ---------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_softmax_fa_svi_loss_decreases_on_classification():
     """Canonical SVI pattern: forward outside the data plate, obs inside."""
     rng = jr.PRNGKey(0)
