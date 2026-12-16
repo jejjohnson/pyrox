@@ -1,8 +1,8 @@
 ---
 title: Gaussian process tutorials
-subtitle: "The contents: 74 notebooks in five parts"
+subtitle: "The contents: 75 notebooks in five parts"
 short_title: Tutorials
-description: "The contents of the pyrox Gaussian-process tutorials: 74 notebooks in 21 chapters and five parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
+description: "The contents of the pyrox Gaussian-process tutorials: 75 notebooks in 21 chapters and five parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
 ---
 
 +++ {"part": "abstract"}
@@ -32,8 +32,8 @@ The notation is that of the [equation bank](../equations.md), and $\mat{A} = \ma
 ## The contents
 
 ```text
-Gaussian processes (74)
-├── I · One Gaussian, four forms (23): which form is cheap?
+Gaussian processes (75)
+├── I · One Gaussian, four forms (24): which form is cheap?
 │   ├── START HERE
 │   │   ├── 1  One process, four forms
 │   │   │   ├── 1.1  One Matérn process, written four ways
@@ -42,8 +42,9 @@ Gaussian processes (74)
 │   │       ├── 2.1  Base kernels: smoothness, length, variance
 │   │       ├── 2.2  Work on the function: add, multiply, scale, mix, differentiate
 │   │       ├── 2.3  Work on the input: scale, ARD, tilt, coordinates, warp
-│   │       ├── 2.4  When space and time don't behave: ℓ(x), moving fields  ★
-│   │       └── 2.5  Other domains: why distance isn't enough
+│   │       ├── 2.4  Work on the basis: any features, and the full kernel they equal
+│   │       ├── 2.5  When space and time don't behave: ℓ(x), moving fields  ★
+│   │       └── 2.6  Other domains: why distance isn't enough
 │   ├── THE FOUR FORMS, EXACTLY
 │   │   ├── 3  Moment
 │   │   │   ├── 3.1  The dense solve: posterior and evidence
@@ -248,16 +249,17 @@ The second notebook times the same four operations (marginalise, condition, inve
 
 **What it is.**
 A kernel says how similar two values of the function are before any data is seen, and draws from the prior show what that means.
-New kernels are built in two ways, by working on the function (add, multiply, differentiate) or by working on its input (scale, rotate, warp).
-The chapter ends where both run out: fields whose scale changes from place to place or that move, and domains such as graphs and spheres where a distance alone does not give a valid covariance.
+New kernels are built in three ways: by working on the function (add, multiply, differentiate), by working on its input (scale, rotate, warp), or by choosing a basis and putting a Gaussian on its weights.
+The chapter ends where the simple versions run out: fields whose scale changes from place to place or that move, and domains such as graphs and spheres where a distance alone does not give a valid covariance.
 kernellib holds the kernels; the notebooks here read them as priors.
 
-**The essence.** Build a kernel by working on the function or on its input, and judge it by the functions it draws.
+**The essence.** Build a kernel by working on the function, on its input or on a basis, and judge it by the functions it draws.
 
 **Objectives.** By the end of the chapter you can:
 - read smoothness, length and variance from a kernel and from its draws;
 - express "a trend plus a season that slowly changes" as sums and products of kernels;
 - put the right map in front of a kernel (per-dimension scales, a tilt, longitude and latitude on a sphere, a log axis) and say whether the result is still stationary or separable;
+- turn any set of basis functions into a kernel, and say whether it equals a familiar full kernel exactly, in a limit or only on average;
 - explain why a geodesic distance inside an RBF is generally not a covariance, and name two ways out.
 
 **Key equations**
@@ -265,23 +267,38 @@ kernellib holds the kernels; the notebooks here read them as priors.
 - Work on the function: $k_1 + k_2$, $k_1 k_2$, $a(\vect{x}) k(\vect{x}, \vect{x}') a(\vect{x}')$, and $\mathrm{cov}(\partial_i f(\vect{x}), f(\vect{x}')) = \partial k(\vect{x}, \vect{x}') / \partial x_i$
 - Work on the input: $k_w(\vect{x}, \vect{x}') = k(w(\vect{x}), w(\vect{x}'))$ for any map $w$
 - A ladder of maps: $\vect{x}/\ell$, then $x_d/\ell_d$ (ARD), then $\mat{L}^\top \vect{x}$ with $r^2 = (\vect{x} - \vect{x}')^\top \mat{M} (\vect{x} - \vect{x}')$ and $\mat{M} = \mat{L}\mat{L}^\top$
+- Work on the basis: $f(\vect{x}) = \gvect{\phi}(\vect{x})^\top \vect{w}$ with $\vect{w} \sim \mathcal{N}(\vect{0}, \mat{S})$ is a GP with $k(\vect{x}, \vect{x}') = \gvect{\phi}(\vect{x})^\top \mat{S} \gvect{\phi}(\vect{x}')$, for any basis and any valid weight covariance $\mat{S}$
+- The other way round (Mercer): a continuous kernel on a closed, bounded domain has a basis with independent weights, $k(\vect{x}, \vect{x}') = \sum_j s_j \phi_j(\vect{x}) \phi_j(\vect{x}')$ with $s_j \ge 0$
 - A length that varies (Gibbs, 1-D): $k(x, x') = \sigma^2 \sqrt{\frac{2 \ell(x) \ell(x')}{\ell(x)^2 + \ell(x')^2}} \exp(-\frac{(x - x')^2}{\ell(x)^2 + \ell(x')^2})$
 - A field carried by a current: $k = k_s(\vect{x} - \vect{x}' - \vect{v}(t - t')) k_t(t - t')$
-- A kernel from a domain's Laplacian eigenpairs: $k(u, v) = \sum_j S(\sqrt{\lambda_j}) \phi_j(u) \phi_j(v)$
+- The same with a domain's own basis: the eigenpairs $(\lambda_j, \phi_j)$ of its Laplacian, weighted by a spectral density, give $k(u, v) = \sum_j S(\sqrt{\lambda_j}) \phi_j(u) \phi_j(v)$
 
 | # | Tutorial | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- |
 | 2.1 | Base kernels: smoothness, length, variance | RBF, Matérn, periodic, linear and polynomial as priors, read from their draws | 2.1 | draft (kernel cookbook) |
 | 2.2 | Work on the function: add, multiply, scale, mix, differentiate | sums for "and", products for "while", an amplitude $a(\vect{x})$; which operations keep a covariance valid | 2.2, 2.13 | draft (part of the cookbook) |
 | 2.3 | Work on the input: scale, ARD, tilt, coordinates, warp | choosing columns, a Cholesky tilt, cyclic time, longitude and latitude in 3-D, log axes; what each map keeps or breaks | 2.2, 2.3, 13.1 | draft + new, on `LinearTransform`, `ActiveDims`, `Warped`, `Chordal` |
-| 2.4 ★ | When space and time don't behave: $\ell(x)$, moving fields | an input-dependent length $\ell(x)$, non-separable space–time, a field advected by a flow | 2.4 | new, on `Gibbs`, `PaciorekSchervish`, `Gneiting`, `Advected` |
-| 2.5 | Other domains: why distance isn't enough | graphs, meshes, spheres and river networks; embed the domain, or weight its Laplacian eigenfunctions | 2.16, 2.17 | new, on `GraphMatern`, `MeshMatern`, `SphereMatern` |
+| 2.4 | Work on the basis: any features, and the full kernel they equal | a basis plus Gaussian weights, finite rank, cosines that sum to the periodic kernel, sines on a box (Hilbert space), random frequencies, Mercer in reverse | 7.3, 7.13 | new, on `FeatureKernel`, `PeriodicFeatures`, `LaplaceEigenfunctionFeatures`, `RandomFourierFeatures` |
+| 2.5 ★ | When space and time don't behave: $\ell(x)$, moving fields | an input-dependent length $\ell(x)$, non-separable space–time, a field advected by a flow | 2.4 | new, on `Gibbs`, `PaciorekSchervish`, `Gneiting`, `Advected` |
+| 2.6 | Other domains: why distance isn't enough | graphs, meshes, spheres and river networks; embed the domain, or use 2.4 with its Laplacian eigenfunctions | 2.16, 2.17 | new, on `GraphMatern`, `MeshMatern`, `SphereMatern` |
 
 **Note on 2.3.** A tilt $\mat{L}$ that is learned describes how the function varies, not how the inputs are spread, so it is not the same as whitening the data.
 An invertible linear map keeps a kernel stationary but a tilt that mixes space and time generally loses the Kronecker structure; a nonlinear warp generally loses stationarity, though an increasing stretch of time keeps a state-space form exact.
 A map learned by a neural network waits for [12.2](#gp-ch12).
 
-**Note on 2.5.** The notebook ends with a signpost: graphs return in [7.1](#gp-ch7), meshes in [9.2](#gp-ch9), eigenfunctions in 9.4, spheres in [10.5](#gp-ch10) and unknown coordinates in [14.2](#gp-ch14).
+**Note on 2.4.** Every basis gives a kernel, but "the full kernel it equals" means something different for each.
+
+| Basis | Weights | Full kernel | Equal when |
+| --- | --- | --- | --- |
+| Polynomials, a few bumps | any $\mat{S}$ | linear, polynomial, or one with no name | always, with limited rank |
+| Cosines and sines of one period | Bessel coefficients | periodic | the number of terms grows |
+| Sines on a box (Hilbert space) | $S(\sqrt{\lambda_j})$ | Matérn, RBF | the number of terms and the box both grow |
+| Cosines at random frequencies | equal | Matérn, RBF | on average, with an error that shrinks with more draws |
+
+The Hilbert-space basis is zero on the edge of its box, so more terms alone never recover the kernel near that edge.
+This notebook asks which kernel a basis gives; [9.4](#gp-ch9) asks how short the basis can be when it is used to make inference fast.
+
+**Note on 2.6.** The notebook ends with a signpost: graphs return in [7.1](#gp-ch7), meshes in [9.2](#gp-ch9), eigenfunctions in 9.4, spheres in [10.5](#gp-ch10) and unknown coordinates in [14.2](#gp-ch14).
 
 (gp-ch3)=
 ### 3 · Moment
@@ -534,7 +551,7 @@ The result is a proper Gaussian process, just not the one you wrote down, so not
 - SPDE on a mesh: $(\kappa^2 - \Delta)^{\alpha/2} f = \mathcal{W}$ gives $\gmat{\Lambda} \propto \kappa^4 \mat{C} + 2\kappa^2 \mat{G} + \mat{G}\mat{C}^{-1}\mat{G}$ for $\alpha = 2$
 - Vecchia: $p(\vect{f}) \approx \prod_i p(f_i \mid \vect{f}_{c(i)})$, so $\tilde{\gmat{\Lambda}} = (\mat{I} - \mat{B})^\top \mat{D}^{-1} (\mat{I} - \mat{B})$ with at most $|c(i)|$ entries per row of $\mat{B}$
 - Random Fourier features: $\phi(\vect{x}) = \sigma \sqrt{2/F} \cos(\mat{W}\vect{x} + \vect{b})$ with the rows of $\mat{W}$ drawn from the normalised $S$
-- Hilbert-space GP: $k(\vect{x}, \vect{x}') \approx \sum_{j=1}^J S(\sqrt{\lambda_j}) \phi_j(\vect{x}) \phi_j(\vect{x}')$ with Laplacian eigenpairs on a box
+- Hilbert-space GP: $k(\vect{x}, \vect{x}') \approx \sum_{j=1}^J S(\sqrt{\lambda_j}) \phi_j(\vect{x}) \phi_j(\vect{x}')$ with Laplacian eigenpairs on a box, the basis of [2.4](#gp-ch2) cut short
 - Truncated harmonics: $k(\tau) \approx \sum_{j=0}^J q_j^2 \cos(j \omega_0 \tau)$, with a two-dimensional rotation per harmonic as its state
 - Low rank plus neighbours: $\gmat{\Sigma} \approx \mat{Q}_{XX} + \mathrm{Vecchia}(\gmat{\Sigma} - \mat{Q}_{XX})$
 
