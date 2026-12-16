@@ -1,8 +1,8 @@
 ---
 title: Gaussian process tutorials
-subtitle: "The contents: 75 notebooks in five parts"
+subtitle: "The contents: 70 notebooks in five parts"
 short_title: Tutorials
-description: "The contents of the pyrox Gaussian-process tutorials: 75 notebooks in 21 chapters and five parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
+description: "The contents of the pyrox Gaussian-process tutorials: 70 notebooks in 21 chapters and five parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
 ---
 
 +++ {"part": "abstract"}
@@ -27,25 +27,21 @@ Three marks say where a notebook stands:
 
 The *IDs* column points to the sections of the Gaussian-process master list, the older list of topics this page was cut from.
 A dash means that list has no entry for it.
+Building a kernel, and every use of one that needs no probability, is taught in kernellib's [kernel tutorials](https://jejjohnson.github.io/kernellib/tutorials/); the links below say "kernel series" when they go there.
 The notation is that of the [equation bank](../equations.md), and $\mat{A} = \mat{K}_{XX} + \sigma_\varepsilon^2 \mat{I}$ stands for the covariance of the noisy data throughout.
 
 (gp-contents-tree)=
 ## The contents
 
 ```text
-Gaussian processes (75)
-├── I · One Gaussian, four forms (24): which form is cheap?
+Gaussian processes (70)
+├── I · One Gaussian, four forms (19): which form is cheap?
 │   ├── START HERE
 │   │   ├── 1  One process, four forms
 │   │   │   ├── 1.1  One Matérn process, written four ways
 │   │   │   └── 1.2  What each form makes cheap
-│   │   └── 2  Priors and kernels
-│   │       ├── 2.1  Base kernels: smoothness, length, variance
-│   │       ├── 2.2  Work on the function: add, multiply, scale, mix, differentiate
-│   │       ├── 2.3  Work on the input: scale, ARD, tilt, coordinates, warp
-│   │       ├── 2.4  Work on the basis: any features, and the full kernel they equal
-│   │       ├── 2.5  When space and time don't behave: ℓ(x), moving fields  ★
-│   │       └── 2.6  Other domains: why distance isn't enough
+│   │   └── 2  From a kernel to a prior  (building kernels: the kernellib series)
+│   │       └── 2.1  Draws, hyperparameters as random variables, and checking the prior
 │   ├── THE FOUR FORMS, EXACTLY
 │   │   ├── 3  Moment
 │   │   │   ├── 3.1  The dense solve: posterior and evidence
@@ -180,7 +176,7 @@ Changing form never changes the distribution; it changes which operations are ch
 
 **Objectives.** By the end of the part you can:
 - write one process in all four forms and check that they agree;
-- build a prior from kernels by working on the function or on its input;
+- turn a kernel and what you know about its hyperparameters into a prior, and check it before using data;
 - condition exactly in each form, on one piece and on pieces multiplied or added together;
 - say which feature of a problem (a gap, a trend, an irregular grid) breaks which form.
 
@@ -255,89 +251,62 @@ The second notebook times the same four operations (marginalise, condition, inve
 | 1.2 | What each form makes cheap | four operations timed against $N$, then a non-rational kernel, an irregular grid and a second dimension; the map of the series | — | new |
 
 (gp-ch2)=
-### 2 · Priors and kernels
+### 2 · From a kernel to a prior
 
 **ELI5.**
 A satellite measures the height of the sea along thin lines, and you want a map of everything in between.
-To guess the height at a spot it never flew over, you look at nearby measurements, but how far away still counts as nearby?
-In the open ocean a reading tells you about a wide patch of water, while in a strong current it stops being useful much sooner.
-Last week's pass helps a little, and the same month last year may help too.
-A kernel is where you write all of that down: who counts as a neighbour, and how much to trust them.
-Get it wrong and the map is either a blur or a set of bumps around the satellite's tracks.
+Before you look at a single measurement, ask your model to draw twenty maps it would believe.
+If they show waves as tall as a house, or a sea as flat as a table, the model is already wrong and the data will have to fight it.
+You don't know the right height exactly, but you do know it is tens of centimetres and not tens of metres, and that patches are tens to hundreds of kilometres wide.
+So you tell the model that range instead of one number, draw twenty maps again, and go on when they look like a sea.
 
 **What it is.**
-A kernel says how similar two values of the function are before any data is seen, and draws from the prior show what that means.
-New kernels are built in three ways: by working on the function (add, multiply, differentiate), by working on its input (scale, rotate, warp), or by choosing a basis and putting a Gaussian on its weights.
-The chapter ends where the simple versions run out: fields whose scale changes from place to place or that move, and domains such as graphs and spheres where a distance alone does not give a valid covariance.
-kernellib holds the kernels; the notebooks here read them as priors.
+A kernel becomes a prior when it is used as the covariance of a Gaussian, and draws from that Gaussian show what the kernel believes.
+Its hyperparameters are seldom known, so they get distributions of their own, and the prior over functions becomes a mixture of Gaussians.
+The chapter chooses those distributions from statements a scientist can make, such as "the length is almost certainly between 50 and 500 km", and then compares draws with what is already known.
+How to build the kernel itself is the subject of the [kernel series](https://jejjohnson.github.io/kernellib/tutorials/), and the table below says where.
 
-**The essence.** Build a kernel by working on the function, on its input or on a basis, and judge it by the functions it draws.
+**The essence.** A kernel and a distribution over its hyperparameters is a claim about functions, so draw some and look before you fit anything.
 
 **Objectives.** By the end of the chapter you can:
-- read smoothness, length and variance from a kernel and from its draws;
-- express "a trend plus a season that slowly changes" as sums and products of kernels;
-- put the right map in front of a kernel (per-dimension scales, a tilt, longitude and latitude on a sphere, a log axis) and say whether the result is still stationary or separable;
-- turn any set of basis functions into a kernel, and say whether it equals a familiar full kernel exactly, in a limit or only on average;
-- find the weights that make a basis reproduce a kernel you chose;
-- say which ways of writing a kernel are one-to-one and which are one choice among many;
-- explain why a geodesic distance inside an RBF is generally not a covariance, and name two ways out.
+- draw functions from a kernel and read amplitude, length and smoothness from them;
+- turn a statement about heights and distances into a distribution over hyperparameters;
+- say why the prior stops being Gaussian once the hyperparameters are random;
+- compare a summary of the draws with what is known, and change the prior when they disagree.
 
 **Key equations**
-- Matérn: $k_\nu(r) = \sigma^2 \frac{2^{1-\nu}}{\Gamma(\nu)} (\sqrt{2\nu} r/\ell)^\nu K_\nu(\sqrt{2\nu} r/\ell)$, with the RBF $\sigma^2 \exp(-r^2 / 2\ell^2)$ as $\nu \to \infty$
-- Work on the function: $k_1 + k_2$, $k_1 k_2$, $a(\vect{x}) k(\vect{x}, \vect{x}') a(\vect{x}')$, and $\mathrm{cov}(\partial_i f(\vect{x}), f(\vect{x}')) = \partial k(\vect{x}, \vect{x}') / \partial x_i$
-- Work on the input: $k_w(\vect{x}, \vect{x}') = k(w(\vect{x}), w(\vect{x}'))$ for any map $w$
-- A ladder of maps: $\vect{x}/\ell$, then $x_d/\ell_d$ (ARD), then $\mat{L}^\top \vect{x}$ with $r^2 = (\vect{x} - \vect{x}')^\top \mat{M} (\vect{x} - \vect{x}')$ and $\mat{M} = \mat{L}\mat{L}^\top$
-- Work on the basis: $f(\vect{x}) = \gvect{\phi}(\vect{x})^\top \vect{w}$ with $\vect{w} \sim \mathcal{N}(\vect{0}, \mat{S})$ is a GP with $k(\vect{x}, \vect{x}') = \gvect{\phi}(\vect{x})^\top \mat{S} \gvect{\phi}(\vect{x}')$, for any basis and any valid weight covariance $\mat{S}$
-- Weights for a kernel you chose: on an orthonormal basis, $S_{ij} = \iint \phi_i(\vect{x}) k(\vect{x}, \vect{x}') \phi_j(\vect{x}') \mathrm{d}\vect{x} \mathrm{d}\vect{x}'$, which is usually dense
-- The other way round (Mercer): a continuous kernel on a closed, bounded domain has a basis with independent weights, $k(\vect{x}, \vect{x}') = \sum_j s_j \phi_j(\vect{x}) \phi_j(\vect{x}')$ with $s_j \ge 0$
-- A length that varies (Gibbs, 1-D): $k(x, x') = \sigma^2 \sqrt{\frac{2 \ell(x) \ell(x')}{\ell(x)^2 + \ell(x')^2}} \exp(-\frac{(x - x')^2}{\ell(x)^2 + \ell(x')^2})$
-- A field carried by a current: $k = k_s(\vect{x} - \vect{x}' - \vect{v}(t - t')) k_t(t - t')$
-- The same with a domain's own basis: the eigenpairs $(\lambda_j, \phi_j)$ of its Laplacian, weighted by a spectral density, give $k(u, v) = \sum_j S(\sqrt{\lambda_j}) \phi_j(u) \phi_j(v)$
+- A draw, with the hyperparameters fixed: $\vect{f} = \vect{m} + \mat{L}_{\gvect{\theta}} \vect{z}$ with $\mat{K}_{\gvect{\theta}} = \mat{L}_{\gvect{\theta}} \mat{L}_{\gvect{\theta}}^\top$ and $\vect{z} \sim \mathcal{N}(\vect{0}, \mat{I})$
+- With random hyperparameters: $p(\vect{f}) = \int \mathcal{N}(\vect{f} \mid \vect{m}, \mat{K}_{\gvect{\theta}}) p(\gvect{\theta}) \mathrm{d}\gvect{\theta}$, which is no longer Gaussian; a random amplitude gives it heavier tails
+- A prior from a range: choose $p(\ell)$ so that $P(\ell < \ell_{\mathrm{low}}) = P(\ell > \ell_{\mathrm{high}}) = 0.01$
+- A check for the length, for a smooth stationary kernel with mean zero: $f$ crosses zero $\frac{1}{\pi} \sqrt{-k''(0) / k(0)}$ times per unit of distance on average, which is $\frac{1}{\pi \ell}$ for the RBF
+- What the model expects to measure: $\tilde{\vect{y}} = \vect{f} + \gvect{\varepsilon}$ with $\vect{f}$ and the noise drawn from the prior
 
 | # | Tutorial | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- |
-| 2.1 | Base kernels: smoothness, length, variance | RBF, Matérn, periodic, linear and polynomial as priors, read from their draws | 2.1 | draft (kernel cookbook) |
-| 2.2 | Work on the function: add, multiply, scale, mix, differentiate | sums for "and", products for "while", an amplitude $a(\vect{x})$; which operations keep a covariance valid | 2.2, 2.13 | draft (part of the cookbook) |
-| 2.3 | Work on the input: scale, ARD, tilt, coordinates, warp | choosing columns, a Cholesky tilt, cyclic time, longitude and latitude in 3-D, log axes; what each map keeps or breaks | 2.2, 2.3, 13.1 | draft + new, on `LinearTransform`, `ActiveDims`, `Warped`, `Chordal` |
-| 2.4 | Work on the basis: any features, and the full kernel they equal | a basis plus Gaussian weights, finite rank, cosines that sum to the periodic kernel, sines on a box (Hilbert space), random frequencies; projecting a kernel onto any basis, Mercer in reverse, which representations are one-to-one | 7.3, 7.13 | new, on `functax.basis`, `FeatureKernel`, `PeriodicFeatures`, `LaplaceEigenfunctionFeatures`, `RandomFourierFeatures` |
-| 2.5 ★ | When space and time don't behave: $\ell(x)$, moving fields | an input-dependent length $\ell(x)$, non-separable space–time, a field advected by a flow | 2.4 | new, on `Gibbs`, `PaciorekSchervish`, `Gneiting`, `Advected` |
-| 2.6 | Other domains: why distance isn't enough | graphs, meshes, spheres and river networks; embed the domain, or use 2.4 with its Laplacian eigenfunctions | 2.16, 2.17 | new, on `GraphMatern`, `MeshMatern`, `SphereMatern` |
+| 2.1 | Draws, hyperparameters as random variables, and checking the prior | kernels as NumPyro models, a range turned into a prior, a mixture with heavy tails, crossings and heights as checks, a prior that fails and its repair | — | draft (last section of the kernel cookbook) + new |
 
-**Note on 2.3.** A tilt $\mat{L}$ that is learned describes how the function varies, not how the inputs are spread, so it is not the same as whitening the data.
-An invertible linear map keeps a kernel stationary but a tilt that mixes space and time generally loses the Kronecker structure; a nonlinear warp generally loses stationarity, though an increasing stretch of time keeps a state-space form exact.
-A map learned by a neural network waits for [12.2](#gp-ch12).
+**Where each kernel is taught.**
+The kernel series teaches the parts, and each one comes back in this series where a Gaussian makes use of it.
 
-**Note on 2.4.** Any basis works: with a valid weight covariance $\mat{S}$, every family in `functax.basis` (Fourier, Legendre, bumps, wavelets, spherical harmonics, Slepians, graph and mesh eigenvectors) gives a valid kernel.
-Vector harmonics do too, with a kernel between the components of a vector field.
-What changes is which full kernel you get, and what "equal" means.
-
-| Basis | Weights | Full kernel | Equal when |
-| --- | --- | --- | --- |
-| Polynomials, a few bumps | any $\mat{S}$ | linear, polynomial, or one with no name | always, with limited rank |
-| Cosines and sines of one period | Bessel coefficients | periodic | the number of terms grows |
-| Sines on a box (Hilbert space) | $S(\sqrt{\lambda_j})$ | Matérn, RBF | the number of terms and the box both grow |
-| Cosines at random frequencies | equal | Matérn, RBF | on average, with an error that shrinks with more draws |
-| Any other, such as Legendre | the projection $S_{ij}$, usually dense | one you chose, on the basis's domain | the number of terms grows |
-
-The Hilbert-space basis is zero on the edge of its box, so more terms alone never recover the kernel near that edge.
-The shortcut $S(\sqrt{\lambda_j})$ belongs to eigenfunctions of a Laplacian; any other fixed basis needs the projection.
-
-The notebook closes by asking which representations are one-to-one.
-The kernel and its spectrum define the process; features and SDEs are ways to write it for computation.
-
-| Kernel and its… | One-to-one? | What can change |
+| You want | Kernel series | It comes back here in |
 | --- | --- | --- |
-| spectrum | yes, for a continuous stationary kernel (Bochner) | nothing |
-| precision on fixed points | yes, if the covariance is invertible | nothing |
-| features | no | rotate them: $\mat{Q} \gvect{\phi}$ with $\mat{Q}^\top \mat{Q} = \mat{I}$ gives the same kernel |
-| SDE | no | change the state's coordinates: $\mat{T} \vect{s}$ gives the same kernel |
+| base kernels; add, multiply, scale | [2.1, 2.2](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [3.4](#gp-ch3), [5.3](#gp-ch5) |
+| a length per column, a tilt, a warp | [2.3](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [12.2](#gp-ch12) |
+| a kernel from any basis | [2.4](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [9.4](#gp-ch9) |
+| a kernel from its spectrum | [2.5](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [5.2](#gp-ch5) |
+| one kernel for many outputs | [2.6](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [15.2](#gp-ch15) |
+| a check that a kernel is valid | [3.1](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch3) | every notebook |
+| a length that changes, moving fields | [12.2, 12.3](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch12) | [5.3](#gp-ch5) |
+| spheres | [chapter 13](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch13) | [10.5](#gp-ch10) |
+| graphs, meshes, rivers | [chapter 14](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch14) | [7.1](#gp-ch7), [9.2](#gp-ch9) |
+| currents and winds | [chapter 15](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch15) | [15.3](#gp-ch15) |
+| values and slopes together | [11.1](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch11) | [3.2](#gp-ch3) |
 
+**What a choice of kernel does to the four forms.**
+A tilt that mixes space and time keeps a kernel stationary but generally loses the Kronecker structure.
+A nonlinear warp generally loses stationarity, though an increasing stretch of time keeps a state-space form exact.
 A stable linear SDE started in its stationary state gives exactly one kernel, but going back there are many SDEs to choose from, and a finite state needs a rational spectrum: the half-integer Matérns have one and the RBF does not.
 These are the bridges of [chapter 1](#gp-ch1) read in both directions, and the SDE side returns in [6.1](#gp-ch6).
-
-This notebook asks which kernel a basis gives; [9.4](#gp-ch9) asks how short the basis can be when it is used to make inference fast.
-
-**Note on 2.6.** The notebook ends with a signpost: graphs return in [7.1](#gp-ch7), meshes in [9.2](#gp-ch9), eigenfunctions in 9.4, spheres in [10.5](#gp-ch10) and unknown coordinates in [14.2](#gp-ch14).
 
 (gp-ch3)=
 ### 3 · Moment
@@ -639,7 +608,7 @@ The result is a proper Gaussian process, just not the one you wrote down, so not
 - SPDE on a mesh: $(\kappa^2 - \Delta)^{\alpha/2} f = \mathcal{W}$ gives $\gmat{\Lambda} \propto \kappa^4 \mat{C} + 2\kappa^2 \mat{G} + \mat{G}\mat{C}^{-1}\mat{G}$ for $\alpha = 2$
 - Vecchia: $p(\vect{f}) \approx \prod_i p(f_i \mid \vect{f}_{c(i)})$, so $\tilde{\gmat{\Lambda}} = (\mat{I} - \mat{B})^\top \mat{D}^{-1} (\mat{I} - \mat{B})$ with at most $|c(i)|$ entries per row of $\mat{B}$
 - Random Fourier features: $\phi(\vect{x}) = \sigma \sqrt{2/F} \cos(\mat{W}\vect{x} + \vect{b})$ with the rows of $\mat{W}$ drawn from the normalised $S$
-- Hilbert-space GP: $k(\vect{x}, \vect{x}') \approx \sum_{j=1}^J S(\sqrt{\lambda_j}) \phi_j(\vect{x}) \phi_j(\vect{x}')$ with Laplacian eigenpairs on a box, the basis of [2.4](#gp-ch2) cut short
+- Hilbert-space GP: $k(\vect{x}, \vect{x}') \approx \sum_{j=1}^J S(\sqrt{\lambda_j}) \phi_j(\vect{x}) \phi_j(\vect{x}')$ with Laplacian eigenpairs on a box, the basis of the kernel series' [2.4](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) cut short
 - Truncated harmonics: $k(\tau) \approx \sum_{j=0}^J q_j^2 \cos(j \omega_0 \tau)$, with a two-dimensional rotation per harmonic as its state
 - Low rank plus neighbours: $\gmat{\Sigma} \approx \mat{Q}_{XX} + \mathrm{Vecchia}(\gmat{\Sigma} - \mat{Q}_{XX})$
 
@@ -1179,7 +1148,8 @@ The three notebooks live in plumax, which owns the physics, so that pyrox does n
 
 These subjects touch Gaussian processes and are taught elsewhere, or not at all, on purpose.
 
-- **Taught with another subject:** infinitely wide networks and the neural tangent kernel (Bayesian neural networks), GPs as learned dynamics (filtering), Bayesian quadrature (integration), and joint spatial extremes ([pyrox-xtreme](../xtreme/extremes.md)).
+- **Taught in the [kernel series](https://jejjohnson.github.io/kernellib/tutorials/) (kernellib):** building kernels, checking that they are valid, kernels for spheres, graphs, meshes and flows, kernel ridge and the other models without a probability, and infinitely wide networks with their tangent kernel ([9.4](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch9)).
+- **Taught with another subject:** GPs as learned dynamics (filtering), Bayesian quadrature (integration), and joint spatial extremes ([pyrox-xtreme](../xtreme/extremes.md)).
 - **Taught where the linear algebra lives:** the numerics of Cholesky factors, jitter and mixed precision, and the operators behind each form (gaussx). Here they appear only as short callouts where they bite.
 - **Not planned:** neural processes and foundation models, which learn a predictor from many data sets and do not condition a prior; Student-t processes; convolutional GPs; bandits; and causal GPs.
 
