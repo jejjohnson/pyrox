@@ -183,10 +183,10 @@ Changing form never changes the distribution; it changes which operations are ch
 
 | Form | Core object | Cheap | Painful | Typical cost | Approximated by |
 | --- | --- | --- | --- | --- | --- |
-| Moment | μ, Σ = k(x, x′) | marginalising (slice Σ) | conditioning, inverting | O(N³) dense | its rank |
-| Precision | η = Λμ, Λ = Σ⁻¹ | conditioning, fusing (add Λ) | marginalising (needs diag Λ⁻¹) | $O(N^{3/2})$ sparse in 2-D | its neighbours |
-| Spectral | S(ω), or eigenpairs | inverting, differentiating | irregular grids, local features | O(N log N) by FFT | its number of modes |
-| State space | A, L, H (or F, Q, H) | filtering and smoothing in time | more than one dimension | O(N d³) in 1-D | its state |
+| Moment | $\gvect{\mu}$, $\gmat{\Sigma}$ with $\Sigma_{ij} = k(\vect{x}_i, \vect{x}_j)$ | marginalising (slice $\gmat{\Sigma}$) | conditioning, inverting | $O(N^3)$ dense | its rank |
+| Precision | $\gvect{\eta} = \gmat{\Lambda} \gvect{\mu}$, $\gmat{\Lambda} = \gmat{\Sigma}^{-1}$ | conditioning, fusing (add $\gmat{\Lambda}$) | marginalising (needs $\mathrm{diag}(\gmat{\Lambda}^{-1})$) | $O(N^{3/2})$ sparse in 2-D | its neighbours |
+| Spectral | $S(\omega)$, or eigenpairs | inverting, differentiating | irregular grids, local features | $O(N \log N)$ by FFT | its number of modes |
+| State space | $\mat{F}, \mat{L}, \mat{H}$ (or $\mat{A}_k, \mat{Q}_k, \mat{H}$ in steps) | filtering and smoothing in time | more than one dimension | $O(N d^3)$ in 1-D | its state |
 
 **The bridges.**
 Inverting $\gmat{\Sigma}$ gives $\gmat{\Lambda}$: slicing $\gmat{\Sigma}$ marginalises, slicing $\gmat{\Lambda}$ conditions, and adding precisions fuses independent evidence.
@@ -211,9 +211,9 @@ Each form starts with one piece, then composes pieces by multiplying them (space
 
 | Form | One piece | Multiply | Add |
 | --- | --- | --- | --- |
-| Moment | dense Σ | Σₜ ⊗ Σₛ | Σ₁ + Σ₂ |
-| Precision | sparse Λ | Λₜ ⊗ Λₛ | stack the fields (precisions do not add) |
-| Spectral | S on a grid | Sₜ · Sₛ | S₁ + S₂ |
+| Moment | dense $\gmat{\Sigma}$ | $\gmat{\Sigma}_t \otimes \gmat{\Sigma}_s$ | $\gmat{\Sigma}_1 + \gmat{\Sigma}_2$ |
+| Precision | sparse $\gmat{\Lambda}$ | $\gmat{\Lambda}_t \otimes \gmat{\Lambda}_s$ | stack the fields (precisions do not add) |
+| Spectral | $S(\omega)$ on a grid | $S_s(\omega_s) S_t(\omega_t)$ | $S_1 + S_2$ |
 | State space | a short state | one state per place | stack the states |
 
 (gp-ch1)=
@@ -241,7 +241,7 @@ The second notebook times the same four operations (marginalise, condition, inve
 | # | Tutorial | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- |
 | 1.1 | One Matérn process, written four ways | one log-likelihood computed four ways, agreement to round-off, the bridges as code | — | new, on `GPPrior`, `MaternSDE`, `udl_from_ssm_params`, `circulant_from_symbol` |
-| 1.2 | What each form makes cheap | four operations timed against N, then a non-rational kernel, an irregular grid and a second dimension; the map of the series | — | new |
+| 1.2 | What each form makes cheap | four operations timed against $N$, then a non-rational kernel, an irregular grid and a second dimension; the map of the series | — | new |
 
 (gp-ch2)=
 ### 2 · Priors and kernels
@@ -272,9 +272,9 @@ kernellib holds the kernels; the notebooks here read them as priors.
 | # | Tutorial | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- |
 | 2.1 | Base kernels: smoothness, length, variance | RBF, Matérn, periodic, linear and polynomial as priors, read from their draws | 2.1 | draft (kernel cookbook) |
-| 2.2 | Work on the function: add, multiply, scale, mix, differentiate | sums for "and", products for "while", an amplitude a(x); which operations keep a covariance valid | 2.2, 2.13 | draft (part of the cookbook) |
+| 2.2 | Work on the function: add, multiply, scale, mix, differentiate | sums for "and", products for "while", an amplitude $a(\vect{x})$; which operations keep a covariance valid | 2.2, 2.13 | draft (part of the cookbook) |
 | 2.3 | Work on the input: scale, ARD, tilt, coordinates, warp | choosing columns, a Cholesky tilt, cyclic time, longitude and latitude in 3-D, log axes; what each map keeps or breaks | 2.2, 2.3, 13.1 | draft + new, on `LinearTransform`, `ActiveDims`, `Warped`, `Chordal` |
-| 2.4 ★ | When space and time don't behave: ℓ(x), moving fields | an input-dependent length ℓ(x), non-separable space–time, a field advected by a flow | 2.4 | new, on `Gibbs`, `PaciorekSchervish`, `Gneiting`, `Advected` |
+| 2.4 ★ | When space and time don't behave: $\ell(x)$, moving fields | an input-dependent length $\ell(x)$, non-separable space–time, a field advected by a flow | 2.4 | new, on `Gibbs`, `PaciorekSchervish`, `Gneiting`, `Advected` |
 | 2.5 | Other domains: why distance isn't enough | graphs, meshes, spheres and river networks; embed the domain, or weight its Laplacian eigenfunctions | 2.16, 2.17 | new, on `GraphMatern`, `MeshMatern`, `SphereMatern` |
 
 **Note on 2.3.** A tilt $\mat{L}$ that is learned describes how the function varies, not how the inputs are spread, so it is not the same as whitening the data.
@@ -341,9 +341,9 @@ It ends by multiplying a spatial and a temporal precision, and by stacking two f
 
 | # | Tutorial | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- |
-| 4.1 | Conditioning by adding: a Markov chain | a tridiagonal Λ, fusing by addition, slicing Λ to condition, marginal variances by selected inversion | — | new, on `MultivariateNormalPrecision`, `selected_inverse` |
+| 4.1 | Conditioning by adding: a Markov chain | a tridiagonal $\gmat{\Lambda}$, fusing by addition, slicing $\gmat{\Lambda}$ to condition, marginal variances by selected inversion | — | new, on `MultivariateNormalPrecision`, `selected_inverse` |
 | 4.2 | Areal GMRFs: CAR, ICAR, BYM2 | neighbourhood precisions, smoothing between regions, intrinsic fields and their constraints | — | new, on `CAR`, `Besag`, `Leroux`, `BYM2` |
-| 4.3 ★ | Composed: space ⊗ time, stacked fields | a Kronecker product of sparse precisions, two fields observed as a sum, fill-in | — | new, on `pyrox_lgm.Kronecker` |
+| 4.3 ★ | Composed: space $\otimes$ time, stacked fields | a Kronecker product of sparse precisions, two fields observed as a sum, fill-in | — | new, on `pyrox_lgm.Kronecker` |
 
 (gp-ch5)=
 ### 5 · Spectral
@@ -455,15 +455,15 @@ Or you can keep the model and look for a simpler distribution close to its poste
 | Approximate the… | You change | You keep | How the error shows |
 | --- | --- | --- | --- |
 | Solver | how it is computed | the model and the posterior | a residual, down to a tolerance |
-| Model | the prior, k → k̃ | exact inference | only by comparing with the true k |
-| Posterior | the answer, p → q | the model | a gap, and a bound if it is variational |
+| Model | the prior, $k \to \tilde{k}$ | exact inference | only by comparing with the true $k$ |
+| Posterior | the answer, $p \to q$ | the model | a gap, and a bound if it is variational |
 
 The three families cross with the four forms, and most scalable GP methods sit in one of these cells.
 
 | | Solver | Model | Posterior |
 | --- | --- | --- | --- |
-| Moment | CG on Σ | Nyström, FITC, KISS-GP | VFE, SVGP |
-| Precision | CG on a sparse Λ | SPDE on a mesh, Vecchia | INLA |
+| Moment | CG on $\gmat{\Sigma}$ | Nyström, FITC, KISS-GP | VFE, SVGP |
+| Precision | CG on a sparse $\gmat{\Lambda}$ | SPDE on a mesh, Vecchia | INLA |
 | Spectral | CG with FFT products | random Fourier, Hilbert space | variational Fourier |
 | State space | a steady-state gain | truncated harmonics | sparse Markov GPs |
 
@@ -541,7 +541,7 @@ The result is a proper Gaussian process, just not the one you wrote down, so not
 | # | Tutorial | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- |
 | 9.1 | Moment: low rank, from Woodbury to KISS-GP | kernels that are exactly low rank, Nyström, interpolation onto a grid | 4.2, 4.6, 7.9 | port, gaussx `woodbury_solve`, `structured_gp`; the explainer [averaging kernel vs KISS-GP](../explainers/averaging_kernel_kiss_gp.md) + new |
-| 9.2 | Precision: SPDE on a mesh | from Matérn parameters to (κ, τ, α), finite elements, mesh size and boundary effects | 4.8 | exists, [MCMC with INLA](lgm_mcmc_inla.ipynb) (part) + new, on `SPDE`, `spde_precision` |
+| 9.2 | Precision: SPDE on a mesh | from Matérn parameters to $(\kappa, \tau, \alpha)$, finite elements, mesh size and boundary effects | 4.8 | exists, [MCMC with INLA](lgm_mcmc_inla.ipynb) (part) + new, on `SPDE`, `spde_precision` |
 | 9.3 ★ ⚒ | Precision: Vecchia, few neighbours | ordering, conditioning sets, irregular points without a mesh | — | new |
 | 9.4 | Spectral: random features, Hilbert space | random against fixed frequencies, error against the number of features, the boundary factor | 7.7–7.9, 7.12, 7.14 | exists, [random Fourier features](random_fourier_features.ipynb), [kernel approximation](kernel_approximation.ipynb) + new, on `HSGPFeatures` |
 | 9.5 ★ ⚒ | State space: truncated harmonics, RBF | a periodic kernel as a few oscillators, an RBF spectrum made rational | 8.7 | exists for the periodic half, [SDE kernels](ssm/markov_gp_sde_kernels.ipynb) + new |
@@ -580,10 +580,10 @@ It then makes the bound work on mini-batches, changes what the inducing variable
 | # | Tutorial | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- |
 | 10.1 | Same inducing points, two meanings: FITC and VFE | a changed model against a bound, what each does to the noise as inducing points are added | 5.4, 5.8 | new |
-| 10.2 | SVGP and mini-batches | an uncollapsed bound, N/B scaling, collapsed against uncollapsed | 5.5, 5.9, 5.19 | port, research notebook `01_svgp_standard`, `02_svgp_batched` + new, on `SparseGPPrior` |
+| 10.2 | SVGP and mini-batches | an uncollapsed bound, $N/B$ scaling, collapsed against uncollapsed | 5.5, 5.9, 5.19 | port, research notebook `01_svgp_standard`, `02_svgp_batched` + new, on `SparseGPPrior` |
 | 10.3 | Guide families and inter-domain features | full-rank, mean-field, whitened, natural and decoupled guides; inducing variables as projections | 5.10, 5.14, 6.14 | new |
 | 10.4 | SVGP as linear algebra | whitening, the link to Bayesian linear regression, the bound as a few structured solves | 5.6, 5.7 | port, gaussx `sparse_variational_gp`, `whitened_svgp` |
-| 10.5 | Variational Fourier and spherical harmonics | features that need no inducing locations, a nearly diagonal K_ZZ, regional bases on the sphere | 7.15, 7.18, 7.19 | port, research notebook `03_svgp_spherical_harmonics` + new, on `FourierInducingFeatures` |
+| 10.5 | Variational Fourier and spherical harmonics | features that need no inducing locations, a nearly diagonal $\mat{K}_{ZZ}$, regional bases on the sphere | 7.15, 7.18, 7.19 | port, research notebook `03_svgp_spherical_harmonics` + new, on `FourierInducingFeatures` |
 | 10.6 | Sparse Markov GPs | inducing states in time, long records at a fixed cost | 8.12 | exists, [sparse variational](ssm/sparse_markov_gp.ipynb) |
 | 10.7 | Decoupled samples: Matheron with inducing points | a prior draw by features and an update from the inducing points, where pure random features starve | 9.3 | new, on `DecoupledPathwiseSampler` |
 
@@ -616,12 +616,12 @@ The posterior is then a regression, so any of the four forms can solve it, and t
 
 | # | Tutorial | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- |
-| 11.1 | The zoo: classes, counts, limits, monotone, positive | Bernoulli, softmax, Poisson and Student-t; censored limits; events as counts on a grid; sign constraints on f and its slope | 6.1, 6.6, 3.14 | exists, [latent classification](latent_gp_classification.ipynb) + new, on `DistLikelihood`, `WarpedGaussianLikelihood` |
+| 11.1 | The zoo: classes, counts, limits, monotone, positive | Bernoulli, softmax, Poisson and Student-t; censored limits; events as counts on a grid; sign constraints on $f$ and its slope | 6.1, 6.6, 3.14 | exists, [latent classification](latent_gp_classification.ipynb) + new, on `DistLikelihood`, `WarpedGaussianLikelihood` |
 | 11.2 | Gaussian sites, and expectations under a Gaussian | pseudo-observations, Gauss–Hermite, sigma points and cubature, linearising by matching moments | 6.2–6.5, 10.1, 10.2 | new, on `GaussianSites`, `sigma_points` |
 | 11.3 | From Newton to Laplace, and its relatives | the mode by damped Newton, then Gauss–Newton, quasi-Newton and posterior linearisation as cheaper curvatures | 6.7–6.11 | exists, [Laplace](advanced_gp_laplace.ipynb), [Gauss–Newton](advanced_gp_gauss_newton.ipynb), [quasi-Newton](advanced_gp_qn.ipynb), [posterior linearisation](advanced_gp_pl.ipynb) |
 | 11.4 | Expectation propagation | cavity, tilted distribution, moment matching, damping and when it fails to settle | 6.17, 6.18 | exists, [expectation propagation](advanced_gp_ep.ipynb) |
 | 11.5 | Variational inference | the bound, natural gradients, conjugate-computation sites, what is underestimated | 6.15, 6.16, 6.23 | port, gaussx `natural_gradient_vi` + new, on `cvi_update_sites` |
-| 11.6 | Sites in the fast forms: INLA and Markov GPs | sites with a sparse precision and a grid over θ, sites inside a Kalman smoother | 6.22, 8.11, 8.29, 8.30 | exists, [MCMC with INLA](lgm_mcmc_inla.ipynb), [non-Gaussian inference](ssm/markov_gp_nongauss.ipynb), [wet and dry days](ssm/ssm_nongauss.ipynb) |
+| 11.6 | Sites in the fast forms: INLA and Markov GPs | sites with a sparse precision and a grid over $\gvect{\theta}$, sites inside a Kalman smoother | 6.22, 8.11, 8.29, 8.30 | exists, [MCMC with INLA](lgm_mcmc_inla.ipynb), [non-Gaussian inference](ssm/markov_gp_nongauss.ipynb), [wet and dry days](ssm/ssm_nongauss.ipynb) |
 
 (gp-part-3)=
 ## Part III · One model, every unknown
@@ -698,7 +698,7 @@ The chapter writes each form of Part I as a probabilistic program, compares a po
 | --- | --- | --- | --- | --- |
 | 13.1 | Moment form: marginal, centred, non-centred | sample sites, prior predictive draws, the evidence as a factor, funnels | 11.1, 11.3 | exists, the regression masterclass ([1](regression_masterclass_treeat.ipynb), [2](regression_masterclass_pyrox_sample.ipynb), [3](regression_masterclass_parameterized.ipynb)) (part) + new |
 | 13.2 | Priors in the other three forms | a sparse precision as a sample site, a field from white noise by FFT, the filter's likelihood as a factor | — | new, on `GMRFDistribution`, `MarkovGPPrior` |
-| 13.3 | MAP and NUTS, and what the data can't identify | one posterior from several forms and two engines, the ridge between σ² and ℓ, priors that tame it | 3.9, 11.5 | new |
+| 13.3 | MAP and NUTS, and what the data can't identify | one posterior from several forms and two engines, the ridge between $\sigma^2$ and $\ell$, priors that tame it | 3.9, 11.5 | new |
 | 13.4 | Ensembles of fits | many starts at once, modes against spread, an ensemble as a mixture | 12.1, 12.2 | exists, [ensemble primitives](ensemble_primitives_tutorial.ipynb), [EnsembleMAP and EnsembleVI](ensemble_runner_tutorial.ipynb) |
 | 13.5 | Groups: hierarchical GPs | shared and local hyperparameters, partial pooling, a new group with little data | 11.4 | new |
 
@@ -759,10 +759,10 @@ Stacking them is the exception, because a function of a function is no longer Ga
 
 | How they are tied | Model | Still Gaussian? |
 | --- | --- | --- |
-| Not at all | independent fₚ | yes |
-| Mixed | f = W g | yes |
-| By physics | u = 𝓛ψ | yes |
-| Stacked | f₂(f₁(x)) | no |
+| Not at all | independent $f_p$ | yes |
+| Mixed | $\vect{f} = \mat{H} \vect{g}$ | yes |
+| By physics | $\vect{u} = \mathcal{L} \psi$ | yes |
+| Stacked | $f_2(f_1(\vect{x}))$ | no |
 
 (gp-ch15)=
 ### 15 · Vectors of GPs
