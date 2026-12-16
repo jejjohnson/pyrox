@@ -16,6 +16,7 @@ This page says, for each part and each chapter, what it is, its essence and what
 ## Reading this page
 
 A chapter is one subject and a notebook is one sitting with one idea.
+Each chapter opens with an ELI5 (explain it like I'm five): the problem it solves, in everyday words and without symbols.
 Parts are read in order; inside Part I, [chapters 1 and 2](#gp-ch1) come first and chapters 3 to 6 can then be read in any order.
 Each step is checked against an exact answer where one exists: a closed form, a dense solve or a reference implementation.
 
@@ -220,6 +221,13 @@ Each form starts with one piece, then composes pieces by multiplying them (space
 (gp-ch1)=
 ### 1 · One process, four forms
 
+**ELI5.**
+You want a map of sea level, and four colleagues each have their own way to make it.
+One writes down how every pair of places moves together, and one only asks each place about its neighbours.
+One splits the sea into patterns of different sizes, and one walks through the days in order, correcting as it goes.
+They look like four unrelated methods, yet on the same data they draw the same map, because they describe the same thing.
+What differs is how long each one takes, and that depends on the shape of your data.
+
 **What it is.**
 One Matérn-3/2 process on one periodic grid is written as a covariance matrix, a sparse precision, a spectrum and a Kalman filter.
 The four log-likelihoods of the same data are then computed and compared.
@@ -246,6 +254,14 @@ The second notebook times the same four operations (marginalise, condition, inve
 
 (gp-ch2)=
 ### 2 · Priors and kernels
+
+**ELI5.**
+A satellite measures the height of the sea along thin lines, and you want a map of everything in between.
+To guess the height at a spot it never flew over, you look at nearby measurements, but how far away still counts as nearby?
+In the open ocean a reading tells you about a wide patch of water, while in a strong current it stops being useful much sooner.
+Last week's pass helps a little, and the same month last year may help too.
+A kernel is where you write all of that down: who counts as a neighbour, and how much to trust them.
+Get it wrong and the map is either a blur or a set of bumps around the satellite's tracks.
 
 **What it is.**
 A kernel says how similar two values of the function are before any data is seen, and draws from the prior show what that means.
@@ -324,6 +340,13 @@ This notebook asks which kernel a basis gives; [9.4](#gp-ch9) asks how short the
 (gp-ch3)=
 ### 3 · Moment
 
+**ELI5.**
+A few dozen buoys each report the height of the sea, and you want the height at a spot between them.
+You could take the average, but two buoys side by side mostly tell you the same thing and shouldn't count twice, and a distant one should count for less.
+This chapter works out the right share for every buoy in one go, and how sure to be of the result.
+The reports don't have to be heights at a point: a slope, or an average over a wide patch, goes into the same calculation.
+And when the measurements fill a complete, regular grid, one big calculation splits into two small ones.
+
 **What it is.**
 The moment form works with the covariance matrix itself.
 Conditioning is one dense solve, and that solve gives the posterior mean, the posterior variance and the evidence.
@@ -354,6 +377,13 @@ On a full grid the covariance is a Kronecker product, and the solve stays exact 
 
 (gp-ch4)=
 ### 4 · Precision
+
+**ELI5.**
+To guess the height of the sea at one spot, do you need to know the whole ocean?
+Not if you already know the heights right around it: in this chapter's models, the far side of the ocean then has nothing to add.
+So each spot keeps a short list of neighbours, and nobody has to write down how every pair of places is related.
+New measurements are easy too, because a second satellite simply adds its evidence to the first.
+The harder question is the opposite one: how sure you are about a single spot when its neighbours are unknown as well.
 
 **What it is.**
 The precision form works with the inverse covariance, whose zeros say which points do not depend on each other once the rest are known.
@@ -386,6 +416,13 @@ It ends by multiplying a spatial and a temporal precision, and by stacking two f
 (gp-ch5)=
 ### 5 · Spectral
 
+**ELI5.**
+The surface of the sea is many patterns added together, some as broad as an ocean and some only a few kilometres across.
+Pull them apart, the way an equaliser splits a song into bass and treble, and each one can be handled on its own.
+Where a pattern is mostly signal you keep it, where it is mostly noise you turn it down, and then you add them all back together.
+That is far quicker than handling every place at once.
+The catch is that it only works exactly on an even grid with no gaps, whose edges join up.
+
 **What it is.**
 The spectral form works with the variance of each frequency.
 On an evenly spaced periodic grid the Fourier basis diagonalises every stationary covariance, so a solve is an FFT, a division and an inverse FFT.
@@ -415,6 +452,13 @@ In two dimensions, and for products and sums of kernels, the spectra multiply an
 
 (gp-ch6)=
 ### 6 · State space
+
+**ELI5.**
+A tide gauge reports a new height every few minutes, and it has done so for years.
+You don't want to reread the whole record each time a number arrives.
+So you keep a short note instead: how high the water is now, and how fast it is changing.
+Each new reading corrects the note, and then the reading can be forgotten.
+If you also want the best estimate for the past, you walk back through the notes once, because what happened later says something about what came before.
 
 **What it is.**
 The state-space form carries the process through time as a short vector, the function and a few of its derivatives.
@@ -447,6 +491,13 @@ Space is added by keeping one state per place, and several sites share informati
 
 (gp-ch7)=
 ### 7 · What the forms share
+
+**ELI5.**
+Someone planning for floods doesn't want your one best map; they want twenty maps that could all be true.
+To make one, invent a sea that looks realistic but ignores the measurements.
+See how far it misses each real measurement, then bend it just enough to fit them.
+Do the same with another invented sea, and you have the next map.
+The chapter's other idea is a shortcut for networks, such as a river and its branches: describe them by who connects to whom, or by the patterns that fit on them, whichever is quicker.
 
 **What it is.**
 Two ideas belong to no single form.
@@ -513,6 +564,13 @@ The families also combine, for example an SPDE prior (model) with INLA (posterio
 
 **Approximate the solver**
 
+**ELI5.**
+The sea-level map worked, so now you want a whole ocean for a whole year, with a million measurements.
+The exact method starts by writing down how every measurement relates to every other one, and that table alone would take about 8 terabytes.
+But you never needed the table itself, only the answer it leads to.
+So you make a guess, check how far off it is, correct it, and repeat until it is close enough.
+Each check works out the relations it needs on the spot and then forgets them.
+
 **What it is.**
 A form that breaks usually still multiplies quickly.
 A grid with holes has no Kronecker inverse but has a Kronecker product; a non-periodic grid has no FFT solve but has an FFT product; a three-dimensional mesh fills in when it is factorised and is still sparse when it is multiplied.
@@ -552,6 +610,13 @@ The chapter covers the mean, the evidence, samples and variances in that order, 
 ### 9 · A simpler prior
 
 **Approximate the model**
+
+**ELI5.**
+The whole ocean is still too big, so this time you simplify the rules before you start.
+Perhaps each spot may only listen to its ten nearest neighbours, or you describe the broad patterns and drop the small ripples.
+With simpler rules the map is quick to make, and nothing else has to be cut.
+But it is the right answer to a slightly different question, and nothing on the finished map will tell you so.
+That is why you first try the simple rules on a small patch, next to the real ones.
 
 **What it is.**
 The second family replaces the kernel by one whose form is cheap, and then does exact inference with it.
@@ -593,6 +658,13 @@ The result is a proper Gaussian process, just not the one you wrote down, so not
 
 **Approximate the posterior**
 
+**ELI5.**
+Now you keep the rules exactly as they were and shorten the answer instead.
+You have millions of measurements, but the sea between them is smooth, so a few hundred imaginary buoys in good places could sum up nearly everything they say.
+You adjust the buoys until the map they imply agrees with the measurements as well as it can.
+You can do that with a handful of measurements at a time, without ever loading them all.
+A running score goes up as the summary gets better, so you can see whether more buoys would help.
+
 **What it is.**
 The third family keeps the model and looks for the best member of a simpler set of distributions.
 With many observations, the simpler set is the one described by a few values of the function, the inducing variables.
@@ -629,6 +701,13 @@ It then makes the bound work on mini-batches, changes what the inducing variable
 ### 11 · Because the likelihood isn't Gaussian
 
 **Approximate the posterior**
+
+**ELI5.**
+Not every measurement is a number with a bit of error.
+A ship's log may only say "rough" or "calm", an observer counts whales, and a gauge stuck at its maximum only says "at least this high".
+The map-making so far only understands plain readings with an error bar.
+So you translate: for each odd report, you make up the plain reading and error bar that would have told you about the same thing.
+Then you draw the map, check the translations against it, and adjust them until they settle.
 
 **What it is.**
 A class label, a count or a value below a detection limit gives a likelihood that is not Gaussian, and the posterior then has no closed form.
@@ -683,6 +762,13 @@ The chapters follow the equation from the prior, to the hyperparameters, to the 
 (gp-ch12)=
 ### 12 · The prior: m and k
 
+**ELI5.**
+You want a map of air temperature from a few weather stations.
+You already know that it usually gets colder as you go uphill, so you put that in first and let the map explain only what is left.
+The trouble starts when two explanations fit the same data: if all your high stations are also in the north, is it the height or the latitude?
+You can also let a computer learn which places behave alike, such as two valleys far apart.
+With only a few stations, it will happily learn likenesses that aren't there.
+
 **What it is.**
 The mean and the kernel are where knowledge enters.
 A mean can be a trend with unknown coefficients, which the Gaussian integrates out, or a physical model whose misfit the GP describes.
@@ -708,6 +794,13 @@ Both make the model more expressive, and both can go wrong in the same way, beca
 
 (gp-ch13)=
 ### 13 · The hyperparameters: θ
+
+**ELI5.**
+Your temperature map has a few settings: how far apart two stations can be and still agree, how much the temperature varies, and how noisy the thermometers are.
+The quick way is to find the best value for each and carry on as if it were certain.
+But with a handful of stations, quite different settings fit almost equally well, and a map made from only one of them looks surer than it should.
+It is safer to draw the map for many plausible settings and combine them.
+And if you map several regions, one with few stations can borrow its settings from the others.
 
 **What it is.**
 The kernel's lengthscale and variance, and the noise, are unknowns like any other.
@@ -745,6 +838,13 @@ That comparison belongs in pyrox's getting-started pages, and this notebook keep
 
 (gp-ch14)=
 ### 14 · The data: x and y
+
+**ELI5.**
+Real weather records are messier than the textbook.
+An old station's position was only noted roughly, a thermometer on a busy street is noisier than one in a field, and some gauges fail in exactly the worst storms.
+If you pretend none of this happened, the map will be wrong and sure of itself.
+So you write each problem into the model instead.
+A gap left by a flat battery can safely be ignored; a gap left by the storm cannot.
 
 **What it is.**
 A regression assumes that each input is known exactly, that the noise is the same everywhere and that the missing values are missing by accident.
@@ -805,6 +905,13 @@ Stacking them is the exception, because a function of a function is no longer Ga
 (gp-ch15)=
 ### 15 · Vectors of GPs
 
+**ELI5.**
+You have one excellent weather station and fifty cheap ones around it.
+If you treat each on its own, the good one helps nobody.
+But they all feel the same weather, so once you work out what they share, a gap in one can be filled from the rest.
+The same trick lets a quick, rough simulation help a slow, accurate one.
+Sometimes physics says what is shared: in a map of steady currents, the water flowing into a spot has to flow out again.
+
 **What it is.**
 The chapter goes through three ways to tie functions together while staying Gaussian.
 Independent functions are solved in one batch.
@@ -834,6 +941,13 @@ Functions tied by physics come from one potential, so a velocity field can be di
 
 (gp-ch16)=
 ### 16 · Stacked
+
+**ELI5.**
+For most of the month a rain gauge reports very little, and then a storm arrives and everything changes within the hour.
+One smooth rule can't describe both.
+So you stack two: the first stretches time, spreading out the storm and squeezing the quiet days, and the second draws a smooth curve on the stretched time.
+The stretch is itself a guess, and every guess gives a different curve, so you have to choose which guesses to carry through.
+All of that costs more, so you also check that it beats a single layer.
 
 **What it is.**
 A deep GP feeds one random function into the next, which lets a model change its own lengthscale and make sudden jumps.
@@ -889,6 +1003,12 @@ It ends with capstones that go through the whole series once each, on small synt
 (gp-ch17)=
 ### 17 · Check
 
+**ELI5.**
+A forecaster says "about twenty degrees, I'm certain" every day, and on average that is right.
+It is still a bad forecast if the real temperature is often five degrees off.
+So you hide some of the data, predict it, and check two things: how close you were, and whether the doubt you stated matches how often you missed.
+Hide whole weeks or whole regions rather than single readings, because one reading is easy to guess from those on either side of it.
+
 **What it is.**
 The evidence asks how well the prior predicted the data, and leave-one-out asks how well the posterior predicts a point it has not seen.
 They agree when the model is right, and their disagreement says something when it is not.
@@ -914,6 +1034,12 @@ The second notebook scores predictions on held-out data, where a good mean with 
 
 (gp-ch18)=
 ### 18 · Decide
+
+**ELI5.**
+You can afford three more weather stations, so where should they go?
+Where the map is least sure, but not all three in the same empty corner, because the first would already tell you most of what the others could.
+You can even plan this before measuring anything: once the settings are fixed, how sure the map becomes depends on where you measure, not on what the readings say.
+The same thinking picks the next experiment when each one takes a day to run.
 
 **What it is.**
 A posterior's variance says what is worth finding out next.
@@ -956,6 +1082,13 @@ Reading across the table shows how different problems lead to different answers.
 (gp-ch19)=
 ### 19 · Ocean
 
+**ELI5.**
+Satellites measure the height of the sea along thin lines, and come back to the same place only days later.
+People want the whole surface, because its slopes show where the currents run.
+Everything between the lines is an informed guess.
+This capstone draws the map, turns it into currents, and shows which parts were measured and which were guessed.
+To test it, you hide one satellite track and try to predict it.
+
 **What it is.**
 An altimeter measures sea-surface height along thin tracks, days apart, and the map between them has to be inferred.
 The capstone builds that map on a mesh with a Matérn prior, estimates the mean surface with it, and derives currents with an uncertainty.
@@ -977,6 +1110,13 @@ The capstone builds that map on a mesh with a Matérn prior, estimates the mean 
 
 (gp-ch20)=
 ### 20 · Extremes
+
+**ELI5.**
+A town wants a flood wall for the kind of rain that comes once in a hundred years on average, but its rain gauge has only run for forty.
+Forty yearly records say very little about a storm that rare.
+The towns around it have records too, and their storms behave much the same.
+So each town borrows from the others, more from the near ones than the far ones, and even a place with no gauge gets an estimate.
+If heavy rain is getting heavier, the estimate has to change with the years as well.
 
 **What it is.**
 A station's yearly maxima follow a generalised extreme-value distribution, and nearby stations have similar ones.
@@ -1000,6 +1140,13 @@ The capstone gives the distribution's parameters GP priors in space and a trend 
 
 (gp-ch21)=
 ### 21 · Methane: one chain, three questions
+
+**ELI5.**
+A satellite passes over a gas field, and its picture shows a faint smudge that might be a methane leak.
+First, how much of the smudge is gas, and how much is the ground looking odd?
+Then, given the wind, how fast must the gas be leaking to make a smudge that size?
+Last, does it leak all the time, or only on the day the satellite looked?
+Each answer feeds the next, so any doubt at the start has to be carried through to the end.
 
 **What it is.**
 A satellite image of methane raises three questions in a row: how much gas is in each pixel, how fast the source is leaking, and how often it leaks.
