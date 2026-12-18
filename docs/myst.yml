@@ -162,6 +162,8 @@ project:
       children:
         - file: xtreme/extremes.md
           title: Overview
+        - file: xtreme/extremes-and-events.md
+          title: Tutorial series
         - file: xtreme/interop.md
           title: Interop with pipekit and NumPyro
         - title: Distributions
