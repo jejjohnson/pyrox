@@ -31,7 +31,7 @@ A chapter is one subject and a notebook is one sitting with one idea. Each chapt
 The name in brackets is the [system](#xev-systems) the notebook runs on.
 
 ```text
-Extremes and events (103)   ★ core path (32)   ⚒ needs new code (7)
+Extremes and events (103)   ★ core path (32)   ⚒ needs new code (6)
 
 I · The whole path (2)
 └── 1 One extreme, start to finish
@@ -88,7 +88,7 @@ IV · Covariates and trends (13)
 V · Dynamical extremes (7)
 ├── 10 State-space extremes
 │   ├── ★ 10.1 A random walk in the GEV location  [Seville]
-│   ├──   10.2 A Markov GP with a GEV likelihood  ⚒  [Seville]
+│   ├──   10.2 A Markov GP with a GEV likelihood  [Seville]
 │   ├──   10.3 Filtering return levels as years arrive  [Seville]
 │   └──   10.4 A regional signal plus local departures  [Iberia]
 └── 11 ODE-driven extremes
@@ -638,7 +638,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 - Random walk: $\eta_t = \eta_{t-1} + \epsilon_t$, with $\epsilon_t \sim \mathcal{N}(0, q)$, and $y_t \sim \mathrm{GEV}(\eta_t, \sigma, \xi)$
 - Markov GP: $\mathbf{s}_t = \mathbf{A} \mathbf{s}_{t-1} + \boldsymbol{\epsilon}_t$, with $\boldsymbol{\epsilon}_t \sim \mathcal{N}(\mathbf{0}, \mathbf{Q})$ and $\eta_t = \mathbf{h}^\top \mathbf{s}_t$
 
-**Under the hood.** `pyrox_lgm.RW1` and `pyrox_lgm.lgm_factor` give the random-walk prior inside a NumPyro model, and `pyrox_ssm.MarkovGPPrior`, `MaternSDE`, `markov_gp_factor`, `LaplaceMarkovInference` and `SharedPlusSiteMarkovGPPrior` give the Markov GP. The fast Laplace route needs a GEV likelihood that pyrox-gp and pyrox-ssm can take, which we don't have yet; sampling the same model with NumPyro works today.
+**Under the hood.** `pyrox_lgm.RW1` and `pyrox_lgm.lgm_factor` give the random-walk prior inside a NumPyro model, and `pyrox_ssm.MarkovGPPrior`, `MaternSDE`, `markov_gp_factor`, `LaplaceMarkovInference` and `SharedPlusSiteMarkovGPPrior` give the Markov GP. `pyrox.likelihoods.DistLikelihood` wraps the GEV of `pyrox_xtreme.distributions` as the observation model, so the Markov GP is fitted by Laplace, posterior linearisation or expectation propagation, and the same model can also be sampled with NumPyro.
 
 **Read more.** [Markov GPs with non-Gaussian likelihoods](../notebooks/ssm/markov_gp_nongauss.ipynb), [a shared signal plus sites](../notebooks/ssm/ssm_shared_plus_site.ipynb) and [MCMC with INLA](../notebooks/lgm_mcmc_inla.ipynb).
 
@@ -647,7 +647,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | # | Tutorial | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- |
 | 10.1 ★ | A random walk in the GEV location | Seville | random walks, state-space priors, smoothing | new, from [MCMC with INLA](../notebooks/lgm_mcmc_inla.ipynb) |
-| 10.2 | A Markov GP with a GEV likelihood | Seville | SDE kernels, Kalman smoothing, non-Gaussian sites | new, from [Markov GPs, non-Gaussian](../notebooks/ssm/markov_gp_nongauss.ipynb) ⚒ |
+| 10.2 | A Markov GP with a GEV likelihood | Seville | SDE kernels, Kalman smoothing, non-Gaussian sites | new, from [Markov GPs, non-Gaussian](../notebooks/ssm/markov_gp_nongauss.ipynb) |
 | 10.3 | Filtering return levels as years arrive | Seville | filtering, forecasts, updating return levels | new |
 | 10.4 | A regional signal plus local departures | Iberia | a shared process, site departures | new, from [shared plus site](../notebooks/ssm/ssm_shared_plus_site.ipynb) |
 
@@ -1251,13 +1251,12 @@ These subjects touch extremes and are taught elsewhere, on purpose.
 (xev-build-list)=
 ## What has to be built first
 
-Seven notebooks carry a ⚒, and none of them is on the core path.
+Six notebooks carry a ⚒, and none of them is on the core path.
 
 | For | What is missing | Issue |
 | --- | --- | --- |
 | 5.4 | the Poisson–GEV point-process likelihood for maxima and exceedances together | none yet |
 | 6.4 | L-moment and probability-weighted-moment estimators for the GEV and GPD | none yet |
-| 10.2 | a GEV likelihood that the pyrox-gp and pyrox-ssm inference routes (Laplace, expectation propagation, Kalman-style smoothing) accept | none yet |
 | 14.1 | the tail-dependence measures $\chi$ and $\bar{\chi}$, with their estimators | none yet |
 | 14.3 | max-stable processes for spatial extremes | none yet |
 | 17.5 | a point-process likelihood for an intensity computed from the whole history | none yet |
