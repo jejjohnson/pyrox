@@ -313,7 +313,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Read more.** [Block maxima](tutorials/spatial_extremes/01_evt_foundations/01_block_maxima.ipynb).
 
-**Where it breaks.** Take a year of 365 independent days and keep its maximum. If 40% of the days are missing, the maximum comes out 0.44 standard deviations of the maxima lower on average. A few such years in a record pull the fitted location down and make return periods look shorter than they are.
+**Where it breaks.** Take a year of 365 independent days and keep its maximum. If 40% of the days are missing, the maximum comes out 0.44 standard deviations of the maxima lower on average. A few such years in a record pull the fitted location down, so return levels come out too low and a given level looks rarer than it is.
 
 | # | Tutorial | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- |
