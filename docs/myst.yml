@@ -114,6 +114,8 @@ project:
               title: RFF, SSGP and VSSGP
     - title: Neural networks (pyrox-nn)
       children:
+        - file: nn/neural-network-uncertainty.md
+          title: Tutorial series
         - file: notebooks/rff_as_neural_networks.ipynb
           title: Random features as networks
         - file: notebooks/deep_random_fourier_features.ipynb
