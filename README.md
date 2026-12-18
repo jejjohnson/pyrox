@@ -294,7 +294,7 @@ pyrox/
 │   └── pyrox-xtreme/
 ├── docs/              ← one site: MyST prose, notebooks and the API reference
 ├── design_docs/       ← the design pages
-├── plugins/           ← the Claude Code plugins for users of the packages
+├── plugins/           ← the Claude Code plugin for users of the packages
 └── scripts/           ← build_docs.py, capabilities.py
 ```
 

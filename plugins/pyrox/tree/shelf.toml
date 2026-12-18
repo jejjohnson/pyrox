@@ -1,0 +1,9 @@
+# The workspace is one plugin with one skill per group of packages, as
+# geostack's skill tree expects (docs/design/skill_tree.md, "A workspace").
+# Each skill names the distributions it stands for; the first is the front door.
+
+[skills.bayesian-models-with-pyrox]
+packages = ["pyrox", "pyrox-gauss", "pyrox-gp", "pyrox-nn", "pyrox-lgm", "pyrox-ssm", "pyrox-flows"]
+
+[skills.extreme-value-analysis-with-pyrox-xtreme]
+packages = ["pyrox-xtreme"]

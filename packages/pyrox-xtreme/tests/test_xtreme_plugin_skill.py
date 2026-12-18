@@ -1,6 +1,6 @@
 """Keep the Claude Code plugin's guidance runnable and current.
 
-``plugins/pyrox-xtreme/skills/extreme-value-analysis-with-pyrox-xtreme/SKILL.md`` is
+``plugins/pyrox/skills/extreme-value-analysis-with-pyrox-xtreme/SKILL.md`` is
 what agents in downstream projects read before writing extreme value code
 on pyrox_xtreme, so a stale name or a broken example there teaches them the
 wrong API. These tests run its worked example (slow: two NUTS fits) and
@@ -20,7 +20,7 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[3]
-PLUGIN = ROOT / "plugins" / "pyrox-xtreme"
+PLUGIN = ROOT / "plugins" / "pyrox"
 SKILL = PLUGIN / "skills" / "extreme-value-analysis-with-pyrox-xtreme" / "SKILL.md"
 AGENT = PLUGIN / "agents" / "pyrox-xtreme-reuse-reviewer.md"
 if not SKILL.is_file():
