@@ -86,7 +86,7 @@ Both build on the same kernellib graph primitives and gaussx operators; neither 
 | Temporal GP | `pyrox.gp` state-space Kalman solver |
 | Latent Gaussian model with a sparse precision (SPDE, BYM2, temporal, areal) and INLA | `pyrox-lgm` components and `inla()` |
 | GP with structured covariance | `pyrox.gp` solver protocol dispatching to gaussx operators |
-| GEV/GPD with GP-varying parameters | GP latents from `pyrox.gp` in xtremax extreme value models |
+| GEV/GPD with GP-varying parameters | GP latents from `pyrox.gp` in pyrox-xtreme extreme value models |
 
 ---
 
@@ -103,7 +103,7 @@ Both build on the same kernellib graph primitives and gaussx operators; neither 
 | **lineax** | Base operator abstraction (`AbstractLinearOperator`) | Transitive via gaussx; pyrox doesn't import lineax directly. |
 | **matfree** | SLQ logdet, Hutchinson trace, partial eig/SVD | Transitive via gaussx solvers (CG, BBMM). |
 | **jax** | All computation, autodiff, vmap, scan | Foundation. |
-| **xtremax** | GEV/GPD with GP-varying parameters | GP latents in extreme value models. |
+| **pyrox-xtreme** | GEV/GPD with GP-varying parameters | GP latents in extreme value models. |
 | **einops** | Tensor reshaping in examples | Examples use einops for readable reshaping; not a library dependency. |
 
 ---

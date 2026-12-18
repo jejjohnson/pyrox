@@ -33,7 +33,7 @@ pyrox/
 ├── examples/
 │   ├── README.md          # Index and reading order
 │   ├── core.md            # Core — PyroxModule and tree_at patterns
-│   ├── integration.md     # Ecosystem — gaussx, xtremax, somax composition
+│   ├── integration.md     # Ecosystem — gaussx, pyrox-xtreme, somax composition
 │   ├── nn/
 │   │   ├── layers.md      # NN — Bayesian layers, RFF, NCP
 │   │   ├── models.md      # NN — composition patterns, inference methods, model progression

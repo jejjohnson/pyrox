@@ -112,7 +112,7 @@ pyrox-xtreme owns extreme value distributions, Bayesian models, and xarray extra
 
 The existing code in `jej_vc_snippets/extremes/` is the primary source material. The migration is a restructuring + cleanup, not a rewrite.
 
-| Source (`jej_vc_snippets/extremes/`) | Destination (`xtremax/`) | Notes |
+| Source (`jej_vc_snippets/extremes/`) | Destination (`pyrox_xtreme/`) | Notes |
 |--------------------------------------|--------------------------|-------|
 | `gevd.py` | `distributions/gevd.py` | Direct move, clean imports |
 | `gpd.py` | `distributions/gpd.py` | Direct move |

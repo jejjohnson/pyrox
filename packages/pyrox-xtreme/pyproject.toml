@@ -20,7 +20,7 @@ classifiers = [
     "Development Status :: 2 - Pre-Alpha",
 ]
 # No pyrox: the distributions and point processes use nothing from the bridge
-# (tests/test_xtreme_import_guard.py). The version continues xtremax's (0.0.4).
+# (tests/test_xtreme_import_guard.py).
 dependencies = [
     # numpyro >= 0.21 restored support for the jax internals that moved in
     # jax 0.7; keep the ceiling below the next major as a guard rail.

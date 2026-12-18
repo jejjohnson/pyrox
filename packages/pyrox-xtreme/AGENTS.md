@@ -1,6 +1,6 @@
 # pyrox-xtreme (`pyrox_xtreme`) — agent rules
 
-Extreme value modelling in JAX and NumPyro. The root [`AGENTS.md`](../../AGENTS.md) applies too; where they differ on the test environment, this file wins for this package. The package came from the xtremax repository (jejjohnson/pyrox#454) with its history; the import is `pyrox_xtreme` and the distribution `pyrox-xtreme`.
+Extreme value modelling in JAX and NumPyro. The root [`AGENTS.md`](../../AGENTS.md) applies too; where they differ on the test environment, this file wins for this package. The import is `pyrox_xtreme` and the distribution `pyrox-xtreme`.
 
 ## What this package is
 

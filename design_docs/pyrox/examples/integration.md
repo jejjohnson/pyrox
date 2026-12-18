@@ -5,7 +5,7 @@ version: 0.1.0
 
 # Integration Examples
 
-Ecosystem composition: gaussx, xtremax, internal cross-subpackage, somax, and data assimilation.
+Ecosystem composition: gaussx, pyrox-xtreme, internal cross-subpackage, somax, and data assimilation.
 
 ---
 
@@ -45,7 +45,7 @@ lml = -0.5 * (y @ alpha + logdet(K) + N * jnp.log(2 * jnp.pi))
 
 ---
 
-## With xtremax (Spatial Extreme Value + GP)
+## With pyrox-xtreme (Spatial Extreme Value + GP)
 
 ### GP-based spatial pooling for extreme value parameters
 
@@ -53,7 +53,7 @@ lml = -0.5 * (y @ alpha + logdet(K) + N * jnp.log(2 * jnp.pi))
 from pyrox.gp.models import GPPrior, gp_sample
 from pyrox.gp.kernels import RBF
 from pyrox.gp.solvers import CholeskySolver
-from xtremax.distributions import GEVD
+from pyrox_xtreme.distributions import GeneralizedExtremeValueDistribution
 
 def spatial_gev_model(X_stations, annual_maxima, coords):
     # GP priors on GEV parameters (vary smoothly over space)
@@ -65,7 +65,11 @@ def spatial_gev_model(X_stations, annual_maxima, coords):
     shape = numpyro.sample("shape", dist.Normal(0, 0.3))
 
     # GEV likelihood at each station
-    numpyro.sample("obs", GEVD(loc, scale, shape), obs=annual_maxima)
+    numpyro.sample(
+        "obs",
+        GeneralizedExtremeValueDistribution(loc=loc, scale=scale, shape=shape),
+        obs=annual_maxima,
+    )
 ```
 
 ---
@@ -180,7 +184,7 @@ def gp_dynamics_model(X_states, X_next_states):
 | Sparse variational GP | `RBF` + `WoodburySolver` + `InducingPointGuide` + `gp_sample` | Large N, non-Gaussian |
 | Temporal GP | `Matern` + `KalmanSolver` + `gp_factor` | Time series, O(NS^3) |
 | Kronecker GP | `RBF` + `KroneckerSolver` (via gaussx) | Gridded spatiotemporal |
-| Spatial extremes | `GPPrior` + `GEVD` (via xtremax) | GEV parameters as GP fields |
+| Spatial extremes | `GPPrior` + `GeneralizedExtremeValueDistribution` (via pyrox-xtreme) | GEV parameters as GP fields |
 | Deep kernel learning | `DeepKernel` + Equinox MLP + `gp_sample` | Neural feature extractor + GP |
 | BNN + GP | `pyrox.nn.DenseVariational` + `DeepKernel` | Uncertain features + GP |
 | Unscented Kalman smoother | `KalmanSolver` + `PosteriorLinearisation` + `SigmaPoints` | Non-conjugate temporal |
