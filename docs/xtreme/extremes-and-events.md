@@ -1255,11 +1255,11 @@ Six notebooks carry a ⚒, and none of them is on the core path.
 
 | For | What is missing | Issue |
 | --- | --- | --- |
-| 5.4 | the Poisson–GEV point-process likelihood for maxima and exceedances together | none yet |
-| 6.4 | L-moment and probability-weighted-moment estimators for the GEV and GPD | none yet |
-| 14.1 | the tail-dependence measures $\chi$ and $\bar{\chi}$, with their estimators | none yet |
-| 14.3 | max-stable processes for spatial extremes | none yet |
-| 17.5 | a point-process likelihood for an intensity computed from the whole history | none yet |
+| 5.4 | the Poisson–GEV point-process likelihood for maxima and exceedances together | [pyrox#641](https://github.com/jejjohnson/pyrox/issues/641) |
+| 6.4 | L-moment and probability-weighted-moment estimators for the GEV and GPD | [pyrox#642](https://github.com/jejjohnson/pyrox/issues/642) |
+| 14.1 | the tail-dependence measures $\chi$ and $\bar{\chi}$, with their estimators | [pyrox#643](https://github.com/jejjohnson/pyrox/issues/643) |
+| 14.3 | max-stable processes for spatial extremes | [pyrox#644](https://github.com/jejjohnson/pyrox/issues/644) |
+| 17.5 | a point-process likelihood for an intensity computed from the whole history | [pyrox#645](https://github.com/jejjohnson/pyrox/issues/645) |
 | 18.3 | the mean residual life of an inhomogeneous Poisson process | [pyrox#566](https://github.com/jejjohnson/pyrox/issues/566) |
 
 (xev-written)=
