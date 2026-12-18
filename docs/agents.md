@@ -35,8 +35,7 @@ The plugin adds:
 - **`pyrox-reuse-reviewer`** (subagent) — a read-only check of a diff for
   modelling code pyrox already provides, and for bridge misuse.
 
-For extreme value analysis, install the second plugin, `pyrox-xtreme@pyrox`
-(`/plugin install pyrox-xtreme@pyrox`). It adds:
+For extreme value analysis on pyrox-xtreme, the same plugin adds:
 
 - **`extreme-value-analysis-with-pyrox-xtreme`** (skill) — loads whenever a
   task fits a GEV or GPD, computes a return level, models exceedances or

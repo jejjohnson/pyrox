@@ -10,7 +10,7 @@ Five packages, installed separately from GitHub subdirectories (the name `pyrox`
 
 pyrox-xtreme (`pyrox_xtreme`) is the workspace's extreme value package: GEV, GPD, Gumbel, Fréchet and Weibull distributions as NumPyro likelihoods, stable return levels through ξ = 0, temporal / spatial / spatiotemporal point processes, and xarray block maxima, thresholds and declustering. It imports nothing from `pyrox`.
 
-Claude Code users can install the `pyrox` plugin: `/plugin marketplace add jejjohnson/pyrox`, then `/plugin install pyrox@pyrox`; for extremes, also `/plugin install pyrox-xtreme@pyrox`.
+Claude Code users can install the `pyrox` plugin: `/plugin marketplace add jejjohnson/pyrox`, then `/plugin install pyrox@pyrox`, which also carries the extreme value skill for pyrox-xtreme.
 
 ## Start here
 

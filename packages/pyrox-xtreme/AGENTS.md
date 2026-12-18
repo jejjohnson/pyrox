@@ -269,7 +269,7 @@ The workspace's `.claude/skills/` holds this package's recipes (Claude Code load
 | Add a block-maxima, threshold or declustering utility on xarray | `add-extraction-utility` |
 | Review a change for extreme-value numerics | the read-only `.claude/agents/xtreme-distribution-reviewer.md`, beside the workspace's `pyrox-review` |
 
-Downstream users get pyrox-xtreme's guidance through the Claude Code plugin in `plugins/pyrox-xtreme/` (published by the workspace's `.claude-plugin/marketplace.json`) and `docs/llms.txt`; see `docs/agents.md`. When the public API or the headline usage changes, update `plugins/pyrox-xtreme/skills/extreme-value-analysis-with-pyrox-xtreme/` too: `tests/test_xtreme_plugin_skill.py` runs its worked example (slow) and checks that every `pyrox_xtreme.X` / `xtx.X` path it and the plugin reviewer name still exists.
+Downstream users get pyrox-xtreme's guidance through the workspace's Claude Code plugin in `plugins/pyrox/` (published by `.claude-plugin/marketplace.json`) and `docs/llms.txt`; see `docs/agents.md`. When the public API or the headline usage changes, update `plugins/pyrox/skills/extreme-value-analysis-with-pyrox-xtreme/` too: `tests/test_xtreme_plugin_skill.py` runs its worked example (slow) and checks that every `pyrox_xtreme.X` / `xtx.X` path it and the plugin reviewer name still exists.
 
 ## Tests
 
