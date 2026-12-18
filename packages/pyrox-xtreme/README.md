@@ -50,7 +50,7 @@ z100 = gev.return_level(100.0)
 
 None of it is new machinery. The distributions subclass [`numpyro`](https://github.com/pyro-ppl/numpyro)'s `Distribution` (and `GumbelType1GEVD` extends NumPyro's own `Gumbel`), so NUTS, SVI, `Predictive`, plates and masks work as they do for any NumPyro likelihood. All the maths is [`jax`](https://github.com/jax-ml/jax), the point-process operators are [`equinox`](https://github.com/patrick-kidger/equinox) modules, and the extraction functions take and return [`xarray`](https://github.com/pydata/xarray) DataArrays through `xr.apply_ufunc`. [`scipy`](https://scipy.org/) supplies the complex log-gamma of the Gumbel characteristic function and the simulators' ODE solver, and [`scikit-learn`](https://scikit-learn.org/) the quantile-regression thresholds behind the `threshold` extra.
 
-pyrox-xtreme was the xtremax repository until it moved into the pyrox workspace (#454) with its history; the import changed from `xtremax` to `pyrox_xtreme` and nothing else in the API did. It imports nothing from the other pyrox packages; the [workspace README](../../README.md) introduces them.
+pyrox-xtreme imports nothing from the other pyrox packages; the [workspace README](../../README.md) introduces them.
 
 <p align="center"><img src="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/pyrox_xtreme_overview/pyrox_xtreme_overview.png" alt="pyrox-xtreme in one picture: you supply a record, events, covariates and a NumPyro model; one tail with shape ξ gives the GEV for block maxima, the GPD for excesses over a threshold and an intensity for events in time or space; pyrox-xtreme extracts the extremes, holds the EVT likelihoods, the pure-JAX maths, the point processes and synthetic climates; out come extremes on their grid, a posterior over μ, σ and ξ, return levels with intervals and an intensity with its fit; numpyro, jax, equinox, and xarray with scipy underneath" width="100%"></p>
 
@@ -291,7 +291,7 @@ Each public name sits on one rung of the GeoStack role ladder, by the job it doe
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/pyrox_xtreme_ecosystem/pyrox_xtreme_ecosystem-dark.svg">
-    <img alt="No package imports pyrox-xtreme yet; plumax's population extra still imports xtremax.point_processes lazily from the archived xtremax repository, drawn dashed in GeoModels; pyrox-xtreme builds on JAX, NumPyro, Equinox, xarray, NumPy, SciPy, pandas, einops and jaxtyping, and on scikit-learn through its threshold extra" src="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/pyrox_xtreme_ecosystem/pyrox_xtreme_ecosystem-light.svg" width="100%">
+    <img alt="One package imports pyrox-xtreme: plumax's population extra imports pyrox_xtreme.point_processes lazily, drawn dashed in GeoModels; pyrox-xtreme builds on integrix in GeoNumerics, and on JAX, NumPyro, Equinox, xarray, NumPy, SciPy, pandas, einops and jaxtyping, and on scikit-learn through its threshold extra" src="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/pyrox_xtreme_ecosystem/pyrox_xtreme_ecosystem-light.svg" width="100%">
   </picture>
 </p>
 
@@ -306,7 +306,7 @@ pyrox-xtreme is a package of the pyrox [uv workspace](https://docs.astral.sh/uv/
 | The Gumbel characteristic function and the simulators' ODEs | [`scipy`](https://scipy.org/) |
 | Quantile-regression thresholds (the `threshold` extra) | [`scikit-learn`](https://scikit-learn.org/) |
 
-Dependencies point one way: pyrox-xtreme imports no pyrox package and no other GeoStack library, and geostack's dependency graph places it in GeoML tier 1, below the pyrox core. Nothing imports `pyrox_xtreme` yet. plumax's `population` extra still pins the archived xtremax repository by commit, and moving it to pyrox-xtreme is a plumax change.
+Dependencies point one way: pyrox-xtreme imports no pyrox package, and of the other GeoStack libraries only integrix, whose `VolterraOperator` runs the exponential Hawkes intensity and compensator. geostack's dependency graph places it in GeoML tier 1, below the pyrox core. plumax's `population` extra imports `pyrox_xtreme.point_processes` lazily, pinned to the tag `pyrox-xtreme-v0.0.5`.
 
 ## 🌳 Repository layout
 

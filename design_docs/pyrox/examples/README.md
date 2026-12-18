@@ -15,7 +15,7 @@ pyrox merges the former pyrox-nn and pyrox-gp into a single package with three s
 examples/
 ├── README.md                          # This file
 ├── core.md                            # Core — PyroxModule and tree_at patterns
-├── integration.md                     # Ecosystem — gaussx, xtremax composition
+├── integration.md                     # Ecosystem — gaussx, pyrox-xtreme composition
 ├── nn/
 │   ├── layers.md                      # NN — Bayesian layers, RFF, NCP
 │   ├── models.md                      # NN — composition patterns (3 patterns, SSGP, SNGP, 9-model progression)
@@ -42,7 +42,7 @@ examples/
 4. **[gp/primitives.md](gp/primitives.md)** -- GP L0: pure kernel functions, covariance math
 5. **[gp/components.md](gp/components.md)** -- GP L1: solvers, strategies, guides, integrators
 6. **[gp/models.md](gp/models.md)** -- GP L2: full GP workflows with `gp_sample` and `gp_factor`
-7. **[integration.md](integration.md)** -- ecosystem composition: gaussx, xtremax, somax, deep kernel learning
+7. **[integration.md](integration.md)** -- ecosystem composition: gaussx, pyrox-xtreme, somax, deep kernel learning
 
 **Reference implementations** (richly annotated .py tutorials):
 

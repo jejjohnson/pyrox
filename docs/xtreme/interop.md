@@ -1,7 +1,6 @@
 # Ecosystem interop: pipekit & NumPyro
 
-This page codifies the outcome of the pipekit/NumPyro reuse audit
-(epic [#42](https://github.com/jejjohnson/xtremax/issues/42)) so future
+This page codifies the outcome of the pipekit/NumPyro reuse audit so future
 contributions keep the dependency direction intact.
 
 ## The stance: pyrox-xtreme stays pipekit-free

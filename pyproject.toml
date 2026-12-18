@@ -206,7 +206,7 @@ lines-after-imports = 2
 [tool.ty.environment]
 python-version = "3.12"
 
-# pyrox-xtreme keeps the rule ignores it had as xtremax, over its ported NumPyro
+# pyrox-xtreme keeps its own rule ignores, over its ported NumPyro
 # distribution classes, its scipy-backed simulation helpers and JAX scan and
 # vmap outputs that ty does not narrow. Tightening them rule by rule is
 # pyrox-xtreme's own task; the other packages stay on the default rules.
