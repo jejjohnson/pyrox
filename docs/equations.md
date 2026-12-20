@@ -16,8 +16,8 @@ Symbols keep one meaning across the tutorials. Shapes use $N$ for the number of 
 | $\vect{y}$ | training outputs, one per input | $\mathbb{R}^{N}$ | `sample` |
 | $\mat{X}_*$ | test inputs, where the posterior is evaluated | $\mathbb{R}^{M \times D}$ | `test input` |
 | $N, M, D$ | numbers of training inputs and test inputs, and the input dimension | $\mathbb{N}$ | `sample, test, input` |
-| $f$ | the latent function, $f \sim \mathcal{GP}(m, k)$ | — | — |
-| $m(\vect{x})$ | mean function | $\mathbb{R}$ | — |
+| $f$ | the latent function, $f \sim \mathcal{GP}(\mu, k)$ | — | — |
+| $\mu(\vect{x})$ | mean function | $\mathbb{R}$ | — |
 | $k(\vect{x}, \vect{x}')$ | covariance function (kernel) | $\mathbb{R}$ | — |
 | $\mat{K}_{XX}$ | Gram matrix of the kernel on the training inputs | $\mathbb{R}^{N \times N}$ | `sample sample` |
 | $\sigma_\varepsilon^2$ | observation noise variance | $\mathbb{R}_{>0}$ | — |

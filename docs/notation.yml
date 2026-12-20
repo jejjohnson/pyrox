@@ -21,8 +21,8 @@
   shape: '\mathbb{N}'
   code: 'sample, test, input'
 - symbol: 'f'
-  meaning: the latent function, $f \sim \mathcal{GP}(m, k)$
-- symbol: 'm(\vect{x})'
+  meaning: the latent function, $f \sim \mathcal{GP}(\mu, k)$
+- symbol: '\mu(\vect{x})'
   meaning: mean function
   shape: '\mathbb{R}'
 - symbol: "k(\\vect{x}, \\vect{x}')"

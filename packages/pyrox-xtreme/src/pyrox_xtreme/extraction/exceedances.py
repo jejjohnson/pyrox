@@ -30,7 +30,7 @@ def exceedance_counts(
     da : xr.DataArray
         Input data array. Missing values are not exceedances.
     threshold : float or xr.DataArray
-        The threshold ``u``; an array over the dimensions other than
+        The threshold y_thr; an array over the dimensions other than
         ``time_dim`` (from `quantile_threshold`) gives each point its own.
     block : str or int
         A frequency string (e.g., 'YS', '7D'), or a number of time steps per
@@ -46,8 +46,8 @@ def exceedance_counts(
     Examples
     --------
     >>> # Exceedances of the 98th percentile in blocks of 5 steps
-    >>> u = quantile_threshold(da, 0.98, dim='time')
-    >>> counts = exceedance_counts(da, u, 5)
+    >>> threshold = quantile_threshold(da, 0.98, dim='time')
+    >>> counts = exceedance_counts(da, threshold, 5)
     """
     above = (da > threshold).astype(int)
     return _reduce_blocks(above, block, time_dim, "sum", keep_attrs=False)
@@ -84,8 +84,8 @@ def exceedance_rate(
 
     Examples
     --------
-    >>> u = quantile_threshold(da, 0.98, dim='time')
-    >>> rate = exceedance_rate(da, u, 'YS')  # about 0.02 per day
+    >>> threshold = quantile_threshold(da, 0.98, dim='time')
+    >>> rate = exceedance_rate(da, threshold, 'YS')  # about 0.02 per day
     """
     counts = exceedance_counts(da, threshold, block, time_dim)
     observed = _reduce_blocks(da.notnull().astype(int), block, time_dim, "sum", False)
@@ -123,9 +123,9 @@ def exceedance_statistic(
 
     Examples
     --------
-    >>> u = quantile_threshold(da, 0.98, dim='time')
-    >>> mean_peak = exceedance_statistic(da, u, 5)
-    >>> worst = exceedance_statistic(da, u, 'YS', statistic=np.max)
+    >>> threshold = quantile_threshold(da, 0.98, dim='time')
+    >>> mean_peak = exceedance_statistic(da, threshold, 5)
+    >>> worst = exceedance_statistic(da, threshold, 'YS', statistic=np.max)
     """
 
     def reduce(values: np.ndarray, u: np.ndarray) -> np.ndarray:
