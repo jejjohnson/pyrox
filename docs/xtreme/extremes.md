@@ -55,8 +55,8 @@ import pyrox_xtreme.extraction as xtx
 
 # da: any xr.DataArray with a "time" dimension, e.g. daily station temperatures
 annual_max = xtx.temporal_block_maxima(da, freq="YE")
-u = xtx.quantile_threshold(da, quantile=0.95)
-peaks = xtx.decluster_runs(da, threshold=u)
+threshold = xtx.quantile_threshold(da, quantile=0.95)
+peaks = xtx.decluster_runs(da, threshold=threshold)
 ```
 
 ## Examples

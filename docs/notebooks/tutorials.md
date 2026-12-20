@@ -7,7 +7,7 @@ description: "The contents of the pyrox Gaussian-process tutorials: 70 notebooks
 
 +++ {"part": "abstract"}
 
-A Gaussian process is a distribution over functions, $f \sim \mathcal{GP}(m, k)$, fixed by a mean function $m$ and a kernel $k$.
+A Gaussian process is a distribution over functions, $f \sim \mathcal{GP}(\mu, k)$, fixed by a mean function $\mu$ and a kernel $k$.
 These tutorials teach it in five parts, each answering one question: which form of the Gaussian is cheap, what to give up when none is, what else is unknown, what changes with more than one function, and whether the result can be trusted and used.
 This page says, for each part and each chapter, what it is, its essence and what you can do by the end of it, then gives the key equations and one row per notebook.
 
@@ -835,7 +835,7 @@ A gap can be harmless, or it can carry information, as when a cloud or a detecti
 **Key equations**
 - Uncertain input: $\mathbb{E}[f_*] = \mathbb{E}_{\vect{x}_*}[m_*(\vect{x}_*)]$ and $\mathrm{Var}[f_*] = \mathbb{E}_{\vect{x}_*}[v_*(\vect{x}_*)] + \mathrm{Var}_{\vect{x}_*}[m_*(\vect{x}_*)]$
 - Bayesian GP-LVM: $\log p(\mat{Y}) \ge \mathbb{E}_{q(\mat{X})}[\log p(\mat{Y} \mid \mat{X})] - \mathrm{KL}(q(\mat{X}) \Vert p(\mat{X}))$, itself bounded with inducing points
-- Uneven noise: $y = f(\vect{x}) + e^{g(\vect{x})/2} \varepsilon$ with $\varepsilon \sim \mathcal{N}(0, 1)$ and $g \sim \mathcal{GP}(m_g, k_g)$
+- Uneven noise: $y = f(\vect{x}) + e^{g(\vect{x})/2} \varepsilon$ with $\varepsilon \sim \mathcal{N}(0, 1)$ and $g \sim \mathcal{GP}(\mu_g, k_g)$
 - Gaps that can be ignored: $p(\vect{y}_{\mathrm{obs}} \mid f)$ alone; gaps that cannot: $p(\vect{y}_{\mathrm{obs}}, \vect{r} \mid f)$ with $r_n \in \{0, 1\}$ saying whether $y_n$ was seen
 - Below a limit $c$: $p(y_n < c \mid f_n) = \Phi((c - f_n)/\sigma_\varepsilon)$
 
@@ -936,7 +936,7 @@ The two notebooks take one decision each.
 - check whether the extra layer earned its cost against a single non-stationary GP.
 
 **Key equations**
-- The stack: $f(\vect{x}) = f_L(f_{L-1}(\ldots f_1(\vect{x})))$ with $f_l \sim \mathcal{GP}(m_l, k_l)$
+- The stack: $f(\vect{x}) = f_L(f_{L-1}(\ldots f_1(\vect{x})))$ with $f_l \sim \mathcal{GP}(\mu_l, k_l)$
 - Random samples between layers: $\mathcal{L} = \sum_n \mathbb{E}_{q(f_n^{L})}[\log p(y_n \mid f_n^{L})] - \sum_l \mathrm{KL}(q(\vect{u}_l) \Vert p(\vect{u}_l))$, with $f_n^{L}$ sampled through the layers
 - Sigma points between layers: $p(y \mid \vect{x}) = \sum_s w_s \mathcal{N}(y; \mu(\gvect{\xi}_s), \sigma^2(\gvect{\xi}_s) + \sigma_\varepsilon^2)$ with $\gvect{\xi}_s$ the quadrature points of the layer below
 - A layer by random features: $f_l(\vect{h}) = \mat{W}_l \phi_l(\vect{h})$ with Gaussian weights $\mat{W}_l$
