@@ -48,10 +48,15 @@ It is relative, so the same subject can be a noun in one chapter and an adverb i
 | Role | It answers | Chapters | Example |
 | --- | --- | --- | --- |
 | noun | what is it about? | [2](#gp-ch2), [9](#gp-ch9), [12](#gp-ch12) to [16](#gp-ch16) | a kernel, a likelihood, a grid with holes |
+| adjective | what is it like, and what does that allow? | [3.3](#gp-ch3), [14.3](#gp-ch14), [15.3](#gp-ch15) | separable, uneven noise, divergence-free |
 | verb | what is done? | [17](#gp-ch17), [18](#gp-ch18), and the first notebook of each form | condition, sample, predict, score |
 | adverb | how, and what could you swap? | [3](#gp-ch3) to [6](#gp-ch6), [8](#gp-ch8) | as a spectrum, by conjugate gradients |
 | noun phrase | what holds the answer? | [10](#gp-ch10), [11](#gp-ch11) | an approximate posterior and its inducing points |
 | sentence | what does the whole thing do? | [1](#gp-ch1), [19](#gp-ch19) to [21](#gp-ch21) | a sea-surface-height map from satellite tracks |
+
+An adjective is a property of a noun: an assumption that makes a method cheap or valid.
+The covariance of sea-surface height on a full grid is the noun, and "separable in space and time" is the adjective that lets [3.3](#gp-ch3) solve it with two small eigendecompositions.
+We use it only where the property is what the notebook teaches.
 
 The roles also say what an approximation costs you.
 In Part II, approximating the solver changes an adverb, approximating the model changes a noun, and approximating the posterior changes the noun phrase.
@@ -76,6 +81,7 @@ The two can differ because a role looks up at the chapter above it, whereas a ru
 | recipe | steps chained into one job | paragraph |
 | setup | builds a structure or a model's state once, beside the ladder | none |
 
+An adjective has no rung, because you import the object that has the property, not the property itself.
 No notebook is a recipe yet, because each one calls the pieces directly; the capstones are where we expect the first ones.
 "Recipe" here is the ladder's word, not gaussx's name for its top layer, most of which the ladder calls algorithms.
 A dash means that the notebook is still to be written and its row names no code yet, or that its source is not in these libraries.
@@ -98,7 +104,7 @@ L3  ◐ noun                    │   │       └── 2.1  Draws, hyperparam
 L2    adverb                  │   │   ├── 3  Moment
 L3  ✓ verb         model      │   │   │   ├── 3.1  The dense solve: posterior and evidence
 L3  ◐ noun         model      │   │   │   ├── 3.2  Linear observations: derivatives, boundaries, footprints
-L3  ◐ noun         structure  │   │   │   ├── 3.3  Composed: Kronecker on a full grid
+L3  ◐ adjective    structure  │   │   │   ├── 3.3  Composed: Kronecker on a full grid
 L3  ◐ noun         structure  │   │   │   └── 3.4  Composed: sums, trend + season + space
 L2    adverb                  │   │   ├── 4  Precision
 L3  ○ verb         model      │   │   │   ├── 4.1  Conditioning by adding: a Markov chain
@@ -164,13 +170,13 @@ L3  ○ noun                    │   │   └── 13.5 Groups: hierarchical 
 L2    noun                    │   └── 14 The data: x and y
 L3  ◐ verb         algorithm  │       ├── 14.1 Predicting at uncertain inputs
 L3  ○ noun         algorithm  │       ├── 14.2 GP-LVM: when no input is known
-L3  ○ noun         structure  │       ├── 14.3 Uneven noise: a heteroscedastic GP
+L3  ○ adjective    structure  │       ├── 14.3 Uneven noise: a heteroscedastic GP
 L3  ○ noun         model      │       └── 14.4 Gaps and limits: missing, censored, missing for a reason  ★
                               ├── IV · Many functions, one covariance (5): what if there is more than one function?
 L2    noun                    │   ├── 15 Vectors of GPs
 L3  ○ adverb                  │   │   ├── 15.1 Side by side: many GPs at once
 L3  ◐ noun         structure  │   │   ├── 15.2 Mixed: ICM, LMC, coarse and fine simulators  ⚒
-L3  ○ noun         structure  │   │   └── 15.3 Tied by physics: curl-free, divergence-free  ★ ⚒
+L3  ○ adjective    structure  │   │   └── 15.3 Tied by physics: curl-free, divergence-free  ★ ⚒
 L2    noun                    │   └── 16 Stacked
 L3  ◐ noun         model      │       ├── 16.1 The layers: inducing points or random features  ★ ⚒
 L3  ○ verb                    │       └── 16.2 Between layers: random samples or sigma points  ★ ⚒
@@ -401,7 +407,7 @@ On a full grid the covariance is a Kronecker product, and the solve stays exact 
 | --- | --- | --- | --- | --- | --- | --- |
 | 3.1 | The dense solve: posterior and evidence | verb | `GPPrior` (model) | conditioning by a Schur complement, data fit against complexity, known noise that differs per point; *numerics:* jitter and float32 | 3.2, 3.3, 3.9 | exists, [exact regression](exact_gp_regression.ipynb) |
 | 3.2 | Linear observations: derivatives, boundaries, footprints | noun | `GPPrior` (model) | any linear operator, for observing and for predicting; blurred satellite pixels; sensitivities with error bars | 3.16, 3.17 | exists, [the gradient posterior](gp_derivatives.ipynb) + new |
-| 3.3 | Composed: Kronecker on a full grid | noun | `Kronecker` (structure) | Roth's lemma, two small eigendecompositions, the evidence; what one missing pixel breaks | 4.1, 4.5 | port, gaussx `gp_2d_grid` |
+| 3.3 | Composed: Kronecker on a full grid | adjective | `Kronecker` (structure) | Roth's lemma, two small eigendecompositions, the evidence; what one missing pixel breaks | 4.1, 4.5 | port, gaussx `gp_2d_grid` |
 | 3.4 | Composed: sums, trend + season + space | noun | `Kronecker` (structure) | additive models, reading one component, a sum of two Kronecker products | 4.3, 4.4 | port, gaussx `structured_gp` + new |
 
 (gp-ch4)=
@@ -923,7 +929,7 @@ A gap can be harmless, or it can carry information, as when a cloud or a detecti
 | --- | --- | --- | --- | --- | --- | --- |
 | 14.1 | Predicting at uncertain inputs | verb | `uncertain_gp_predict` (algorithm) | moment matching, sigma points and Monte Carlo, dense and sparse, errors growing over several steps ahead | 10.3–10.7 | port, gaussx `uncertainty_propagation` + new, on `uncertain_gp_predict`, `uncertain_svgp_predict` |
 | 14.2 | GP-LVM: when no input is known | noun | `uncertain_bgplvm_predict` (algorithm) | latent coordinates, point estimates against distributions, switching off spare dimensions | 10.9, 10.12 | new, on `uncertain_bgplvm_predict` |
-| 14.3 | Uneven noise: a heteroscedastic GP | noun | `HeteroscedasticGaussianLikelihood` (structure) | a second GP for the log-variance, telling signal from noise | 3.6 | new, on `HeteroscedasticGaussianLikelihood` |
+| 14.3 | Uneven noise: a heteroscedastic GP | adjective | `HeteroscedasticGaussianLikelihood` (structure) | a second GP for the log-variance, telling signal from noise | 3.6 | new, on `HeteroscedasticGaussianLikelihood` |
 | 14.4 ★ | Gaps and limits: missing, censored, missing for a reason | noun | `MaskedLGSSM` (model) | what a gap does in each form, detection limits, gaps that depend on the value | 14.15 | new, on `MaskedLGSSM`, `DistLikelihood` |
 
 **Note on 14.4.** A missing value costs each form something different: the moment form drops a row and loses its Kronecker structure, the precision form adds nothing, the spectral form loses its FFT solve, and the filter skips an update.
@@ -990,7 +996,7 @@ Functions tied by physics come from one potential, so a velocity field can be di
 | --- | --- | --- | --- | --- | --- | --- |
 | 15.1 | Side by side: many GPs at once | adverb | — | batches with `vmap`, shared against separate hyperparameters | 3.10 | new |
 | 15.2 ⚒ | Mixed: ICM, LMC, coarse and fine simulators | noun | `LMCKernel` (structure) | shared latent functions, orthogonal projections, autoregressive fidelity | 2.8, 2.9, 14.16 | exists, [multi-output GPs](multioutput_gp.ipynb) + new, on `LMCKernel`, `ICMKernel`, `OILMMKernel` |
-| 15.3 ★ ⚒ | Tied by physics: curl-free, divergence-free | noun | `CurlFree` (structure) | potentials and streamfunctions, splitting a current into two parts, joint inference with height | 2.15 | new, on kernellib `CurlFree`, `DivergenceFree`, `Helmholtz` |
+| 15.3 ★ ⚒ | Tied by physics: curl-free, divergence-free | adjective | `CurlFree` (structure) | potentials and streamfunctions, splitting a current into two parts, joint inference with height | 2.15 | new, on kernellib `CurlFree`, `DivergenceFree`, `Helmholtz` |
 
 (gp-ch16)=
 ### 16 · Stacked
