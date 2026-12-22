@@ -25,162 +25,184 @@ A chapter is one subject and a notebook is one sitting with one idea. Each chapt
 
 **Status.** *New* means the notebook has not been written. *Rework* means that a notebook in these docs already does part of it, and moves into the series. A ⚒ marks a notebook that needs code we don't have yet, and [the list at the end](#xev-build-list) says what is missing. Every number under *Where it breaks* was measured, on a small made-up version of the problem it names.
 
+(xev-levels-roles)=
+## Levels and roles
+
+The whole series is one sentence: **take the extremes out of a record, give them the law they must follow, let its parameters or its rate move in time and space, then check the fit and say how rare an event is.** Every chapter opens one word of that sentence, and every notebook opens one word of its chapter. So each entry in the contents carries a level and a role, and a notebook also says what you call in it.
+
+**The level is how deep you have opened the method.** Level 1 runs all of it on one problem, which is what [1.1](#xev-ch1) and the capstones do. Level 2 opens one piece, and level 3 opens one piece of that.
+
+**The role is the job a piece does for the entry above it**, named as a part of speech after GeoStack's [role ladder](https://github.com/jejjohnson/geostack/blob/main/plugins/geostack/skills/role-ladder/SKILL.md).
+
+| Role | It answers | Chapters | Example |
+| --- | --- | --- | --- |
+| noun | what is it about? | [4](#xev-ch4), [5](#xev-ch5), [7](#xev-ch7), [8](#xev-ch8), [10](#xev-ch10) to [17](#xev-ch17), [19](#xev-ch19) to [22](#xev-ch22) | the GEV, a trend, the rate of storms |
+| verb | what is done? | [2](#xev-ch2), [3](#xev-ch3), [6](#xev-ch6), [9](#xev-ch9), [18](#xev-ch18) | take the yearly maximum, fit, check |
+| adverb | how, and what could you swap? | [23](#xev-ch23) | cell by cell, by maximum likelihood |
+| sentence | what does the whole thing do? | [1](#xev-ch1), [24](#xev-ch24) | the return level of the rain in Valencia |
+
+Most chapters are nouns, because most of the modelling here is a choice of what the extremes or the events are like: which law, which trend, which rate. The verbs stay the same from one noun to the next, so the return level of [4.5](#xev-ch4) comes back for a moving climate in [8.5](#xev-ch8) and as a map in [13.4](#xev-ch13).
+
+**What you call is the main object you import, and its rung on the same ladder.** The rungs are explained [in the Gaussian-process contents](#gp-levels-roles). In short, a structure is a noun, a primitive a verb, a strategy an adverb, a model a noun phrase and an algorithm a sentence, whereas setup builds a structure or a model's state once. A distribution or a point process is a model here, because it holds its parameters. The role and the rung can differ: [6.2](#xev-ch6) is an adverb (the Bayesian way to fit), but what you import is the GEV. A dash means that the notebook needs code we don't have yet, that its main tool belongs to another library, or that its code is not chosen yet.
+
 (xev-contents)=
 ## Contents
 
 The name in brackets is the [system](#xev-systems) the notebook runs on.
 
+The columns on the left are the level, the status, the role and the rung of what you call: ◐ a notebook in these docs already does part of it, ○ it is still to be written.
+
 ```text
-Extremes and events (103)   ★ core path (32)   ⚒ needs new code (6)
+L1    sentence                Extremes and events (103)   ★ core path (32)   ⚒ needs new code (6)
 
-I · The whole path (2)
-└── 1 One extreme, start to finish
-    ├── ★ 1.1 Seville's hottest day: maxima, GEV, return level  [Seville]
-    └── ★ 1.2 Why the mean and the normal fail in the tail  [Valencia]
+                              I · The whole path (2)
+L1    sentence                └── 1 One extreme, start to finish
+L1  ◐ sentence     model          ├── ★ 1.1 Seville's hottest day: maxima, GEV, return level  [Seville]
+L2  ○ noun                        └── ★ 1.2 Why the mean and the normal fail in the tail  [Valencia]
 
-II · Getting the extremes out (7)
-├── 2 Block maxima
-│   ├── ★ 2.1 Annual, seasonal and r-largest maxima  [Seville]
-│   ├──   2.2 Maxima in space: spatial and sliding blocks  [Iberia]
-│   └──   2.3 Minima: cold nights and low river flows  [Ebro]
-└── 3 Thresholds and clusters
-    ├── ★ 3.1 Thresholds: constant, quantile, seasonal, rolling  [Valencia]
-    ├── ★ 3.2 Declustering by runs and by separation  [Valencia]
-    ├──   3.3 The extremal index: how much extremes clump  [Valencia]
-    └──   3.4 Quantile-regression thresholds  [Iberia]
+                              II · Getting the extremes out (7)
+L2    verb                    ├── 2 Block maxima
+L3  ◐ verb         primitive  │   ├── ★ 2.1 Annual, seasonal and r-largest maxima  [Seville]
+L3  ○ verb         primitive  │   ├──   2.2 Maxima in space: spatial and sliding blocks  [Iberia]
+L3  ○ verb         primitive  │   └──   2.3 Minima: cold nights and low river flows  [Ebro]
+L2    verb                    └── 3 Thresholds and clusters
+L3  ○ verb         primitive      ├── ★ 3.1 Thresholds: constant, quantile, seasonal, rolling  [Valencia]
+L3  ○ verb         primitive      ├── ★ 3.2 Declustering by runs and by separation  [Valencia]
+L3  ○ verb         primitive      ├──   3.3 The extremal index: how much extremes clump  [Valencia]
+L3  ◐ adverb       primitive      └──   3.4 Quantile-regression thresholds  [Iberia]
 
-III · The limit laws (13)
-├── 4 Maxima and the GEV
-│   ├── ★ 4.1 The GEV: location, scale, shape, three types  [Seville]
-│   ├──   4.2 Gumbel: the light tail (ξ = 0)  [Seville]
-│   ├──   4.3 Fréchet: heavy tails, missing moments (ξ > 0)  [Valencia]
-│   ├──   4.4 Weibull: a tail with an end point (ξ < 0)  [Seville]
-│   └── ★ 4.5 Return levels and periods, with error bars  [Seville]
-├── 5 Exceedances and the GPD
-│   ├── ★ 5.1 The GPD on peaks over a threshold  [Valencia]
-│   ├── ★ 5.2 Picking the threshold: mean residual life  [Valencia]
-│   ├──   5.3 Return levels from a rate and a tail  [Valencia]
-│   └──   5.4 One model for both: the Poisson–GEV  ⚒  [Valencia]
-└── 6 Fitting and checking
-    ├── ★ 6.1 Maximum likelihood with JAX  [Seville]
-    ├── ★ 6.2 A Bayesian GEV in NumPyro: priors on ξ  [Seville]
-    ├──   6.3 QQ, PP and return-level plots  [Seville]
-    └──   6.4 L-moments for short records  ⚒  [Seville]
+                              III · The limit laws (13)
+L2    noun                    ├── 4 Maxima and the GEV
+L3  ◐ noun         model      │   ├── ★ 4.1 The GEV: location, scale, shape, three types  [Seville]
+L3  ◐ noun         model      │   ├──   4.2 Gumbel: the light tail (ξ = 0)  [Seville]
+L3  ◐ noun         model      │   ├──   4.3 Fréchet: heavy tails, missing moments (ξ > 0)  [Valencia]
+L3  ◐ noun         model      │   ├──   4.4 Weibull: a tail with an end point (ξ < 0)  [Seville]
+L3  ◐ verb         primitive  │   └── ★ 4.5 Return levels and periods, with error bars  [Seville]
+L2    noun                    ├── 5 Exceedances and the GPD
+L3  ◐ noun         model      │   ├── ★ 5.1 The GPD on peaks over a threshold  [Valencia]
+L3  ◐ verb         model      │   ├── ★ 5.2 Picking the threshold: mean residual life  [Valencia]
+L3  ○ verb         primitive  │   ├──   5.3 Return levels from a rate and a tail  [Valencia]
+L3  ○ noun                    │   └──   5.4 One model for both: the Poisson–GEV  ⚒  [Valencia]
+L2    verb                    └── 6 Fitting and checking
+L3  ◐ adverb       primitive      ├── ★ 6.1 Maximum likelihood with JAX  [Seville]
+L3  ◐ adverb       model          ├── ★ 6.2 A Bayesian GEV in NumPyro: priors on ξ  [Seville]
+L3  ○ verb         primitive      ├──   6.3 QQ, PP and return-level plots  [Seville]
+L3  ○ adverb                      └──   6.4 L-moments for short records  ⚒  [Seville]
 
-IV · Covariates and trends (13)
-├── 7 Covariates
-│   ├── ★ 7.1 Global warming (GMST) as a covariate  [Iberia]
-│   ├── ★ 7.2 Circulation: the NAO and winter rain  [Iberia]
-│   ├──   7.3 ENSO and the AMO: far-away drivers  [Iberia]
-│   ├──   7.4 Seasons as harmonics in the parameters  [Valencia]
-│   └──   7.5 Which covariates? LOO, WAIC and leakage  [Iberia]
-├── 8 Priors on the trend
-│   ├── ★ 8.1 A linear trend in the location  [Seville]
-│   ├──   8.2 P-splines  [Seville]
-│   ├── ★ 8.3 A GP in time on the location  [Seville]
-│   ├──   8.4 Location, scale and shape all moving  [Iberia]
-│   └──   8.5 Return levels that change year by year  [Iberia]
-└── 9 Attribution and records
-    ├── ★ 9.1 How much more likely? The probability ratio  [Iberia]
-    ├──   9.2 How much more intense? Return-level change  [Iberia]
-    └──   9.3 Records: how often a record should fall  [Seville]
+                              IV · Covariates and trends (13)
+L2    noun                    ├── 7 Covariates
+L3  ◐ noun         model      │   ├── ★ 7.1 Global warming (GMST) as a covariate  [Iberia]
+L3  ○ noun         setup      │   ├── ★ 7.2 Circulation: the NAO and winter rain  [Iberia]
+L3  ○ noun         setup      │   ├──   7.3 ENSO and the AMO: far-away drivers  [Iberia]
+L3  ○ noun         setup      │   ├──   7.4 Seasons as harmonics in the parameters  [Valencia]
+L3  ○ verb                    │   └──   7.5 Which covariates? LOO, WAIC and leakage  [Iberia]
+L2    noun                    ├── 8 Priors on the trend
+L3  ◐ noun         model      │   ├── ★ 8.1 A linear trend in the location  [Seville]
+L3  ◐ noun         model      │   ├──   8.2 P-splines  [Seville]
+L3  ◐ noun         model      │   ├── ★ 8.3 A GP in time on the location  [Seville]
+L3  ◐ noun         setup      │   ├──   8.4 Location, scale and shape all moving  [Iberia]
+L3  ◐ verb         primitive  │   └──   8.5 Return levels that change year by year  [Iberia]
+L2    verb                    └── 9 Attribution and records
+L3  ○ verb         primitive      ├── ★ 9.1 How much more likely? The probability ratio  [Iberia]
+L3  ○ verb         primitive      ├──   9.2 How much more intense? Return-level change  [Iberia]
+L3  ○ verb                        └──   9.3 Records: how often a record should fall  [Seville]
 
-V · Dynamical extremes (7)
-├── 10 State-space extremes
-│   ├── ★ 10.1 A random walk in the GEV location  [Seville]
-│   ├──   10.2 A Markov GP with a GEV likelihood  [Seville]
-│   ├──   10.3 Filtering return levels as years arrive  [Seville]
-│   └──   10.4 A regional signal plus local departures  [Iberia]
-└── 11 ODE-driven extremes
-    ├──   11.1 A trend from a neural ODE  [Iberia]
-    ├──   11.2 An energy-balance ODE drives the location  [Iberia]
-    └──   11.3 One latent ODE shared by many stations  [Iberia]
+                              V · Dynamical extremes (7)
+L2    noun                    ├── 10 State-space extremes
+L3  ○ noun         structure  │   ├── ★ 10.1 A random walk in the GEV location  [Seville]
+L3  ○ noun         model      │   ├──   10.2 A Markov GP with a GEV likelihood  [Seville]
+L3  ○ verb                    │   ├──   10.3 Filtering return levels as years arrive  [Seville]
+L3  ○ noun         model      │   └──   10.4 A regional signal plus local departures  [Iberia]
+L2    noun                    └── 11 ODE-driven extremes
+L3  ◐ noun         model          ├──   11.1 A trend from a neural ODE  [Iberia]
+L3  ○ noun         setup          ├──   11.2 An energy-balance ODE drives the location  [Iberia]
+L3  ○ noun         setup          └──   11.3 One latent ODE shared by many stations  [Iberia]
 
-VI · Extremes in space (14)
-├── 12 Many stations
-│   ├── ★ 12.1 One station at a time, and the noise  [Iberia]
-│   └── ★ 12.2 Pooling: a hierarchical GEV  [Iberia]
-├── 13 Spatial GPs on the parameters
-│   ├── ★ 13.1 A GP on the location  [Iberia]
-│   ├──   13.2 GPs on location, scale and shape  [Iberia]
-│   ├──   13.3 Covariates in space: height, coast, land  [Alps]
-│   ├──   13.4 Return-level maps with uncertainty  [Iberia]
-│   ├──   13.5 Space and time: a spatial GP with a trend  [Iberia]
-│   └──   13.6 Many stations: random features, sparse GPs  [Iberia]
-└── 14 Extremes that happen together
-    ├──   14.1 Tail dependence: χ and χ̄  ⚒  [Iberia]
-    ├──   14.2 A Gaussian copula, and where it fails  [Iberia]
-    ├──   14.3 Max-stable processes  ⚒  [Iberia]
-    ├──   14.4 Compound events: hot and dry at once  [Iberia]
-    ├──   14.5 A normalising flow for joint maxima  [Iberia]
-    └──   14.6 Flows with heavy-tailed bases  [Valencia]
+                              VI · Extremes in space (14)
+L2    noun                    ├── 12 Many stations
+L3  ◐ noun         model      │   ├── ★ 12.1 One station at a time, and the noise  [Iberia]
+L3  ◐ noun         model      │   └── ★ 12.2 Pooling: a hierarchical GEV  [Iberia]
+L2    noun                    ├── 13 Spatial GPs on the parameters
+L3  ◐ noun         model      │   ├── ★ 13.1 A GP on the location  [Iberia]
+L3  ◐ noun         model      │   ├──   13.2 GPs on location, scale and shape  [Iberia]
+L3  ○ noun                    │   ├──   13.3 Covariates in space: height, coast, land  [Alps]
+L3  ◐ verb         primitive  │   ├──   13.4 Return-level maps with uncertainty  [Iberia]
+L3  ◐ noun         model      │   ├──   13.5 Space and time: a spatial GP with a trend  [Iberia]
+L3  ○ noun         structure  │   └──   13.6 Many stations: random features, sparse GPs  [Iberia]
+L2    noun                    └── 14 Extremes that happen together
+L3  ○ noun                        ├──   14.1 Tail dependence: χ and χ̄  ⚒  [Iberia]
+L3  ○ noun         primitive      ├──   14.2 A Gaussian copula, and where it fails  [Iberia]
+L3  ○ noun                        ├──   14.3 Max-stable processes  ⚒  [Iberia]
+L3  ○ noun                        ├──   14.4 Compound events: hot and dry at once  [Iberia]
+L3  ○ noun         setup          ├──   14.5 A normalising flow for joint maxima  [Iberia]
+L3  ○ noun         structure      └──   14.6 Flows with heavy-tailed bases  [Valencia]
 
-VII · Events in time (18)
-├── 15 Poisson processes
-│   ├── ★ 15.1 Homogeneous Poisson: counts and gaps  [Atlantic hurricanes]
-│   ├── ★ 15.2 Inhomogeneous Poisson: a seasonal rate  [Valencia]
-│   ├──   15.3 A rate with covariates: NAO and storms  [North Atlantic storms]
-│   ├──   15.4 Sampling by inversion and by thinning  [Valencia]
-│   └──   15.5 Renewal: gaps that are not exponential  [Old Faithful]
-├── 16 Self-exciting events (Hawkes)
-│   ├── ★ 16.1 Hawkes: events that trigger events  [Central Italy 2016]
-│   ├──   16.2 Kernels: exponential, power law, general  [Central Italy 2016]
-│   ├──   16.3 A Bayesian Hawkes and its branching ratio  [Central Italy 2016]
-│   └──   16.4 A background that moves with covariates  [Valencia]
-├── 17 Latent intensities
-│   ├── ★ 17.1 A GP intensity in time (a Cox process)  [Valencia]
-│   ├──   17.2 A Markov GP intensity: Kalman for counts  [Valencia]
-│   ├──   17.3 Regimes: a Markov-modulated Poisson  [Valencia]
-│   ├──   17.4 A latent ODE intensity  [Valencia]
-│   └──   17.5 An intensity read from the history  ⚒  [Central Italy 2016]
-└── 18 Is the model right?
-    ├── ★ 18.1 Time rescaling: compensators, KS, QQ  [Central Italy 2016]
-    ├──   18.2 The next event and the count to come  [Atlantic hurricanes]
-    ├──   18.3 Mean residual life of a varying rate  ⚒  [Valencia]
-    └──   18.4 Event-level skill: hits, misses, false alarms  [Valencia]
+                              VII · Events in time (18)
+L2    noun                    ├── 15 Poisson processes
+L3  ◐ noun         model      │   ├── ★ 15.1 Homogeneous Poisson: counts and gaps  [Atlantic hurricanes]
+L3  ◐ noun         model      │   ├── ★ 15.2 Inhomogeneous Poisson: a seasonal rate  [Valencia]
+L3  ○ noun         model      │   ├──   15.3 A rate with covariates: NAO and storms  [North Atlantic storms]
+L3  ◐ verb         primitive  │   ├──   15.4 Sampling by inversion and by thinning  [Valencia]
+L3  ◐ noun         model      │   └──   15.5 Renewal: gaps that are not exponential  [Old Faithful]
+L2    noun                    ├── 16 Self-exciting events (Hawkes)
+L3  ◐ noun         model      │   ├── ★ 16.1 Hawkes: events that trigger events  [Central Italy 2016]
+L3  ◐ noun         model      │   ├──   16.2 Kernels: exponential, power law, general  [Central Italy 2016]
+L3  ○ adverb       primitive  │   ├──   16.3 A Bayesian Hawkes and its branching ratio  [Central Italy 2016]
+L3  ○ noun                    │   └──   16.4 A background that moves with covariates  [Valencia]
+L2    noun                    ├── 17 Latent intensities
+L3  ○ noun         structure  │   ├── ★ 17.1 A GP intensity in time (a Cox process)  [Valencia]
+L3  ○ adverb       model      │   ├──   17.2 A Markov GP intensity: Kalman for counts  [Valencia]
+L3  ○ noun         model      │   ├──   17.3 Regimes: a Markov-modulated Poisson  [Valencia]
+L3  ◐ noun         primitive  │   ├──   17.4 A latent ODE intensity  [Valencia]
+L3  ○ noun                    │   └──   17.5 An intensity read from the history  ⚒  [Central Italy 2016]
+L2    verb                    └── 18 Is the model right?
+L3  ◐ verb         primitive      ├── ★ 18.1 Time rescaling: compensators, KS, QQ  [Central Italy 2016]
+L3  ◐ verb         primitive      ├──   18.2 The next event and the count to come  [Atlantic hurricanes]
+L3  ○ verb                        ├──   18.3 Mean residual life of a varying rate  ⚒  [Valencia]
+L3  ○ verb                        └──   18.4 Event-level skill: hits, misses, false alarms  [Valencia]
 
-VIII · Marks, thinning and persistence (8)
-├── 19 Marks
-│   ├── ★ 19.1 Marked events: sizes that come with times  [Permian basin]
-│   ├──   19.2 Marks that change with time  [Permian basin]
-│   └──   19.3 A normalising flow for the marks  [Permian basin]
-└── 20 Seen and unseen: thinned sources
-    ├── ★ 20.1 Detection as thinning: small events vanish  [Permian basin]
-    ├── ★ 20.2 An on–off source: persistence as a CT-HMM  [Permian basin]
-    ├──   20.3 Revisits: overpass schedules as retention  [Permian basin]
-    ├──   20.4 Many sources: a panel filter  [Permian basin]
-    └──   20.5 Persistence from the history of detections  [Permian basin]
+                              VIII · Marks, thinning and persistence (8)
+L2    noun                    ├── 19 Marks
+L3  ◐ noun         model      │   ├── ★ 19.1 Marked events: sizes that come with times  [Permian basin]
+L3  ○ noun         setup      │   ├──   19.2 Marks that change with time  [Permian basin]
+L3  ○ noun         setup      │   └──   19.3 A normalising flow for the marks  [Permian basin]
+L2    noun                    └── 20 Seen and unseen: thinned sources
+L3  ◐ noun         model          ├── ★ 20.1 Detection as thinning: small events vanish  [Permian basin]
+L3  ○ noun         model          ├── ★ 20.2 An on–off source: persistence as a CT-HMM  [Permian basin]
+L3  ○ noun         structure      ├──   20.3 Revisits: overpass schedules as retention  [Permian basin]
+L3  ○ verb         algorithm      ├──   20.4 Many sources: a panel filter  [Permian basin]
+L3  ○ verb                        └──   20.5 Persistence from the history of detections  [Permian basin]
 
-IX · Events in space and space-time (10)
-├── 21 Point patterns
-│   ├── ★ 21.1 Randomness: Ripley's K, L and g  [Portugal fires]
-│   ├──   21.2 An intensity driven by covariates  [Portugal fires]
-│   ├──   21.3 A spatial GP intensity (LGCP, pyrox-lgm)  [Portugal fires]
-│   └──   21.4 Marked patterns: burned area  [Portugal fires]
-└── 22 Space-time events
-    ├── ★ 22.1 A rate that moves in space and time  [Portugal fires]
-    ├──   22.2 Marked space-time events  [Portugal fires]
-    ├── ★ 22.3 ETAS: space-time Hawkes for aftershocks  [Central Italy 2016]
-    ├──   22.4 Residuals in space and time  [Central Italy 2016]
-    ├──   22.5 A latent ODE intensity in space and time  [Portugal fires]
-    └──   22.6 A space-time GP intensity  [Portugal fires]
+                              IX · Events in space and space-time (10)
+L2    noun                    ├── 21 Point patterns
+L3  ◐ verb         primitive  │   ├── ★ 21.1 Randomness: Ripley's K, L and g  [Portugal fires]
+L3  ◐ noun         model      │   ├──   21.2 An intensity driven by covariates  [Portugal fires]
+L3  ○ noun         algorithm  │   ├──   21.3 A spatial GP intensity (LGCP, pyrox-lgm)  [Portugal fires]
+L3  ◐ noun         model      │   └──   21.4 Marked patterns: burned area  [Portugal fires]
+L2    noun                    └── 22 Space-time events
+L3  ◐ noun         model          ├── ★ 22.1 A rate that moves in space and time  [Portugal fires]
+L3  ◐ noun         model          ├──   22.2 Marked space-time events  [Portugal fires]
+L3  ◐ noun         model          ├── ★ 22.3 ETAS: space-time Hawkes for aftershocks  [Central Italy 2016]
+L3  ◐ verb         primitive      ├──   22.4 Residuals in space and time  [Central Italy 2016]
+L3  ◐ noun                        ├──   22.5 A latent ODE intensity in space and time  [Portugal fires]
+L3  ○ noun                        └──   22.6 A space-time GP intensity  [Portugal fires]
 
-X · At scale (4)
-└── 23 Extremes on cubes
-    ├── ★ 23.1 Maxima and thresholds on an ERA5 cube  [Iberia]
-    ├──   23.2 A GEV at every cell with vmap  [Iberia]
-    ├──   23.3 Return-level maps from a reanalysis  [Iberia]
-    └──   23.4 Station or cell? Representativeness  [Valencia]
+                              X · At scale (4)
+L2    adverb                  └── 23 Extremes on cubes
+L3  ○ verb         primitive      ├── ★ 23.1 Maxima and thresholds on an ERA5 cube  [Iberia]
+L3  ○ adverb       primitive      ├──   23.2 A GEV at every cell with vmap  [Iberia]
+L3  ○ verb         primitive      ├──   23.3 Return-level maps from a reanalysis  [Iberia]
+L3  ○ noun                        └──   23.4 Station or cell? Representativeness  [Valencia]
 
-XI · Put it to work (7)
-└── 24 Capstones
-    ├──   24.1 Iberia, July 2022: how rare, how much likelier  [Iberia]
-    ├──   24.2 Valencia, October 2024: the rain's return level  [Valencia]
-    ├──   24.3 Mediterranean marine heatwaves under warming  [Mediterranean]
-    ├──   24.4 Winter storms and the NAO  [North Atlantic storms]
-    ├──   24.5 An aftershock forecast with ETAS  [Central Italy 2016]
-    ├──   24.6 A methane source: on, off, and seen or not  [Permian basin]
-    └──   24.7 Portugal's fire season: ignitions in space  [Portugal fires]
+                              XI · Put it to work (7)
+L1    sentence                └── 24 Capstones
+L1  ○ sentence     primitive      ├──   24.1 Iberia, July 2022: how rare, how much likelier  [Iberia]
+L1  ○ sentence     model          ├──   24.2 Valencia, October 2024: the rain's return level  [Valencia]
+L1  ○ sentence                    ├──   24.3 Mediterranean marine heatwaves under warming  [Mediterranean]
+L1  ○ sentence     model          ├──   24.4 Winter storms and the NAO  [North Atlantic storms]
+L1  ○ sentence     model          ├──   24.5 An aftershock forecast with ETAS  [Central Italy 2016]
+L1  ○ sentence     model          ├──   24.6 A methane source: on, off, and seen or not  [Permian basin]
+L1  ○ sentence     model          └──   24.7 Portugal's fire season: ignitions in space  [Portugal fires]
 ```
 
 (xev-systems)=
@@ -242,6 +264,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 (xev-ch1)=
 ### 1 · One extreme, start to finish
 
+**Level 1 · sentence.** The whole method on one station: the maxima, the fit and the return level.
+
 **ELI5.** You want to know how hot the hottest day in a hundred years will be, but you only have fifty years of records. Most days tell you nothing about that, so you keep only the hottest day of each year. Those yearly winners follow a special pattern, and once you know the pattern you can guess the winner of a hundred years.
 
 **What it is.** The first notebook takes daily maximum temperature in Seville, extracts annual maxima, fits a generalised extreme-value (GEV) distribution, and computes the 100-year return level with a credible interval. The second fits a normal distribution to the same maxima and to rain maxima in Valencia, and compares the two in the tail.
@@ -267,10 +291,10 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Draw 40 years of maxima from a GEV with a heavy tail ($\xi = 0.15$, like daily rain) and estimate the 100-year level. A normal fit to the maxima comes out 23% low on a typical draw, and a GEV fit 1% low. The normal distribution's tail falls too fast, and it does so exactly where the question is.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 1.1 ★ | Seville's hottest day: maxima, GEV, return level | Seville | annual maxima, a GEV fit, a 100-year return level | rework, [a GEV at one station](tutorials/spatial_extremes/01_evt_foundations/02_gev_one_station.ipynb), [return levels](tutorials/spatial_extremes/01_evt_foundations/03_return_levels.ipynb) |
-| 1.2 ★ | Why the mean and the normal fail in the tail | Valencia | tails, the normal distribution, extrapolation | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.1 ★ | Seville's hottest day: maxima, GEV, return level | sentence | `GeneralizedExtremeValueDistribution` (model) | Seville | annual maxima, a GEV fit, a 100-year return level | rework, [a GEV at one station](tutorials/spatial_extremes/01_evt_foundations/02_gev_one_station.ipynb), [return levels](tutorials/spatial_extremes/01_evt_foundations/03_return_levels.ipynb) |
+| 1.2 ★ | Why the mean and the normal fail in the tail | noun | — | Valencia | tails, the normal distribution, extrapolation | new |
 
 (xev-part-2)=
 ## Part II · Getting the extremes out
@@ -289,6 +313,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 (xev-ch2)=
 ### 2 · Block maxima
+
+**Level 2 · verb.** Take the extremes out of a record, one per block.
 
 **ELI5.** To find the hottest days, you split the calendar into years and keep the hottest day of each. But if your thermometer was broken for half of one summer, that year's winner may not be the real one. And a year can have two great heatwaves, so keeping a few top days per year can teach you more.
 
@@ -315,14 +341,16 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Take a year of 365 independent days and keep its maximum. If 40% of the days are missing, the maximum comes out 0.44 standard deviations of the maxima lower on average. A few such years in a record pull the fitted location down, so return levels come out too low and a given level looks rarer than it is.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 2.1 ★ | Annual, seasonal and r-largest maxima | Seville | blocks, seasons, r-largest, missing days | rework, [block maxima](tutorials/spatial_extremes/01_evt_foundations/01_block_maxima.ipynb) |
-| 2.2 | Maxima in space: spatial and sliding blocks | Iberia | spatial blocks, sliding windows, dependence | new |
-| 2.3 | Minima: cold nights and low river flows | Ebro | minima as maxima of the negative, low flows | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2.1 ★ | Annual, seasonal and r-largest maxima | verb | `temporal_block_maxima` (primitive) | Seville | blocks, seasons, r-largest, missing days | rework, [block maxima](tutorials/spatial_extremes/01_evt_foundations/01_block_maxima.ipynb) |
+| 2.2 | Maxima in space: spatial and sliding blocks | verb | `spatial_block_maxima` (primitive) | Iberia | spatial blocks, sliding windows, dependence | new |
+| 2.3 | Minima: cold nights and low river flows | verb | `temporal_block_minima` (primitive) | Ebro | minima as maxima of the negative, low flows | new |
 
 (xev-ch3)=
 ### 3 · Thresholds and clusters
+
+**Level 2 · verb.** Take the extremes out of a record, everything above a threshold.
 
 **ELI5.** Instead of one winner per year, you can keep every day above a line, which gives you more extreme days to learn from. But hot days come in heatwaves, and a heatwave of ten days is one event, not ten. If you count it ten times, you will think you know much more than you do.
 
@@ -349,12 +377,12 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Take 50 years of daily anomalies with a day-to-day correlation of 0.8 and a threshold at the 98th percentile. The 365 days above it fall in 203 clusters, so the extremal index is about 0.56. Treat every exceedance as independent, and you use almost twice as many events as you have.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 3.1 ★ | Thresholds: constant, quantile, seasonal, rolling | Valencia | thresholds, quantiles, seasonal and rolling windows | new |
-| 3.2 ★ | Declustering by runs and by separation | Valencia | clusters, runs, separation, independent peaks | new |
-| 3.3 | The extremal index: how much extremes clump | Valencia | the extremal index, cluster sizes | new |
-| 3.4 | Quantile-regression thresholds | Iberia | quantile regression, covariate-dependent thresholds | rework, [quantile-regression thresholds](notebooks/evt_quantile_regression_gpd.ipynb) |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3.1 ★ | Thresholds: constant, quantile, seasonal, rolling | verb | `quantile_threshold` (primitive) | Valencia | thresholds, quantiles, seasonal and rolling windows | new |
+| 3.2 ★ | Declustering by runs and by separation | verb | `decluster_runs` (primitive) | Valencia | clusters, runs, separation, independent peaks | new |
+| 3.3 | The extremal index: how much extremes clump | verb | `estimate_extremal_index` (primitive) | Valencia | the extremal index, cluster sizes | new |
+| 3.4 | Quantile-regression thresholds | adverb | `quantile_regression_threshold` (primitive) | Iberia | quantile regression, covariate-dependent thresholds | rework, [quantile-regression thresholds](notebooks/evt_quantile_regression_gpd.ipynb) |
 
 (xev-part-3)=
 ## Part III · The limit laws
@@ -373,6 +401,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 (xev-ch4)=
 ### 4 · Maxima and the GEV
+
+**Level 2 · noun.** The law that maxima follow.
 
 **ELI5.** Yearly winners can behave in three ways. Some have a ceiling they never pass, like the hottest a place can get. Some get rarer and rarer at a steady rate, and some have a long tail where a monster can always turn up, like a storm with twice the rain of any before. One number tells you which.
 
@@ -400,16 +430,18 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Fit a Gumbel to 50 years of maxima that really have a heavy tail ($\xi = 0.2$). The 100-year level comes out 22% low on a typical draw, because the Gumbel fixes the tail that the data could have revealed.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 4.1 ★ | The GEV: location, scale, shape, three types | Seville | the GEV, location, scale, shape, the three types | rework, [a tour of the five](notebooks/evt_distributions_overview.ipynb), [GEV on block maxima](notebooks/evt_gevd_block_maxima.ipynb), [extremal types](tutorials/spatial_extremes/01_evt_foundations/03_extremal_types.ipynb) |
-| 4.2 | Gumbel: the light tail (ξ = 0) | Seville | the Gumbel distribution, exponential tails | rework, [a tour of the five](notebooks/evt_distributions_overview.ipynb) |
-| 4.3 | Fréchet: heavy tails, missing moments (ξ > 0) | Valencia | heavy tails, infinite moments, rain | rework, [Fréchet](notebooks/evt_frechet_heavy_tails.ipynb) |
-| 4.4 | Weibull: a tail with an end point (ξ < 0) | Seville | bounded tails, the upper end point | rework, [Weibull](notebooks/evt_weibull_bounded.ipynb) |
-| 4.5 ★ | Return levels and periods, with error bars | Seville | return levels, return periods, the delta method, posteriors | rework, [return levels](tutorials/spatial_extremes/01_evt_foundations/03_return_levels.ipynb) |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4.1 ★ | The GEV: location, scale, shape, three types | noun | `GeneralizedExtremeValueDistribution` (model) | Seville | the GEV, location, scale, shape, the three types | rework, [a tour of the five](notebooks/evt_distributions_overview.ipynb), [GEV on block maxima](notebooks/evt_gevd_block_maxima.ipynb), [extremal types](tutorials/spatial_extremes/01_evt_foundations/03_extremal_types.ipynb) |
+| 4.2 | Gumbel: the light tail (ξ = 0) | noun | `GumbelType1GEVD` (model) | Seville | the Gumbel distribution, exponential tails | rework, [a tour of the five](notebooks/evt_distributions_overview.ipynb) |
+| 4.3 | Fréchet: heavy tails, missing moments (ξ > 0) | noun | `FrechetType2GEVD` (model) | Valencia | heavy tails, infinite moments, rain | rework, [Fréchet](notebooks/evt_frechet_heavy_tails.ipynb) |
+| 4.4 | Weibull: a tail with an end point (ξ < 0) | noun | `WeibullType3GEVD` (model) | Seville | bounded tails, the upper end point | rework, [Weibull](notebooks/evt_weibull_bounded.ipynb) |
+| 4.5 ★ | Return levels and periods, with error bars | verb | `gev_return_level` (primitive) | Seville | return levels, return periods, the delta method, posteriors | rework, [return levels](tutorials/spatial_extremes/01_evt_foundations/03_return_levels.ipynb) |
 
 (xev-ch5)=
 ### 5 · Exceedances and the GPD
+
+**Level 2 · noun.** The law that exceedances follow.
 
 **ELI5.** Keeping only one winner per year throws away other big days. If you keep every value above a high line, the amount by which each one passes the line follows its own simple pattern. The hard part is choosing the line: too low and you mix in ordinary days, too high and you have almost nothing left.
 
@@ -437,15 +469,17 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Make a tail with $\xi = 0.1$ above the 95th percentile and an ordinary bulk below it, and fit a GPD at three thresholds. At the 80th percentile the fit says $\xi = 0.13 \pm 0.02$, precise and wrong; at the 95th, $0.10 \pm 0.04$; at the 99th, $0.08 \pm 0.08$, right on average but four times as uncertain.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 5.1 ★ | The GPD on peaks over a threshold | Valencia | exceedances, the GPD, its shape and scale | rework, [the GPD](notebooks/evt_gpd_pot.ipynb) |
-| 5.2 ★ | Picking the threshold: mean residual life | Valencia | mean residual life, parameter stability, the bias–variance trade | rework, [the GPD](notebooks/evt_gpd_pot.ipynb) |
-| 5.3 | Return levels from a rate and a tail | Valencia | exceedance rates, tails, N-year levels | new |
-| 5.4 | One model for both: the Poisson–GEV | Valencia | the point-process view of extremes, one likelihood | new ⚒ |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5.1 ★ | The GPD on peaks over a threshold | noun | `GeneralizedParetoDistribution` (model) | Valencia | exceedances, the GPD, its shape and scale | rework, [the GPD](notebooks/evt_gpd_pot.ipynb) |
+| 5.2 ★ | Picking the threshold: mean residual life | verb | `GeneralizedParetoDistribution` (model) | Valencia | mean residual life, parameter stability, the bias–variance trade | rework, [the GPD](notebooks/evt_gpd_pot.ipynb) |
+| 5.3 | Return levels from a rate and a tail | verb | `gpd_return_level` (primitive) | Valencia | exceedance rates, tails, N-year levels | new |
+| 5.4 | One model for both: the Poisson–GEV | noun | — | Valencia | the point-process view of extremes, one likelihood | new ⚒ |
 
 (xev-ch6)=
 ### 6 · Fitting and checking
+
+**Level 2 · verb.** Fit the law to a record, and check the fit.
 
 **ELI5.** With only thirty yearly winners, the shape of the tail is hard to pin down, and a computer will sometimes give you a wild answer that fits those thirty points well and predicts nonsense. You can steady it by saying what shapes are believable before you look, and you should always draw pictures to see whether the fit agrees with the data.
 
@@ -472,12 +506,12 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Fit a GEV by maximum likelihood to records with a true shape of 0.1. With 20 years the fitted shape has a standard deviation of 0.26, and 22% of fits give a shape above 0.4 or below −0.2; with 30 years, 0.20 and 12%; with 50 years, 0.13 and 2%.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 6.1 ★ | Maximum likelihood with JAX | Seville | likelihoods, gradients, the Hessian, standard errors | rework, [GEV on block maxima](notebooks/evt_gevd_block_maxima.ipynb) |
-| 6.2 ★ | A Bayesian GEV in NumPyro: priors on ξ | Seville | priors on the shape, MCMC, posterior return levels | rework, [a GEV at one station](tutorials/spatial_extremes/01_evt_foundations/02_gev_one_station.ipynb) |
-| 6.3 | QQ, PP and return-level plots | Seville | diagnostic plots, what a bad fit looks like | new |
-| 6.4 | L-moments for short records | Seville | L-moments, probability-weighted moments, short records | new ⚒ |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6.1 ★ | Maximum likelihood with JAX | adverb | `gev_log_prob` (primitive) | Seville | likelihoods, gradients, the Hessian, standard errors | rework, [GEV on block maxima](notebooks/evt_gevd_block_maxima.ipynb) |
+| 6.2 ★ | A Bayesian GEV in NumPyro: priors on ξ | adverb | `GeneralizedExtremeValueDistribution` (model) | Seville | priors on the shape, MCMC, posterior return levels | rework, [a GEV at one station](tutorials/spatial_extremes/01_evt_foundations/02_gev_one_station.ipynb) |
+| 6.3 | QQ, PP and return-level plots | verb | `gev_icdf` (primitive) | Seville | diagnostic plots, what a bad fit looks like | new |
+| 6.4 | L-moments for short records | adverb | — | Seville | L-moments, probability-weighted moments, short records | new ⚒ |
 
 (xev-part-4)=
 ## Part IV · Covariates and trends
@@ -496,6 +530,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 (xev-ch7)=
 ### 7 · Covariates
+
+**Level 2 · noun.** The covariates that move the parameters.
 
 **ELI5.** Hot summers are more likely in a warmer world, and wet winters in Spain are more likely when the winds over the Atlantic blow a certain way. If you know those drivers, you can say how likely a record is this year rather than in an average year. But if you try enough drivers, one will look important by pure luck.
 
@@ -523,16 +559,18 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Give 60 years of maxima with no link to anything 20 random indices to choose from, and test each with a likelihood-ratio test at the 5% level. In 62% of trials at least one index looks significant, which is what twenty tries at 5% give.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 7.1 ★ | Global warming (GMST) as a covariate | Iberia | GMST, a linear link, scaling with warming | rework, [a parametric trend](notebooks/evt_nonstat_parametric.ipynb), [a parametric trend at many stations](tutorials/spatial_extremes/04_nonstationary/10_nonstationary_parametric.ipynb) |
-| 7.2 ★ | Circulation: the NAO and winter rain | Iberia | the NAO, winter rain, a covariate in the location | new |
-| 7.3 | ENSO and the AMO: far-away drivers | Iberia | teleconnections, lags, ENSO, the AMO | new |
-| 7.4 | Seasons as harmonics in the parameters | Valencia | harmonics, seasonal parameters, monthly maxima | new |
-| 7.5 | Which covariates? LOO, WAIC and leakage | Iberia | model comparison, LOO, WAIC, fishing for covariates | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 7.1 ★ | Global warming (GMST) as a covariate | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | GMST, a linear link, scaling with warming | rework, [a parametric trend](notebooks/evt_nonstat_parametric.ipynb), [a parametric trend at many stations](tutorials/spatial_extremes/04_nonstationary/10_nonstationary_parametric.ipynb) |
+| 7.2 ★ | Circulation: the NAO and winter rain | noun | `design_matrix` (setup) | Iberia | the NAO, winter rain, a covariate in the location | new |
+| 7.3 | ENSO and the AMO: far-away drivers | noun | `design_matrix` (setup) | Iberia | teleconnections, lags, ENSO, the AMO | new |
+| 7.4 | Seasons as harmonics in the parameters | noun | `design_matrix` (setup) | Valencia | harmonics, seasonal parameters, monthly maxima | new |
+| 7.5 | Which covariates? LOO, WAIC and leakage | verb | — | Iberia | model comparison, LOO, WAIC, fishing for covariates | new |
 
 (xev-ch8)=
 ### 8 · Priors on the trend
+
+**Level 2 · noun.** The trend in the parameters, and the prior you put on it.
 
 **ELI5.** You know the extremes are changing, but not how: in a straight line, smoothly up and down, or in jumps. Each way of drawing the change is a guess about its shape, and the guesses agree where you have data and disagree a lot about the future.
 
@@ -559,16 +597,18 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Fit a Gaussian process with a 20-year lengthscale to 75 years of a trend that rises 0.02 per year. In the last year of data it gives +0.69 against the true +0.74. Ten years later it says +0.47 against +0.94, twenty years later +0.10 against +1.14: beyond the data, a stationary GP falls back to its mean.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 8.1 ★ | A linear trend in the location | Seville | a linear trend, its prior, its posterior | rework, [a parametric trend](notebooks/evt_nonstat_parametric.ipynb) |
-| 8.2 | P-splines | Seville | B-splines, difference penalties, smooth trends | rework, [P-splines](notebooks/evt_nonstat_splines.ipynb) |
-| 8.3 ★ | A GP in time on the location | Seville | a GP prior on the trend, lengthscales, extrapolation | rework, [a GP trend at many stations](tutorials/spatial_extremes/04_nonstationary/12_nonstationary_gp.ipynb); from [one trend, four priors](../four_priors.md) |
-| 8.4 | Location, scale and shape all moving | Iberia | non-stationary parameters, link functions | rework, [a parametric trend at many stations](tutorials/spatial_extremes/04_nonstationary/10_nonstationary_parametric.ipynb) |
-| 8.5 | Return levels that change year by year | Iberia | effective return levels, design life levels | rework, [a parametric trend at many stations](tutorials/spatial_extremes/04_nonstationary/10_nonstationary_parametric.ipynb) |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8.1 ★ | A linear trend in the location | noun | `GeneralizedExtremeValueDistribution` (model) | Seville | a linear trend, its prior, its posterior | rework, [a parametric trend](notebooks/evt_nonstat_parametric.ipynb) |
+| 8.2 | P-splines | noun | `GeneralizedExtremeValueDistribution` (model) | Seville | B-splines, difference penalties, smooth trends | rework, [P-splines](notebooks/evt_nonstat_splines.ipynb) |
+| 8.3 ★ | A GP in time on the location | noun | `GPPrior` (model) | Seville | a GP prior on the trend, lengthscales, extrapolation | rework, [a GP trend at many stations](tutorials/spatial_extremes/04_nonstationary/12_nonstationary_gp.ipynb); from [one trend, four priors](../four_priors.md) |
+| 8.4 | Location, scale and shape all moving | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | non-stationary parameters, link functions | rework, [a parametric trend at many stations](tutorials/spatial_extremes/04_nonstationary/10_nonstationary_parametric.ipynb) |
+| 8.5 | Return levels that change year by year | verb | `nonstationary_return_level` (primitive) | Iberia | effective return levels, design life levels | rework, [a parametric trend at many stations](tutorials/spatial_extremes/04_nonstationary/10_nonstationary_parametric.ipynb) |
 
 (xev-ch9)=
 ### 9 · Attribution and records
+
+**Level 2 · verb.** Compare two climates, and count records.
 
 **ELI5.** After a record heatwave, people ask whether climate change made it more likely, and by how much. You can answer by comparing the odds of that heat in today's climate and in a climate without the warming. And records themselves tell a story: without any change, they get rarer every year, so too many of them is a sign of change.
 
@@ -595,11 +635,11 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Count records in 40 years. With no change, the average is 4.26, as theory says (4.28); with a warming of 0.03 standard deviations per year, it is 5.46. One extra record in 40 years is the whole signal, so a single series cannot tell the two apart, and attribution needs a model, not a count.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 9.1 ★ | How much more likely? The probability ratio | Iberia | probability ratio, the fraction of attributable risk, counterfactual climates | new |
-| 9.2 | How much more intense? Return-level change | Iberia | changes in return levels, intensity | new |
-| 9.3 | Records: how often a record should fall | Seville | record counts, records under a trend | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 9.1 ★ | How much more likely? The probability ratio | verb | `nonstationary_return_period` (primitive) | Iberia | probability ratio, the fraction of attributable risk, counterfactual climates | new |
+| 9.2 | How much more intense? Return-level change | verb | `nonstationary_return_level` (primitive) | Iberia | changes in return levels, intensity | new |
+| 9.3 | Records: how often a record should fall | verb | — | Seville | record counts, records under a trend | new |
 
 (xev-part-5)=
 ## Part V · Dynamical extremes
@@ -618,6 +658,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 (xev-ch10)=
 ### 10 · State-space extremes
+
+**Level 2 · noun.** The trend as a hidden state that moves in time.
 
 **ELI5.** Think of the usual hottest day as a boat drifting slowly on the sea. Each year you see one splash near the boat, the year's hottest day, and from the splashes you work out where the boat is and where it is heading. A new splash moves your guess a little; it doesn't start you over.
 
@@ -644,15 +686,17 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Let the location of 60 years of maxima drift as a random walk with steps of 0.15 scale units, and fit a stationary GEV. Its 100-year level for the last year is off by a median of 0.60 scale units, and by 1.69 in one record of ten.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 10.1 ★ | A random walk in the GEV location | Seville | random walks, state-space priors, smoothing | new, from [MCMC with INLA](../notebooks/lgm_mcmc_inla.ipynb) |
-| 10.2 | A Markov GP with a GEV likelihood | Seville | SDE kernels, Kalman smoothing, non-Gaussian sites | new, from [Markov GPs, non-Gaussian](../notebooks/ssm/markov_gp_nongauss.ipynb) |
-| 10.3 | Filtering return levels as years arrive | Seville | filtering, forecasts, updating return levels | new |
-| 10.4 | A regional signal plus local departures | Iberia | a shared process, site departures | new, from [shared plus site](../notebooks/ssm/ssm_shared_plus_site.ipynb) |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10.1 ★ | A random walk in the GEV location | noun | `RW1` (structure) | Seville | random walks, state-space priors, smoothing | new, from [MCMC with INLA](../notebooks/lgm_mcmc_inla.ipynb) |
+| 10.2 | A Markov GP with a GEV likelihood | noun | `MarkovGPPrior` (model) | Seville | SDE kernels, Kalman smoothing, non-Gaussian sites | new, from [Markov GPs, non-Gaussian](../notebooks/ssm/markov_gp_nongauss.ipynb) |
+| 10.3 | Filtering return levels as years arrive | verb | — | Seville | filtering, forecasts, updating return levels | new |
+| 10.4 | A regional signal plus local departures | noun | `SharedPlusSiteMarkovGPPrior` (model) | Iberia | a shared process, site departures | new, from [shared plus site](../notebooks/ssm/ssm_shared_plus_site.ipynb) |
 
 (xev-ch11)=
 ### 11 · ODE-driven extremes
+
+**Level 2 · noun.** The trend as the solution of an equation.
 
 **ELI5.** The climate warms because of what we add to the air, and it warms with a delay, like a pot on a stove. If you write down that delay as an equation, the hottest days follow the equation instead of a curve you drew by hand. But a few decades of yearly winners are not enough to tell how long the delay is.
 
@@ -679,11 +723,11 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Drive 70 annual maxima with an energy-balance response whose true response time is 8 years, under a ramping forcing. The 95% profile interval of the response time covers every value we tried, from 1 to 60 years: the maxima fix the size of the response but not its delay.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 11.1 | A trend from a neural ODE | Iberia | neural ODEs, smooth trends | rework, [a neural ODE trend](notebooks/evt_nonstat_neural_ode.ipynb), [ODE trends at many stations](tutorials/spatial_extremes/04_nonstationary/11_nonstationary_ode.ipynb) |
-| 11.2 | An energy-balance ODE drives the location | Iberia | energy balance, forcing, response time | new |
-| 11.3 | One latent ODE shared by many stations | Iberia | a shared latent ODE, station loadings | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 11.1 | A trend from a neural ODE | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | neural ODEs, smooth trends | rework, [a neural ODE trend](notebooks/evt_nonstat_neural_ode.ipynb), [ODE trends at many stations](tutorials/spatial_extremes/04_nonstationary/11_nonstationary_ode.ipynb) |
+| 11.2 | An energy-balance ODE drives the location | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | energy balance, forcing, response time | new |
+| 11.3 | One latent ODE shared by many stations | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | a shared latent ODE, station loadings | new |
 
 (xev-part-6)=
 ## Part VI · Extremes in space
@@ -702,6 +746,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 (xev-ch12)=
 ### 12 · Many stations
+
+**Level 2 · noun.** The parameters of many stations, and what they share.
 
 **ELI5.** Each town has only a few decades of records, so each town's guess about its own tail is shaky. But nearby towns have similar weather, so if they share what they learn, each guess gets much better.
 
@@ -726,13 +772,15 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Fit the shape from one station with 30 years, and its standard deviation is 0.18. Pool 20 stations that share the shape, and it is 0.03. On its own, one station cannot tell a light tail from a heavy one.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 12.1 ★ | One station at a time, and the noise | Iberia | independent fits, noisy shapes | rework, [independent stations](tutorials/spatial_extremes/02_pooling/04_many_stations_independent.ipynb) |
-| 12.2 ★ | Pooling: a hierarchical GEV | Iberia | partial pooling, shared shape, Laplace | rework, [Laplace at many stations](tutorials/spatial_extremes/02_pooling/04_many_stations_laplace.ipynb), [hierarchical pooling](tutorials/spatial_extremes/02_pooling/05_hierarchical_pooling.ipynb) |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 12.1 ★ | One station at a time, and the noise | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | independent fits, noisy shapes | rework, [independent stations](tutorials/spatial_extremes/02_pooling/04_many_stations_independent.ipynb) |
+| 12.2 ★ | Pooling: a hierarchical GEV | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | partial pooling, shared shape, Laplace | rework, [Laplace at many stations](tutorials/spatial_extremes/02_pooling/04_many_stations_laplace.ipynb), [hierarchical pooling](tutorials/spatial_extremes/02_pooling/05_hierarchical_pooling.ipynb) |
 
 (xev-ch13)=
 ### 13 · Spatial GPs on the parameters
+
+**Level 2 · noun.** The parameters as fields in space.
 
 **ELI5.** Between weather stations there are places with no records at all, and you still want to know their risk. A smooth map that bends to pass near each station lets you guess in between, and says how sure it is. But mountains change the weather fast, so the map has to know about height too.
 
@@ -759,17 +807,19 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Let the location fall 6.5 °C per km of height over rough terrain, give 60 stations, and predict at 240 other places. A spatial GP without height has an error of 5.2 °C; the same GP with height in the mean has 0.23 °C. No lengthscale can follow terrain that changes faster than the stations are spaced.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 13.1 ★ | A GP on the location | Iberia | a GP over stations, kriging, lengthscales | rework, [a GP primer](tutorials/spatial_extremes/02_pooling/06_gp_primer.ipynb), [a GP on the location](tutorials/spatial_extremes/03_spatial_gev/07_spatial_gp_mu.ipynb) |
-| 13.2 | GPs on location, scale and shape | Iberia | three latent fields, identifiability | rework, [GPs on location and scale](tutorials/spatial_extremes/03_spatial_gev/08_spatial_gp_mu_sigma.ipynb), [GPs on all three](tutorials/spatial_extremes/03_spatial_gev/09_spatial_gp_mu_sigma_xi.ipynb) |
-| 13.3 | Covariates in space: height, coast, land | Alps | elevation, distance to coast, a mean function | new |
-| 13.4 | Return-level maps with uncertainty | Iberia | return-level maps, posterior bands | rework, [GPs on all three](tutorials/spatial_extremes/03_spatial_gev/09_spatial_gp_mu_sigma_xi.ipynb) |
-| 13.5 | Space and time: a spatial GP with a trend | Iberia | space-time fields, a trend in each place | rework, [a GP trend at many stations](tutorials/spatial_extremes/04_nonstationary/12_nonstationary_gp.ipynb) |
-| 13.6 | Many stations: random features, sparse GPs | Iberia | random Fourier features, inducing points | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 13.1 ★ | A GP on the location | noun | `GPPrior` (model) | Iberia | a GP over stations, kriging, lengthscales | rework, [a GP primer](tutorials/spatial_extremes/02_pooling/06_gp_primer.ipynb), [a GP on the location](tutorials/spatial_extremes/03_spatial_gev/07_spatial_gp_mu.ipynb) |
+| 13.2 | GPs on location, scale and shape | noun | `GPPrior` (model) | Iberia | three latent fields, identifiability | rework, [GPs on location and scale](tutorials/spatial_extremes/03_spatial_gev/08_spatial_gp_mu_sigma.ipynb), [GPs on all three](tutorials/spatial_extremes/03_spatial_gev/09_spatial_gp_mu_sigma_xi.ipynb) |
+| 13.3 | Covariates in space: height, coast, land | noun | — | Alps | elevation, distance to coast, a mean function | new |
+| 13.4 | Return-level maps with uncertainty | verb | `gev_return_level` (primitive) | Iberia | return-level maps, posterior bands | rework, [GPs on all three](tutorials/spatial_extremes/03_spatial_gev/09_spatial_gp_mu_sigma_xi.ipynb) |
+| 13.5 | Space and time: a spatial GP with a trend | noun | `GPPrior` (model) | Iberia | space-time fields, a trend in each place | rework, [a GP trend at many stations](tutorials/spatial_extremes/04_nonstationary/12_nonstationary_gp.ipynb) |
+| 13.6 | Many stations: random features, sparse GPs | noun | `RBFFourierFeatures` (structure) | Iberia | random Fourier features, inducing points | new |
 
 (xev-ch14)=
 ### 14 · Extremes that happen together
+
+**Level 2 · noun.** The dependence between extremes, apart from each one's own law.
 
 **ELI5.** If a flood hits two towns on the same day, insurance pays twice at once, so you need to know whether extremes come together. Some ways of linking two places say that the very biggest events are almost never shared, even when ordinary days are. That is fine for some weather and badly wrong for other weather.
 
@@ -797,14 +847,14 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Link two stations with a Gaussian copula of correlation 0.7. The chance that one exceeds its level given that the other does is 0.47 at the 90th percentile, 0.27 at the 99th, and 0.16 at the 99.9th, falling towards zero. A Gumbel copula with the same rank correlation keeps it at 0.58 at every level, so the choice of link decides whether the 1000-year floods come together.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 14.1 | Tail dependence: χ and χ̄ | Iberia | joint exceedances, asymptotic dependence | new ⚒ |
-| 14.2 | A Gaussian copula, and where it fails | Iberia | Gaussian copulas, asymptotic independence | new |
-| 14.3 | Max-stable processes | Iberia | max-stable processes, spatial extremes together | new ⚒ |
-| 14.4 | Compound events: hot and dry at once | Iberia | bivariate extremes, joint return periods | new |
-| 14.5 | A normalising flow for joint maxima | Iberia | normalising flows, joint distributions of maxima | new |
-| 14.6 | Flows with heavy-tailed bases | Valencia | heavy-tailed bases, tail behaviour of flows | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 14.1 | Tail dependence: χ and χ̄ | noun | — | Iberia | joint exceedances, asymptotic dependence | new ⚒ |
+| 14.2 | A Gaussian copula, and where it fails | noun | `two_range_correlation` (primitive) | Iberia | Gaussian copulas, asymptotic independence | new |
+| 14.3 | Max-stable processes | noun | — | Iberia | max-stable processes, spatial extremes together | new ⚒ |
+| 14.4 | Compound events: hot and dry at once | noun | — | Iberia | bivariate extremes, joint return periods | new |
+| 14.5 | A normalising flow for joint maxima | noun | `flow_to_numpyro` (setup) | Iberia | normalising flows, joint distributions of maxima | new |
+| 14.6 | Flows with heavy-tailed bases | noun | `NumpyroBase` (structure) | Valencia | heavy-tailed bases, tail behaviour of flows | new |
 
 (xev-part-7)=
 ## Part VII · Events in time
@@ -823,6 +873,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 (xev-ch15)=
 ### 15 · Poisson processes
+
+**Level 2 · noun.** The rate of events that don't remember.
 
 **ELI5.** Some events happen at random, like raindrops starting to fall on a roof: knowing when the last one fell tells you nothing about the next. If they come more often in some seasons, the rain just falls harder then. Other events have a rhythm, like a geyser that needs time to refill before it can erupt again.
 
@@ -850,16 +902,18 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Give Valencia 8 heavy-rain days a year with a rate that peaks in mid-October. The seasonal model gives a 72% chance of at least one in October, and a constant rate gives 49%; in May the seasonal model gives 14%. A constant rate is wrong in every month, in both directions.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 15.1 ★ | Homogeneous Poisson: counts and gaps | Atlantic hurricanes | counts, gaps, the exponential, return periods | rework, [Poisson](notebooks/hpp_from_scratch_and_numpyro.ipynb) |
-| 15.2 ★ | Inhomogeneous Poisson: a seasonal rate | Valencia | a seasonal rate, the cumulative intensity | rework, [inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb) |
-| 15.3 | A rate with covariates: NAO and storms | North Atlantic storms | a log-linear rate, the NAO | new |
-| 15.4 | Sampling by inversion and by thinning | Valencia | inversion, thinning, simulation | rework, [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb) |
-| 15.5 | Renewal: gaps that are not exponential | Old Faithful | renewal processes, gamma and Weibull gaps | rework, [renewal](notebooks/renewal_from_scratch_and_numpyro.ipynb) |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 15.1 ★ | Homogeneous Poisson: counts and gaps | noun | `HomogeneousPoissonProcess` (model) | Atlantic hurricanes | counts, gaps, the exponential, return periods | rework, [Poisson](notebooks/hpp_from_scratch_and_numpyro.ipynb) |
+| 15.2 ★ | Inhomogeneous Poisson: a seasonal rate | noun | `InhomogeneousPoissonProcess` (model) | Valencia | a seasonal rate, the cumulative intensity | rework, [inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb) |
+| 15.3 | A rate with covariates: NAO and storms | noun | `InhomogeneousPoissonProcess` (model) | North Atlantic storms | a log-linear rate, the NAO | new |
+| 15.4 | Sampling by inversion and by thinning | verb | `ipp_sample_thinning` (primitive) | Valencia | inversion, thinning, simulation | rework, [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb) |
+| 15.5 | Renewal: gaps that are not exponential | noun | `RenewalProcess` (model) | Old Faithful | renewal processes, gamma and Weibull gaps | rework, [renewal](notebooks/renewal_from_scratch_and_numpyro.ipynb) |
 
 (xev-ch16)=
 ### 16 · Self-exciting events (Hawkes)
+
+**Level 2 · noun.** The rate of events that trigger more events.
 
 **ELI5.** A big earthquake shakes the ground, and for days afterwards smaller ones follow, each able to start its own little family. Events like these are not random: one makes the next more likely for a while. If you treat them as random, you will be surprised by bursts that were bound to happen.
 
@@ -887,15 +941,17 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Simulate a Hawkes process with a branching ratio of 0.6 and 1.75 events a week on average. It has at least five events in 11% of weeks; a Poisson process with the same mean has them in 3.3%. Ignore the triggering, and bursts look three times rarer than they are.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 16.1 ★ | Hawkes: events that trigger events | Central Italy 2016 | self-excitation, the exponential kernel, clusters | rework, [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb) |
-| 16.2 | Kernels: exponential, power law, general | Central Italy 2016 | kernels, Omori's law, general Hawkes | rework, [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb) |
-| 16.3 | A Bayesian Hawkes and its branching ratio | Central Italy 2016 | priors, the branching ratio, stability | new |
-| 16.4 | A background that moves with covariates | Valencia | a covariate-driven background, triggering | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 16.1 ★ | Hawkes: events that trigger events | noun | `ExponentialHawkes` (model) | Central Italy 2016 | self-excitation, the exponential kernel, clusters | rework, [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb) |
+| 16.2 | Kernels: exponential, power law, general | noun | `GeneralHawkesProcess` (model) | Central Italy 2016 | kernels, Omori's law, general Hawkes | rework, [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb) |
+| 16.3 | A Bayesian Hawkes and its branching ratio | adverb | `exp_hawkes_log_prob` (primitive) | Central Italy 2016 | priors, the branching ratio, stability | new |
+| 16.4 | A background that moves with covariates | noun | — | Valencia | a covariate-driven background, triggering | new |
 
 (xev-ch17)=
 ### 17 · Latent intensities
+
+**Level 2 · noun.** A rate that is itself random.
 
 **ELI5.** Sometimes the rate of events goes up and down for reasons you can't see, like stormy and calm spells in the weather. You can't measure the hidden rate directly, but the events give it away: many of them mean the rate was high. A model with a hidden rate expects more surprises than a model with a fixed one.
 
@@ -923,16 +979,18 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Let the log-rate of yearly counts follow a slow random process, with about 10 events a year. The variance of the counts is 3.8 times their mean, and 20 or more events happen in 7.5% of years. A Poisson model with the same mean gives that 0.28% of the time, 27 times too rarely.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 17.1 ★ | A GP intensity in time (a Cox process) | Valencia | log-Gaussian Cox processes, overdispersion | new |
-| 17.2 | A Markov GP intensity: Kalman for counts | Valencia | a Markov GP log-rate, non-Gaussian smoothing | new, from [Markov GPs, non-Gaussian](../notebooks/ssm/markov_gp_nongauss.ipynb) |
-| 17.3 | Regimes: a Markov-modulated Poisson | Valencia | hidden regimes, the forward filter | new |
-| 17.4 | A latent ODE intensity | Valencia | latent ODEs, intensities | rework, [a latent ODE intensity](notebooks/latent_ode_ipp.ipynb) |
-| 17.5 | An intensity read from the history | Central Italy 2016 | history encoders, neural intensities | new ⚒ |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 17.1 ★ | A GP intensity in time (a Cox process) | noun | `PoissonLikelihood` (structure) | Valencia | log-Gaussian Cox processes, overdispersion | new |
+| 17.2 | A Markov GP intensity: Kalman for counts | adverb | `ConditionedNonGaussMarkovGP` (model) | Valencia | a Markov GP log-rate, non-Gaussian smoothing | new, from [Markov GPs, non-Gaussian](../notebooks/ssm/markov_gp_nongauss.ipynb) |
+| 17.3 | Regimes: a Markov-modulated Poisson | noun | `MarkovModulatedPoisson` (model) | Valencia | hidden regimes, the forward filter | new |
+| 17.4 | A latent ODE intensity | noun | `ipp_log_prob` (primitive) | Valencia | latent ODEs, intensities | rework, [a latent ODE intensity](notebooks/latent_ode_ipp.ipynb) |
+| 17.5 | An intensity read from the history | noun | — | Central Italy 2016 | history encoders, neural intensities | new ⚒ |
 
 (xev-ch18)=
 ### 18 · Is the model right?
+
+**Level 2 · verb.** Check a fitted rate, and predict with it.
 
 **ELI5.** If your model of when events happen is right, you can stretch and squeeze time until the events look perfectly random. If they still don't look random after that, the model missed something. But some tests look at the wrong thing and say "fine" when the model is wrong.
 
@@ -959,12 +1017,12 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Let the true rate swing by half its mean over the year, fit a constant rate, and test the rescaled gaps with KS. With 30 events the test rejects the wrong model in 2% of trials, with 100 in 3%, and with 300 in 8%. The gaps look exponential either way; it is their order in the year that gives the model away, so plot the compensator against time.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 18.1 ★ | Time rescaling: compensators, KS, QQ | Central Italy 2016 | the compensator, time rescaling, KS and QQ plots | rework, [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb), [inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb) |
-| 18.2 | The next event and the count to come | Atlantic hurricanes | predictive counts, the next event | rework, [Poisson](notebooks/hpp_from_scratch_and_numpyro.ipynb) |
-| 18.3 | Mean residual life of a varying rate | Valencia | waiting time to the next event under a varying rate | new ⚒ |
-| 18.4 | Event-level skill: hits, misses, false alarms | Valencia | contingency tables, event matching | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 18.1 ★ | Time rescaling: compensators, KS, QQ | verb | `ks_statistic_exp1` (primitive) | Central Italy 2016 | the compensator, time rescaling, KS and QQ plots | rework, [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb), [inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb) |
+| 18.2 | The next event and the count to come | verb | `hpp_predict_count` (primitive) | Atlantic hurricanes | predictive counts, the next event | rework, [Poisson](notebooks/hpp_from_scratch_and_numpyro.ipynb) |
+| 18.3 | Mean residual life of a varying rate | verb | — | Valencia | waiting time to the next event under a varying rate | new ⚒ |
+| 18.4 | Event-level skill: hits, misses, false alarms | verb | — | Valencia | contingency tables, event matching | new |
 
 (xev-part-8)=
 ## Part VIII · Marks, thinning and persistence
@@ -983,6 +1041,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 (xev-ch19)=
 ### 19 · Marks
+
+**Level 2 · noun.** The sizes that come with the events.
 
 **ELI5.** Some events come with a size: a plume of methane has a rate, a fire has an area. Often a few huge ones carry most of the total, like a handful of leaky sites emitting more than all the others together. Then the average size tells you little, and the biggest events matter most.
 
@@ -1008,14 +1068,16 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Draw 200 emission rates from a generalised Pareto distribution. With $\xi = 0.3$ the largest 10 carry 29% of the total; with $\xi = 0.6$ they carry 42%. An estimate of the total from a sample that missed a few of the largest is far too low.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 19.1 ★ | Marked events: sizes that come with times | Permian basin | marks, emission rates, the joint likelihood | rework, [marked](notebooks/marked_from_scratch_and_numpyro.ipynb) |
-| 19.2 | Marks that change with time | Permian basin | time-varying mark distributions | new |
-| 19.3 | A normalising flow for the marks | Permian basin | flows as mark distributions | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 19.1 ★ | Marked events: sizes that come with times | noun | `MarkedTemporalPointProcess` (model) | Permian basin | marks, emission rates, the joint likelihood | rework, [marked](notebooks/marked_from_scratch_and_numpyro.ipynb) |
+| 19.2 | Marks that change with time | noun | `time_varying_marks` (setup) | Permian basin | time-varying mark distributions | new |
+| 19.3 | A normalising flow for the marks | noun | `flow_to_numpyro` (setup) | Permian basin | flows as mark distributions | new |
 
 (xev-ch20)=
 ### 20 · Seen and unseen: thinned sources
+
+**Level 2 · noun.** The events you see, as part of the ones that happened.
 
 **ELI5.** A satellite flies over an oil field once a day, but clouds hide it half the time, and small leaks are too faint to see. A leak can also stop and start again. If you count only what you saw, you'll think the field leaks less often and more strongly than it really does.
 
@@ -1042,13 +1104,13 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Detect plumes with a chance of 50% at 500 kg h⁻¹ that rises with the rate. A third of the plumes are seen, and their mean rate is twice the true mean. For a source that is on 57% of the days, under daily overpasses with half of them cloudy and a 70% detection chance, detections per overpass say 18%, per clear overpass 37%, and only correcting for both gives 52%.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 20.1 ★ | Detection as thinning: small events vanish | Permian basin | detection probability, mark-dependent thinning | rework, [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb) |
-| 20.2 ★ | An on–off source: persistence as a CT-HMM | Permian basin | on–off sources, held rates, switching rates | new |
-| 20.3 | Revisits: overpass schedules as retention | Permian basin | overpass schedules, clouds, retention | new |
-| 20.4 | Many sources: a panel filter | Permian basin | many sources, the panel forward filter | new |
-| 20.5 | Persistence from the history of detections | Permian basin | filtering a source's state from its detections | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20.1 ★ | Detection as thinning: small events vanish | noun | `ThinningProcess` (model) | Permian basin | detection probability, mark-dependent thinning | rework, [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb) |
+| 20.2 ★ | An on–off source: persistence as a CT-HMM | noun | `OnOffRateSource` (model) | Permian basin | on–off sources, held rates, switching rates | new |
+| 20.3 | Revisits: overpass schedules as retention | noun | `ScheduleRetention` (structure) | Permian basin | overpass schedules, clouds, retention | new |
+| 20.4 | Many sources: a panel filter | verb | `panel_forward_filter` (algorithm) | Permian basin | many sources, the panel forward filter | new |
+| 20.5 | Persistence from the history of detections | verb | — | Permian basin | filtering a source's state from its detections | new |
 
 (xev-part-9)=
 ## Part IX · Events in space and space-time
@@ -1067,6 +1129,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 (xev-ch21)=
 ### 21 · Point patterns
+
+**Level 2 · noun.** The rate of events over a map.
 
 **ELI5.** Look at a map of where fires started last summer. Are they bunched together because one fire starts others, or only because there are more forests, roads and people in some places? A pattern can look bunched for either reason, and you have to tell which.
 
@@ -1094,15 +1158,17 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Scatter 200 ignitions independently with an intensity that falls by a factor of 20 across the region, so there is no clustering at all. $L(r) - r$ lies above the 95% envelope of complete randomness in every one of 100 trials. The test is right that the pattern is not random, and wrong if you read that as fires starting fires.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 21.1 ★ | Randomness: Ripley's K, L and g | Portugal fires | complete spatial randomness, K, L, pair correlation | rework, [spatial Poisson](notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb) |
-| 21.2 | An intensity driven by covariates | Portugal fires | log-linear spatial intensity, covariates | rework, [inhomogeneous spatial](notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb) |
-| 21.3 | A spatial GP intensity (LGCP, pyrox-lgm) | Portugal fires | log-Gaussian Cox processes, INLA | new, from [MCMC with INLA](../notebooks/lgm_mcmc_inla.ipynb) |
-| 21.4 | Marked patterns: burned area | Portugal fires | marked spatial patterns, burned area | rework, [marked spatial](notebooks/marked_spatial_from_scratch_and_numpyro.ipynb) |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 21.1 ★ | Randomness: Ripley's K, L and g | verb | `csr_ripleys_k` (primitive) | Portugal fires | complete spatial randomness, K, L, pair correlation | rework, [spatial Poisson](notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb) |
+| 21.2 | An intensity driven by covariates | noun | `InhomogeneousSpatialPP` (model) | Portugal fires | log-linear spatial intensity, covariates | rework, [inhomogeneous spatial](notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb) |
+| 21.3 | A spatial GP intensity (LGCP, pyrox-lgm) | noun | `inla` (algorithm) | Portugal fires | log-Gaussian Cox processes, INLA | new, from [MCMC with INLA](../notebooks/lgm_mcmc_inla.ipynb) |
+| 21.4 | Marked patterns: burned area | noun | `MarkedSpatialPP` (model) | Portugal fires | marked spatial patterns, burned area | rework, [marked spatial](notebooks/marked_spatial_from_scratch_and_numpyro.ipynb) |
 
 (xev-ch22)=
 ### 22 · Space-time events
+
+**Level 2 · noun.** The rate of events over a map and in time.
 
 **ELI5.** Fires spread from one valley to the next as summer goes on, and aftershocks crowd around a big earthquake for days. To forecast them you need a rate that changes both over the map and over time, and for earthquakes, a rate that each new shock pushes up nearby.
 
@@ -1129,14 +1195,14 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** After a magnitude 6 earthquake, with a background of one M3 event every 50 days and a productivity of about 63 M3 aftershocks, ask for the chance of an M5 or larger in the next week. The background alone gives 0.1%; the aftershocks of the M6 alone give 26%. A forecast that leaves out triggering is wrong by a factor of 190 exactly when people need it.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 22.1 ★ | A rate that moves in space and time | Portugal fires | space-time intensity, separable and not | rework, [space-time Poisson](notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb), [inhomogeneous space-time](notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb) |
-| 22.2 | Marked space-time events | Portugal fires | marks in space and time | rework, [marked space-time](notebooks/marked_spatiotemporal_from_scratch_and_numpyro.ipynb) |
-| 22.3 ★ | ETAS: space-time Hawkes for aftershocks | Central Italy 2016 | ETAS, Omori–Utsu, Gutenberg–Richter, productivity | rework, [space-time Hawkes](notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb) |
-| 22.4 | Residuals in space and time | Central Italy 2016 | Pearson residuals, χ² goodness of fit | rework, [inhomogeneous space-time](notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb) |
-| 22.5 | A latent ODE intensity in space and time | Portugal fires | latent ODEs in space and time | rework, [a latent ODE intensity](notebooks/latent_ode_ipp.ipynb) |
-| 22.6 | A space-time GP intensity | Portugal fires | space-time Cox processes | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 22.1 ★ | A rate that moves in space and time | noun | `InhomogeneousSpatioTemporalPP` (model) | Portugal fires | space-time intensity, separable and not | rework, [space-time Poisson](notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb), [inhomogeneous space-time](notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb) |
+| 22.2 | Marked space-time events | noun | `MarkedSpatioTemporalPP` (model) | Portugal fires | marks in space and time | rework, [marked space-time](notebooks/marked_spatiotemporal_from_scratch_and_numpyro.ipynb) |
+| 22.3 ★ | ETAS: space-time Hawkes for aftershocks | noun | `SpatioTemporalHawkes` (model) | Central Italy 2016 | ETAS, Omori–Utsu, Gutenberg–Richter, productivity | rework, [space-time Hawkes](notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb) |
+| 22.4 | Residuals in space and time | verb | `ipp_spatiotemporal_pearson_residuals` (primitive) | Central Italy 2016 | Pearson residuals, χ² goodness of fit | rework, [inhomogeneous space-time](notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb) |
+| 22.5 | A latent ODE intensity in space and time | noun | — | Portugal fires | latent ODEs in space and time | rework, [a latent ODE intensity](notebooks/latent_ode_ipp.ipynb) |
+| 22.6 | A space-time GP intensity | noun | — | Portugal fires | space-time Cox processes | new |
 
 (xev-part-10)=
 ## Part X · At scale
@@ -1155,6 +1221,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 (xev-ch23)=
 ### 23 · Extremes on cubes
+
+**Level 2 · adverb.** How the same steps are run on every cell of a cube.
 
 **ELI5.** A weather map is made of squares, and each square holds the average over a big area. A thunderstorm can drown one street and leave the next dry, but the square only sees the average. So the wettest day in a square is much less wet than the wettest day in any one garden inside it.
 
@@ -1180,12 +1248,12 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Make a convective rain field with a correlation length of about 3 km and average it over a 28 km cell. The 99th percentile of the cell is 0.37 times that of a point at its centre, so a reanalysis's 100-year rain is not a gauge's 100-year rain.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 23.1 ★ | Maxima and thresholds on an ERA5 cube | Iberia | block maxima and thresholds on xarray | new |
-| 23.2 | A GEV at every cell with vmap | Iberia | vmap, per-cell fits, shared shape | new |
-| 23.3 | Return-level maps from a reanalysis | Iberia | reanalysis maps, uncertainty | new |
-| 23.4 | Station or cell? Representativeness | Valencia | areal reduction, points against cells | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 23.1 ★ | Maxima and thresholds on an ERA5 cube | verb | `temporal_block_maxima` (primitive) | Iberia | block maxima and thresholds on xarray | new |
+| 23.2 | A GEV at every cell with vmap | adverb | `gev_log_prob` (primitive) | Iberia | vmap, per-cell fits, shared shape | new |
+| 23.3 | Return-level maps from a reanalysis | verb | `gev_return_level` (primitive) | Iberia | reanalysis maps, uncertainty | new |
+| 23.4 | Station or cell? Representativeness | noun | — | Valencia | areal reduction, points against cells | new |
 
 (xev-part-11)=
 ## Part XI · Put it to work
@@ -1203,6 +1271,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 (xev-ch24)=
 ### 24 · Capstones
+
+**Level 1 · sentence.** The whole method on seven real events.
 
 **ELI5.** You have learned to find extremes, fit their laws, let them change, map them, and count events in time and space. Now you use it to answer questions people really ask after a disaster: how rare was it, how much did warming change the odds, what comes next, and how much did we miss?
 
@@ -1227,15 +1297,15 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Where it breaks.** Draw 69 ordinary years, then a true 1-in-500-year event in year 70, and estimate its return period. With the event in the fit, the median estimate is 380 years; without it, 537 years. Including the event that prompted the study makes it look commoner, and leaving it out discards real information, so say which you did.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 24.1 | Iberia, July 2022: how rare, how much likelier | Iberia | a non-stationary GEV, the probability ratio | new |
-| 24.2 | Valencia, October 2024: the rain's return level | Valencia | GPD, seasonal thresholds, selection bias | new |
-| 24.3 | Mediterranean marine heatwaves under warming | Mediterranean | thresholds, spells, a covariate in the rate | new |
-| 24.4 | Winter storms and the NAO | North Atlantic storms | a covariate-driven Poisson rate, marks | new |
-| 24.5 | An aftershock forecast with ETAS | Central Italy 2016 | ETAS, forecasts, time rescaling | new |
-| 24.6 | A methane source: on, off, and seen or not | Permian basin | on–off sources, thinning, revisits | new |
-| 24.7 | Portugal's fire season: ignitions in space | Portugal fires | space-time intensity, covariates, LGCP | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 24.1 | Iberia, July 2022: how rare, how much likelier | sentence | `nonstationary_return_period` (primitive) | Iberia | a non-stationary GEV, the probability ratio | new |
+| 24.2 | Valencia, October 2024: the rain's return level | sentence | `GeneralizedParetoDistribution` (model) | Valencia | GPD, seasonal thresholds, selection bias | new |
+| 24.3 | Mediterranean marine heatwaves under warming | sentence | — | Mediterranean | thresholds, spells, a covariate in the rate | new |
+| 24.4 | Winter storms and the NAO | sentence | `MarkedTemporalPointProcess` (model) | North Atlantic storms | a covariate-driven Poisson rate, marks | new |
+| 24.5 | An aftershock forecast with ETAS | sentence | `SpatioTemporalHawkes` (model) | Central Italy 2016 | ETAS, forecasts, time rescaling | new |
+| 24.6 | A methane source: on, off, and seen or not | sentence | `OnOffRateSource` (model) | Permian basin | on–off sources, thinning, revisits | new |
+| 24.7 | Portugal's fire season: ignitions in space | sentence | `InhomogeneousSpatioTemporalPP` (model) | Portugal fires | space-time intensity, covariates, LGCP | new |
 
 (xev-left-out)=
 ## What this page leaves out
