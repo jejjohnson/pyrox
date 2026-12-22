@@ -30,112 +30,170 @@ A dash means that list has no entry for it.
 Building a kernel, and every use of one that needs no probability, is taught in kernellib's [kernel tutorials](https://jejjohnson.github.io/kernellib/tutorials/); the links below say "kernel series" when they go there.
 The notation is that of the [equation bank](../equations.md), and $\mat{A} = \mat{K}_{XX} + \sigma_\varepsilon^2 \mat{I}$ stands for the covariance of the noisy data throughout.
 
+(gp-levels-roles)=
+## Levels and roles
+
+The whole series is one sentence: **put a prior on a function, condition it on data in whichever form makes that cheap, keep the posterior, then check it and use it.**
+Every chapter opens one word of that sentence, and every notebook opens one word of its chapter.
+So each entry in the contents carries a level and a role, and a notebook also says what you call in it.
+
+**The level is how deep you have opened the method.**
+Level 1 runs all of it on one problem, which is what chapter 1 and the capstones do.
+Level 2 opens one piece, and level 3 opens one piece of that.
+We stop there: what a level 3 notebook takes as given, such as one Cholesky factor or one kernel evaluation, is taught in gaussx and kernellib.
+
+**The role is the job a piece does for the entry above it**, named as a part of speech after GeoStack's [role ladder](https://github.com/jejjohnson/geostack/blob/main/plugins/geostack/skills/role-ladder/SKILL.md).
+It is relative, so the same subject can be a noun in one chapter and an adverb in another.
+
+| Role | It answers | Chapters | Example |
+| --- | --- | --- | --- |
+| noun | what is it about? | [2](#gp-ch2), [9](#gp-ch9), [12](#gp-ch12) to [16](#gp-ch16) | a kernel, a likelihood, a grid with holes |
+| adjective | what is it like, and what does that allow? | [3.3](#gp-ch3), [14.3](#gp-ch14), [15.3](#gp-ch15) | separable, uneven noise, divergence-free |
+| verb | what is done? | [17](#gp-ch17), [18](#gp-ch18), and the first notebook of each form | condition, sample, predict, score |
+| adverb | how, and what could you swap? | [3](#gp-ch3) to [6](#gp-ch6), [8](#gp-ch8) | as a spectrum, by conjugate gradients |
+| noun phrase | what holds the answer? | [10](#gp-ch10), [11](#gp-ch11) | an approximate posterior and its inducing points |
+| sentence | what does the whole thing do? | [1](#gp-ch1), [19](#gp-ch19) to [21](#gp-ch21) | a sea-surface-height map from satellite tracks |
+
+An adjective is a property of a noun: an assumption that makes a method cheap or valid.
+The covariance of sea-surface height on a full grid is the noun, and "separable in space and time" is the adjective that lets [3.3](#gp-ch3) solve it with two small eigendecompositions.
+We use it only where the property is what the notebook teaches.
+
+The roles also say what an approximation costs you.
+In Part II, approximating the solver changes an adverb, approximating the model changes a noun, and approximating the posterior changes the noun phrase.
+Swapping one of the four forms for another is exact, whereas the solvers of chapter 8 and the inference schemes of chapter 11 aim at the same answer and trade accuracy for time.
+MAP in [13.3](#gp-ch13) is the exception: it keeps one value of the hyperparameters, so it drops the average over them.
+
+Three entries are marked **mixed**, because one role would hide what they teach.
+[Chapter 7](#gp-ch7) collects what the forms share, [9.6](#gp-ch9) combines many small posteriors that come from no single prior, and [10.1](#gp-ch10) compares a changed noun (FITC) with a changed noun phrase (VFE).
+
+**What you call is the main object you import, and its rung on the same ladder.**
+The two can differ because a role looks up at the chapter above it, whereas a rung stays with the object wherever it is used.
+[8.1](#gp-ch8) is a verb (solve and score), but what you import is `PreconditionedCGSolver`, a strategy.
+
+| Rung | What it is | Same word as |
+| --- | --- | --- |
+| structure | what the calls act on, such as a kernel or a Kronecker product | noun |
+| primitive | one call on it | verb |
+| strategy | settings that say how to compute | adverb |
+| model | an object that holds meaning and state | noun phrase |
+| algorithm | a method over models, as one function | sentence |
+| step | one transformation with its settings, ready to chain | sentence with its settings |
+| recipe | steps chained into one job | paragraph |
+| setup | builds a structure or a model's state once, beside the ladder | none |
+
+An adjective has no rung, because you import the object that has the property, not the property itself.
+No notebook is a recipe yet, because each one calls the pieces directly; the capstones are where we expect the first ones.
+"Recipe" here is the ladder's word, not gaussx's name for its top layer, most of which the ladder calls algorithms.
+A dash means that the notebook is still to be written and its row names no code yet, or that its source is not in these libraries.
+
 (gp-contents-tree)=
 ## The contents
 
+The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook covers it today, ◐ part of it exists here or in a sister library, ○ it is still to be written.
+
 ```text
-Gaussian processes (70)
-├── I · One Gaussian, four forms (19): which form is cheap?
-│   ├── START HERE
-│   │   ├── 1  One process, four forms
-│   │   │   ├── 1.1  One Matérn process, written four ways
-│   │   │   └── 1.2  What each form makes cheap
-│   │   └── 2  From a kernel to a prior  (building kernels: the kernellib series)
-│   │       └── 2.1  Draws, hyperparameters as random variables, and checking the prior
-│   ├── THE FOUR FORMS, EXACTLY
-│   │   ├── 3  Moment
-│   │   │   ├── 3.1  The dense solve: posterior and evidence
-│   │   │   ├── 3.2  Linear observations: derivatives, boundaries, footprints
-│   │   │   ├── 3.3  Composed: Kronecker on a full grid
-│   │   │   └── 3.4  Composed: sums, trend + season + space
-│   │   ├── 4  Precision
-│   │   │   ├── 4.1  Conditioning by adding: a Markov chain
-│   │   │   ├── 4.2  Areal GMRFs: CAR, ICAR, BYM2
-│   │   │   └── 4.3  Composed: space ⊗ time, stacked fields  ★
-│   │   ├── 5  Spectral
-│   │   │   ├── 5.1  The periodic grid: solve by FFT
-│   │   │   ├── 5.2  Spectral mixtures, fitted to data
-│   │   │   └── 5.3  Composed: 2-D grids, products, sums  ★
-│   │   └── 6  State space
-│   │       ├── 6.1  Matérn as an SDE: Kalman filter and streaming
-│   │       ├── 6.2  Training through the filter
-│   │       ├── 6.3  Composed: space–time, changepoints  ⚒
-│   │       └── 6.4  Composed: many sites, shared and local
-│   └── ACROSS THE FORMS
-│       └── 7  What the forms share
-│           ├── 7.1  One graph, two ways: sparse precision and eigenvectors
-│           └── 7.2  Matheron's rule: condition a sample, not a covariance
-├── II · One posterior, three approximations (26): what do you give up when no form is cheap?
-│   ├── APPROXIMATE THE SOLVER
-│   │   └── 8  Products instead of factors
-│   │       ├── 8.1  Preconditioned CG: mean and evidence
-│   │       ├── 8.2  Pathwise samples: one solve per draw
-│   │       ├── 8.3  Predicting: caches and stochastic variances
-│   │       ├── 8.4  A grid with holes: latent Kronecker  ★ ⚒
-│   │       ├── 8.5  Beyond CG: stochastic dual descent  ★ ⚒
-│   │       └── 8.6  Stopping early: the solver's error as uncertainty  ★ ⚒
-│   ├── APPROXIMATE THE MODEL
-│   │   └── 9  A simpler prior
-│   │       ├── 9.1  Moment: low rank, from Woodbury to KISS-GP
-│   │       ├── 9.2  Precision: SPDE on a mesh
-│   │       ├── 9.3  Precision: Vecchia, few neighbours  ★ ⚒
-│   │       ├── 9.4  Spectral: random features, Hilbert space
-│   │       ├── 9.5  State space: truncated harmonics, RBF  ★ ⚒
-│   │       ├── 9.6  Any form: local GPs, neighbourhoods and experts  ★ ⚒
-│   │       └── 9.7  Two at once: low rank plus neighbours  ★ ⚒
-│   └── APPROXIMATE THE POSTERIOR
-│       ├── 10 Because there is too much data
-│       │   ├── 10.1 Same inducing points, two meanings: FITC and VFE
-│       │   ├── 10.2 SVGP and mini-batches
-│       │   ├── 10.3 Guide families and inter-domain features
-│       │   ├── 10.4 SVGP as linear algebra
-│       │   ├── 10.5 Variational Fourier and spherical harmonics
-│       │   ├── 10.6 Sparse Markov GPs
-│       │   └── 10.7 Decoupled samples: Matheron with inducing points
-│       └── 11 Because the likelihood isn't Gaussian
-│           ├── 11.1 The zoo: classes, counts, limits, monotone, positive
-│           ├── 11.2 Gaussian sites, and expectations under a Gaussian
-│           ├── 11.3 From Newton to Laplace, and its relatives
-│           ├── 11.4 Expectation propagation
-│           ├── 11.5 Variational inference
-│           └── 11.6 Sites in the fast forms: INLA and Markov GPs
-├── III · One model, every unknown (11): what else don't you know?
-│   ├── 12 The prior: m and k
-│   │   ├── 12.1 Mean: trends, and physics plus a GP  ★ ⚒
-│   │   └── 12.2 Kernel: let a network find the inputs
-│   ├── 13 The hyperparameters: θ
-│   │   ├── 13.1 Moment form: marginal, centred, non-centred
-│   │   ├── 13.2 Priors in the other three forms
-│   │   ├── 13.3 MAP and NUTS, and what the data can't identify
-│   │   ├── 13.4 Ensembles of fits
-│   │   └── 13.5 Groups: hierarchical GPs
-│   └── 14 The data: x and y
-│       ├── 14.1 Predicting at uncertain inputs
-│       ├── 14.2 GP-LVM: when no input is known
-│       ├── 14.3 Uneven noise: a heteroscedastic GP
-│       └── 14.4 Gaps and limits: missing, censored, missing for a reason  ★
-├── IV · Many functions, one covariance (5): what if there is more than one function?
-│   ├── 15 Vectors of GPs
-│   │   ├── 15.1 Side by side: many GPs at once
-│   │   ├── 15.2 Mixed: ICM, LMC, coarse and fine simulators  ⚒
-│   │   └── 15.3 Tied by physics: curl-free, divergence-free  ★ ⚒
-│   └── 16 Stacked
-│       ├── 16.1 The layers: inducing points or random features  ★ ⚒
-│       └── 16.2 Between layers: random samples or sigma points  ★ ⚒
-└── V · Put it to work (9): can you trust it, and what will you do with it?
-    ├── 17 Check
-    │   ├── 17.1 Evidence, leave-one-out, and why they disagree
-    │   └── 17.2 Scores: CRPS, coverage, rank histograms
-    ├── 18 Decide
-    │   ├── 18.1 Bayesian optimisation and emulators
-    │   └── 18.2 Sensor placement: where to measure next
-    └── CAPSTONES: the same four decisions, different answers
-        ├── 19 Ocean:    19.1 A sea-surface-height map from satellite tracks  ★
-        ├── 20 Extremes: 20.1 Return levels in space and time  (pyrox-xtreme)  ★
-        └── 21 Methane: one chain, three questions  (plumax)
-            ├── 21.1 Retrieval: how much gas is in each pixel?  ★
-            ├── 21.2 Emission: how fast is the source leaking?  ★
-            └── 21.3 Persistency: is it on, and when will it be on again?  ★ ⚒
+L1    sentence                Gaussian processes (70)
+                              ├── I · One Gaussian, four forms (19): which form is cheap?
+                              │   ├── START HERE
+L1    sentence                │   │   ├── 1  One process, four forms
+L2  ○ verb         model      │   │   │   ├── 1.1  One Matérn process, written four ways
+L2  ○ adverb                  │   │   │   └── 1.2  What each form makes cheap
+L2    noun                    │   │   └── 2  From a kernel to a prior  (building kernels: the kernellib series)
+L3  ◐ noun                    │   │       └── 2.1  Draws, hyperparameters as random variables, and checking the prior
+                              │   ├── THE FOUR FORMS, EXACTLY
+L2    adverb                  │   │   ├── 3  Moment
+L3  ✓ verb         model      │   │   │   ├── 3.1  The dense solve: posterior and evidence
+L3  ◐ noun         model      │   │   │   ├── 3.2  Linear observations: derivatives, boundaries, footprints
+L3  ◐ adjective    structure  │   │   │   ├── 3.3  Composed: Kronecker on a full grid
+L3  ◐ noun         structure  │   │   │   └── 3.4  Composed: sums, trend + season + space
+L2    adverb                  │   │   ├── 4  Precision
+L3  ○ verb         model      │   │   │   ├── 4.1  Conditioning by adding: a Markov chain
+L3  ○ noun         structure  │   │   │   ├── 4.2  Areal GMRFs: CAR, ICAR, BYM2
+L3  ○ noun         structure  │   │   │   └── 4.3  Composed: space ⊗ time, stacked fields  ★
+L2    adverb                  │   │   ├── 5  Spectral
+L3  ○ verb         setup      │   │   │   ├── 5.1  The periodic grid: solve by FFT
+L3  ✓ noun         structure  │   │   │   ├── 5.2  Spectral mixtures, fitted to data
+L3  ○ noun         setup      │   │   │   └── 5.3  Composed: 2-D grids, products, sums  ★
+L2    adverb                  │   │   └── 6  State space
+L3  ◐ verb         model      │   │       ├── 6.1  Matérn as an SDE: Kalman filter and streaming
+L3  ✓ verb         model      │   │       ├── 6.2  Training through the filter
+L3  ○ noun                    │   │       ├── 6.3  Composed: space–time, changepoints  ⚒
+L3  ✓ noun         model      │   │       └── 6.4  Composed: many sites, shared and local
+                              │   └── ACROSS THE FORMS
+L2    mixed                   │       └── 7  What the forms share
+L3  ○ noun         structure  │           ├── 7.1  One graph, two ways: sparse precision and eigenvectors
+L3  ○ verb         algorithm  │           └── 7.2  Matheron's rule: condition a sample, not a covariance
+                              ├── II · One posterior, three approximations (26): what do you give up when no form is cheap?
+                              │   ├── APPROXIMATE THE SOLVER
+L2    adverb                  │   │   └── 8  Products instead of factors
+L3  ◐ verb         strategy   │   │       ├── 8.1  Preconditioned CG: mean and evidence
+L3  ✓ verb         model      │   │       ├── 8.2  Pathwise samples: one solve per draw
+L3  ◐ verb         setup      │   │       ├── 8.3  Predicting: caches and stochastic variances
+L3  ○ noun                    │   │       ├── 8.4  A grid with holes: latent Kronecker  ★ ⚒
+L3  ○ adverb                  │   │       ├── 8.5  Beyond CG: stochastic dual descent  ★ ⚒
+L3  ○ adverb       strategy   │   │       └── 8.6  Stopping early: the solver's error as uncertainty  ★ ⚒
+                              │   ├── APPROXIMATE THE MODEL
+L2    noun                    │   │   └── 9  A simpler prior
+L3  ◐ noun         setup      │   │       ├── 9.1  Moment: low rank, from Woodbury to KISS-GP
+L3  ◐ noun         structure  │   │       ├── 9.2  Precision: SPDE on a mesh
+L3  ○ noun                    │   │       ├── 9.3  Precision: Vecchia, few neighbours  ★ ⚒
+L3  ◐ noun         structure  │   │       ├── 9.4  Spectral: random features, Hilbert space
+L3  ◐ noun         structure  │   │       ├── 9.5  State space: truncated harmonics, RBF  ★ ⚒
+L3  ○ mixed                   │   │       ├── 9.6  Any form: local GPs, neighbourhoods and experts  ★ ⚒
+L3  ○ noun                    │   │       └── 9.7  Two at once: low rank plus neighbours  ★ ⚒
+                              │   └── APPROXIMATE THE POSTERIOR
+L2    noun phrase             │       ├── 10 Because there is too much data
+L3  ○ mixed                   │       │   ├── 10.1 Same inducing points, two meanings: FITC and VFE
+L3  ◐ verb         model      │       │   ├── 10.2 SVGP and mini-batches
+L3  ○ noun phrase             │       │   ├── 10.3 Guide families and inter-domain features
+L3  ◐ verb         algorithm  │       │   ├── 10.4 SVGP as linear algebra
+L3  ◐ noun         structure  │       │   ├── 10.5 Variational Fourier and spherical harmonics
+L3  ✓ noun phrase  model      │       │   ├── 10.6 Sparse Markov GPs
+L3  ○ verb         model      │       │   └── 10.7 Decoupled samples: Matheron with inducing points
+L2    noun phrase             │       └── 11 Because the likelihood isn't Gaussian
+L3  ◐ noun         structure  │           ├── 11.1 The zoo: classes, counts, limits, monotone, positive
+L3  ○ noun phrase  model      │           ├── 11.2 Gaussian sites, and expectations under a Gaussian
+L3  ✓ adverb       strategy   │           ├── 11.3 From Newton to Laplace, and its relatives
+L3  ✓ adverb       strategy   │           ├── 11.4 Expectation propagation
+L3  ◐ adverb       algorithm  │           ├── 11.5 Variational inference
+L3  ✓ adverb       algorithm  │           └── 11.6 Sites in the fast forms: INLA and Markov GPs
+                              ├── III · One model, every unknown (11): what else don't you know?
+L2    noun                    │   ├── 12 The prior: m and k
+L3  ○ noun                    │   │   ├── 12.1 Mean: trends, and physics plus a GP  ★ ⚒
+L3  ◐ noun                    │   │   └── 12.2 Kernel: let a network find the inputs
+L2    noun                    │   ├── 13 The hyperparameters: θ
+L3  ◐ adverb       model      │   │   ├── 13.1 Moment form: marginal, centred, non-centred
+L3  ○ adverb       model      │   │   ├── 13.2 Priors in the other three forms
+L3  ○ adverb                  │   │   ├── 13.3 MAP and NUTS, and what the data can't identify
+L3  ✓ adverb       algorithm  │   │   ├── 13.4 Ensembles of fits
+L3  ○ noun                    │   │   └── 13.5 Groups: hierarchical GPs
+L2    noun                    │   └── 14 The data: x and y
+L3  ◐ verb         algorithm  │       ├── 14.1 Predicting at uncertain inputs
+L3  ○ noun         algorithm  │       ├── 14.2 GP-LVM: when no input is known
+L3  ○ adjective    structure  │       ├── 14.3 Uneven noise: a heteroscedastic GP
+L3  ○ noun         model      │       └── 14.4 Gaps and limits: missing, censored, missing for a reason  ★
+                              ├── IV · Many functions, one covariance (5): what if there is more than one function?
+L2    noun                    │   ├── 15 Vectors of GPs
+L3  ○ adverb                  │   │   ├── 15.1 Side by side: many GPs at once
+L3  ◐ noun         structure  │   │   ├── 15.2 Mixed: ICM, LMC, coarse and fine simulators  ⚒
+L3  ○ adjective    structure  │   │   └── 15.3 Tied by physics: curl-free, divergence-free  ★ ⚒
+L2    noun                    │   └── 16 Stacked
+L3  ◐ noun         model      │       ├── 16.1 The layers: inducing points or random features  ★ ⚒
+L3  ○ verb                    │       └── 16.2 Between layers: random samples or sigma points  ★ ⚒
+                              └── V · Put it to work (9): can you trust it, and what will you do with it?
+L2    verb                        ├── 17 Check
+L3  ◐ verb         primitive      │   ├── 17.1 Evidence, leave-one-out, and why they disagree
+L3  ○ verb                        │   └── 17.2 Scores: CRPS, coverage, rank histograms
+L2    verb                        ├── 18 Decide
+L3  ○ verb                        │   ├── 18.1 Bayesian optimisation and emulators
+L3  ○ verb                        │   └── 18.2 Sensor placement: where to measure next
+                                  └── CAPSTONES: the same four decisions, different answers
+L1  ○ sentence     structure          ├── 19 Ocean:    19.1 A sea-surface-height map from satellite tracks  ★
+L1  ○ sentence                        ├── 20 Extremes: 20.1 Return levels in space and time  (pyrox-xtreme)  ★
+L1    sentence                        └── 21 Methane: one chain, three questions  (plumax)
+L1  ○ sentence                            ├── 21.1 Retrieval: how much gas is in each pixel?  ★
+L1  ○ sentence                            ├── 21.2 Emission: how fast is the source leaking?  ★
+L1  ○ sentence     model                  └── 21.3 Persistency: is it on, and when will it be on again?  ★ ⚒
 ```
 
 (gp-course)=
@@ -218,6 +276,8 @@ Each form starts with one piece, then composes pieces by multiplying them (space
 (gp-ch1)=
 ### 1 · One process, four forms
 
+**Level 1 · sentence.** The whole method on one small problem, before any piece of it is opened.
+
 **ELI5.**
 You want a map of sea level, and four colleagues each have their own way to make it.
 One writes down how every pair of places moves together, and one only asks each place about its neighbours.
@@ -245,13 +305,15 @@ The second notebook times the same four operations (marginalise, condition, inve
 - State-space form: $\mathrm{d}\vect{s}(t) = \mat{F} \vect{s}(t) \mathrm{d}t + \mat{L} \mathrm{d}\vect{w}(t)$ and $f(t) = \mat{H} \vect{s}(t)$
 - The Matérn sweet spot in 1-D: $S(\omega) \propto (\kappa^2 + \omega^2)^{-(p + 1)}$ for $\nu = p + \frac{1}{2}$, and $(\kappa^2 - \Delta)^{\alpha/2} f = \mathcal{W}$ with $\alpha = \nu + \frac{1}{2}$
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 1.1 | One Matérn process, written four ways | one log-likelihood computed four ways, agreement to round-off, a precision that is sparse over values and slopes but dense over values alone, the bridges as code | — | new, on `GPPrior`, `MaternSDE`, `udl_from_ssm_params`, `circulant_from_symbol` |
-| 1.2 | What each form makes cheap | four operations timed against $N$, then a non-rational kernel, an irregular grid and a second dimension; the map of the series | — | new |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.1 | One Matérn process, written four ways | verb | `GPPrior` (model) | one log-likelihood computed four ways, agreement to round-off, a precision that is sparse over values and slopes but dense over values alone, the bridges as code | — | new, on `GPPrior`, `MaternSDE`, `udl_from_ssm_params`, `circulant_from_symbol` |
+| 1.2 | What each form makes cheap | adverb | — | four operations timed against $N$, then a non-rational kernel, an irregular grid and a second dimension; the map of the series | — | new |
 
 (gp-ch2)=
 ### 2 · From a kernel to a prior
+
+**Level 2 · noun.** The prior, which is what every later chapter conditions.
 
 **ELI5.**
 A satellite measures the height of the sea along thin lines, and you want a map of everything in between.
@@ -281,9 +343,9 @@ How to build the kernel itself is the subject of the [kernel series](https://jej
 - A check for the length, for a smooth stationary kernel with mean zero: $f$ crosses zero $\frac{1}{\pi} \sqrt{-k''(0) / k(0)}$ times per unit of distance on average, which is $\frac{1}{\pi \ell}$ for the RBF
 - What the model expects to measure: $\tilde{\vect{y}} = \vect{f} + \gvect{\varepsilon}$ with $\vect{f}$ and the noise drawn from the prior
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 2.1 | Draws, hyperparameters as random variables, and checking the prior | kernels as NumPyro models, a range turned into a prior, a mixture with heavy tails, crossings and heights as checks, a prior that fails and its repair | — | draft (last section of the kernel cookbook) + new |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2.1 | Draws, hyperparameters as random variables, and checking the prior | noun | — | kernels as NumPyro models, a range turned into a prior, a mixture with heavy tails, crossings and heights as checks, a prior that fails and its repair | — | draft (last section of the kernel cookbook) + new |
 
 **Where each kernel is taught.**
 The kernel series teaches the parts, and each one comes back in this series where a Gaussian makes use of it.
@@ -310,6 +372,8 @@ These are the bridges of [chapter 1](#gp-ch1) read in both directions, and the S
 
 (gp-ch3)=
 ### 3 · Moment
+
+**Level 2 · adverb.** How the Gaussian is stored: as a covariance.
 
 **ELI5.**
 A few dozen buoys each report the height of the sea, and you want the height at a spot between them.
@@ -339,15 +403,17 @@ On a full grid the covariance is a Kronecker product, and the solve stays exact 
 - Full grid: $\mat{K} = \mat{K}_t \otimes \mat{K}_s$ and $(\mat{K} + \sigma_\varepsilon^2 \mat{I})^{-1} = (\mat{Q}_t \otimes \mat{Q}_s) (\gmat{\Lambda}_t \otimes \gmat{\Lambda}_s + \sigma_\varepsilon^2 \mat{I})^{-1} (\mat{Q}_t \otimes \mat{Q}_s)^\top$
 - Parts of a sum: $f = \sum_i f_i$ and $\mathbb{E}[\vect{f}_i \mid \vect{y}] = \mat{K}_i (\sum_j \mat{K}_j + \sigma_\varepsilon^2 \mat{I})^{-1} \vect{y}$
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 3.1 | The dense solve: posterior and evidence | conditioning by a Schur complement, data fit against complexity, known noise that differs per point; *numerics:* jitter and float32 | 3.2, 3.3, 3.9 | exists, [exact regression](exact_gp_regression.ipynb) |
-| 3.2 | Linear observations: derivatives, boundaries, footprints | any linear operator, for observing and for predicting; blurred satellite pixels; sensitivities with error bars | 3.16, 3.17 | exists, [the gradient posterior](gp_derivatives.ipynb) + new |
-| 3.3 | Composed: Kronecker on a full grid | Roth's lemma, two small eigendecompositions, the evidence; what one missing pixel breaks | 4.1, 4.5 | port, gaussx `gp_2d_grid` |
-| 3.4 | Composed: sums, trend + season + space | additive models, reading one component, a sum of two Kronecker products | 4.3, 4.4 | port, gaussx `structured_gp` + new |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3.1 | The dense solve: posterior and evidence | verb | `GPPrior` (model) | conditioning by a Schur complement, data fit against complexity, known noise that differs per point; *numerics:* jitter and float32 | 3.2, 3.3, 3.9 | exists, [exact regression](exact_gp_regression.ipynb) |
+| 3.2 | Linear observations: derivatives, boundaries, footprints | noun | `GPPrior` (model) | any linear operator, for observing and for predicting; blurred satellite pixels; sensitivities with error bars | 3.16, 3.17 | exists, [the gradient posterior](gp_derivatives.ipynb) + new |
+| 3.3 | Composed: Kronecker on a full grid | adjective | `Kronecker` (structure) | Roth's lemma, two small eigendecompositions, the evidence; what one missing pixel breaks | 4.1, 4.5 | port, gaussx `gp_2d_grid` |
+| 3.4 | Composed: sums, trend + season + space | noun | `Kronecker` (structure) | additive models, reading one component, a sum of two Kronecker products | 4.3, 4.4 | port, gaussx `structured_gp` + new |
 
 (gp-ch4)=
 ### 4 · Precision
+
+**Level 2 · adverb.** How the Gaussian is stored: as an inverse covariance.
 
 **ELI5.**
 To guess the height of the sea at one spot, do you need to know the whole ocean?
@@ -378,14 +444,16 @@ It ends by multiplying a spatial and a temporal precision, and by stacking two f
 - Multiply: $(\gmat{\Sigma}_t \otimes \gmat{\Sigma}_s)^{-1} = \gmat{\Lambda}_t \otimes \gmat{\Lambda}_s$
 - Stack: for $\vect{y} = \mat{H}_1 \vect{f}_1 + \mat{H}_2 \vect{f}_2 + \gvect{\varepsilon}$ the joint precision is $\mathrm{blkdiag}(\gmat{\Lambda}_1, \gmat{\Lambda}_2) + [\mat{H}_1, \mat{H}_2]^\top \mat{R}^{-1} [\mat{H}_1, \mat{H}_2]$
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 4.1 | Conditioning by adding: a Markov chain | a tridiagonal $\gmat{\Lambda}$, fusing by addition, slicing $\gmat{\Lambda}$ to condition, marginal variances by selected inversion | — | new, on `MultivariateNormalPrecision`, `selected_inverse` |
-| 4.2 | Areal GMRFs: CAR, ICAR, BYM2 | neighbourhood precisions, smoothing between regions, intrinsic fields and their constraints | — | new, on `CAR`, `Besag`, `Leroux`, `BYM2` |
-| 4.3 ★ | Composed: space $\otimes$ time, stacked fields | a Kronecker product of sparse precisions, two fields observed as a sum, fill-in | — | new, on `pyrox_lgm.Kronecker` |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4.1 | Conditioning by adding: a Markov chain | verb | `MultivariateNormalPrecision` (model) | a tridiagonal $\gmat{\Lambda}$, fusing by addition, slicing $\gmat{\Lambda}$ to condition, marginal variances by selected inversion | — | new, on `MultivariateNormalPrecision`, `selected_inverse` |
+| 4.2 | Areal GMRFs: CAR, ICAR, BYM2 | noun | `CAR` (structure) | neighbourhood precisions, smoothing between regions, intrinsic fields and their constraints | — | new, on `CAR`, `Besag`, `Leroux`, `BYM2` |
+| 4.3 ★ | Composed: space $\otimes$ time, stacked fields | noun | `pyrox_lgm.Kronecker` (structure) | a Kronecker product of sparse precisions, two fields observed as a sum, fill-in | — | new, on `pyrox_lgm.Kronecker` |
 
 (gp-ch5)=
 ### 5 · Spectral
+
+**Level 2 · adverb.** How the Gaussian is stored: as a spectrum.
 
 **ELI5.**
 The surface of the sea is many patterns added together, some as broad as an ocean and some only a few kilometres across.
@@ -415,14 +483,16 @@ In two dimensions, and for products and sums of kernels, the spectra multiply an
 - Spectral mixture in 1-D: $k(\tau) = \sum_q w_q \exp(-\frac{1}{2} v_q \tau^2) \cos(\mu_q \tau)$
 - Separable on two axes: $S(\omega_s, \omega_t) = S_s(\omega_s) S_t(\omega_t)$, and $S = S_1 + S_2$ for a sum of fields
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 5.1 | The periodic grid: solve by FFT | circulant covariance, solve and log-determinant by FFT, the posterior as a filter, the error on a non-periodic grid | 4.7 | new, on `circulant_from_symbol` |
-| 5.2 | Spectral mixtures, fitted to data | a spectrum as a sum of Gaussians, initialising from a periodogram, extrapolation | 7.5, 7.6 | exists, [spectral kernels](spectral_kernel_models.ipynb) |
-| 5.3 ★ | Composed: 2-D grids, products, sums | the 2-D FFT, separable and non-separable spectra, signal plus red noise | — | new, on `circulant_from_symbol` |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5.1 | The periodic grid: solve by FFT | verb | `circulant_from_symbol` (setup) | circulant covariance, solve and log-determinant by FFT, the posterior as a filter, the error on a non-periodic grid | 4.7 | new, on `circulant_from_symbol` |
+| 5.2 | Spectral mixtures, fitted to data | noun | `RBFFourierFeatures` (structure) | a spectrum as a sum of Gaussians, initialising from a periodogram, extrapolation | 7.5, 7.6 | exists, [spectral kernels](spectral_kernel_models.ipynb) |
+| 5.3 ★ | Composed: 2-D grids, products, sums | noun | `circulant_from_symbol` (setup) | the 2-D FFT, separable and non-separable spectra, signal plus red noise | — | new, on `circulant_from_symbol` |
 
 (gp-ch6)=
 ### 6 · State space
+
+**Level 2 · adverb.** How the Gaussian is stored: as a short state that moves through time.
 
 **ELI5.**
 A tide gauge reports a new height every few minutes, and it has done so for years.
@@ -453,15 +523,17 @@ Space is added by keeping one state per place, and several sites share informati
 - Space × time: one state per place, $\mat{F} = \mat{I} \otimes \mat{F}_t$ and $\mat{P}_\infty = \mat{K}_s \otimes \mat{P}_{\infty, t}$
 - Changepoint at $c$: $k(t, t') = (1 - a(t)) k_1(t, t') (1 - a(t')) + a(t) k_2(t, t') a(t')$ with $a$ a step or a sigmoid at $c$
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 6.1 | Matérn as an SDE: Kalman filter and streaming | companion-form SDEs, the filter and the smoother, irregular times, filter-only updates as data arrive | 8.6, 8.7, 8.9, 8.33 | exists, [SDE kernels](ssm/markov_gp_sde_kernels.ipynb), [Kalman and RTS smoothing](ssm/markov_gp_kalman.ipynb) + new |
-| 6.2 | Training through the filter | gradients of the evidence, one compiled pass; *numerics:* gradients through a long scan | 8.10 | exists, [training](ssm/markov_gp_training.ipynb) |
-| 6.3 ⚒ | Composed: space–time, changepoints | one state per place, additive temporal models, a change in kernel at an unknown time | 8.28, 8.31, 8.34 | new |
-| 6.4 | Composed: many sites, shared and local | a regional state plus one per site, what sharing buys a short record | 8.32 | exists, [many sites](ssm/ssm_hierarchical_sites.ipynb), [regional plus local](ssm/ssm_shared_plus_site.ipynb), [a spatial field and facilities](ssm/ssm_spatial_hierarchical.ipynb) |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6.1 | Matérn as an SDE: Kalman filter and streaming | verb | `MarkovGPPrior` (model) | companion-form SDEs, the filter and the smoother, irregular times, filter-only updates as data arrive | 8.6, 8.7, 8.9, 8.33 | exists, [SDE kernels](ssm/markov_gp_sde_kernels.ipynb), [Kalman and RTS smoothing](ssm/markov_gp_kalman.ipynb) + new |
+| 6.2 | Training through the filter | verb | `MarkovGPPrior` (model) | gradients of the evidence, one compiled pass; *numerics:* gradients through a long scan | 8.10 | exists, [training](ssm/markov_gp_training.ipynb) |
+| 6.3 ⚒ | Composed: space–time, changepoints | noun | — | one state per place, additive temporal models, a change in kernel at an unknown time | 8.28, 8.31, 8.34 | new |
+| 6.4 | Composed: many sites, shared and local | noun | `MarkovGPSitesPrior` (model) | a regional state plus one per site, what sharing buys a short record | 8.32 | exists, [many sites](ssm/ssm_hierarchical_sites.ipynb), [regional plus local](ssm/ssm_shared_plus_site.ipynb), [a spatial field and facilities](ssm/ssm_spatial_hierarchical.ipynb) |
 
 (gp-ch7)=
 ### 7 · What the forms share
+
+**Level 2 · mixed.** One noun and one verb that belong to no single form.
 
 **ELI5.**
 Someone planning for floods doesn't want your one best map; they want twenty maps that could all be true.
@@ -488,10 +560,10 @@ It draws a function from the prior, sees how far it misses the data, and correct
 - The same field by eigenvectors: $\gmat{\Sigma} = \sum_j (\kappa^2 + \lambda_j)^{-\alpha} \vect{u}_j \vect{u}_j^\top$ with $\mat{L}\vect{u}_j = \lambda_j \vect{u}_j$
 - Matheron's rule: $f \mid \vect{y} \stackrel{d}{=} f_0 + k(\cdot, \mat{X}) \mat{A}^{-1} (\vect{y} - f_0(\mat{X}) - \gvect{\varepsilon})$ with $f_0$ a prior draw and $\gvect{\varepsilon}$ a noise draw
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 7.1 | One graph, two ways: sparse precision and eigenvectors | the graph Laplacian as a sparse precision and as an eigenbasis, cost against graph size, truncating the basis | 2.16, 7.16 | new, on `GraphMatern`, `GMRFDistribution` |
-| 7.2 | Matheron's rule: condition a sample, not a covariance | a prior draw plus an update, joint conditional samples, checks against the dense posterior | 9.4, 9.5 | new, on `matheron_update` |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 7.1 | One graph, two ways: sparse precision and eigenvectors | noun | `GraphMatern` (structure) | the graph Laplacian as a sparse precision and as an eigenbasis, cost against graph size, truncating the basis | 2.16, 7.16 | new, on `GraphMatern`, `GMRFDistribution` |
+| 7.2 | Matheron's rule: condition a sample, not a covariance | verb | `matheron_update` (algorithm) | a prior draw plus an update, joint conditional samples, checks against the dense posterior | 9.4, 9.5 | new, on `matheron_update` |
 
 (gp-part-2)=
 ## Part II · One posterior, three approximations
@@ -533,6 +605,8 @@ The families also combine, for example an SPDE prior (model) with INLA (posterio
 (gp-ch8)=
 ### 8 · Products instead of factors
 
+**Level 2 · adverb.** How the solve is done once a factor costs too much.
+
 **Approximate the solver**
 
 **ELI5.**
@@ -564,14 +638,14 @@ The chapter covers the mean, the evidence, samples and variances in that order, 
 - The dual problem: $\gvect{\alpha} = \arg\min_{\vect{a}} \frac{1}{2} \vect{a}^\top \mat{A} \vect{a} - \vect{a}^\top \vect{y}$, descended on random rows
 - Computation-aware variance: $v_j(\vect{x}_*) = k(\vect{x}_*, \vect{x}_*) - \vect{k}_*^\top \mat{C}_j \vect{k}_*$ with $\mat{C}_j = \mat{S}_j (\mat{S}_j^\top \mat{A} \mat{S}_j)^{-1} \mat{S}_j^\top$ after $j$ solver steps
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 8.1 | Preconditioned CG: mean and evidence | one case per form, preconditioners, stochastic log-determinants; *numerics:* differentiating an iterative solve | 5.15, 3.11 | exists, [choosing the solver](gp_solver_choices.ipynb) + new, on `PreconditionedCGSolver`, `SLQLogdet` |
-| 8.2 | Pathwise samples: one solve per draw | Matheron's rule at scale, a random-feature prior draw, a function you can evaluate anywhere | 9.1, 9.2 | exists, [pathwise sampling](gp_pathwise.ipynb), [in NumPyro](gp_pathwise_numpyro.ipynb) |
-| 8.3 | Predicting: caches and stochastic variances | solve once and reuse it, LOVE and its error bound, variances by probes | 3.4 | port, gaussx `love_crossval` + new, on `build_prediction_cache`, `predictive_variance_spv` |
-| 8.4 ★ ⚒ | A grid with holes: latent Kronecker | a full grid in the prior and gaps in the data, products through the mask, the gap fraction where it stops paying | — | new |
-| 8.5 ★ ⚒ | Beyond CG: stochastic dual descent | random rows, momentum and averaging, a good mean long before convergence | 5.16 | new |
-| 8.6 ★ ⚒ | Stopping early: the solver's error as uncertainty | a variance that counts the solver's error, choosing a budget | — | new, on `BayesCGSolver` |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8.1 | Preconditioned CG: mean and evidence | verb | `PreconditionedCGSolver` (strategy) | one case per form, preconditioners, stochastic log-determinants; *numerics:* differentiating an iterative solve | 5.15, 3.11 | exists, [choosing the solver](gp_solver_choices.ipynb) + new, on `PreconditionedCGSolver`, `SLQLogdet` |
+| 8.2 | Pathwise samples: one solve per draw | verb | `PathwiseSampler` (model) | Matheron's rule at scale, a random-feature prior draw, a function you can evaluate anywhere | 9.1, 9.2 | exists, [pathwise sampling](gp_pathwise.ipynb), [in NumPyro](gp_pathwise_numpyro.ipynb) |
+| 8.3 | Predicting: caches and stochastic variances | verb | `build_prediction_cache` (setup) | solve once and reuse it, LOVE and its error bound, variances by probes | 3.4 | port, gaussx `love_crossval` + new, on `build_prediction_cache`, `predictive_variance_spv` |
+| 8.4 ★ ⚒ | A grid with holes: latent Kronecker | noun | — | a full grid in the prior and gaps in the data, products through the mask, the gap fraction where it stops paying | — | new |
+| 8.5 ★ ⚒ | Beyond CG: stochastic dual descent | adverb | — | random rows, momentum and averaging, a good mean long before convergence | 5.16 | new |
+| 8.6 ★ ⚒ | Stopping early: the solver's error as uncertainty | adverb | `BayesCGSolver` (strategy) | a variance that counts the solver's error, choosing a budget | — | new, on `BayesCGSolver` |
 
 **Reading.** 8.4 follows [latent Kronecker Gaussian processes](https://arxiv.org/abs/2506.06895).
 8.5 follows [stochastic dual descent](https://arxiv.org/abs/2310.20581) and the [SGD posterior sampling](https://arxiv.org/abs/2306.11589) before it, and mentions [ADASAP](https://arxiv.org/abs/2505.13723); these give the mean and samples, not the evidence directly.
@@ -579,6 +653,8 @@ The chapter covers the mean, the evidence, samples and variances in that order, 
 
 (gp-ch9)=
 ### 9 · A simpler prior
+
+**Level 2 · noun.** A simpler prior in place of the one you wanted, conditioned exactly.
 
 **Approximate the model**
 
@@ -612,20 +688,22 @@ The result is a proper Gaussian process, just not the one you wrote down, so not
 - Truncated harmonics: $k(\tau) \approx \sum_{j=0}^J q_j^2 \cos(j \omega_0 \tau)$, with a two-dimensional rotation per harmonic as its state
 - Low rank plus neighbours: $\gmat{\Sigma} \approx \mat{Q}_{XX} + \mathrm{Vecchia}(\gmat{\Sigma} - \mat{Q}_{XX})$
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 9.1 | Moment: low rank, from Woodbury to KISS-GP | kernels that are exactly low rank, Nyström, interpolation onto a grid | 4.2, 4.6, 7.9 | port, gaussx `woodbury_solve`, `structured_gp`; the explainer [averaging kernel vs KISS-GP](../explainers/averaging_kernel_kiss_gp.md) + new |
-| 9.2 | Precision: SPDE on a mesh | from Matérn parameters to $(\kappa, \tau, \alpha)$, finite elements, mesh size and boundary effects | 4.8 | exists, [MCMC with INLA](lgm_mcmc_inla.ipynb) (part) + new, on `SPDE`, `spde_precision` |
-| 9.3 ★ ⚒ | Precision: Vecchia, few neighbours | ordering, conditioning sets, irregular points without a mesh | — | new |
-| 9.4 | Spectral: random features, Hilbert space | random against fixed frequencies, error against the number of features, the boundary factor | 7.7–7.9, 7.12, 7.14 | exists, [random Fourier features](random_fourier_features.ipynb), [kernel approximation](kernel_approximation.ipynb) + new, on `HSGPFeatures` |
-| 9.5 ★ ⚒ | State space: truncated harmonics, RBF | a periodic kernel as a few oscillators, an RBF spectrum made rational | 8.7 | exists for the periodic half, [SDE kernels](ssm/markov_gp_sde_kernels.ipynb) + new |
-| 9.6 ★ ⚒ | Any form: local GPs, neighbourhoods and experts | one GP per window, combining experts, seams, why there is no single consistent process | — | new |
-| 9.7 ★ ⚒ | Two at once: low rank plus neighbours | inducing points for the large scale, Vecchia for what is left | — | new |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 9.1 | Moment: low rank, from Woodbury to KISS-GP | noun | `low_rank_plus_diag` (setup) | kernels that are exactly low rank, Nyström, interpolation onto a grid | 4.2, 4.6, 7.9 | port, gaussx `woodbury_solve`, `structured_gp`; the explainer [averaging kernel vs KISS-GP](../explainers/averaging_kernel_kiss_gp.md) + new |
+| 9.2 | Precision: SPDE on a mesh | noun | `SPDE` (structure) | from Matérn parameters to $(\kappa, \tau, \alpha)$, finite elements, mesh size and boundary effects | 4.8 | exists, [MCMC with INLA](lgm_mcmc_inla.ipynb) (part) + new, on `SPDE`, `spde_precision` |
+| 9.3 ★ ⚒ | Precision: Vecchia, few neighbours | noun | — | ordering, conditioning sets, irregular points without a mesh | — | new |
+| 9.4 | Spectral: random features, Hilbert space | noun | `HSGPFeatures` (structure) | random against fixed frequencies, error against the number of features, the boundary factor | 7.7–7.9, 7.12, 7.14 | exists, [random Fourier features](random_fourier_features.ipynb), [kernel approximation](kernel_approximation.ipynb) + new, on `HSGPFeatures` |
+| 9.5 ★ ⚒ | State space: truncated harmonics, RBF | noun | `PeriodicSDE` (structure) | a periodic kernel as a few oscillators, an RBF spectrum made rational | 8.7 | exists for the periodic half, [SDE kernels](ssm/markov_gp_sde_kernels.ipynb) + new |
+| 9.6 ★ ⚒ | Any form: local GPs, neighbourhoods and experts | mixed | — | one GP per window, combining experts, seams, why there is no single consistent process | — | new |
+| 9.7 ★ ⚒ | Two at once: low rank plus neighbours | noun | — | inducing points for the large scale, Vecchia for what is left | — | new |
 
 **Reading.** 9.7 follows [Vecchia-inducing-points full-scale approximations](https://www.jmlr.org/papers/v27/25-1549.html) (Gyger, Furrer and Sigrist).
 
 (gp-ch10)=
 ### 10 · Because there is too much data
+
+**Level 2 · noun phrase.** The approximate posterior, held by a few inducing points or states.
 
 **Approximate the posterior**
 
@@ -658,18 +736,20 @@ It then makes the bound work on mini-batches, changes what the inducing variable
 - Harmonic features: $u_j = {\langle f, \phi_j \rangle}_{\mathcal{H}}$ gives $\mathrm{cov}(u_j, f(\vect{x})) = \phi_j(\vect{x})$ and $\mathrm{cov}(u_i, u_j) = {\langle \phi_i, \phi_j \rangle}_{\mathcal{H}}$, diagonal for spherical harmonics
 - Decoupled samples: $f \mid \vect{u} \stackrel{d}{=} f_0 + k(\cdot, \mat{Z}) \mat{K}_{ZZ}^{-1} (\vect{u} - f_0(\mat{Z}))$ with $\vect{u} \sim q$
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 10.1 | Same inducing points, two meanings: FITC and VFE | a changed model against a bound, what each does to the noise as inducing points are added | 5.4, 5.8 | new |
-| 10.2 | SVGP and mini-batches | an uncollapsed bound, $N/B$ scaling, collapsed against uncollapsed | 5.5, 5.9, 5.19 | port, research notebook `01_svgp_standard`, `02_svgp_batched` + new, on `SparseGPPrior` |
-| 10.3 | Guide families and inter-domain features | full-rank, mean-field, whitened, natural and decoupled guides; inducing variables as projections | 5.10, 5.14, 6.14 | new |
-| 10.4 | SVGP as linear algebra | whitening, the link to Bayesian linear regression, the bound as a few structured solves | 5.6, 5.7 | port, gaussx `sparse_variational_gp`, `whitened_svgp` |
-| 10.5 | Variational Fourier and spherical harmonics | features that need no inducing locations, a nearly diagonal $\mat{K}_{ZZ}$, regional bases on the sphere | 7.15, 7.18, 7.19 | port, research notebook `03_svgp_spherical_harmonics` + new, on `FourierInducingFeatures` |
-| 10.6 | Sparse Markov GPs | inducing states in time, long records at a fixed cost | 8.12 | exists, [sparse variational](ssm/sparse_markov_gp.ipynb) |
-| 10.7 | Decoupled samples: Matheron with inducing points | a prior draw by features and an update from the inducing points, where pure random features starve | 9.3 | new, on `DecoupledPathwiseSampler` |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10.1 | Same inducing points, two meanings: FITC and VFE | mixed | — | a changed model against a bound, what each does to the noise as inducing points are added | 5.4, 5.8 | new |
+| 10.2 | SVGP and mini-batches | verb | `SparseGPPrior` (model) | an uncollapsed bound, $N/B$ scaling, collapsed against uncollapsed | 5.5, 5.9, 5.19 | port, research notebook `01_svgp_standard`, `02_svgp_batched` + new, on `SparseGPPrior` |
+| 10.3 | Guide families and inter-domain features | noun phrase | — | full-rank, mean-field, whitened, natural and decoupled guides; inducing variables as projections | 5.10, 5.14, 6.14 | new |
+| 10.4 | SVGP as linear algebra | verb | `whitened_svgp_predict` (algorithm) | whitening, the link to Bayesian linear regression, the bound as a few structured solves | 5.6, 5.7 | port, gaussx `sparse_variational_gp`, `whitened_svgp` |
+| 10.5 | Variational Fourier and spherical harmonics | noun | `FourierInducingFeatures` (structure) | features that need no inducing locations, a nearly diagonal $\mat{K}_{ZZ}$, regional bases on the sphere | 7.15, 7.18, 7.19 | port, research notebook `03_svgp_spherical_harmonics` + new, on `FourierInducingFeatures` |
+| 10.6 | Sparse Markov GPs | noun phrase | `SparseMarkovGPPrior` (model) | inducing states in time, long records at a fixed cost | 8.12 | exists, [sparse variational](ssm/sparse_markov_gp.ipynb) |
+| 10.7 | Decoupled samples: Matheron with inducing points | verb | `DecoupledPathwiseSampler` (model) | a prior draw by features and an update from the inducing points, where pure random features starve | 9.3 | new, on `DecoupledPathwiseSampler` |
 
 (gp-ch11)=
 ### 11 · Because the likelihood isn't Gaussian
+
+**Level 2 · noun phrase.** The approximate posterior again, needed here because of the likelihood.
 
 **Approximate the posterior**
 
@@ -702,14 +782,14 @@ The posterior is then a regression, so any of the four forms can solve it, and t
 - Variational sites: $\tilde{\gvect{\lambda}}_n \leftarrow (1 - \rho) \tilde{\gvect{\lambda}}_n + \rho \nabla_{\gvect{\mu}_n} \mathbb{E}_{q}[\log p(y_n \mid f_n)]$, a natural-gradient step in the mean parameters $\gvect{\mu}_n$
 - INLA: $\tilde{p}(\gvect{\theta} \mid \vect{y}) \propto p(\vect{y} \mid \hat{\vect{f}}, \gvect{\theta}) p(\hat{\vect{f}} \mid \gvect{\theta}) p(\gvect{\theta}) / q(\hat{\vect{f}} \mid \vect{y}, \gvect{\theta})$ with $q$ the Laplace approximation at its mode
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 11.1 | The zoo: classes, counts, limits, monotone, positive | Bernoulli, softmax, Poisson and Student-t; censored limits; events as counts on a grid; sign constraints on $f$ and its slope | 6.1, 6.6, 3.14 | exists, [latent classification](latent_gp_classification.ipynb) + new, on `DistLikelihood`, `WarpedGaussianLikelihood` |
-| 11.2 | Gaussian sites, and expectations under a Gaussian | pseudo-observations, Gauss–Hermite, sigma points and cubature, linearising by matching moments | 6.2–6.5, 10.1, 10.2 | new, on `GaussianSites`, `sigma_points` |
-| 11.3 | From Newton to Laplace, and its relatives | the mode by damped Newton, then Gauss–Newton, quasi-Newton and posterior linearisation as cheaper curvatures | 6.7–6.11 | exists, [Laplace](advanced_gp_laplace.ipynb), [Gauss–Newton](advanced_gp_gauss_newton.ipynb), [quasi-Newton](advanced_gp_qn.ipynb), [posterior linearisation](advanced_gp_pl.ipynb) |
-| 11.4 | Expectation propagation | cavity, tilted distribution, moment matching, damping and when it fails to settle | 6.17, 6.18 | exists, [expectation propagation](advanced_gp_ep.ipynb) |
-| 11.5 | Variational inference | the bound, natural gradients, conjugate-computation sites, what is underestimated | 6.15, 6.16, 6.23 | port, gaussx `natural_gradient_vi` + new, on `cvi_update_sites` |
-| 11.6 | Sites in the fast forms: INLA and Markov GPs | sites with a sparse precision and a grid over $\gvect{\theta}$, sites inside a Kalman smoother | 6.22, 8.11, 8.29, 8.30 | exists, [MCMC with INLA](lgm_mcmc_inla.ipynb), [non-Gaussian inference](ssm/markov_gp_nongauss.ipynb), [wet and dry days](ssm/ssm_nongauss.ipynb) |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 11.1 | The zoo: classes, counts, limits, monotone, positive | noun | `DistLikelihood` (structure) | Bernoulli, softmax, Poisson and Student-t; censored limits; events as counts on a grid; sign constraints on $f$ and its slope | 6.1, 6.6, 3.14 | exists, [latent classification](latent_gp_classification.ipynb) + new, on `DistLikelihood`, `WarpedGaussianLikelihood` |
+| 11.2 | Gaussian sites, and expectations under a Gaussian | noun phrase | `GaussianSites` (model) | pseudo-observations, Gauss–Hermite, sigma points and cubature, linearising by matching moments | 6.2–6.5, 10.1, 10.2 | new, on `GaussianSites`, `sigma_points` |
+| 11.3 | From Newton to Laplace, and its relatives | adverb | `LaplaceInference` (strategy) | the mode by damped Newton, then Gauss–Newton, quasi-Newton and posterior linearisation as cheaper curvatures | 6.7–6.11 | exists, [Laplace](advanced_gp_laplace.ipynb), [Gauss–Newton](advanced_gp_gauss_newton.ipynb), [quasi-Newton](advanced_gp_qn.ipynb), [posterior linearisation](advanced_gp_pl.ipynb) |
+| 11.4 | Expectation propagation | adverb | `ExpectationPropagation` (strategy) | cavity, tilted distribution, moment matching, damping and when it fails to settle | 6.17, 6.18 | exists, [expectation propagation](advanced_gp_ep.ipynb) |
+| 11.5 | Variational inference | adverb | `cvi_update_sites` (algorithm) | the bound, natural gradients, conjugate-computation sites, what is underestimated | 6.15, 6.16, 6.23 | port, gaussx `natural_gradient_vi` + new, on `cvi_update_sites` |
+| 11.6 | Sites in the fast forms: INLA and Markov GPs | adverb | `inla` (algorithm) | sites with a sparse precision and a grid over $\gvect{\theta}$, sites inside a Kalman smoother | 6.22, 8.11, 8.29, 8.30 | exists, [MCMC with INLA](lgm_mcmc_inla.ipynb), [non-Gaussian inference](ssm/markov_gp_nongauss.ipynb), [wet and dry days](ssm/ssm_nongauss.ipynb) |
 
 (gp-part-3)=
 ## Part III · One model, every unknown
@@ -732,6 +812,8 @@ The chapters follow the equation from the prior, to the hyperparameters, to the 
 
 (gp-ch12)=
 ### 12 · The prior: m and k
+
+**Level 2 · noun.** The mean and the kernel, now unknown.
 
 **ELI5.**
 You want a map of air temperature from a few weather stations.
@@ -758,13 +840,15 @@ Both make the model more expressive, and both can go wrong in the same way, beca
 - Physics plus a GP: $y = \mathcal{M}(\vect{x}; \gvect{\phi}) + \delta(\vect{x}) + \varepsilon$ with $\delta \sim \mathcal{GP}(0, k)$
 - Deep kernel: $k_{\gvect{\theta}}(\vect{x}, \vect{x}') = k(g_{\gvect{\theta}}(\vect{x}), g_{\gvect{\theta}}(\vect{x}'))$ with $g_{\gvect{\theta}}$ a network
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 12.1 ★ ⚒ | Mean: trends, and physics plus a GP | constant and linear trends, universal kriging, model error as a GP, confounding | 3.8 | new |
-| 12.2 | Kernel: let a network find the inputs | learned features, a GP on the last layer, overfitting the evidence, limits on how far distances may be distorted | 2.6 | port, research notebook `04_svgp_rff_nn` + new |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 12.1 ★ ⚒ | Mean: trends, and physics plus a GP | noun | — | constant and linear trends, universal kriging, model error as a GP, confounding | 3.8 | new |
+| 12.2 | Kernel: let a network find the inputs | noun | — | learned features, a GP on the last layer, overfitting the evidence, limits on how far distances may be distorted | 2.6 | port, research notebook `04_svgp_rff_nn` + new |
 
 (gp-ch13)=
 ### 13 · The hyperparameters: θ
+
+**Level 2 · noun.** The hyperparameters, now unknown.
 
 **ELI5.**
 Your temperature map has a few settings: how far apart two stations can be and still agree, how much the temperature varies, and how noisy the thermometers are.
@@ -796,19 +880,21 @@ The chapter writes each form of Part I as a probabilistic program, compares a po
 - What a Matérn can identify on a fixed domain in up to three dimensions: $\sigma^2 / \ell^{2\nu}$, not $\sigma^2$ and $\ell$ separately
 - Groups: $\gvect{\theta}_g \sim p(\gvect{\theta}_g \mid \gvect{\theta}_0)$ and $\vect{y}_g \sim p(\vect{y}_g \mid \gvect{\theta}_g)$
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 13.1 | Moment form: marginal, centred, non-centred | sample sites, prior predictive draws, the evidence as a factor, funnels | 11.1, 11.3 | exists, the regression masterclass ([1](regression_masterclass_treeat.ipynb), [2](regression_masterclass_pyrox_sample.ipynb), [3](regression_masterclass_parameterized.ipynb)) (part) + new |
-| 13.2 | Priors in the other three forms | a sparse precision as a sample site, a field from white noise by FFT, the filter's likelihood as a factor | — | new, on `GMRFDistribution`, `MarkovGPPrior` |
-| 13.3 | MAP and NUTS, and what the data can't identify | one posterior from several forms and two engines, the ridge between $\sigma^2$ and $\ell$, priors that tame it | 3.9, 11.5 | new |
-| 13.4 | Ensembles of fits | many starts at once, modes against spread, an ensemble as a mixture | 12.1, 12.2 | exists, [ensemble primitives](ensemble_primitives_tutorial.ipynb), [EnsembleMAP and EnsembleVI](ensemble_runner_tutorial.ipynb) |
-| 13.5 | Groups: hierarchical GPs | shared and local hyperparameters, partial pooling, a new group with little data | 11.4 | new |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 13.1 | Moment form: marginal, centred, non-centred | adverb | `GPPrior` (model) | sample sites, prior predictive draws, the evidence as a factor, funnels | 11.1, 11.3 | exists, the regression masterclass ([1](regression_masterclass_treeat.ipynb), [2](regression_masterclass_pyrox_sample.ipynb), [3](regression_masterclass_parameterized.ipynb)) (part) + new |
+| 13.2 | Priors in the other three forms | adverb | `GMRFDistribution` (model) | a sparse precision as a sample site, a field from white noise by FFT, the filter's likelihood as a factor | — | new, on `GMRFDistribution`, `MarkovGPPrior` |
+| 13.3 | MAP and NUTS, and what the data can't identify | adverb | — | one posterior from several forms and two engines, the ridge between $\sigma^2$ and $\ell$, priors that tame it | 3.9, 11.5 | new |
+| 13.4 | Ensembles of fits | adverb | `ensemble_map` (algorithm) | many starts at once, modes against spread, an ensemble as a mixture | 12.1, 12.2 | exists, [ensemble primitives](ensemble_primitives_tutorial.ipynb), [EnsembleMAP and EnsembleVI](ensemble_runner_tutorial.ipynb) |
+| 13.5 | Groups: hierarchical GPs | noun | — | shared and local hyperparameters, partial pooling, a new group with little data | 11.4 | new |
 
 **Note on 13.1.** The masterclass compares pyrox's three ways of writing a model, which is about the library rather than Gaussian processes.
 That comparison belongs in pyrox's getting-started pages, and this notebook keeps the statistical question.
 
 (gp-ch14)=
 ### 14 · The data: x and y
+
+**Level 2 · noun.** The inputs and the observations, now uncertain or missing.
 
 **ELI5.**
 Real weather records are messier than the textbook.
@@ -839,12 +925,12 @@ A gap can be harmless, or it can carry information, as when a cloud or a detecti
 - Gaps that can be ignored: $p(\vect{y}_{\mathrm{obs}} \mid f)$ alone; gaps that cannot: $p(\vect{y}_{\mathrm{obs}}, \vect{r} \mid f)$ with $r_n \in \{0, 1\}$ saying whether $y_n$ was seen
 - Below a limit $c$: $p(y_n < c \mid f_n) = \Phi((c - f_n)/\sigma_\varepsilon)$
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 14.1 | Predicting at uncertain inputs | moment matching, sigma points and Monte Carlo, dense and sparse, errors growing over several steps ahead | 10.3–10.7 | port, gaussx `uncertainty_propagation` + new, on `uncertain_gp_predict`, `uncertain_svgp_predict` |
-| 14.2 | GP-LVM: when no input is known | latent coordinates, point estimates against distributions, switching off spare dimensions | 10.9, 10.12 | new, on `uncertain_bgplvm_predict` |
-| 14.3 | Uneven noise: a heteroscedastic GP | a second GP for the log-variance, telling signal from noise | 3.6 | new, on `HeteroscedasticGaussianLikelihood` |
-| 14.4 ★ | Gaps and limits: missing, censored, missing for a reason | what a gap does in each form, detection limits, gaps that depend on the value | 14.15 | new, on `MaskedLGSSM`, `DistLikelihood` |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 14.1 | Predicting at uncertain inputs | verb | `uncertain_gp_predict` (algorithm) | moment matching, sigma points and Monte Carlo, dense and sparse, errors growing over several steps ahead | 10.3–10.7 | port, gaussx `uncertainty_propagation` + new, on `uncertain_gp_predict`, `uncertain_svgp_predict` |
+| 14.2 | GP-LVM: when no input is known | noun | `uncertain_bgplvm_predict` (algorithm) | latent coordinates, point estimates against distributions, switching off spare dimensions | 10.9, 10.12 | new, on `uncertain_bgplvm_predict` |
+| 14.3 | Uneven noise: a heteroscedastic GP | adjective | `HeteroscedasticGaussianLikelihood` (structure) | a second GP for the log-variance, telling signal from noise | 3.6 | new, on `HeteroscedasticGaussianLikelihood` |
+| 14.4 ★ | Gaps and limits: missing, censored, missing for a reason | noun | `MaskedLGSSM` (model) | what a gap does in each form, detection limits, gaps that depend on the value | 14.15 | new, on `MaskedLGSSM`, `DistLikelihood` |
 
 **Note on 14.4.** A missing value costs each form something different: the moment form drops a row and loses its Kronecker structure, the precision form adds nothing, the spectral form loses its FFT solve, and the filter skips an update.
 
@@ -876,6 +962,8 @@ Stacking them is the exception, because a function of a function is no longer Ga
 (gp-ch15)=
 ### 15 · Vectors of GPs
 
+**Level 2 · noun.** Several functions under one covariance.
+
 **ELI5.**
 You have one excellent weather station and fifty cheap ones around it.
 If you treat each on its own, the good one helps nobody.
@@ -904,14 +992,16 @@ Functions tied by physics come from one potential, so a velocity field can be di
 - Coarse to fine: $f_{\mathrm{fine}}(\vect{x}) = \rho f_{\mathrm{coarse}}(\vect{x}) + \delta(\vect{x})$
 - Divergence-free in 2-D: $\vect{u} = (-\partial_y \psi, \partial_x \psi)$ with $\psi \sim \mathcal{GP}(0, k)$, and curl-free: $\vect{u} = \nabla \chi$
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 15.1 | Side by side: many GPs at once | batches with `vmap`, shared against separate hyperparameters | 3.10 | new |
-| 15.2 ⚒ | Mixed: ICM, LMC, coarse and fine simulators | shared latent functions, orthogonal projections, autoregressive fidelity | 2.8, 2.9, 14.16 | exists, [multi-output GPs](multioutput_gp.ipynb) + new, on `LMCKernel`, `ICMKernel`, `OILMMKernel` |
-| 15.3 ★ ⚒ | Tied by physics: curl-free, divergence-free | potentials and streamfunctions, splitting a current into two parts, joint inference with height | 2.15 | new, on kernellib `CurlFree`, `DivergenceFree`, `Helmholtz` |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 15.1 | Side by side: many GPs at once | adverb | — | batches with `vmap`, shared against separate hyperparameters | 3.10 | new |
+| 15.2 ⚒ | Mixed: ICM, LMC, coarse and fine simulators | noun | `LMCKernel` (structure) | shared latent functions, orthogonal projections, autoregressive fidelity | 2.8, 2.9, 14.16 | exists, [multi-output GPs](multioutput_gp.ipynb) + new, on `LMCKernel`, `ICMKernel`, `OILMMKernel` |
+| 15.3 ★ ⚒ | Tied by physics: curl-free, divergence-free | adjective | `CurlFree` (structure) | potentials and streamfunctions, splitting a current into two parts, joint inference with height | 2.15 | new, on kernellib `CurlFree`, `DivergenceFree`, `Helmholtz` |
 
 (gp-ch16)=
 ### 16 · Stacked
+
+**Level 2 · noun.** A function of a function, which is no longer Gaussian.
 
 **ELI5.**
 For most of the month a rain gauge reports very little, and then a storm arrives and everything changes within the hour.
@@ -946,10 +1036,10 @@ The two notebooks take one decision each.
 | Inducing points | [doubly stochastic deep GP](https://arxiv.org/abs/1705.08933) | [deep sigma point process](https://arxiv.org/abs/2002.09112) |
 | Random features | [random feature expansions](https://arxiv.org/abs/1610.04386) | no published method known to us |
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 16.1 ★ ⚒ | The layers: inducing points or random features | one layer written two ways, linear means that keep a deep prior from collapsing, weights as a Bayesian network | 5.21 | exists for random features, [deep random features](deep_random_fourier_features.ipynb) + new, on `DeepVSSGP` |
-| 16.2 ★ ⚒ | Between layers: random samples or sigma points | a sampled bound against a finite mixture trained by maximum likelihood, calibration of the two | — | new |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 16.1 ★ ⚒ | The layers: inducing points or random features | noun | `DeepVSSGP` (model) | one layer written two ways, linear means that keep a deep prior from collapsing, weights as a Bayesian network | 5.21 | exists for random features, [deep random features](deep_random_fourier_features.ipynb) + new, on `DeepVSSGP` |
+| 16.2 ★ ⚒ | Between layers: random samples or sigma points | verb | — | a sampled bound against a finite mixture trained by maximum likelihood, calibration of the two | — | new |
 
 **Note on 16.2.** The deep sigma point process is its own parametric model, trained by maximum likelihood, so a better score does not mean it approximates a deep GP better.
 
@@ -973,6 +1063,8 @@ It ends with capstones that go through the whole series once each, on small synt
 
 (gp-ch17)=
 ### 17 · Check
+
+**Level 2 · verb.** Check the predictions against data the model has not seen.
 
 **ELI5.**
 A forecaster says "about twenty degrees, I'm certain" every day, and on average that is right.
@@ -998,13 +1090,15 @@ The second notebook scores predictions on held-out data, where a good mean with 
 - CRPS: $\int (F(z) - \mathbf{1}\{y \le z\})^2 \mathrm{d}z$, and for a Gaussian $\sigma [z (2\Phi(z) - 1) + 2\varphi(z) - \pi^{-1/2}]$ with $z = (y - \mu)/\sigma$
 - Coverage at level $1 - a$: $\frac{1}{M} \sum_m \mathbf{1}\{y_m \in [\mu_m \pm z_{1 - a/2} \sigma_m]\}$
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 17.1 | Evidence, leave-one-out, and why they disagree | prior against posterior prediction, comparing kernels, misspecified models | 3.4, 3.5, 3.12, 3.13 | port, gaussx `love_crossval` + new |
-| 17.2 | Scores: CRPS, coverage, rank histograms | calibration and sharpness, blocked hold-outs, the integral transform | 15.1–15.4 | new, on diagnostix |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 17.1 | Evidence, leave-one-out, and why they disagree | verb | `solve` (primitive) | prior against posterior prediction, comparing kernels, misspecified models | 3.4, 3.5, 3.12, 3.13 | port, gaussx `love_crossval` + new |
+| 17.2 | Scores: CRPS, coverage, rank histograms | verb | — | calibration and sharpness, blocked hold-outs, the integral transform | 15.1–15.4 | new, on diagnostix |
 
 (gp-ch18)=
 ### 18 · Decide
+
+**Level 2 · verb.** Decide where to look next.
 
 **ELI5.**
 You can afford three more weather stations, so where should they go?
@@ -1029,10 +1123,10 @@ Sensor placement uses it to choose a set of places to measure, before any of the
 - Information in a set of sensors $S$: $I(f; \vect{y}_S) = \frac{1}{2} \log |\mat{I} + \sigma_\varepsilon^{-2} \mat{K}_{SS}|$
 - Greedy placement: $s_{j+1} = \arg\max_s v_*(s \mid S_j)$ for equal noise, and $I(f; \vect{y}_{S_J}) \ge (1 - 1/e) \max_{|S| = J} I(f; \vect{y}_S)$
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 18.1 | Bayesian optimisation and emulators | acquisition functions, Thompson samples from pathwise draws, a simulator's surrogate | 14.9, 14.12, 14.18–14.20 | new |
-| 18.2 | Sensor placement: where to measure next | mutual information, greedy design and its guarantee, design for the quantity you care about | 14.23 | new |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 18.1 | Bayesian optimisation and emulators | verb | — | acquisition functions, Thompson samples from pathwise draws, a simulator's surrogate | 14.9, 14.12, 14.18–14.20 | new |
+| 18.2 | Sensor placement: where to measure next | verb | — | mutual information, greedy design and its guarantee, design for the quantity you care about | 14.23 | new |
 
 (gp-capstones)=
 ### Capstones
@@ -1052,6 +1146,8 @@ Reading across the table shows how different problems lead to different answers.
 
 (gp-ch19)=
 ### 19 · Ocean
+
+**Level 1 · sentence.** The whole method, on sea-surface height.
 
 **ELI5.**
 Satellites measure the height of the sea along thin lines, and come back to the same place only days later.
@@ -1075,12 +1171,14 @@ The capstone builds that map on a mesh with a Matérn prior, estimates the mean 
 - Along-track data: $\vect{y} = \mat{H}(\gvect{\eta} + \gvect{\mu}_{\mathrm{MSS}}) + \gvect{\varepsilon}$ with $\mat{H}$ interpolating from the mesh to the track
 - Geostrophic current: $u = -\frac{g}{f_0} \partial_y \eta$ and $v = \frac{g}{f_0} \partial_x \eta$, a linear observation as in [3.2](#gp-ch3)
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 19.1 ★ | A sea-surface-height map from satellite tracks | mesh prior, mean surface, currents with uncertainty, blocked validation on a withheld track | 14.8 | new, on `SPDE` |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 19.1 ★ | A sea-surface-height map from satellite tracks | sentence | `SPDE` (structure) | mesh prior, mean surface, currents with uncertainty, blocked validation on a withheld track | 14.8 | new, on `SPDE` |
 
 (gp-ch20)=
 ### 20 · Extremes
+
+**Level 1 · sentence.** The whole method, on extremes.
 
 **ELI5.**
 A town wants a flood wall for the kind of rain that comes once in a hundred years on average, but its rain gauge has only run for forty.
@@ -1105,12 +1203,14 @@ The capstone gives the distribution's parameters GP priors in space and a trend 
 - Likelihood: $y_{s,t} \sim \mathrm{GEV}(\mu_s + \beta_s t, \sigma_s, \xi_s)$ with $\mu_s$, $\log \sigma_s$ and $\xi_s$ from GPs in space
 - Return level: $z_T = \mu + \frac{\sigma}{\xi} [(-\log(1 - \frac{1}{T}))^{-\xi} - 1]$ for $\xi \ne 0$
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 20.1 ★ | Return levels in space and time | a spatial GEV, station groups, a trend, marginal return levels | 14.1, 14.3, 14.5, 14.6 | new, in pyrox-xtreme |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20.1 ★ | Return levels in space and time | sentence | — | a spatial GEV, station groups, a trend, marginal return levels | 14.1, 14.3, 14.5, 14.6 | new, in pyrox-xtreme |
 
 (gp-ch21)=
 ### 21 · Methane: one chain, three questions
+
+**Level 1 · sentence.** The whole method three times, each answer feeding the next.
 
 **ELI5.**
 A satellite passes over a gas field, and its picture shows a faint smudge that might be a methane leak.
@@ -1137,11 +1237,11 @@ The three notebooks live in plumax, which owns the physics, so that pyrox does n
 - Persistency: events at rate $\lambda(t) = e^{g(t)}$, and $P(\text{seen at } t_k) = P(\text{on at } t_k) P(\text{detected} \mid q(t_k))$
 - The next one: $P(\text{an event in } [t, t + h]) = 1 - \mathbb{E}[\exp(-\int_t^{t+h} \lambda(s) \mathrm{d}s)]$
 
-| # | Tutorial | Key concepts | IDs | Status |
-| --- | --- | --- | --- | --- |
-| 21.1 ★ | Retrieval: how much gas is in each pixel? | a linear retrieval with spatial priors, a spectral solve over the image, gas against surface | — | new, in plumax |
-| 21.2 ★ | Emission: how fast is the source leaking? | a positive rate in time, wind as an uncertain input, several sources | — | new, in plumax |
-| 21.3 ★ ⚒ | Persistency: is it on, and when will it be on again? | on–off behaviour, a Cox process, overpasses that could not have seen it | 14.14 | new, in plumax, on `OnOffRateSource` |
+| # | Tutorial | Role | You call | Key concepts | IDs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 21.1 ★ | Retrieval: how much gas is in each pixel? | sentence | — | a linear retrieval with spatial priors, a spectral solve over the image, gas against surface | — | new, in plumax |
+| 21.2 ★ | Emission: how fast is the source leaking? | sentence | — | a positive rate in time, wind as an uncertain input, several sources | — | new, in plumax |
+| 21.3 ★ ⚒ | Persistency: is it on, and when will it be on again? | sentence | `OnOffRateSource` (model) | on–off behaviour, a Cox process, overpasses that could not have seen it | 14.14 | new, in plumax, on `OnOffRateSource` |
 
 (gp-left-out)=
 ## What this page leaves out
