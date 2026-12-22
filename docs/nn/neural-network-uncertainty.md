@@ -25,80 +25,104 @@ A chapter is one subject and a notebook is one sitting with one idea. Each chapt
 
 **Status.** *New* means the notebook has not been written. *Rework* means that a notebook in these docs already does part of it, and moves into the series. A ⚒ marks a notebook that needs code we don't have yet, and [the list at the end](#bnn-build-list) says what is missing. Every number under *Where it breaks* was measured, on a small made-up version of the system it names.
 
+(bnn-levels-roles)=
+## Levels and roles
+
+The whole series is one sentence: **put a prior on the weights of a network, condition it on data as well as you can afford, keep the spread, then check it and use it.** Every chapter opens one word of that sentence, and every notebook opens one word of its chapter. So each entry in the contents carries a level and a role, and a notebook also says what you call in it.
+
+**The level is how deep you have opened the method.** Level 1 runs all of it on one problem, which is what chapter 1 and the capstones do. Level 2 opens one piece, and level 3 opens one piece of that.
+
+**The role is the job a piece does for the entry above it**, named as a part of speech after GeoStack's [role ladder](https://github.com/jejjohnson/geostack/blob/main/plugins/geostack/skills/role-ladder/SKILL.md).
+
+| Role | It answers | Chapters | Example |
+| --- | --- | --- | --- |
+| noun | what is it about? | [2](#bnn-ch2), [3](#bnn-ch3), [10](#bnn-ch10) | a prior on weights, a noise head, a field of sea surface temperature |
+| adjective | what is it like, and what does that allow? | [8](#bnn-ch8) | distance-aware |
+| verb | what is done? | [9](#bnn-ch9) | score, calibrate, choose where to measure |
+| adverb | how, and what could you swap? | [6](#bnn-ch6) | by sampling, with a quieter gradient |
+| noun phrase | what holds the answer? | [4](#bnn-ch4), [5](#bnn-ch5), [7](#bnn-ch7) | a Gaussian at the minimum, five trained networks |
+| sentence | what does the whole thing do? | [1](#bnn-ch1), [11](#bnn-ch11) | a map of ocean CO₂ uptake with error bars |
+
+The roles also say what you can compare. Chapters 4 to 7 all answer the same question, what holds the posterior or how you reach it, so [7.4](#bnn-ch7) can put them side by side on one problem. It is marked **mixed** because it holds several roles at once.
+
+**What you call is the main object you import, and its rung on the same ladder.** The rungs are explained [in the Gaussian-process contents](#gp-levels-roles). In short, a structure is a noun, a primitive a verb, a strategy an adverb, a model a noun phrase and an algorithm a sentence, whereas setup builds a structure or a model's state once. A Bayesian layer is a model here, because it holds its weights and their prior. The role and the rung can differ: [5.2](#bnn-ch5) is an adverb (a quieter gradient), but what you import is `DenseFlipout`, a layer. A dash means that the notebook needs code we don't have yet, that its main tool belongs to NumPyro or Equinox, or that its code is not chosen yet.
+
 (bnn-contents)=
 ## Contents
 
 The name in brackets is the [system](#bnn-systems) the notebook runs on.
 
+The columns on the left are the level, the status, the role and the rung of what you call: ◐ a notebook in these docs already does part of it, ○ it is still to be written.
+
 ```text
-Know when you're guessing (46)        ★ = core path, ⚒ = needs new code
-├── I · One network, many answers (7): what doesn't a network know?
-│   ├── 1  Two kinds of doubt
-│   │   ├── ★ 1.1  Sure and wrong: a chlorophyll network inside and outside the waters it was trained on  [ocean colour]
-│   │   ├── ★ 1.2  Noise in the data, doubt in the weights: two spreads from one picture  [ocean colour]
-│   │   └──   1.3  How to score a guess with a spread: likelihood, CRPS, coverage, reliability  [ocean colour]
-│   └── 2  From a fit to a belief
-│       ├── ★ 2.1  Weight decay is a prior: MAP, and what L2 and L1 believe  [river flow]
-│       ├── ★ 2.2  Before any data: draw networks from the prior and look at them  [river flow]
-│       ├──   2.3  Priors that switch weights off: the horseshoe  [river flow]
-│       └──   2.4  A prior on the function, not the weights: noise-contrastive priors  [river flow]
-├── II · Noise you can't remove (4): what if the data themselves are noisy?
-│   └── 3  Heads that predict their own spread
-│       ├── ★ 3.1  A network that predicts its noise, and how it cheats  [wave height]
-│       ├──   3.2  Heavy tails and quantiles: Student-t and pinball heads  [wave height]
-│       ├──   3.3  More than one answer: mixture-density heads  [wave height in crossing seas]
-│       └── ★ 3.4  Labels you can't trust: the heteroscedastic softmax  [cloud mask over snow]
-├── III · A Gaussian at the bottom (5): how sharp is the minimum?
-│   └── 4  Laplace for a network
-│       ├── ★ 4.1  Gauss–Newton, not the Hessian: the curvature of a network  [river flow]
-│       ├── ★ 4.2  Only the last layer: last-layer Laplace, its prior chosen by the evidence  [river flow]
-│       ├── ★ 4.3  Predict by linearising: the linearised Laplace predictive  [river flow]
-│       ├──   4.4  The whole network, cheaply: diagonal and Kronecker-factored curvature  ⚒  [ocean colour]
-│       └──   4.5  When the minimum isn't a bowl: what Laplace misses  [river flow]
-├── IV · Fit a distribution (6): what if you train the uncertainty too?
-│   └── 5  Variational networks
-│       ├── ★ 5.1  Bayes by backprop: mean-field weights and the ELBO  [river flow]
-│       ├──   5.2  Quieter gradients: Flipout and the local reparameterisation  [river flow]
-│       ├──   5.3  No sampling at all: deterministic VI that carries moments  [river flow]
-│       ├──   5.4  Weights that learn to drop out: variational dropout  [ocean colour]
-│       ├── ★ 5.5  Train once, get a posterior: IVON on a network  [river flow]
-│       └──   5.6  Cold posteriors and tempered ELBOs: is the prior wrong?  [river flow]
-├── V · Draw samples (4): what does the exact answer look like?
-│   └── 6  Sampling the weights
-│       ├── ★ 6.1  The gold standard on a small network: NUTS, and what it costs  [river flow]
-│       ├──   6.2  Langevin with minibatches: SGLD and SG-HMC  ⚒  [river flow]
-│       ├──   6.3  A Gaussian from the training path: SWAG  ⚒  [ocean colour]
-│       └──   6.4  Dropout left on: MC dropout, and what it isn't  [cloud mask over snow]
-├── VI · Many networks (4): what if you train several?
-│   └── 7  Ensembles
-│       ├── ★ 7.1  Five seeds, one spread: deep ensembles  [ocean colour]
-│       ├──   7.2  Ensembles of posteriors: a VI fit per member  [river flow]
-│       ├──   7.3  Cheap members: BatchEnsemble with rank-1 weights  [cloud mask over snow]
-│       └── ★ 7.4  One problem, five methods: Laplace, VI, samples, dropout and ensembles  [ocean colour]
-├── VII · Far from the data (4): does the network know it has never been here?
-│   └── 8  Distance-aware networks
-│       ├── ★ 8.1  Why a network forgets distance, and how spectral normalisation keeps it  [cloud mask over snow]
-│       ├── ★ 8.2  SNGP: a random-feature GP on top  [cloud mask over snow]
-│       ├──   8.3  An inducing-point GP on top: DUE  [cloud mask over snow]
-│       └──   8.4  A network that is a GP: random features, deep random features, infinite width  [river flow]
-├── VIII · Use the doubt (5): what will you do with it?
-│   └── 9  Calibrate, alarm, ask
-│       ├── ★ 9.1  Does 90% mean 90%? Reliability and coverage  [cloud mask over snow]
-│       ├──   9.2  Fix it afterwards: temperature scaling and conformal intervals  ⚒  [wave height]
-│       ├── ★ 9.3  A new region: entropy, mutual information and distance as alarms  [cloud mask, a new mountain range]
-│       ├──   9.4  Where to measure next: active learning with BALD  [river gauges]
-│       └──   9.5  Say "I don't know": selective prediction  [cloud mask over snow]
-├── IX · Fields (4): what if the output is a map?
-│   └── 10 Bayesian neural fields
-│       ├── ★ 10.1 A field you can call, with error bars: a Bayesian SIREN  [sea surface temperature]
-│       ├── ★ 10.2 Features, seasons, and an ensemble of fits: the Bayesian neural field  [air quality stations]
-│       ├──   10.3 One network, many days: Bayesian conditioners and hypernetworks  [sea surface temperature]
-│       └──   10.4 Seen through an instrument: a field fitted to footprints  ⚒  [satellite columns]
-└── X · Put it to work (3): does it hold up on a real problem?
-    └── 11 Capstones
-        ├──   11.1 A closure that knows when it's guessing: a learned eddy closure in a QG ocean  [QG]
-        ├──   11.2 The ocean's CO₂ uptake from ship tracks, with honest error bars  [surface-ocean CO₂]
-        └──   11.3 An emulator of radiative transfer, and when to call the real model  [radiative transfer]
+L1    sentence                Know when you're guessing (46)        ★ = core path, ⚒ = needs new code
+                              ├── I · One network, many answers (7): what doesn't a network know?
+L1    sentence                │   ├── 1  Two kinds of doubt
+L2  ○ verb                    │   │   ├── ★ 1.1  Sure and wrong: a chlorophyll network inside and outside the waters it was trained on  [ocean colour]
+L2  ○ noun         algorithm  │   │   ├── ★ 1.2  Noise in the data, doubt in the weights: two spreads from one picture  [ocean colour]
+L2  ○ verb         primitive  │   │   └──   1.3  How to score a guess with a spread: likelihood, CRPS, coverage, reliability  [ocean colour]
+L2    noun                    │   └── 2  From a fit to a belief
+L3  ◐ noun                    │       ├── ★ 2.1  Weight decay is a prior: MAP, and what L2 and L1 believe  [river flow]
+L3  ○ verb         model      │       ├── ★ 2.2  Before any data: draw networks from the prior and look at them  [river flow]
+L3  ○ noun         model      │       ├──   2.3  Priors that switch weights off: the horseshoe  [river flow]
+L3  ○ noun         model      │       └──   2.4  A prior on the function, not the weights: noise-contrastive priors  [river flow]
+                              ├── II · Noise you can't remove (4): what if the data themselves are noisy?
+L2    noun                    │   └── 3  Heads that predict their own spread
+L3  ○ noun         model      │       ├── ★ 3.1  A network that predicts its noise, and how it cheats  [wave height]
+L3  ○ noun                    │       ├──   3.2  Heavy tails and quantiles: Student-t and pinball heads  [wave height]
+L3  ○ noun         model      │       ├──   3.3  More than one answer: mixture-density heads  [wave height in crossing seas]
+L3  ○ noun         model      │       └── ★ 3.4  Labels you can't trust: the heteroscedastic softmax  [cloud mask over snow]
+                              ├── III · A Gaussian at the bottom (5): how sharp is the minimum?
+L2    noun phrase             │   └── 4  Laplace for a network
+L3  ○ noun         setup      │       ├── ★ 4.1  Gauss–Newton, not the Hessian: the curvature of a network  [river flow]
+L3  ○ noun phrase  algorithm  │       ├── ★ 4.2  Only the last layer: last-layer Laplace, its prior chosen by the evidence  [river flow]
+L3  ○ verb         model      │       ├── ★ 4.3  Predict by linearising: the linearised Laplace predictive  [river flow]
+L3  ○ noun                    │       ├──   4.4  The whole network, cheaply: diagonal and Kronecker-factored curvature  ⚒  [ocean colour]
+L3  ○ noun phrase             │       └──   4.5  When the minimum isn't a bowl: what Laplace misses  [river flow]
+                              ├── IV · Fit a distribution (6): what if you train the uncertainty too?
+L2    noun phrase             │   └── 5  Variational networks
+L3  ○ noun phrase  model      │       ├── ★ 5.1  Bayes by backprop: mean-field weights and the ELBO  [river flow]
+L3  ○ adverb       model      │       ├──   5.2  Quieter gradients: Flipout and the local reparameterisation  [river flow]
+L3  ○ adverb       model      │       ├──   5.3  No sampling at all: deterministic VI that carries moments  [river flow]
+L3  ○ noun phrase  model      │       ├──   5.4  Weights that learn to drop out: variational dropout  [ocean colour]
+L3  ○ adverb       strategy   │       ├── ★ 5.5  Train once, get a posterior: IVON on a network  [river flow]
+L3  ○ noun phrase             │       └──   5.6  Cold posteriors and tempered ELBOs: is the prior wrong?  [river flow]
+                              ├── V · Draw samples (4): what does the exact answer look like?
+L2    adverb                  │   └── 6  Sampling the weights
+L3  ○ adverb                  │       ├── ★ 6.1  The gold standard on a small network: NUTS, and what it costs  [river flow]
+L3  ○ adverb                  │       ├──   6.2  Langevin with minibatches: SGLD and SG-HMC  ⚒  [river flow]
+L3  ○ noun phrase             │       ├──   6.3  A Gaussian from the training path: SWAG  ⚒  [ocean colour]
+L3  ○ adverb                  │       └──   6.4  Dropout left on: MC dropout, and what it isn't  [cloud mask over snow]
+                              ├── VI · Many networks (4): what if you train several?
+L2    noun phrase             │   └── 7  Ensembles
+L3  ◐ noun phrase  algorithm  │       ├── ★ 7.1  Five seeds, one spread: deep ensembles  [ocean colour]
+L3  ◐ noun phrase  algorithm  │       ├──   7.2  Ensembles of posteriors: a VI fit per member  [river flow]
+L3  ○ noun phrase  model      │       ├──   7.3  Cheap members: BatchEnsemble with rank-1 weights  [cloud mask over snow]
+L3  ○ mixed                   │       └── ★ 7.4  One problem, five methods: Laplace, VI, samples, dropout and ensembles  [ocean colour]
+                              ├── VII · Far from the data (4): does the network know it has never been here?
+L2    adjective               │   └── 8  Distance-aware networks
+L3  ○ adjective    structure  │       ├── ★ 8.1  Why a network forgets distance, and how spectral normalisation keeps it  [cloud mask over snow]
+L3  ○ noun         model      │       ├── ★ 8.2  SNGP: a random-feature GP on top  [cloud mask over snow]
+L3  ○ noun         model      │       ├──   8.3  An inducing-point GP on top: DUE  [cloud mask over snow]
+L3  ◐ noun         structure  │       └──   8.4  A network that is a GP: random features, deep random features, infinite width  [river flow]
+                              ├── VIII · Use the doubt (5): what will you do with it?
+L2    verb                    │   └── 9  Calibrate, alarm, ask
+L3  ○ verb         primitive  │       ├── ★ 9.1  Does 90% mean 90%? Reliability and coverage  [cloud mask over snow]
+L3  ○ verb                    │       ├──   9.2  Fix it afterwards: temperature scaling and conformal intervals  ⚒  [wave height]
+L3  ○ verb                    │       ├── ★ 9.3  A new region: entropy, mutual information and distance as alarms  [cloud mask, a new mountain range]
+L3  ○ verb                    │       ├──   9.4  Where to measure next: active learning with BALD  [river gauges]
+L3  ○ verb                    │       └──   9.5  Say "I don't know": selective prediction  [cloud mask over snow]
+                              ├── IX · Fields (4): what if the output is a map?
+L2    noun                    │   └── 10 Bayesian neural fields
+L3  ◐ noun         model      │       ├── ★ 10.1 A field you can call, with error bars: a Bayesian SIREN  [sea surface temperature]
+L3  ◐ noun         model      │       ├── ★ 10.2 Features, seasons, and an ensemble of fits: the Bayesian neural field  [air quality stations]
+L3  ◐ noun         model      │       ├──   10.3 One network, many days: Bayesian conditioners and hypernetworks  [sea surface temperature]
+L3  ○ noun                    │       └──   10.4 Seen through an instrument: a field fitted to footprints  ⚒  [satellite columns]
+                              └── X · Put it to work (3): does it hold up on a real problem?
+L1    sentence                    └── 11 Capstones
+L1  ○ sentence     algorithm          ├──   11.1 A closure that knows when it's guessing: a learned eddy closure in a QG ocean  [QG]
+L1  ○ sentence     model              ├──   11.2 The ocean's CO₂ uptake from ship tracks, with honest error bars  [surface-ocean CO₂]
+L1  ○ sentence     algorithm          └──   11.3 An emulator of radiative transfer, and when to call the real model  [radiative transfer]
 ```
 
 (bnn-systems)=
@@ -178,6 +202,8 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 (bnn-ch1)=
 ### 1 · Two kinds of doubt
 
+**Level 1 · sentence.** The whole method on one small problem: fit, predict with a spread, and score it.
+
 **ELI5.** A doctor guessing your age from a photo can be unsure for two reasons. The photo may be blurry, and no amount of training fixes that. Or you may look like nobody the doctor has met before, and more experience would help. A network has the same two reasons, and it is worth knowing which one you are facing.
 
 **What it is.** The first notebook fits a small network to chlorophyll against a band ratio over open-ocean water, then asks it about coastal water it never saw. The second fits the same problem with a head that predicts its own noise and with several networks at once, and splits the predictive variance into the noise the head predicts and the disagreement between networks. The third scores all of them with the log likelihood, the CRPS, the coverage of an interval and a reliability curve.
@@ -205,14 +231,16 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 **Where it breaks.** Train a chlorophyll network with a noise head on band ratios from one range of waters, then ask it about more turbid water. Its 90% intervals cover 89% of the truth inside the training range, but 7% in the turbid water, where its mean is off by 0.73 in $\log_{10}$ (more than a factor of five) while it reports a spread of 0.11. A noise head learns how noisy the data were, not how far you are from them.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 1.1 ★ | Sure and wrong: a chlorophyll network inside and outside its training waters | ocean colour | the predictive distribution, extrapolation | new |
-| 1.2 ★ | Noise in the data, doubt in the weights | ocean colour | aleatoric and epistemic variance, the law of total variance | new |
-| 1.3 | How to score a guess with a spread | ocean colour | log likelihood, CRPS, coverage, reliability | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.1 ★ | Sure and wrong: a chlorophyll network inside and outside its training waters | verb | — | ocean colour | the predictive distribution, extrapolation | new |
+| 1.2 ★ | Noise in the data, doubt in the weights | noun | `ensemble_map` (algorithm) | ocean colour | aleatoric and epistemic variance, the law of total variance | new |
+| 1.3 | How to score a guess with a spread | verb | `crps_gaussian` (primitive) | ocean colour | log likelihood, CRPS, coverage, reliability | new |
 
 (bnn-ch2)=
 ### 2 · From a fit to a belief
+
+**Level 2 · noun.** The prior on the weights, which is what every later chapter conditions.
 
 **ELI5.** When you train a network you usually add a small penalty that keeps the weights small. That penalty is a belief: before seeing any river, you believed small weights were more likely. Once you see it that way you can ask what the belief means, by drawing networks from it and looking at the curves they make. Some beliefs make wild curves and some make flat ones, and the width of the network changes which.
 
@@ -242,12 +270,12 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 **Where it breaks.** Put a standard normal prior on every weight of a one-layer network and draw 2,000 networks. The spread of the predicted flow at one value of rain is 2.5 at width 10, 7.1 at width 100 and 22 at width 1,000, growing like the square root of the width; scaling each weight's variance by one over its fan-in keeps it at 1.2 at every width. The same harmless-looking prior says something different at every size of network.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 2.1 ★ | Weight decay is a prior | river flow | MAP, L2 and Gaussian, L1 and Laplace | rework, [three ways to write a model](../notebooks/regression_masterclass_treeat.ipynb) |
-| 2.2 ★ | Before any data: draw networks from the prior | river flow | prior predictive, the scale $1/H$ | new |
-| 2.3 | Priors that switch weights off | river flow | the horseshoe, shrinkage, relevant inputs | new |
-| 2.4 | A prior on the function, not the weights | river flow | noise-contrastive priors | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2.1 ★ | Weight decay is a prior | noun | — | river flow | MAP, L2 and Gaussian, L1 and Laplace | rework, [three ways to write a model](../notebooks/regression_masterclass_treeat.ipynb) |
+| 2.2 ★ | Before any data: draw networks from the prior | verb | `DenseReparameterization` (model) | river flow | prior predictive, the scale $1/H$ | new |
+| 2.3 | Priors that switch weights off | noun | `DenseHierarchical` (model) | river flow | the horseshoe, shrinkage, relevant inputs | new |
+| 2.4 | A prior on the function, not the weights | noun | `DenseNCP` (model) | river flow | noise-contrastive priors | new |
 
 (bnn-part-2)=
 ## Part II · Noise you can't remove
@@ -266,6 +294,8 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 (bnn-ch3)=
 ### 3 · Heads that predict their own spread
+
+**Level 2 · noun.** The likelihood, which is where the noise in the data belongs.
 
 **ELI5.** On a calm day a buoy's wave height is easy to guess from the wind; in a storm the same wind can bring very different seas. A network that gives one number for both is wrong in two ways: it is too sure in the storm and not sure enough in the calm. Let it say how spread out its guess is, and it can be right about both. But it can also learn to say "very spread" wherever it hasn't learned the answer yet, which is a way of giving up.
 
@@ -295,12 +325,12 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 **Where it breaks.** Give wave height a ripple above 12 m/s that the network hasn't learned yet, with a true noise of 0.05 m. After 3,000 steps the Gaussian-likelihood head reports a noise of 0.34 m there, seven times too much, because it explains the ripple it missed as noise; after 15,000 steps it still reports twice the true noise, and its mean is worse than plain least squares (an error of 0.031 m against 0.018 m). Weighting each term by the predicted variance (β-NLL with $\beta = 0.5$) fixes both: 0.048 m of noise and 0.019 m of error.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 3.1 ★ | A network that predicts its noise, and how it cheats | wave height | heteroscedastic Gaussian, the variance that hides a bad mean | new |
-| 3.2 | Heavy tails and quantiles | wave height | Student-t, pinball loss, quantile crossing | new |
-| 3.3 | More than one answer: mixture-density heads | wave height in crossing seas | mixtures, multimodal predictions | new |
-| 3.4 ★ | Labels you can't trust: the heteroscedastic softmax | cloud mask over snow | noisy logits, a low-rank noise covariance | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3.1 ★ | A network that predicts its noise, and how it cheats | noun | `GaussianRegressionHead` (model) | wave height | heteroscedastic Gaussian, the variance that hides a bad mean | new |
+| 3.2 | Heavy tails and quantiles | noun | — | wave height | Student-t, pinball loss, quantile crossing | new |
+| 3.3 | More than one answer: mixture-density heads | noun | `MixtureOfGaussiansDenseHead` (model) | wave height in crossing seas | mixtures, multimodal predictions | new |
+| 3.4 ★ | Labels you can't trust: the heteroscedastic softmax | noun | `MCSoftmaxDenseFA` (model) | cloud mask over snow | noisy logits, a low-rank noise covariance | new |
 
 (bnn-part-3)=
 ## Part III · A Gaussian at the bottom
@@ -319,6 +349,8 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 (bnn-ch4)=
 ### 4 · Laplace for a network
+
+**Level 2 · noun phrase.** An approximate posterior: a Gaussian placed at the minimum after training.
 
 **ELI5.** You've found the lowest point of a valley. If the valley is a narrow gorge, you know exactly where the bottom is; if it's a wide meadow, the bottom could be anywhere nearby. Measuring how steep the sides are tells you which, and you can do it after you've arrived. For a network the valley has millions of directions, so the trick is to measure it cheaply.
 
@@ -348,13 +380,13 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 **Where it breaks.** Fit a 97-weight network to 40 days of rain and flow, put a Laplace Gaussian on every weight, and predict two ways. Pushing weight samples through the network gives 90% intervals 7.9 wide around a mean that is off by 1.1, because the average of the sampled networks no longer fits the data. Linearising the network around its fit gives intervals 0.53 wide that cover 89%, with a test NLL of −0.41 against 1.90: the Gaussian is fine, and reading it through the nonlinear network is what breaks.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 4.1 ★ | Gauss–Newton, not the Hessian | river flow | the curvature of a network, $\mat{J}^\top \mat{R}^{-1} \mat{J}$ | new |
-| 4.2 ★ | Only the last layer | river flow | last-layer Laplace, the evidence, the prior precision | new |
-| 4.3 ★ | Predict by linearising | river flow | the linearised predictive, samples pushed through the network | new |
-| 4.4 | The whole network, cheaply ⚒ | ocean colour | diagonal and Kronecker-factored curvature | new ⚒ |
-| 4.5 | When the minimum isn't a bowl | river flow | skewed posteriors, what a Gaussian misses | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4.1 ★ | Gauss–Newton, not the Hessian | noun | `gauss_newton` (setup) | river flow | the curvature of a network, $\mat{J}^\top \mat{R}^{-1} \mat{J}$ | new |
+| 4.2 ★ | Only the last layer | noun phrase | `last_layer_laplace` (algorithm) | river flow | last-layer Laplace, the evidence, the prior precision | new |
+| 4.3 ★ | Predict by linearising | verb | `LastLayerLaplace` (model) | river flow | the linearised predictive, samples pushed through the network | new |
+| 4.4 | The whole network, cheaply ⚒ | noun | — | ocean colour | diagonal and Kronecker-factored curvature | new ⚒ |
+| 4.5 | When the minimum isn't a bowl | noun phrase | — | river flow | skewed posteriors, what a Gaussian misses | new |
 
 (bnn-part-4)=
 ## Part IV · Fit a distribution
@@ -374,6 +406,8 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 (bnn-ch5)=
 ### 5 · Variational networks
+
+**Level 2 · noun phrase.** An approximate posterior: a distribution over weights that is trained.
 
 **ELI5.** Instead of one setting for each knob, give each knob a favourite setting and a wobble. Train both: the favourite setting so that the predictions fit, the wobble so that it stays as large as the data allow. When you predict, wobble every knob and see how much the answer moves. The catch is that a wobble for each knob, on its own, misses how the knobs depend on each other.
 
@@ -403,14 +437,14 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 **Where it breaks.** Fit a 1→20→1 network to river flows from two seasons with a gap between them, by mean-field VI and by NUTS. NUTS gives a spread 4.3 times larger in the gap than at the data; mean-field VI gives 1.3 times, because it is 3.5 times too wide where the data are (0.125 against 0.036). Its spread in the gap is about right, but it hardly says where the data were.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 5.1 ★ | Bayes by backprop | river flow | the ELBO, mean field, reparameterisation | new |
-| 5.2 | Quieter gradients | river flow | Flipout, the local reparameterisation | new |
-| 5.3 | No sampling at all | river flow | deterministic VI, moment propagation | new |
-| 5.4 | Weights that learn to drop out | ocean colour | variational dropout, pruning | new |
-| 5.5 ★ | Train once, get a posterior: IVON on a network | river flow | the Bayesian learning rule, IVON | new |
-| 5.6 | Cold posteriors and tempered ELBOs | river flow | temperature, $\beta$, misspecified priors | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5.1 ★ | Bayes by backprop | noun phrase | `DenseReparameterization` (model) | river flow | the ELBO, mean field, reparameterisation | new |
+| 5.2 | Quieter gradients | adverb | `DenseFlipout` (model) | river flow | Flipout, the local reparameterisation | new |
+| 5.3 | No sampling at all | adverb | `DenseDVI` (model) | river flow | deterministic VI, moment propagation | new |
+| 5.4 | Weights that learn to drop out | noun phrase | `DenseVariationalDropout` (model) | ocean colour | variational dropout, pruning | new |
+| 5.5 ★ | Train once, get a posterior: IVON on a network | adverb | `ivon` (strategy) | river flow | the Bayesian learning rule, IVON | new |
+| 5.6 | Cold posteriors and tempered ELBOs | noun phrase | — | river flow | temperature, $\beta$, misspecified priors | new |
 
 (bnn-part-5)=
 ## Part V · Draw samples
@@ -429,6 +463,8 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 (bnn-ch6)=
 ### 6 · Sampling the weights
+
+**Level 2 · adverb.** How the posterior is reached: by drawing samples from it.
 
 **ELI5.** Instead of describing the valley with a formula, send a walker who wanders around it, spending more time in the low places. After a long walk, where the walker went is the answer. The walk is slow for a big network, so people use walkers who take shortcuts, or who just remember where training went.
 
@@ -457,12 +493,12 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 **Where it breaks.** Run four chains of NUTS on a 31-weight network for a river's flow (300 warm-up and 300 samples each, no divergences). The worst weight has a split R-hat of 1.27, far above the usual 1.01, while the function on a grid has 1.003. Hidden units can be swapped and their signs flipped without changing the network, so judge convergence on predictions, not on weights.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 6.1 ★ | The gold standard on a small network | river flow | NUTS, R-hat in weights and functions, cost | new |
-| 6.2 | Langevin with minibatches ⚒ | river flow | SGLD, SG-HMC, step-size schedules | new ⚒ |
-| 6.3 | A Gaussian from the training path ⚒ | ocean colour | SWAG, low rank plus diagonal | new ⚒ |
-| 6.4 | Dropout left on | cloud mask over snow | MC dropout, what it approximates | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6.1 ★ | The gold standard on a small network | adverb | — | river flow | NUTS, R-hat in weights and functions, cost | new |
+| 6.2 | Langevin with minibatches ⚒ | adverb | — | river flow | SGLD, SG-HMC, step-size schedules | new ⚒ |
+| 6.3 | A Gaussian from the training path ⚒ | noun phrase | — | ocean colour | SWAG, low rank plus diagonal | new ⚒ |
+| 6.4 | Dropout left on | adverb | — | cloud mask over snow | MC dropout, what it approximates | new |
 
 (bnn-part-6)=
 ## Part VI · Many networks
@@ -481,6 +517,8 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 (bnn-ch7)=
 ### 7 · Ensembles
+
+**Level 2 · noun phrase.** A stand-in for the posterior: several networks, and the spread between them.
 
 **ELI5.** Ask five people who learned the same subject from the same book, but in a different order, to answer a hard question. Where they agree you can trust them; where they disagree, nobody really knows. Training five networks from five starting points does the same thing, and it is one of the most reliable tricks there is.
 
@@ -508,12 +546,12 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 **Where it breaks.** Train five chlorophyll networks and ask them about waters greener than any in training. Started from five random points, the members spread by 0.058 and the 90% interval covers 82%; started from one fit and nudged, they spread by 0.002, thirty times less, and the interval covers 66%. Members only disagree if they start apart.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 7.1 ★ | Five seeds, one spread: deep ensembles | ocean colour | deep ensembles, spread against error | rework, [ensemble primitives](../notebooks/ensemble_primitives_tutorial.ipynb) |
-| 7.2 | Ensembles of posteriors | river flow | a VI fit per member, several modes | rework, [EnsembleMAP and EnsembleVI](../notebooks/ensemble_runner_tutorial.ipynb) |
-| 7.3 | Cheap members: BatchEnsemble with rank-1 weights | cloud mask over snow | rank-1 factors, shared weights | new |
-| 7.4 ★ | One problem, five methods | ocean colour | a fair comparison, CRPS, coverage, cost | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 7.1 ★ | Five seeds, one spread: deep ensembles | noun phrase | `ensemble_map` (algorithm) | ocean colour | deep ensembles, spread against error | rework, [ensemble primitives](../notebooks/ensemble_primitives_tutorial.ipynb) |
+| 7.2 | Ensembles of posteriors | noun phrase | `ensemble_vi` (algorithm) | river flow | a VI fit per member, several modes | rework, [EnsembleMAP and EnsembleVI](../notebooks/ensemble_runner_tutorial.ipynb) |
+| 7.3 | Cheap members: BatchEnsemble with rank-1 weights | noun phrase | `DenseRank1` (model) | cloud mask over snow | rank-1 factors, shared weights | new |
+| 7.4 ★ | One problem, five methods | mixed | — | ocean colour | a fair comparison, CRPS, coverage, cost | new |
 
 (bnn-part-7)=
 ## Part VII · Far from the data
@@ -532,6 +570,8 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 (bnn-ch8)=
 ### 8 · Distance-aware networks
+
+**Level 2 · adjective.** A property of the network: its features keep the distances between inputs.
 
 **ELI5.** A cloud detector trained over farmland is shown its first glacier. Inside the network, the glacier may land right next to "cloud", because nothing stopped the network from squashing very different pictures together. Then it says "cloud, 99%". Make the network keep far-apart things far apart, and put on top a layer that gets unsure when something lands far from everything it has seen.
 
@@ -561,12 +601,12 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 **Where it breaks.** Train a ReLU network to tell cloud from snow on two features, then ask it about pixels ten times farther out than any it saw. Its confidence rises with distance, from 0.961 at the edge of the data to 0.993. With spectral normalisation and an SNGP head the same pixels get 0.66, but almost all of that drop comes from the random-feature mean; the Laplace variance moves it by less than 0.01, so check which part of the head is doing the work.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 8.1 ★ | Why a network forgets distance | cloud mask over snow | feature collapse, spectral normalisation | new |
-| 8.2 ★ | SNGP: a random-feature GP on top | cloud mask over snow | random features, a Laplace covariance, mean-field logits | new |
-| 8.3 | An inducing-point GP on top: DUE | cloud mask over snow | inducing points, a sparse GP head | new |
-| 8.4 | A network that is a GP | river flow | random features, deep random features, infinite width | rework, [random features as networks](../notebooks/rff_as_neural_networks.ipynb), [deep random features](../notebooks/deep_random_fourier_features.ipynb) |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8.1 ★ | Why a network forgets distance | adjective | `SpectralNormalization` (structure) | cloud mask over snow | feature collapse, spectral normalisation | new |
+| 8.2 ★ | SNGP: a random-feature GP on top | noun | `RandomFeatureGaussianProcess` (model) | cloud mask over snow | random features, a Laplace covariance, mean-field logits | new |
+| 8.3 | An inducing-point GP on top: DUE | noun | `SparseGPPrior` (model) | cloud mask over snow | inducing points, a sparse GP head | new |
+| 8.4 | A network that is a GP | noun | `RBFFourierFeatures` (structure) | river flow | random features, deep random features, infinite width | rework, [random features as networks](../notebooks/rff_as_neural_networks.ipynb), [deep random features](../notebooks/deep_random_fourier_features.ipynb) |
 
 (bnn-part-8)=
 ## Part VIII · Use the doubt
@@ -586,6 +626,8 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 (bnn-ch9)=
 ### 9 · Calibrate, alarm, ask
+
+**Level 2 · verb.** What you do with the spread: check it, raise an alarm, choose.
 
 **ELI5.** A weather app that says "70% chance of rain" should be right about seven times out of ten when it says that. If it isn't, you can fix it after the fact, like a scale that reads two kilos heavy. Once you trust the numbers you can use them: warn when the app is facing weather it has never seen, send the next weather balloon where it is least sure, and let it say "I don't know" rather than guess.
 
@@ -615,13 +657,13 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 **Where it breaks.** Calibrate a 90% conformal interval around a network that predicts wave height from wind, on 1,000 held-out points, where the noise grows with the wind. On 20,000 new points it covers 89%, as promised, but 98% in calm seas, 80% in stormy seas and 72% above 20 m/s. Conformal intervals guarantee the average, not the cases you care about, so one width everywhere is too wide in the calm and too narrow in a storm.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 9.1 ★ | Does 90% mean 90%? | cloud mask over snow | reliability curves, ECE, coverage | new |
-| 9.2 | Fix it afterwards ⚒ | wave height | temperature scaling, split conformal, marginal against conditional coverage | new ⚒ |
-| 9.3 ★ | A new region | cloud mask over a new mountain range | entropy, mutual information, feature distance | new |
-| 9.4 | Where to measure next | river gauges | BALD, active learning | new |
-| 9.5 | Say "I don't know" | cloud mask over snow | selective prediction, accuracy against coverage | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 9.1 ★ | Does 90% mean 90%? | verb | `reliability` (primitive) | cloud mask over snow | reliability curves, ECE, coverage | new |
+| 9.2 | Fix it afterwards ⚒ | verb | — | wave height | temperature scaling, split conformal, marginal against conditional coverage | new ⚒ |
+| 9.3 ★ | A new region | verb | — | cloud mask over a new mountain range | entropy, mutual information, feature distance | new |
+| 9.4 | Where to measure next | verb | — | river gauges | BALD, active learning | new |
+| 9.5 | Say "I don't know" | verb | — | cloud mask over snow | selective prediction, accuracy against coverage | new |
 
 (bnn-part-9)=
 ## Part IX · Fields
@@ -640,6 +682,8 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 (bnn-ch10)=
 ### 10 · Bayesian neural fields
+
+**Level 2 · noun.** The network, when it is a function of space and time.
 
 **ELI5.** A satellite map of the sea's temperature has holes where clouds were. A neural field is a network you ask "how warm at this place and this time?", so it fills the holes by itself. Make it Bayesian and it also says how sure it is, which should be very sure next to a measurement and less sure in the middle of a big hole.
 
@@ -669,12 +713,12 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 **Where it breaks.** Fit an ensemble of five MAP neural fields (Bayesian SIRENs through `NeuralFieldEstimator`) to 50 stations that all sit in the western 60% of a region. Within one station spacing, the 90% interval covers 84% of the truth; more than two spacings away it covers 43%. There the error is five times larger than near the stations but the spread between members only three times larger, a third of the error: the ensemble knows it is farther from the data, but not by enough.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 10.1 ★ | A field you can call, with error bars: a Bayesian SIREN | sea surface temperature | SIREN, $\omega_0$, spread between samples | rework, [SIREN](../notebooks/siren_inr.ipynb) |
-| 10.2 ★ | Features, seasons, and an ensemble of fits | air quality stations | Fourier and seasonal features, ensemble MAP and VI | rework, [spatiotemporal preprocessing](../notebooks/spatiotemporal_preprocessing.ipynb) |
-| 10.3 | One network, many days | sea surface temperature | Bayesian FiLM, hypernetworks | rework, [conditional neural fields](../notebooks/conditioning.ipynb) |
-| 10.4 | Seen through an instrument ⚒ | satellite columns | footprints, averaging kernels in the likelihood | new ⚒ |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10.1 ★ | A field you can call, with error bars: a Bayesian SIREN | noun | `BayesianSIREN` (model) | sea surface temperature | SIREN, $\omega_0$, spread between samples | rework, [SIREN](../notebooks/siren_inr.ipynb) |
+| 10.2 ★ | Features, seasons, and an ensemble of fits | noun | `BayesianNeuralField` (model) | air quality stations | Fourier and seasonal features, ensemble MAP and VI | rework, [spatiotemporal preprocessing](../notebooks/spatiotemporal_preprocessing.ipynb) |
+| 10.3 | One network, many days | noun | `BayesianAffineModulation` (model) | sea surface temperature | Bayesian FiLM, hypernetworks | rework, [conditional neural fields](../notebooks/conditioning.ipynb) |
+| 10.4 | Seen through an instrument ⚒ | noun | — | satellite columns | footprints, averaging kernels in the likelihood | new ⚒ |
 
 (bnn-part-10)=
 ## Part X · Put it to work
@@ -693,6 +737,8 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 (bnn-ch11)=
 ### 11 · Capstones
+
+**Level 1 · sentence.** The whole method on three real problems.
 
 **ELI5.** The first capstone puts a network inside an ocean model to stand in for the eddies too small to see; when the ocean drifts somewhere new, the network should say so. The second makes a map of how much CO₂ the ocean takes up from the scattered tracks of research ships; without error bars, nobody can tell a real change from a gap in the tracks. The third trains a fast copy of a slow physics model, and asks the copy to say when it can't be trusted.
 
@@ -721,11 +767,11 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 **Where it breaks.** Train five emulators of a gas column's transmittance on column amounts up to 2 and ask them about 2 to 4. Their spread follows the error closely there (a correlation of 0.86, and the same size, about 0.014 in transmittance), but the true transmittance is close to zero, so the median error relative to it is 300%. Inside the training range the spread doesn't rank the errors at all (a correlation of −0.06). Put the threshold on a spread in the units the retrieval uses, here optical depth, not on one that saturates.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 11.1 | A closure that knows when it's guessing | QG | ensemble closures, spread in a running model | new |
-| 11.2 | The ocean's CO₂ uptake from ship tracks | surface-ocean CO₂ | a Bayesian neural field, uncertainty in a derived flux | new |
-| 11.3 | An emulator of radiative transfer, and when to call the real model | radiative transfer | spread against error, a threshold, cost saved | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 11.1 | A closure that knows when it's guessing | sentence | `ensemble_map` (algorithm) | QG | ensemble closures, spread in a running model | new |
+| 11.2 | The ocean's CO₂ uptake from ship tracks | sentence | `BayesianNeuralField` (model) | surface-ocean CO₂ | a Bayesian neural field, uncertainty in a derived flux | new |
+| 11.3 | An emulator of radiative transfer, and when to call the real model | sentence | `ensemble_map` (algorithm) | radiative transfer | spread against error, a threshold, cost saved | new |
 
 (bnn-leaves-out)=
 ## What this page leaves out
