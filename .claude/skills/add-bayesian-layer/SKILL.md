@@ -5,7 +5,7 @@ description: Add a Bayesian or uncertainty-aware layer to pyrox-nn — a PyroxMo
 
 # Add a Bayesian layer (pyrox-nn)
 
-Read "The contracts" in the root `AGENTS.md` (sites) and
+Read "The contracts" in `.claude/rules/code.md` (sites) and
 `packages/pyrox-nn/AGENTS.md` first; this is the step-by-step.
 
 ## 1. Make sure it does not exist yet

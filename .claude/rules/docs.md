@@ -1,0 +1,29 @@
+---
+paths:
+  - "docs/**"
+  - "README.md"
+  - "mkdocs.yml"
+---
+
+# Docs
+
+## Documentation
+
+Two tools, one site for the workspace (`docs/README.md` explains the split): mystmd builds the prose, the explainers and the executed notebooks from `docs/myst.yml`, and Zensical + mkdocstrings builds the API reference from `mkdocs.yml` into `/reference/`. `scripts/build_docs.py` (`uv run poe docs`) builds both, assembles them into `public/` and fails on any broken link, including links between the halves; `docs.yml` runs it on every pull request and `pages.yml` deploys `public/` on every push to `main`. mystmd is a Node CLI (`npm install -g mystmd`).
+
+- **The table of contents** is the `toc` in `docs/myst.yml`, grouped by package; a page missing from it is not built. Page URLs are flat (from the file name), so keep file names unique across the prose tree.
+- **Prose is MyST Markdown**: `:::{note}` directives rather than `!!! note`, `(label)=` before a heading to link to it, and API links as ``[`GPPrior`](xref:api#pyrox_gp.GPPrior)``, which `myst build --strict` checks against the API inventory. Never link to a file under `docs/api/`: mystmd would publish it as a raw download, and `build_docs.py` fails on it.
+- **API pages** (`docs/api/*.md`, `docs/api/nn/*.md`, `docs/api/xtreme/*.md`) list members by hand, one `::: package.Name` per symbol under prose headings, and join the `nav` in `mkdocs.yml`.
+- **Notebooks** in `docs/notebooks/` are committed as **executed `.ipynb`
+  only**; the jupytext `.py` you author from is a local artefact
+  (`docs/notebooks/*.py` is gitignored). Figures render inline with
+  `plt.show()`: no `savefig`, no separate image files (the
+  `docs/images/readme/` PNGs are README figures). Full standards:
+  `.github/instructions/docs-examples.instructions.md`.
+- **The tutorials** live in `docs/notebooks/NN_<chapter>/`, one folder per chapter of the contents on `docs/notebooks/tutorials.md`, and build on the docs workspace package `pyrox-docs` (`docs/pyproject.toml`, import `pyrox_docs`): its `notebooks` extra holds what they import, and its helpers give every figure one look and store it as a palette PNG. The packages never import it. Each display equation is written once with an `eq-<topic>-<name>` label; `uv run poe equations` collects them into `docs/equations.md`, which an agent can read instead of every notebook. `tests/test_equations.py` and `test_tutorial_notebook_sizes.py` enforce both, and the "Tutorials" section of `.github/instructions/docs-examples.instructions.md` has the rest.
+- **Icons and the logo** come from `docs/assets/render.py`
+  (`uv run --no-project python docs/assets/render.py`); the schematics are
+  drawn in geostack, under `docs/images/libraries/`.
+- **Design references** live in `design_docs/pyrox/`; parts of it predate the
+  workspace split (single-package layout, older pattern names), so the code
+  and this file win where they disagree.

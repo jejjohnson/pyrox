@@ -1,11 +1,11 @@
 ---
 name: pre-pr-check
-description: Run pyrox's full pre-PR verification — lint and format on the whole repo, ty on all four packages, the fast test tier with the coverage gate, the slow tests of what changed (CI never runs them), the capability index, the lockfile and the docs build. Use before committing, pushing or opening a pull request, and after any change to public API, dependencies, docstrings or docs.
+description: Run pyrox's full pre-PR verification — lint and format on the whole repo, ty on all eight packages, the fast test tier with the coverage gate, the slow tests of what changed (a pull request runs them only with the `ci:full` label), the capability index, the lockfile and the docs build. Use before committing, pushing or opening a pull request, and after any change to public API, dependencies, docstrings or docs.
 ---
 
 # Pre-PR check
 
-Run from the repo root and fix what fails before committing. Report results
+Run from the repo root once, before the pull request, and fix what fails. While you fix it, re-run only what failed; do not repeat a check that passed on the same files. Report results
 honestly: what ran, what passed, what was skipped and why.
 
 ## Always
@@ -13,7 +13,7 @@ honestly: what ran, what passed, what was skipped and why.
 ```bash
 uv run --group lint ruff check .          # entire repo, incl. every package's tests/ and scripts/
 uv run --group lint ruff format --check .
-uv run poe typecheck                            # ty on all four packages
+uv run poe typecheck                            # ty on all eight packages
 uv run poe test-cov                             # the unit tier with the coverage gate
 uv run poe test-docs                            # the tests that read a README, a page or a notebook
 ```

@@ -5,7 +5,7 @@ description: Add a point-process family to pyrox-xtreme — or a missing layer o
 
 # Add a point process
 
-Read "3. Point processes" under "The contracts" in `AGENTS.md` and the
+Read "3. Point processes" under "The contracts" in `.claude/rules/code.md` and the
 package docstring of `packages/pyrox-xtreme/src/pyrox_xtreme/point_processes/__init__.py` (the
 padded-buffer invariant and the sample-result convention) first.
 

@@ -5,7 +5,7 @@ description: Add a GP kernel to pyrox-gp — a Parameterized wrapper over a kern
 
 # Add a kernel (pyrox-gp)
 
-Read the "Parameterized" contract in the root `AGENTS.md` and
+Read the "Parameterized" contract in `.claude/rules/code.md` and
 `packages/pyrox-gp/AGENTS.md` first.
 
 ## 1. Make sure it does not exist yet

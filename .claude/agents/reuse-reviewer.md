@@ -1,6 +1,6 @@
 ---
 name: reuse-reviewer
-description: Read-only reviewer that checks a diff in the pyrox workspace for re-implemented functionality — new helpers, linear algebra, kernel math, network cores, basis functions, inference loops or site plumbing that duplicate a public name in docs/capabilities.md (the four packages, gaussx, kernellib, geonnax) or a shared private helper. Use proactively on any change that adds functions, classes or modules, before committing or during code review.
+description: Read-only reviewer that checks a diff in the pyrox workspace for re-implemented functionality — new helpers, linear algebra, kernel math, network cores, basis functions, inference loops or site plumbing that duplicate a public name in docs/capabilities.md (the packages, gaussx, kernellib, geonnax) or a shared private helper. Use proactively on any change that adds functions, classes or modules, before committing or during code review.
 tools: Read, Grep, Glob, Bash
 ---
 

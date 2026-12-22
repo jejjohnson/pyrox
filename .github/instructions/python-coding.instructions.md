@@ -22,7 +22,7 @@ applyTo: "packages/**/*.py,scripts/**/*.py"
 ## Package Preferences
 
 No new runtime dependency without discussion; build on what the packages
-already depend on (see "What pyrox is built on" in `AGENTS.md`).
+already depend on (see "What pyrox is built on" in `.claude/rules/code.md`).
 
 | Purpose | Preferred Package |
 |---------|-------------------|
