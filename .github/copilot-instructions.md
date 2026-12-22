@@ -7,16 +7,19 @@ that enforce them, commands, the pre-commit checklist, git and PR rules).
 Each package adds its own rules in `packages/<package>/AGENTS.md`; read that
 file before changing the package.
 
+Rules that matter only for some files are in `.claude/rules/`; `AGENTS.md` has the table of which file to read before you change what.
+
 The essentials, in case you only read this file:
 
-- A uv workspace of four packages under `packages/` — `pyrox` (the
+- A uv workspace of eight packages under `packages/` — `pyrox` (the
   Equinox ↔ NumPyro bridge, `pyrox._core`, and `pyrox.inference`),
-  `pyrox-gp`, `pyrox-nn`, `pyrox-lgm` — each with `src/<import name>/` and
+  `pyrox-gauss`, `pyrox-flows`, `pyrox-gp`, `pyrox-nn`, `pyrox-lgm`,
+  `pyrox-ssm`, `pyrox-xtreme` — each with `src/<import name>/` and
   `tests/`. `pyrox-lgm` never imports `pyrox-gp`.
 - Search [`docs/capabilities.md`](../docs/capabilities.md) before writing a
   helper; linear algebra goes through gaussx, kernel math through kernellib,
   network cores through geonnax.
-- Keep the contracts in `AGENTS.md`:
+- Keep the contracts in `.claude/rules/code.md`:
   - **sites**: inside a `PyroxModule`, register sites with `pyrox_sample` /
     `pyrox_param` in a `@pyrox_method`; distinct `pyrox_name`s for sibling
     instances; everything keeps working under every NumPyro handler;

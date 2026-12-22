@@ -7,7 +7,7 @@ NumPyro: most defects worth finding are about **sites** (a raw
 colliding on one scope, a `Parameterized` module rebuilt and emptied) or
 about **numerics** (hand-rolled linear algebra, a kernel resampled within
 one model call, Python control flow on traced values), not style. Read
-"Reuse before you write" and "The contracts" in [`AGENTS.md`](AGENTS.md) and
+"Reuse before you write" in [`AGENTS.md`](AGENTS.md) and "The contracts" in [`.claude/rules/code.md`](.claude/rules/code.md) and
 the `AGENTS.md` of each package the diff touches; this file is the checklist
 and the report format.
 
@@ -19,13 +19,13 @@ Use the following command to get the diff for review:
 
 ```bash
 BASE_BRANCH="$(git rev-parse --verify main >/dev/null 2>&1 && echo main || echo master)"
-git --no-pager diff --no-prefix --unified=100000 --minimal $(git merge-base --fork-point "$BASE_BRANCH")...HEAD
+git --no-pager diff --no-prefix --minimal $(git merge-base --fork-point "$BASE_BRANCH")...HEAD
 ```
 
 If that fails (e.g. detached HEAD, shallow clone), fall back to:
 
 ```bash
-git --no-pager diff --no-prefix --unified=100000 --minimal "$BASE_BRANCH"...HEAD
+git --no-pager diff --no-prefix --minimal "$BASE_BRANCH"...HEAD
 ```
 
 ### Reading the diff
@@ -48,7 +48,7 @@ source is not scanned); review what they cannot see.
 ### 1. Reuse and package boundaries
 
 - Every function, class or module the diff **adds** has been checked
-  against [`docs/capabilities.md`](docs/capabilities.md) (the four packages
+  against [`docs/capabilities.md`](docs/capabilities.md) (the packages
   plus gaussx, kernellib, geonnax). A re-implemented solve, Cholesky,
   Gaussian KL, Kalman step, kernel function, basis function or network core
   is a **High** finding, with the existing name to use.
@@ -131,8 +131,8 @@ source is not scanned); review what they cannot see.
 - A new module's site set is asserted under `handlers.trace()` +
   `handlers.seed(rng_seed=0)`; it is exercised under SVI / `Predictive`
   where that is its use.
-- Expensive tests are `@pytest.mark.slow` — and since CI never runs them,
-  the PR says they were run locally — with one unmarked smoke test kept fast.
+- Expensive tests are `@pytest.mark.slow` — and since a pull
+  request runs them only with the `ci:full` label, the PR says they were run — with one unmarked smoke test kept fast.
 
 ### 7. Modern Python (≥ 3.12)
 

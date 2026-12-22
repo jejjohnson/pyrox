@@ -1,6 +1,6 @@
 ---
 name: pyrox-review
-description: Review a change or pull request in the pyrox workspace against the repo's own rules — CODE_REVIEW.md, the site / Parameterized / numerics contracts in AGENTS.md, the package AGENTS.md files, package boundaries, and reuse of gaussx / kernellib / geonnax. Use when asked to review a diff, branch or PR in this repo.
+description: Review a change or pull request in the pyrox workspace against the repo's own rules — CODE_REVIEW.md, the site / Parameterized / numerics contracts in .claude/rules/code.md, the package AGENTS.md files, package boundaries, and reuse of gaussx / kernellib / geonnax. Use when asked to review a diff, branch or PR in this repo.
 ---
 
 # Review a pyrox change

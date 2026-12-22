@@ -5,7 +5,7 @@ description: Add an xarray-native extremes extraction utility to pyrox-xtreme â€
 
 # Add an extraction utility
 
-Read "4. Extraction and simulations" under "The contracts" in `AGENTS.md`.
+Read "4. Extraction and simulations" under "The contracts" in `.claude/rules/code.md`.
 
 ## 1. Make sure it does not exist yet
 

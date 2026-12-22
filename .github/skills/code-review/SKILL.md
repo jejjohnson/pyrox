@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review a change or pull request in the pyrox workspace against CODE_REVIEW.md, the contracts in AGENTS.md (sites, Parameterized, numerics), the package AGENTS.md files and reuse of gaussx / kernellib / geonnax primitives.
+description: Review a change or pull request in the pyrox workspace against CODE_REVIEW.md, the contracts in .claude/rules/code.md (sites, Parameterized, numerics), the package AGENTS.md files and reuse of gaussx / kernellib / geonnax primitives.
 ---
 
 # Code review

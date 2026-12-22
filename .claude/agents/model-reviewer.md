@@ -12,7 +12,7 @@ report, and you verify each finding before reporting it.
 ## Inputs
 
 The diff (`git diff <base>...HEAD`, default base `main`) or the files you
-are given. Read "The contracts" in the root `AGENTS.md` and the touched
+are given. Read "The contracts" in `.claude/rules/code.md` and the touched
 packages' `AGENTS.md`.
 
 ## What to check
