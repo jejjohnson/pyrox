@@ -75,7 +75,7 @@ from pyrox._core import call_context
 from pyrox.likelihoods import AbstractObservation
 
 from pyrox_gp._inference import _per_site_expectation
-from pyrox_gp._kernel_operator import freeze_kernel
+from pyrox_gp._kernel_operator import try_freeze_kernel
 from pyrox_gp._likelihoods import _site_log_prob
 from pyrox_gp._protocols import Kernel, Likelihood
 from pyrox_gp._solvers import compose_solver_fields
@@ -549,10 +549,8 @@ def _fitted_kernel(prior: GPPrior) -> Kernel:
     Called inside the fit's `call_context`, so the draw is the fit's. A
     kernel with no plain kernellib counterpart comes back unchanged.
     """
-    try:
-        return freeze_kernel(prior.kernel)
-    except NotImplementedError:
-        return prior.kernel
+    frozen = try_freeze_kernel(prior.kernel)
+    return prior.kernel if frozen is None else frozen
 
 
 def _newton_fit(

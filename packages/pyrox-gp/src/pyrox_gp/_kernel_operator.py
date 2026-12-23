@@ -28,6 +28,7 @@ their preconditioner from $K$ with the exact noise as the shift.
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager
 from typing import Any, cast
 
 import einx
@@ -36,6 +37,7 @@ import jax
 import jax.numpy as jnp
 import lineax as lx
 from jaxtyping import Array, Float
+from pyrox._core import call_contexts
 
 from pyrox_gp._protocols import Kernel
 
@@ -60,6 +62,30 @@ def freeze_kernel(kernel: Kernel) -> Kernel:
         return cast(Any, node).frozen() if is_pyrox_kernel(node) else node
 
     return jax.tree.map(freeze, kernel, is_leaf=is_pyrox_kernel)
+
+
+def try_freeze_kernel(kernel: Kernel) -> Kernel | None:
+    """`freeze_kernel`, or ``None`` for a kernel without a kernellib counterpart."""
+    try:
+        return freeze_kernel(kernel)
+    except NotImplementedError:
+        return None
+
+
+def composite_call_context(kernel: Kernel) -> AbstractContextManager[None]:
+    """`pyrox._core.call_context` for a kernel that may be a composite.
+
+    ``k1 + k2`` is a kernellib kernel with no per-call cache of its own, so
+    `call_context` is a no-op on it and each evaluation would draw the priors
+    of ``k1`` and ``k2`` again. This holds one context open for every `pyrox_gp`
+    kernel inside.
+    """
+
+    def has_context(node: object) -> bool:
+        return hasattr(node, "_get_context")
+
+    leaves = jax.tree.leaves(kernel, is_leaf=has_context)
+    return call_contexts(leaf for leaf in leaves if has_context(leaf))
 
 
 class KernelOperator(lx.AbstractLinearOperator):

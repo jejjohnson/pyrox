@@ -42,10 +42,14 @@ from gaussx_linalg import (
 )
 from jaxtyping import Array, Float
 from numpyro import distributions as dist
-from pyrox._core import call_context
 from pyrox_gauss import MultivariateNormal
 
-from pyrox_gp._kernel_operator import freeze_kernel, matrix_free_operator
+from pyrox_gp._kernel_operator import (
+    composite_call_context,
+    freeze_kernel,
+    matrix_free_operator,
+    try_freeze_kernel,
+)
 from pyrox_gp._protocols import Kernel, Likelihood
 from pyrox_gp._solvers import compose_solver_fields
 
@@ -400,16 +404,17 @@ class GPPrior(eqx.Module):
         covariance.
 
         The operator construction and any subsequent hyperparameter
-        capture share one `call_context`, so for Pattern B/C
-        kernels with priors the cached operator and the resolved
-        hyperparameters on the returned `ConditionedGP` come from
-        the same draw. Downstream consumers (notably
+        capture share one kernel context, so for Pattern B/C
+        kernels with priors the cached operator, the resolved
+        hyperparameters and the frozen kernel on the returned
+        `ConditionedGP` come from the same draw. Downstream consumers (notably
         `pyrox_gp.PathwiseSampler`) reuse those values to stay
         consistent with the cached operator.
         """
-        with call_context(self.kernel):
+        with composite_call_context(self.kernel):
             operator = self._noisy_operator(noise_var)
             resolved_hyperparams = _resolve_kernel_hyperparams(self.kernel)
+            frozen_kernel = try_freeze_kernel(self.kernel)
         residual = y - self.mean(self.X)
         cache = build_prediction_cache(
             operator, residual, solver=self._resolved_solver()
@@ -421,6 +426,7 @@ class GPPrior(eqx.Module):
             cache=cache,
             operator=operator,
             resolved_hyperparams=resolved_hyperparams,
+            frozen_kernel=frozen_kernel,
         )
 
     def condition_nongauss(
@@ -626,6 +632,9 @@ class ConditionedGP(eqx.Module):
     Holds the precomputed training solve ``alpha`` (via
     `gaussx_infer.PredictionCache`) and the noisy covariance operator so
     predictions at multiple test sets reuse the training solve.
+    ``frozen_kernel`` is the plain kernellib kernel at the hyperparameters
+    that built that operator, or ``None`` if the kernel has no plain
+    counterpart; `pyrox_gp.PathwiseSampler` draws its prior paths from it.
     """
 
     prior: GPPrior
@@ -634,10 +643,11 @@ class ConditionedGP(eqx.Module):
     cache: PredictionCache
     operator: lx.AbstractLinearOperator
     resolved_hyperparams: tuple[Float[Array, ""], Float[Array, ""]] | None = None
+    frozen_kernel: Kernel | None = None
 
     def predict_mean(self, X_star: Float[Array, "M D"]) -> Float[Array, " M"]:
         r"""$\mu_* = \mu(X_*) + K_{*f}\,\alpha$."""
-        with call_context(self.prior.kernel):
+        with composite_call_context(self.prior.kernel):
             K_cross = self.prior.kernel(X_star, self.prior.X)
         return self.prior.mean(X_star) + predict_mean(self.cache, K_cross)
 
@@ -654,7 +664,7 @@ class ConditionedGP(eqx.Module):
         register their NumPyro sites once and reuse them across both
         kernel calls (and the cached training solve).
         """
-        with call_context(self.prior.kernel):
+        with composite_call_context(self.prior.kernel):
             K_cross = self.prior.kernel(X_star, self.prior.X)
             K_diag = self.prior.kernel.diag(X_star)
         return predict_variance(
@@ -682,7 +692,7 @@ class ConditionedGP(eqx.Module):
         Returns:
             The predictive mean and variance, each of shape ``(M,)``.
         """
-        with call_context(self.prior.kernel):
+        with composite_call_context(self.prior.kernel):
             mean, var = self.predict_mean(X_star), self.predict_var(X_star)
         if include_noise:
             var = var + jnp.asarray(self.noise_var, dtype=var.dtype)
@@ -702,7 +712,7 @@ class ConditionedGP(eqx.Module):
         predictive covariance explicitly and draw from
         `pyrox_gauss.MultivariateNormal`.
         """
-        with call_context(self.prior.kernel):
+        with composite_call_context(self.prior.kernel):
             mean = self.predict_mean(X_star)
             var = self.predict_var(X_star)
         std = jnp.sqrt(jnp.clip(var, min=0.0))
@@ -804,7 +814,7 @@ class ConditionedGP(eqx.Module):
         if cov not in ("marginal", "full", "none"):
             raise ValueError(f"cov must be 'marginal', 'full' or 'none', got {cov!r}.")
         D = X_star.shape[-1]
-        with call_context(self.prior.kernel):
+        with composite_call_context(self.prior.kernel):
             k = _derivative_kernel(self.prior.kernel)
             G = _cross_gradient(k, X_star, self.prior.X)
         mean = einx.id(
@@ -870,7 +880,7 @@ class ConditionedGP(eqx.Module):
             ```
         """
         D = X_star.shape[-1]
-        with call_context(self.prior.kernel):
+        with composite_call_context(self.prior.kernel):
             k = _derivative_kernel(self.prior.kernel)
             G = _cross_gradient(k, X_star, self.prior.X)
             K_cross = k(X_star, self.prior.X)
@@ -917,7 +927,7 @@ class ConditionedGP(eqx.Module):
             curvature = jnp.trace(hess, axis1=-2, axis2=-1)  # Laplacian of mu
             ```
         """
-        with call_context(self.prior.kernel):
+        with composite_call_context(self.prior.kernel):
             k = _derivative_kernel(self.prior.kernel)
         kl.DerivativeIndexed(k)  # kernellib's mean-square differentiability check
         X, alpha, mean_fn = self.prior.X, self.cache.alpha, self.prior.mean_fn
