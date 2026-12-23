@@ -43,6 +43,7 @@ a Bayesian layer, look it up:
 | GP kernels with hyperpriors | `pyrox-gp` | `pyrox_gp.RBF`, `Matern`, `Periodic`, … + `set_prior` / `autoguide` / `set_mode` |
 | An exact GP marginal likelihood or posterior | `pyrox-gp` | `GPPrior` + `gp_factor` / `gp_sample`; `GPPrior.condition(y, noise).predict(X*)` |
 | Gradient / sensitivity of a fitted GP, with uncertainty | `pyrox-gp` | `ConditionedGP.predict_gradient` (`GradientPosterior`), `predict_var_gradient`, `predict_mean_hessian` |
+| GP regression on values and gradients together | `pyrox-gp` | `DerivativeIndexed` over `kernellib.derivative_inputs` rows, `derivative_noise`, `derivative_mean` |
 | Sparse / variational GPs | `pyrox-gp` | `SparseGPPrior`, the guides (`WhitenedGuide`, `NaturalGuide`, …), `svgp_factor`, `svgp_elbo` |
 | Long time series (linear in N) | `pyrox-ssm` | `pyrox_ssm.MarkovGPPrior` + `markov_gp_factor`, SDE kernels (`MaternSDE`, …); `mask=` skips steps and `pad_sites` pads ragged per-site series |
 | Non-Gaussian likelihoods | `pyrox-gp` | the likelihoods + `LaplaceInference`, `ExpectationPropagation`, `GaussNewtonInference` |

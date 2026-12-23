@@ -171,6 +171,41 @@ Rasmussen & Williams (2006), *Gaussian Processes for Machine Learning*, §9.4.
 
 ::: pyrox_gp.GradientPosterior
 
+### Observing derivatives
+
+Slopes can also be data: adjoint gradients of a simulator, or geostrophic
+velocities, which are the gradient of sea-surface height up to a rotation and a
+factor. Each observation is a row `[x, i]` of `kernellib.derivative_inputs`,
+with `i = -1` for a value and `i = d` for $\partial_d f$, and the joint
+covariance of the rows is
+$\operatorname{cov}(\partial_i f(x), \partial_j f(x'))
+= \partial^{(1)}_i \partial^{(2)}_j k(x, x')$. `DerivativeIndexed` wraps a kernel
+with priors, `derivative_noise` gives each kind of row its own noise variance,
+and `derivative_mean` lifts the prior mean, so `GPPrior`, `gp_factor` and
+`ConditionedGP` work unchanged.
+
+```python
+import kernellib as kl
+
+rows = kl.derivative_inputs(X)                      # X: (N, D) -> (N (D + 1), D + 1)
+y = jnp.concatenate([f, df_dx1, df_dx2])            # same order: kind by kind
+kernel = px.DerivativeIndexed(px.RBF(init_lengthscale=0.5))
+noise_var = px.derivative_noise(rows, 1e-4, 1e-2)   # values, slopes
+cond = px.GPPrior(kernel, rows).condition(y, noise_var)
+mean, var = cond.predict(kl.derivative_inputs(X_star))   # values, then slopes
+grad = cond.predict_gradient(X_star)                # (M, D) and (M, D, D)
+```
+
+The dense solve costs $O(N^3 (D + 1)^3)$, so keep $N (D + 1)$ below about 2000.
+A noise variance per row needs a dense prior: `matrix_free=True` takes a scalar.
+The prior's `jitter` is added to every row, so keep it well below the smaller of
+the value variance $\sigma^2$ and the slope variance (for an RBF
+$\sigma^2 / \ell^2$).
+
+::: pyrox_gp.DerivativeIndexed
+::: pyrox_gp.derivative_noise
+::: pyrox_gp.derivative_mean
+
 ## Surrogates for Bayesian optimisation
 
 `surrogate_fit(kernel)` returns the `fit(X, y)` that `argminax.bayesopt.BayesOpt` takes. Each call scales the runs to the unit box, standardises the costs, fits the kernel's hyperparameters and the noise by maximising the log marginal likelihood (BFGS from several lengthscales), and conditions on the kernel frozen at the fit. The `SurrogateGP` it returns has the `predict(X) → (mean, variance)` that argminax's `Surrogate` protocol asks for, in the original units.
