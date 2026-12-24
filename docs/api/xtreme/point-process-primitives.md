@@ -92,6 +92,7 @@ exact inversion when $\Lambda^{-1}$ is available.
         - ipp_hazard
         - ipp_cumulative_hazard
         - ipp_survival
+        - ipp_mean_residual_life
         - ipp_inter_event_log_prob
         - ipp_predict_count
 
@@ -248,6 +249,13 @@ Thinning models *partial observation*: a base process generates events and a
 retention probability decides which are recorded. Useful as an observation
 operator on top of any ground process.
 
+When the retention depends on the mark, as a detection curve $p(m)$ does on an emission rate, the compensator needs it averaged over the marks, $\bar p = \int p(m) f(m) \, dm$. `mean_retention_fn` takes that average, which `log_mean_retention` computes, and the likelihood is deterministic; `mark_sample_key` estimates it from random marks instead:
+
+```python
+log_p_bar = log_mean_retention(log_pod, marks.log_prob, log_survival, (1e-6, 1e6))
+process.log_prob(times, mask, m, mean_retention_fn=lambda t, history: jnp.exp(log_p_bar))
+```
+
 ::: pyrox_xtreme.point_processes.primitives
     options:
       merge_init_into_class: true
@@ -257,6 +265,7 @@ operator on top of any ground process.
         - thinning_sample
         - thinning_retention_log_prob
         - retention_compensator
+        - log_mean_retention
 
 ## Diagnostics
 

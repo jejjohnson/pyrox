@@ -12,6 +12,7 @@ from jaxtyping import Array, Bool, Float, PRNGKeyArray
 from numpyro.distributions import constraints
 
 from pyrox_xtreme._rng import check_prng_key
+from pyrox_xtreme.point_processes._history import EventHistory
 from pyrox_xtreme.point_processes.operators.thinning import (
     ThinningProcess as _ThinningOp,
 )
@@ -35,6 +36,9 @@ class ThinningProcess(dist.Distribution):
         max_events: Static buffer size.
         n_integration_points: Trapezoid grid size for the retention
             compensator.
+        mean_retention_fn: Optional ``(t, history) -> p̄``, the retention
+            averaged over the marks at ``t``. Pass it for a mark-dependent
+            retention, whose compensator otherwise sees ``proposed_mark=None``.
     """
 
     arg_constraints: dict = {}
@@ -49,6 +53,7 @@ class ThinningProcess(dist.Distribution):
         max_events: int = 1024,
         n_integration_points: int = 100,
         *,
+        mean_retention_fn: Callable[[Array, EventHistory], Array] | None = None,
         validate_args: bool | None = None,
     ) -> None:
         self._op = _ThinningOp(
@@ -59,6 +64,7 @@ class ThinningProcess(dist.Distribution):
         )
         self.observation_window = jnp.asarray(self._op.observation_window)
         self._max_events = int(max_events)
+        self._mean_retention_fn = mean_retention_fn
         super().__init__(
             batch_shape=self.observation_window.shape, validate_args=validate_args
         )
@@ -102,9 +108,12 @@ class ThinningProcess(dist.Distribution):
     ) -> Float[Array, ...]:
         if len(value) == 3:
             event_times, mask, marks = value
-            return self._op.log_prob(event_times, mask, marks=marks)
-        event_times, mask = value
-        return self._op.log_prob(event_times, mask)
+        else:
+            event_times, mask = value
+            marks = None
+        return self._op.log_prob(
+            event_times, mask, marks=marks, mean_retention_fn=self._mean_retention_fn
+        )
 
     def _validate_sample(self, value) -> None:
         return None

@@ -59,6 +59,7 @@ from pyrox_xtreme.point_processes.primitives import (
     ipp_hazard,
     ipp_intensity,
     ipp_log_prob,
+    ipp_mean_residual_life,
     ipp_predict_count,
     ipp_sample_inversion,
     ipp_sample_thinning,
@@ -580,6 +581,19 @@ class InhomogeneousPoissonProcess(GoodnessOfFitMixin, LiveIntensityMixin, eqx.Mo
         log_lambda = self.log_intensity_fn(t_next)
         cum = self.effective_integrated_intensity(s, t_next)
         return jnp.where(tau >= 0.0, log_lambda - cum, -jnp.inf)
+
+    def mean_residual_life(
+        self, given_time: Float[Array, ...] | float = 0.0
+    ) -> Float[Array, ...]:
+        """Expected wait from ``given_time`` until the next event.
+
+        See :func:`ipp_mean_residual_life`, which also takes the size of its
+        grid of lags. The wait may run past ``observation_window``, so the
+        intensity is read there too. A :class:`PiecewiseConstantLogIntensity`
+        integrates to zero past its last bin edge: the wait from it is infinite
+        unless an event is certain before that edge.
+        """
+        return ipp_mean_residual_life(jnp.asarray(given_time), self.log_intensity_fn)
 
     # ------------------------------------------------------------
     # Predictions

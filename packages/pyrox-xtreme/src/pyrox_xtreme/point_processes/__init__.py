@@ -37,8 +37,9 @@ contiguous prefix** (``mask == [True]*n + [False]*(max-n)``) **and
 padding times sit at the right edge of the window** (``T``; spatial
 padding rows at ``domain.lo``). All samplers emit sequences in this
 form — thinning-based samplers compact accepted events before
-returning — and consumers with sequential structure
-(``time_rescaling_residuals``, ``exp_hawkes_log_prob`` via its scan over buffer order,
+returning, and :func:`pad_events` builds it from observed times — and
+consumers with sequential structure (``time_rescaling_residuals``,
+``exp_hawkes_log_prob`` via its scan over buffer order,
 ``renewal_log_prob`` via gap differences) assume it. Hand-constructed
 inputs with hole masks are supported only where a function explicitly
 documents mask-robust behaviour.
@@ -86,6 +87,7 @@ from pyrox_xtreme.point_processes._adapters import (
     time_varying_marks,
     time_varying_retention,
 )
+from pyrox_xtreme.point_processes._buffer import pad_events
 from pyrox_xtreme.point_processes._domain import RectangularDomain, TemporalDomain
 from pyrox_xtreme.point_processes._history import EventHistory
 from pyrox_xtreme.point_processes._integration import (
@@ -130,6 +132,7 @@ __all__ = [
     "integrate_log_intensity_spatial",
     "integrate_log_intensity_spatiotemporal",
     "operators",
+    "pad_events",
     "primitives",
     "time_varying_marks",
     "time_varying_retention",

@@ -177,6 +177,7 @@ class ThinningProcess(eqx.Module):
         *,
         mark_sample_key: PRNGKeyArray | None = None,
         n_mark_samples: int = 8,
+        mean_retention_fn: Callable[[Array, EventHistory], Array] | None = None,
     ) -> Float[Array, ...]:
         """Log-likelihood of the observed (retained) events.
 
@@ -188,7 +189,14 @@ class ThinningProcess(eqx.Module):
         For **mark-dependent** retention against a marked base, pass
         ``mark_sample_key`` so the compensator integral Monte-Carlo-
         averages retention over the base's mark distribution at each
-        quadrature node. Without a key, ``retention_fn`` is called with
+        quadrature node. The value then changes with the key, by several
+        nats for a long window. When the retention averaged over the marks,
+        :math:`\\bar p(t \\mid H)`, is known, pass it as
+        ``mean_retention_fn(t, history)`` instead of the key: the
+        likelihood is then deterministic, as NUTS needs
+        (:func:`~pyrox_xtreme.point_processes.primitives.log_mean_retention`
+        computes it for a positive mark). Passing both raises
+        ``ValueError``. With neither, ``retention_fn`` is called with
         ``proposed_mark=None`` in the compensator path (correct only
         for mark-independent retention).
         """
@@ -243,6 +251,7 @@ class ThinningProcess(eqx.Module):
             mark_sample_key=mark_sample_key,
             n_mark_samples=n_mark_samples,
             breakpoints=breakpoints,
+            mean_retention_fn=mean_retention_fn,
         )
         # The base log_prob subtracted the FULL compensator ∫λ; the thinned
         # process owes only ∫pλ, so the difference ∫(1-p)λ is added back.

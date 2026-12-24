@@ -112,7 +112,7 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
 | An Ogata thinning loop, retention probabilities | `thinning_sample`, `thinning_retention_log_prob`, `retention_compensator`; `ThinningProcess` |
 | Time-rescaling residuals, KS, QQ | `time_rescaling_residuals`, `ks_statistic_exp1`, `qq_exp1_quantiles`; on an operator, `goodness_of_fit` via `GoodnessOfFitMixin` |
 | Ripley's K, L, pair correlation under CSR | `csr_ripleys_k`, `csr_l_function`, `csr_pair_correlation` |
-| A padded event buffer, a domain, a sample tuple | `EventHistory`, `RectangularDomain`, `TemporalDomain`, `SampleResult` and its marked / spatial siblings |
+| A padded event buffer, a domain, a sample tuple | `pad_events` (from observed times), `EventHistory`, `RectangularDomain`, `TemporalDomain`, `SampleResult` and its marked / spatial siblings |
 | A retention or mark callable from a constant or a function of time | `constant_retention`, `time_varying_retention`, `constant_mark_distribution`, `time_varying_marks` |
 | Exceedances of a threshold counted or summarised per block | `exceedance_counts`, `exceedance_rate`, `exceedance_statistic` |
 | Synthetic extremes for a test or a demo | `pyrox_xtreme.simulations` (`simulate_temp_extremes`, `generate_gmst_trajectory`, …) |

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+import jax
 import jax.numpy as jnp
 from jax import random
 from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
@@ -29,6 +30,7 @@ from pyrox_xtreme.point_processes._integration import (
     integrate_log_intensity,
 )
 from pyrox_xtreme.point_processes._results import SampleResult
+from pyrox_xtreme.primitives._common import expm1_over_x
 
 
 def ipp_log_prob(
@@ -239,6 +241,110 @@ def ipp_survival(
         n_points=n_points,
     )
     return jnp.exp(-integrated)
+
+
+def ipp_mean_residual_life(
+    given_time: Float[Array, ...],
+    log_intensity_fn: Callable[[Array], Array],
+    *,
+    n_cells: int = 2048,
+    nodes_per_cell: int = 33,
+    min_wait: float = 1e-6,
+    max_wait: float = 1e4,
+) -> Float[Array, ...]:
+    r"""Expected wait from ``given_time`` until the next event.
+
+    $$\mathbb{E}[\Delta t \mid t]
+    = \int_0^\infty \exp\left(-[\Lambda(t + s) - \Lambda(t)]\right) \, ds$$
+
+    Algorithm:
+        1. Lay out lags s: 0, then ``n_cells`` log-spaced ones from
+           ``min_wait`` to ``max_wait``.
+        2. Integrate λ over every cell, with the intensity module's
+           ``integrate(a, b)`` when it has one, else by Simpson's rule on
+           ``nodes_per_cell`` nodes, and accumulate to Λ(t + s) − Λ(t).
+        3. Integrate the survival S = exp(−[Λ(t + s) − Λ(t)]) over every cell
+           as if λ were constant in it, S₀ Δs (1 − e^(−ΔΛ)) / ΔΛ.
+        4. Close the tail beyond ``max_wait`` with the mean rate λ̄ of the last
+           decade of lags, S(s_max) / λ̄.
+
+    A constant rate λ₀ gives 1/λ₀ up to rounding.
+
+    With Simpson's rule the nodes must resolve the shortest period of λ at the
+    lags where S still has weight. A cell at lag s is about
+    s ln(``max_wait``/``min_wait``)/``n_cells`` wide, 1.1 % of s by default: at
+    s = 100 days, 33 nodes over 1.1 days see a daily cycle and 9 do not. For a
+    slower source or a faster cycle, raise ``nodes_per_cell``.
+
+    Args:
+        given_time: The time t to wait from, of any shape.
+        log_intensity_fn: Callable returning log λ(t) for an array of times. It
+            is read up to ``given_time + max_wait``, past any observation window.
+        n_cells: Number of log-spaced lags (static).
+        nodes_per_cell: Simpson nodes in one cell (static, odd).
+        min_wait: The first positive lag (static), well below the shortest wait.
+        max_wait: The last lag (static), in the unit of time.
+
+    Returns:
+        E[Δt | t], of the shape of ``given_time``; infinite where λ is zero at
+        long lags and the chance of no event before is not.
+
+    Examples:
+        A constant rate of 4 per day has no memory:
+
+        >>> import jax.numpy as jnp
+        >>> from pyrox_xtreme.point_processes.primitives import ipp_mean_residual_life
+        >>> wait = ipp_mean_residual_life(
+        ...     jnp.asarray(7.0), lambda t: jnp.full_like(t, jnp.log(4.0))
+        ... )
+        >>> round(float(wait), 5)
+        0.25
+    """
+    start = jnp.asarray(given_time, dtype=jnp.result_type(float, given_time))
+    # s₀ = 0, s₁ … s_C log-spaced
+    lags = jnp.concatenate(
+        [
+            jnp.zeros(1, start.dtype),
+            jnp.geomspace(min_wait, max_wait, n_cells, dtype=start.dtype),
+        ]
+    )
+    widths = jnp.diff(lags)
+    # the first lag of the last decade, s ≥ s_max / 10
+    decade = jnp.argmax(lags >= 0.1 * lags[-1])
+    closed_form = getattr(log_intensity_fn, "integrate", None)
+
+    def wait_from(t: Array) -> Array:
+        # ΔΛₖ = ∫ λ(t + s) ds over cell k
+        if closed_form is not None:
+            increments = jax.vmap(closed_form)(t + lags[:-1], t + lags[1:])
+        else:
+            increments = integrate_log_intensity(
+                log_intensity_fn,
+                t + lags[:-1],
+                t + lags[1:],
+                n_points=nodes_per_cell,
+                method="simpson",
+            )
+        # Λₖ = Σ_{j ≤ k} ΔΛⱼ
+        cumulative = jnp.concatenate(
+            [jnp.zeros(1, increments.dtype), jnp.cumsum(increments)]
+        )
+        # S(sₖ) = exp(−Λₖ)
+        survival = jnp.exp(-cumulative)
+        # Σₖ S(sₖ) Δsₖ (1 − e^(−ΔΛₖ)) / ΔΛₖ
+        body = jnp.sum(survival[:-1] * widths * expm1_over_x(-increments))
+        # λ̄ over the last decade of lags
+        mean_rate = (cumulative[-1] - cumulative[decade]) / (lags[-1] - lags[decade])
+        has_rate = mean_rate > 0.0
+        # S(s_max) / λ̄; with λ̄ = 0 the wait never ends, unless S is 0 already
+        tail = jnp.where(
+            has_rate,
+            survival[-1] / jnp.where(has_rate, mean_rate, 1.0),
+            jnp.where(survival[-1] > 0.0, jnp.inf, 0.0),
+        )
+        return body + tail
+
+    return jax.vmap(wait_from)(start.reshape(-1)).reshape(start.shape)
 
 
 def ipp_hazard(
