@@ -30,6 +30,20 @@ A dash means that list has no entry for it.
 Building a kernel, and every use of one that needs no probability, is taught in kernellib's [kernel tutorials](https://jejjohnson.github.io/kernellib/tutorials/); the links below say "kernel series" when they go there.
 The notation is that of the [equation bank](../equations.md), and $\mat{A} = \mat{K}_{XX} + \sigma_\varepsilon^2 \mat{I}$ stands for the covariance of the noisy data throughout.
 
+(gp-walkthroughs)=
+## Start to finish, in four forms
+
+The notebooks below each open one idea.
+If you would rather see one whole problem solved, each form also has a walkthrough on real data: the model, every way of doing the inference in pyrox, the solved example, and what it costs.
+All four keep the uncertainty of the hyperparameters, and each is four or five short pages.
+
+| Walkthrough | Real data | Choose this form when | Notebooks |
+| --- | --- | --- | --- |
+| [Moment](#gp-moment) | 149 weather stations in Spain | there are up to a few thousand points, anywhere | [chapter 3](#gp-ch3) |
+| [Precision](#gp-precision) | satellite sea-surface temperature | the field is a map and most of the prior's links are local | [chapter 4](#gp-ch4) |
+| [Spectral](#gp-spectral) | sea level in the tropical Pacific | the field is smooth, so a few hundred waves are enough | [chapter 5](#gp-ch5) |
+| [State space](#gp-state-space) | the Florida Current, measured by a cable | the data are a long time series | [chapter 6](#gp-ch6) |
+
 (gp-levels-roles)=
 ## Levels and roles
 

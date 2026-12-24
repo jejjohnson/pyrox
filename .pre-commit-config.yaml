@@ -6,6 +6,8 @@ repos:
       - id: trailing-whitespace
       - id: check-yaml
       - id: check-added-large-files
+        # the packed data of the GP walkthroughs' figures, stored once per form
+        exclude: ^docs/gp/figures/
   # ruff runs from the locked `lint` dependency group (uv.lock) so pre-commit and
   # CI's lint workflow always use the same version; do not pin ruff-pre-commit.
   - repo: local

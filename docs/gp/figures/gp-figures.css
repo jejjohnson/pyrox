@@ -1,0 +1,38 @@
+/* The styles of the figures. Packed with them: do not edit by hand. */
+:host { --display: ui-sans-serif, system-ui, sans-serif; }
+*, *::before { box-sizing: border-box; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.two > div { min-width: 0; } .two b { font-family: var(--display); font-size: 0.9rem; }
+.two svg { display: block; width: 100%; } .two svg text { font-family: var(--display); font-size: 12px; fill: var(--muted); }
+.gb { min-height: 260px; }
+.gb-panels { display: grid; gap: 0 1.2rem; }
+.gbp { min-width: 0; margin: 0 0 0.9rem; }
+.gbp > b { display: block; font-family: var(--display); font-size: 0.9rem; margin-bottom: 0.3rem; }
+.gb .line { font-size: 0.84rem; color: var(--muted); margin: 0 0 0.35rem; }
+.gb .stage { position: relative; touch-action: pan-y; }
+.gb .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gb .stage canvas:nth-child(2) { cursor: crosshair; }
+.gb .stage canvas:focus-visible { outline: 2px solid var(--f4); outline-offset: 2px; }
+.gb .stage .unit { position: absolute; left: 0; top: 0; font: 12px var(--display); color: var(--muted); pointer-events: none; }
+.gb .value { min-height: 1.35rem; font-family: var(--display); font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gb .value b { color: var(--ink); }
+.gb .scale { position: relative; margin: 0.2rem 0 0; padding: 0 14px; max-width: 26rem; }
+.gb .strip { height: 8px; }
+.gb .needle { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--ink); outline: 1px solid var(--paper); display: none; }
+.gb .ticks { position: relative; height: 1.1rem; font: 12px var(--display); color: var(--muted); }
+.gb .ticks span { position: absolute; transform: translateX(-50%); }
+.gb .scale .unit { font: 12px var(--display); color: var(--muted); text-align: center; }
+.gb .legend { display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; }
+.gb button { font: 0.82rem var(--display); color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 6px; padding: 0.25rem 0.6rem; cursor: pointer; white-space: nowrap; }
+.gb button[hidden] { display: none; }
+.gb .legend button { border: 0; padding: 0.2rem 0; color: var(--muted); display: flex; align-items: center; gap: 0.4rem; }
+.gb .legend button[aria-pressed=false] { opacity: 0.45; text-decoration: line-through; }
+.gb .legend svg { display: block; width: 22px; height: 12px; }
+.gb-tools { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; font-family: var(--display); font-size: 0.82rem; color: var(--muted); min-height: 2rem; }
+.gb-where { flex: 1 1 14rem; font-variant-numeric: tabular-nums; }
+.probe { min-height: 1.35rem; font-family: var(--display); font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.plot svg { display: block; width: 100%; }
+.plot svg text { font-family: var(--display); font-size: 12px; fill: var(--muted); }
+.key { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; margin-bottom: 0.5rem; font: 0.84rem var(--display); color: var(--ink); }
+.key span::before { content: ""; display: inline-block; width: 1.4em; height: 2.5px; vertical-align: middle; margin-right: 0.4em; background: var(--k); }
