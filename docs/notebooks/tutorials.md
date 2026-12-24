@@ -21,7 +21,7 @@ Parts are read in order; inside Part I, [chapters 1 and 2](#gp-ch1) come first a
 Each step is checked against an exact answer where one exists: a closed form, a dense solve or a reference implementation.
 
 Three marks say where a notebook stands:
-- **exists**: an executed notebook in these docs covers it today (in chapter 1, a page whose code was run), and its link is in the row; **port**: one exists in a sister library's docs or the research notebook; **draft** or **new**: it is still to be finished or written;
+- **exists**: an executed notebook in these docs covers it today (in chapters 1 and 10, sometimes a page whose code was run), and its link is in the row; **port**: one exists in a sister library's docs or the research notebook; **draft** or **new**: it is still to be finished or written;
 - **★** marks material that no earlier version of this curriculum had;
 - **⚒** marks a notebook that needs something built in one of the libraries first, often for only part of it; the pieces are listed [at the end](#gp-build-list).
 
@@ -35,6 +35,7 @@ The notation is that of the [equation bank](../equations.md), and $\mat{A} = \ma
 
 **New to Gaussian processes, or to pyrox?** Begin with [one sea level, four forms](#gp-start): ten days of satellite readings around Antarctica, mapped in four ways that give the same answer.
 It is [chapter 1](#gp-ch1) of this list, on three short pages.
+Its sequel, [one posterior, three approximations](#gp-approx), opens [Part II](#gp-part-2): a patch of the same ocean where none of the four forms is cheap, solved exactly and then approximated in three ways.
 
 The notebooks below each open one idea.
 If you would rather see one whole problem solved, each form also has a walkthrough on real data: the model, every way of doing the inference in pyrox, the solved example, and what it costs.
@@ -153,14 +154,14 @@ L3  ○ adverb       strategy   │   │       └── 8.6  Stopping early: t
 L2    noun                    │   │   └── 9  A simpler prior
 L3  ◐ noun         setup      │   │       ├── 9.1  Moment: low rank, from Woodbury to KISS-GP
 L3  ◐ noun         structure  │   │       ├── 9.2  Precision: SPDE on a mesh
-L3  ○ noun                    │   │       ├── 9.3  Precision: Vecchia, few neighbours  ★ ⚒
+L3  ◐ noun                    │   │       ├── 9.3  Precision: Vecchia, few neighbours  ★ ⚒
 L3  ◐ noun         structure  │   │       ├── 9.4  Spectral: random features, Hilbert space
 L3  ◐ noun         structure  │   │       ├── 9.5  State space: truncated harmonics, RBF  ★ ⚒
 L3  ○ mixed                   │   │       ├── 9.6  Any form: local GPs, neighbourhoods and experts  ★ ⚒
 L3  ○ noun                    │   │       └── 9.7  Two at once: low rank plus neighbours  ★ ⚒
                               │   └── APPROXIMATE THE POSTERIOR
 L2    noun phrase             │       ├── 10 Because there is too much data
-L3  ○ mixed                   │       │   ├── 10.1 Same inducing points, two meanings: FITC and VFE
+L3  ✓ mixed                   │       │   ├── 10.1 Same inducing points, two meanings: FITC and VFE
 L3  ◐ verb         model      │       │   ├── 10.2 SVGP and mini-batches
 L3  ○ noun phrase             │       │   ├── 10.3 Guide families and inter-domain features
 L3  ◐ verb         algorithm  │       │   ├── 10.4 SVGP as linear algebra
@@ -588,6 +589,9 @@ It draws a function from the prior, sees how far it misses the data, and correct
 
 *What do you give up when no form is cheap?*
 
+**Start here.** [One posterior, three approximations](#gp-approx) runs all three families on one real problem, 3,990 satellite readings of sea level, and compares each map with the exact one.
+It is four short pages, and the chapters below then open one idea each.
+
 **What it is.**
 Real problems break the forms: a grid has holes, a track is irregular, a likelihood counts events.
 Something then has to be approximated, and there are only three things it can be.
@@ -710,7 +714,7 @@ The result is a proper Gaussian process, just not the one you wrote down, so not
 | --- | --- | --- | --- | --- | --- | --- |
 | 9.1 | Moment: low rank, from Woodbury to KISS-GP | noun | `low_rank_plus_diag` (setup) | kernels that are exactly low rank, Nyström, interpolation onto a grid | 4.2, 4.6, 7.9 | port, gaussx `woodbury_solve`, `structured_gp`; the explainer [averaging kernel vs KISS-GP](../explainers/averaging_kernel_kiss_gp.md) + new |
 | 9.2 | Precision: SPDE on a mesh | noun | `SPDE` (structure) | from Matérn parameters to $(\kappa, \tau, \alpha)$, finite elements, mesh size and boundary effects | 4.8 | exists, [MCMC with INLA](lgm_mcmc_inla.ipynb) (part) + new, on `SPDE`, `spde_precision` |
-| 9.3 ★ ⚒ | Precision: Vecchia, few neighbours | noun | — | ordering, conditioning sets, irregular points without a mesh | — | new |
+| 9.3 ★ ⚒ | Precision: Vecchia, few neighbours | noun | — | ordering, conditioning sets, irregular points without a mesh | — | first look: [neighbours](#gp-approx-simpler) + new |
 | 9.4 | Spectral: random features, Hilbert space | noun | `HSGPFeatures` (structure) | random against fixed frequencies, error against the number of features, the boundary factor | 7.7–7.9, 7.12, 7.14 | exists, [random Fourier features](random_fourier_features.ipynb), [kernel approximation](kernel_approximation.ipynb) + new, on `HSGPFeatures` |
 | 9.5 ★ ⚒ | State space: truncated harmonics, RBF | noun | `PeriodicSDE` (structure) | a periodic kernel as a few oscillators, an RBF spectrum made rational | 8.7 | exists for the periodic half, [SDE kernels](ssm/markov_gp_sde_kernels.ipynb) + new |
 | 9.6 ★ ⚒ | Any form: local GPs, neighbourhoods and experts | mixed | — | one GP per window, combining experts, seams, why there is no single consistent process | — | new |
@@ -756,7 +760,7 @@ It then makes the bound work on mini-batches, changes what the inducing variable
 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10.1 | Same inducing points, two meanings: FITC and VFE | mixed | — | a changed model against a bound, what each does to the noise as inducing points are added | 5.4, 5.8 | new |
+| 10.1 | Same inducing points, two meanings: FITC and VFE | mixed | — | a changed model against a bound, what each does to the noise as inducing points are added | 5.4, 5.8 | exists: [the same buoys, two meanings](#gp-approx-step-12) |
 | 10.2 | SVGP and mini-batches | verb | `SparseGPPrior` (model) | an uncollapsed bound, $N/B$ scaling, collapsed against uncollapsed | 5.5, 5.9, 5.19 | port, research notebook `01_svgp_standard`, `02_svgp_batched` + new, on `SparseGPPrior` |
 | 10.3 | Guide families and inter-domain features | noun phrase | — | full-rank, mean-field, whitened, natural and decoupled guides; inducing variables as projections | 5.10, 5.14, 6.14 | new |
 | 10.4 | SVGP as linear algebra | verb | `whitened_svgp_predict` (algorithm) | whitening, the link to Bayesian linear regression, the bound as a few structured solves | 5.6, 5.7 | port, gaussx `sparse_variational_gp`, `whitened_svgp` |
