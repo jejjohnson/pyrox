@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.6](https://github.com/jejjohnson/pyrox/compare/pyrox-xtreme-v0.0.5...pyrox-xtreme-v0.0.6) (2026-12-24)
+
+
+### Features
+
+* **pyrox-xtreme:** add ipp_mean_residual_life, a deterministic mean retention and pad_events ([#671](https://github.com/jejjohnson/pyrox/issues/671)) ([fcdec28](https://github.com/jejjohnson/pyrox/commit/fcdec28fe8a005abc541fc8ce35eab097da906b8)), refs [#566](https://github.com/jejjohnson/pyrox/issues/566) [#567](https://github.com/jejjohnson/pyrox/issues/567) [#568](https://github.com/jejjohnson/pyrox/issues/568)
+
 ## [0.0.5](https://github.com/jejjohnson/pyrox/compare/pyrox-xtreme-v0.0.4...pyrox-xtreme-v0.0.5) (2026-12-10)
 
 
