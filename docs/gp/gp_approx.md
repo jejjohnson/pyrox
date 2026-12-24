@@ -130,21 +130,22 @@ y = jnp.asarray(readings[:, 3] - readings[:, 3].mean())
 
 Those are the three families, and every scalable Gaussian process method belongs to one of them (or combines them). It helps to look at where in the calculation each one cuts:
 
-```text
-   the bet                       the calculation                 the answer
-   k(x, x′)  ───────────────►  (K + σ_ε² I)⁻¹ y  ───────────►  p(f ∣ y)
-      │                               │                              │
-      ▼                               ▼                              ▼
-   MODEL                           SOLVER                        POSTERIOR
-   change the bet,                 keep the bet,                 keep the bet,
-   then solve it exactly           stop when close enough        look for a simpler answer
-      │                               │                              │
-      ▼                               ▼                              ▼
-   nothing says                    a residual says               a bound says
-   how wrong it is                 how much is left              how good the summary is
-```
+::::{figure}
+:label: fig-gp-approx-cuts
 
-The last row is what this tutorial is about. All three can be made as accurate as we like, and all three make a mistake. What differs is **who tells you about the mistake**. So in every part we draw the same two plots next to each other: what the method knows about its own error, and how far its map really is from the exact one.
+:::{anywidget} figures/approx.mjs
+:css: figures/start.css
+
+{
+  "figure": "cuts",
+  "alt": "Three stages from left to right: the bet, which is the kernel; the calculation, which is a linear solve; and the answer, which is the posterior. Under each stage is the approximation that cuts there: the model, the solver and the posterior"
+}
+:::
+
+The exact calculation runs from the bet to the answer, and each approximation cuts it in one place. The pictures use every third reading of one CryoSat-2 pass: how alike two heights are at a distance, the matrix this gives for the readings (a stronger colour is more alike), and the height along the pass with its error bars, two standard deviations on each side.
+::::
+
+The warnings are what this tutorial is about. All three can be made as accurate as we like, and all three make a mistake. What differs is **who tells you about the mistake**. So in every part we draw the same two plots next to each other: what the method knows about its own error, and how far its map really is from the exact one.
 
 :::{prf:algorithm} How to approximate a Gaussian process, and know what you did
 :label: gp-approx-alg-method

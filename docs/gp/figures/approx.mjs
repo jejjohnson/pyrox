@@ -110,6 +110,46 @@ function field(g, m, value, top) {   // a grid of numbers, one pixel each, stret
 const cell = (e, n) => Math.round((n + HIGH) / 12.5) * NX + Math.round((e + WIDE) / 12.5);
 const spot = (g, x, y, r, colour, edge) => { g.beginPath(); g.arc(x, y, r, 0, 7); if (colour) { g.fillStyle = colour; g.fill(); } if (edge) { g.strokeStyle = edge; g.lineWidth = 1.5; g.stroke(); } };
 
+// ---- the calculation, and the three places to cut it; the pictures are every third reading of one pass
+const CUTS = `.cuts { display: grid; grid-template-columns: minmax(0, 1fr) 2.6rem minmax(0, 1fr) 2.6rem minmax(0, 1fr); }
+.cuts > div { display: grid; grid-template-rows: subgrid; grid-row: 1 / span 5; justify-items: center; text-align: center; }
+.cuts b { font-size: 0.9rem; } .cuts p { margin: 0; color: var(--muted); line-height: 1.4; } .cuts p b { color: var(--ink); font-size: inherit; }
+.cuts > div > svg { max-width: 15rem; margin: 0.3rem 0; border: 1px solid var(--rule); border-radius: 6px; }
+.cuts .sum { font: 1.05rem Georgia, "Times New Roman", serif; color: var(--ink); white-space: nowrap; } .cuts .sum sub { font-size: 0.65em; }
+.cuts .drop { width: 2px; height: 2.4rem; margin: 0.5rem 0; background: var(--k); position: relative; }
+.cuts .drop::after { content: ""; position: absolute; left: -5px; bottom: -2px; border: 6px solid transparent; border-top: 9px solid var(--k); border-bottom: 0; }
+.cuts .then { grid-row: 2; align-self: center; justify-self: center; width: 1.8rem; height: 2px; background: var(--muted); position: relative; }
+.cuts .then::after { content: ""; position: absolute; right: -2px; top: -5px; border: 6px solid transparent; border-left: 9px solid var(--muted); border-right: 0; }
+@media (max-width: 640px) {
+  .cuts { grid-template-columns: minmax(0, 1fr); }
+  .cuts > div { grid-row: auto; grid-template: "name name" auto "picture words" 1fr "sum words" auto / 8.5rem minmax(0, 1fr); column-gap: 2.6rem; text-align: left; justify-items: start; align-items: center; }
+  .cuts > div > b { grid-area: name; } .cuts > div > svg { grid-area: picture; } .cuts .sum { grid-area: sum; justify-self: center; } .cuts .words { grid-area: words; }
+  .cuts .drop { grid-area: picture; justify-self: end; width: 1.7rem; height: 2px; margin: 0 -2.2rem 0 0; }
+  .cuts .drop::after { left: auto; right: -2px; bottom: -5px; border: 6px solid transparent; border-left: 9px solid var(--k); border-right: 0; }
+  .cuts .then { grid-row: auto; justify-self: start; width: 2px; height: 1.5rem; margin: 0.6rem 0 0.8rem 4.2rem; }
+  .cuts .then::after { right: -5px; top: auto; bottom: -2px; border: 6px solid transparent; border-top: 9px solid var(--muted); border-bottom: 0; }
+}`;
+function cuts(box, alt) {
+  const third = (_, i) => i % 3 === 0, at0 = DATA.pass.x.filter(third), y = DATA.pass.y.filter(third), end = at0.at(-1), k = (d) => P.sd ** 2 * matern(d, P.ell), W = 200, H = 116;
+  const L = cholesky(at0.map((a, i) => at0.map((b, j) => k(a - b) + (i === j ? S2 : 0)))), z = forward(L, y), xs = range(0, Math.floor(end / 5) * 5, 5), px = xs.map((x) => 10 + (x / end) * (W - 20)), up = (v) => 72 - v * 1.05;
+  const known = xs.map((x) => { const w = forward(L, at0.map((a) => k(a - x))); return [dotted(w, z), Math.sqrt(Math.max(P.sd ** 2 - dotted(w, w), 0))]; });
+  const side = 96 / at0.length, away = range(0, 250, 5);
+  const pictures = {
+    bet: line(`M14,${H - 18}H${W - 10}`, "rule", 1) + line(path(away.map((d) => 14 + (d / 250) * (W - 24)), away.map((d) => H - 18 - 84 * matern(d, P.ell))), "ink", 2) + text(W - 10, H - 5, "distance", "end") + text(W - 10, 22, "how alike", "end"),
+    sum: at0.flatMap((a, i) => at0.map((b, j) => `<rect x="${(52 + j * side).toFixed(1)}" y="${(10 + i * side).toFixed(1)}" width="${(side + 0.3).toFixed(1)}" height="${(side + 0.3).toFixed(1)}" fill="var(--ink)" opacity="${matern(a - b, P.ell).toFixed(2)}"/>`)).join("") + `<rect x="52" y="10" width="96" height="96" fill="none" stroke="var(--rule)"/>`,
+    answer: fill(area(px, known.map(([m, s]) => up(m - 2 * s)), known.map(([m, s]) => up(m + 2 * s))), "ink") + line(path(px, known.map(([m]) => up(m))), "ink", 1.8) + at0.map((x, i) => dot(10 + (x / end) * (W - 20), up(y[i]), "ink", 2.2)).join(""),
+  };
+  make("style", box, "", CUTS); const all = make("div", box, "cuts"); all.setAttribute("role", "group"); all.setAttribute("aria-label", alt);
+  const stage = (name, picture, sum, colour, cut, how, warns) => {
+    if (all.children.length) make("i", all, "then"); const s = make("div", all); s.style.setProperty("--k", `var(--${colour})`); make("b", s, "", name);
+    s.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${pictures[picture]}</svg><span class="sum">${sum}</span>`); make("i", s, "drop");
+    const w = make("div", s, "words"); make("b", w, "", cut); make("p", w, "", how); const p = make("p", w, "", "Who warns you: "); make("b", p, "", warns);
+  };
+  stage("The bet", "bet", "<i>k</i>(<b>x</b>, <b>x</b>′)", "f1", "Approximate the model", "Change the bet, then solve it exactly.", "nobody");
+  stage("The calculation", "sum", "(<b>K</b> + <i>σ</i><sub>ε</sub>²<b>I</b>)⁻¹<b>y</b>", "f4", "Approximate the solver", "Keep the bet, stop when close enough.", "the residual, what is left to do");
+  stage("The answer", "answer", "<i>p</i>(<b>f</b> ∣ <b>y</b>)", "f3", "Approximate the posterior", "Keep the bet, look for a simpler answer.", "the bound, how good the summary is");
+}
+
 // ---- ten days of tracks
 function tracks(box, alt) {
   const order = [...Array(N).keys()].sort((a, b) => T[a] - T[b]), last = 9.92; let now = last, timer = 0;
@@ -269,7 +309,7 @@ function clock(box, alt) {
   size.input.oninput = go; go();
 }
 
-const FIGURES = { tracks, exact, ways, neighbours, strip, flag, clock };
+const FIGURES = { cuts, tracks, exact, ways, neighbours, strip, flag, clock };
 
 export default {
   async render({ model, el }) {
