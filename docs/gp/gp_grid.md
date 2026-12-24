@@ -10,13 +10,9 @@ keywords: ["Gaussian processes", "Kronecker product", "Roth's lemma", "eigendeco
 
 +++ {"part": "abstract"}
 
-When every thermometer is read on every day, the readings fill a complete table. If the model is separable too, the covariance of the whole table is a product of two small matrices, one for the days and one for the depths, and we never have to build the big one. We get the exact map, its error bars and the score from two small eigendecompositions. Then a thermometer goes silent for 75 days, and we repair that exactly as well.
+When every thermometer is read on every day, the readings fill a complete table. If the model is separable too, the covariance of the whole table is a product of two small matrices, one for the days and one for the depths, and we never have to build the big one. We get the exact map, its error bars and the score from two small eigendecompositions. Then a thermometer goes silent for 75 days, and we repair that exactly as well. At the end we test the model on thermometers that we hide from it, and we see what the product costs us: its error bars are about twice too wide.
 
 +++
-
-:::{warning} Draft for the format
-No experiment has been run yet. A figure with a dashed orange frame and the word **FILLER** shows invented numbers, and **▢▢** in the text or in a table is a result that is still missing. Everything else is meant to stay: the readings themselves, the counts of days and multiplications, the equations, and the code (it runs on the real readings with a first guess of the settings).
-:::
 
 (gp-grid-problem)=
 ## The problem
@@ -119,7 +115,7 @@ $$
 k((t, s), (t', s')) = k_t(t, t') k_s(s, s')
 $$ (gp-grid-eq-separable)
 
-Let's assume that the {term}`kernel <Kernel>` is {term}`separable <Separable kernel>`: a product of one kernel for the days and one for the depths. Here $k_t$ is a Matérn-3/2 with memory $\tau$ and $k_t(t, t) = 1$, and $k_s(s, s') = a(s) a(s') \rho(s, s')$ has one size $a$ for each thermometer, in °C, and a Matérn-3/2 correlation $\rho$ with reach $\ell$.
+Let's assume that the {term}`kernel <Kernel>` is {term}`separable <Separable kernel>`: a product of one kernel for the days and one for the depths. Here $k_t(t, t') = \exp(-|t - t'| / \tau)$ with memory $\tau$. For the depths, $k_s(s, s') = a(s) a(s') \exp(-|\tilde{s} - \tilde{s}'| / \ell)$ has one size $a$ for each thermometer, in °C, and a reach $\ell$ in the stretched depth $\tilde{s} = \log(1 + s / 50 \text{ m})$, where the first metres count for more than the last.
 :::
 
 :::{aside}
@@ -155,6 +151,8 @@ with independent errors of one size $\sigma_\varepsilon$, for day $i = 1, \dots,
 :::{aside}
 **A3 breaks** if some thermometers are noisier than others. One noise per depth is still fine, see [the tip in Step 3](#gp-grid-tip-noise).
 :::
+
+Why the exponential, and not something smoother? We let the score decide ([below](#gp-grid-kernels)), and the water under the buoy turns out to be rough.
 
 Notice that A1 says nothing about $k_s$ being smooth, stationary or even a formula. Any valid covariance between ten depths will do. This is useful, since the ocean at 60 m swings by 4.5 °C and at 500 m by 0.3 °C, and no stationary kernel would allow that.
 
@@ -196,7 +194,7 @@ The big matrix would have 36 million entries. The two small ones have 360,100 to
 
 :::{dropdown} Code: the two small matrices
 
-The settings in `theta` are a first guess, and the fit starts from it. We give each depth its own size, and we stretch the depths so that the first metres count for more than the last.
+The settings in `theta` are the best ones, which we find [further down](#gp-grid-solved). We give each depth its own size, and we stretch the depths so that the first metres count for more than the last.
 
 ```python
 import kernellib as kl
@@ -214,7 +212,7 @@ Y = jnp.asarray(grid.to_numpy()) - mean
 # K_t = [k_t(tᵢ, tⱼ)]: how alike two days are, 1 on the diagonal
 # (A,), (B,) → (A, B)
 def time_factor(days_a, days_b, theta):
-    kernel = kl.Matern(nu=1.5, lengthscale=jnp.exp(theta["log_memory"]))
+    kernel = kl.Matern(nu=0.5, lengthscale=jnp.exp(theta["log_memory"]))
     return kernel(days_a[:, None], days_b[:, None])
 
 
@@ -222,8 +220,8 @@ def time_factor(days_a, days_b, theta):
 # K_s = [aᵢ aⱼ k_s(wᵢ, wⱼ)]: how alike two depths are, in °C²
 # (A,), (B,) → (A, B)
 def depth_factor(depths_a, depths_b, theta):
-    kernel = kl.Matern(nu=1.5, lengthscale=jnp.exp(theta["log_reach"]))
-    # w(s) = log(1 + s / 50 m): the first metres count more than the last
+    kernel = kl.Matern(nu=0.5, lengthscale=jnp.exp(theta["log_reach"]))
+    # s̃ = log(1 + s / 50 m): the first metres count more than the last
     stretched_a = jnp.log1p(depths_a / 50.0)
     stretched_b = jnp.log1p(depths_b / 50.0)
     # a(s): one size per thermometer, a straight line between them
@@ -233,12 +231,13 @@ def depth_factor(depths_a, depths_b, theta):
     return size_a[:, None] * alike * size_b[None, :]
 
 
-# a first guess, not a fit
+# the best settings, from the fit further down
+SIZES = [1.086, 1.102, 1.805, 2.708, 3.050, 4.233, 3.977, 3.315, 0.814, 0.555]
 theta = {
-    "log_memory": jnp.log(30.0),
-    "log_reach": jnp.log(1.0),
-    "log_size": jnp.log(jnp.std(Y, axis=0)),
-    "log_noise": jnp.log(0.3),
+    "log_memory": jnp.log(40.41),
+    "log_reach": jnp.log(0.338),
+    "log_size": jnp.log(jnp.asarray(SIZES)),
+    "log_noise": jnp.log(0.02),
 }
 K_t = time_factor(days, days, theta)
 K_s = depth_factor(depths, depths, theta)
@@ -359,11 +358,11 @@ So the Gaussian process is a filter. A sheet with a lot more variance than the n
 
 {
   "figure": "patterns",
-  "alt": "Filler. A pattern in time along the top, a pattern in depth on the left, and their product as a coloured sheet. Below it, the share of this sheet that the map keeps"
+  "alt": "A pattern in time along the top, a pattern in depth on the left, and their product as a coloured sheet. Below it, the share of this sheet that the map keeps, which falls when the noise is raised"
 }
 :::
 
-Choose one pattern from each side. The first few are slow and deep, and the map keeps them. Further up they are wiggles, and it doesn't.
+Choose one pattern from each side of our cable. The first few are slow and reach over many depths, and further up they are wiggles. Our thermometers have so little noise that the map keeps nearly all of them. Raise the noise, and the wiggles go first.
 ::::
 
 The price is two eigendecompositions, which grow like $N_t^3 + N_s^3$ and not like $(N_t N_s)^3$.
@@ -428,11 +427,11 @@ where $r_{pq}$ is how much the readings have taught us about this place. This do
 
 {
   "figure": "field",
-  "alt": "Filler. A map of temperature from the surface to 200 m over 600 days, with warm water that reaches down in 1997. A second view shows an error bar that is small at the thermometers and larger between them"
+  "alt": "A map of temperature from the surface to 200 m over 600 days. Warm water fills the upper 40 m in 1996 and reaches below 120 m at the end of 1997. A second view shows an error bar that is almost zero at the thermometers and up to 2.4 °C between them"
 }
 :::
 
-The upper 200 m on every day. Switch to the error bar: it is small at each thermometer and grows in between.
+The upper 200 m on every day, from ten thermometers. Switch to the error bar: it is almost zero at each thermometer and grows in between, up to 2.4 °C in the 40 m gap around 80 m.
 ::::
 
 :::{dropdown} Code: the map on every day, every 5 m
@@ -478,14 +477,14 @@ The first term asks if each pattern is as large as the model expects, and the se
 
 {
   "figure": "dial",
-  "alt": "Filler. The score against the memory in time as a curve with one maximum, with its two parts and the slope at the chosen point"
+  "alt": "The score against the memory in time as a curve with one maximum at 40 days, with its two parts and the slope at the chosen point"
 }
 :::
 
-Move the memory and follow the orange slope. This is all that the optimiser sees.
+Move the memory, with all other settings held, and follow the orange slope. A longer memory makes a simpler model that fits less well, and the best trade is at 40 days.
 ::::
 
-To climb we need the gradient, and here is a trap. If we let autodiff go through the eigendecomposition, it needs the derivative of the eigenvectors, which contains $1 / (\gamma_i - \gamma_{i'})$. A smooth kernel has a lot of eigenvalues that are zero up to rounding. Their differences are rounding errors, and we divide by them. The value of the score is right to the last digit, the gradient can be off by a factor of two, and nothing warns you.
+To climb we need the gradient, and here is a trap. If we let autodiff go through the eigendecomposition, it needs the derivative of the eigenvectors, which contains $1 / (\gamma_i - \gamma_{i'})$. A smooth kernel has a lot of eigenvalues that are zero up to rounding. Their differences are rounding errors, and we divide by them. The value of the score is right to the last digit, the gradient can be off by a factor of two, and nothing warns you. (On a grid of $25 \times 25$ with a Gaussian kernel, autodiff gives −285 where −153 is right, see [gaussx#989](https://github.com/jejjohnson/gaussx/issues/989).) Our exponential is rough, so its eigenvalues are far enough apart and it would get away with it. But you don't want your optimiser to depend on that.
 
 But the eigenvectors are only a tool, and the score doesn't depend on which ones we take inside a group of equal eigenvalues. So we don't need their derivative at all. With $\vect{w} = \mat{A}^{-1} \vect{y} \in \mathbb{R}^{N}$ (this is $\gvect{\alpha}$ as one long vector), and $\partial$ for the derivative with respect to one of the settings, the gradient of any Gaussian score is
 
@@ -541,15 +540,96 @@ print(jnp.allclose(value, library))
 
 | Setting | Symbol | Best value | Unit |
 |:--|:--|--:|:--|
-| Size at 1, 60 and 500 m | $a$ | ▢▢, ▢▢, ▢▢ | °C |
-| Memory in time | $\tau$ | ▢▢ | days |
-| Reach in depth, at 60 m | $\ell$ | ▢▢ | m |
-| Noise | $\sigma_\varepsilon$ | ▢▢ | °C |
-| Score |  | ▢▢ | nats |
-| Error at a thermometer that we hide, one depth at a time |  | ▢▢ | °C |
-| Of these, inside two error bars |  | ▢▢ | % |
+| Size at 1, 60, 100 and 500 m | $a$ | 1.1, 3.0, 4.2, 0.6 | °C |
+| Memory in time | $\tau$ | 40 | days |
+| Reach in depth, near 60 m | $\ell$ | 37 | m |
+| Noise | $\sigma_\varepsilon$ | 0.02 (the least we allow) | °C |
+| Score |  | −2,124 | nats |
 
-**What these numbers say about the Pacific.** The memory of ▢▢ days tells us ▢▢ (we expect to compare it with the waves that cross the basin along the equator, and with the month or so of a tropical instability wave). The reach of ▢▢ m says how far one thermometer can speak for its neighbours. The noise of ▢▢ °C is not the error of the instrument, which is much smaller. It is everything that changes from one day to the next and that the model can't follow, such as internal waves that lift the thermocline.
+**What these numbers say about the Pacific.** The sizes follow the thermocline: the temperature moves most between 60 and 140 m, where the warm water came down, and hardly at all at 500 m. After 40 days, two readings of the same thermometer still have a correlation of $e^{-1}$, about 0.37. And one thermometer can speak for its neighbours over a few tens of metres, so the cable is only just dense enough.
+
+The noise needs an honest word. The score would like it to be zero, because a daily mean of a good thermometer has no scatter that this model can tell from real weather. We don't let it go below 0.02 °C, which is the accuracy that [NOAA gives for the better ones](https://pmel.noaa.gov/gtmba/node/18). So on this cable the noise is nearly nothing. The two eigendecompositions don't care, and with a satellite or a cheap sensor they are the part that you can't do without.
+
+(gp-grid-kernels)=
+**How rough is the water?** We fitted all settings again for a smoother kernel on each side, the Matérn-3/2, which has a slope everywhere:
+
+| Kernel in time | Kernel in depth | Memory, days | Noise, °C | Score, nats |
+|:--|:--|--:|--:|--:|
+| exponential | exponential | 40 | 0.02 | **−2,124** |
+| exponential | Matérn-3/2 | 51 | 0.02 | −2,221 |
+| Matérn-3/2 | exponential | 3.9 | 0.09 | −2,977 |
+| Matérn-3/2 | Matérn-3/2 | 5.1 | 0.15 | −3,098 |
+
+A smooth curve in time is worse by more than 850 nats. The temperature at the thermocline jumps by degrees from one day to the next, since internal waves lift and drop it. To follow that, a smooth kernel has to shorten its memory to a few days and call the rest noise.
+
+:::{dropdown} Code: fit the settings
+
+```python
+from jax.flatten_util import ravel_pytree
+from scipy.optimize import minimize
+
+# a first guess
+start = {
+    "log_memory": jnp.log(30.0),
+    "log_reach": jnp.log(0.5),
+    "log_size": jnp.log(jnp.std(Y, axis=0)),
+    "log_noise": jnp.log(0.1),
+}
+flat, unflatten = ravel_pytree(start)
+climb = jax.jit(jax.value_and_grad(lambda v: -score(unflatten(v), Y)))
+# the noise may not go below 0.02 °C
+lowest = unflatten(jnp.full(flat.shape, -jnp.inf)) | {"log_noise": jnp.log(0.02)}
+bounds = [(low, None) for low in np.asarray(ravel_pytree(lowest)[0])]
+found = minimize(climb, flat, jac=True, method="L-BFGS-B", bounds=bounds)
+best = unflatten(jnp.asarray(found.x))
+print(-found.fun, jnp.exp(best["log_memory"]))  # −2123.9 nats, 40.4 days
+```
+:::
+
+(gp-grid-test)=
+### Running example: Hide a thermometer
+
+Is the map right between the thermometers? We can't see it there, but we can hide a thermometer that we do have. We take one away, fit all settings again without it, and predict its 600 days from the other nine. We do this for the eight depths from 10 to 200 m.
+
+::::{figure}
+:label: fig-gp-grid-hidden
+
+:::{anywidget} figures/grid.mjs
+:css: figures/start.css
+
+{
+  "figure": "hidden",
+  "alt": "Daily temperature at a hidden depth as a black line, with the guess from the other thermometers in blue and a wide band around it. The guess follows the black line, and the band is about twice as wide as the errors"
+}
+:::
+
+Choose the thermometer to hide. The guess follows the big swings of the El Niño at every depth. The band is a lot wider than it needs to be.
+::::
+
+| Hidden | Our error | The simple rival | Its error | Mean error bar | Inside two error bars |
+|:--|--:|:--|--:|--:|--:|
+| One thermometer, 10 to 200 m | 1.01 °C | a straight line between the neighbours | 1.01 °C | 2.0 °C | 99.9 % |
+| 40 days at 80 m, six times | 0.57 °C | a straight line between the neighbours | 0.58 °C | 1.2 °C | 100 % |
+
+The errors are root mean squares. For the second row we bring back the thermometer at 80 m, hide 40 of its good days at a time, and patch them as in [Step 6](#gp-grid-step-6). A straight line in **time** through these gaps is off by 1.17 °C.
+
+So overall our Gaussian process is as good as a straight line between the neighbours, and not better. It wins at 140 and 200 m, where the gaps are wide, and it loses from 45 to 120 m, right in the thermocline. This is not a bug, and we can read it off [Eq. %s](#gp-grid-eq-mean). Without noise, $\gvect{\alpha} = \mat{K}_t^{-1} \mat{Y} \mat{K}_s^{-1}$, and on the days that we have measured $\mat{K}_{*t} = \mat{K}_t$. So the two time matrices cancel:
+
+$$
+\mat{M}_* = \mat{K}_t \mat{K}_t^{-1} \mat{Y} \mat{K}_s^{-1} \mat{K}_{*s}^\top = \mat{Y} \mat{K}_s^{-1} \mat{K}_{*s}^\top
+$$ (gp-grid-eq-cancel)
+
+Each day is a weighted mean of the readings **of that day**, and the other 599 days don't enter. This holds for every separable kernel on a full grid without noise, no matter how good $k_t$ is. The memory only starts to help when there is noise to average away, a hole to fill, or a whole day without readings.
+
+What we do get on top of the straight line is an error bar, and here it is about twice too wide. The table below says why. It shows how alike two neighbouring thermometers are from one day to the next, how alike their monthly means are, and what the model believes:
+
+| Neighbours | Day to day | Month to month | The model |
+|:--|--:|--:|--:|
+| 25 and 45 m | 0.37 | 0.99 | 0.50 |
+| 60 and 100 m | 0.30 | 0.94 | 0.40 |
+| 120 and 140 m | 0.62 | 0.98 | 0.72 |
+
+The slow changes move the whole cable together, while the daily ones are almost private to each depth. A product has only **one** $\mat{K}_s$ for both. It settles close to the daily answer, since there are a lot more days than months, and then it thinks that a neighbour knows less about the slow changes than it really does. This is [A1](#gp-grid-a1) failing. The repair is a sum of two products, one slow and one fast, and that is the next tutorial, 3.4 in [chapter 3](#gp-ch3).
 
 (gp-grid-step-6)=
 ### Step 6: One missing reading, and how to patch it
@@ -609,14 +689,14 @@ All blocks of $\mat{P}$ come from [Step 3](#gp-grid-step-3): column $m$ of $\mat
 
 {
   "figure": "silent",
-  "alt": "Filler line. The real daily readings at 80 m from April to September 1997 with two gaps, and an invented curve through the gaps with a band that is wider inside them"
+  "alt": "The daily readings at 80 m from April to September 1997 with two gaps. A curve fills the gaps and follows the wiggles of the thermometers at 60 and 100 m, with a band that is widest in the middle of each gap"
 }
 :::
 
-The thermometer at 80 m in 1997, with its two gaps. The neighbours at 60 and 100 m kept working, and they are why the band doesn't open up more.
+The thermometer at 80 m in 1997, with its two gaps filled from all other readings. The curve gets its wiggles from the neighbours at 60 and 100 m, which kept working, and its ends from the last and first days at 80 m.
 ::::
 
-To check it, we hide 75 days that the thermometer **did** measure, and predict them from the others: the error is ▢▢ °C, with ▢▢ % inside two error bars. A straight line through the gap is off by ▢▢ °C.
+Here the memory in time does help. [Eq. %s](#gp-grid-eq-cancel) needs a complete table, and with a hole in it the days before and after count too. We have already tested this on 40 good days at a time ([above](#gp-grid-test)): the patch is off by 0.57 °C, and a straight line in time by twice as much.
 
 This is good as long as the holes are few, since we need one solve per hole and then $M^3$. A satellite image with half of its pixels under clouds has far too many. Then we go for an iterative solver, which only needs products and not an inverse: multiply on the full grid, and mask. This is [chapter 8](#gp-ch8), and 8.4 is exactly this case.
 
@@ -631,6 +711,7 @@ day_of, depth_of = jnp.nonzero(holes)
 # a hole gets the value 0; the patch below makes sure that it doesn't matter
 Y_11 = jnp.where(holes, 0.0, with_80 - jnp.nanmean(with_80, axis=0))
 
+# the size at 80 m is a straight line between its neighbours here
 gamma_s, Q_s = jnp.linalg.eigh(depth_factor(depths_11, depths_11, theta))
 Gamma = jnp.outer(gamma_t, gamma_s)
 
@@ -655,15 +736,17 @@ print(jnp.abs(alpha[day_of, depth_of]).max() < 1e-9)
 (gp-grid-cost)=
 ## What it costs
 
-These are estimates and not timings. They come from measured cost rules for one Cholesky factor and one eigendecomposition on a workstation, scaled up to our sizes. We will replace them when we have run it.
+We timed one score on a cloud machine with four cores, the settings and the readings as above. Both ways give the same −2,123.8539 nats.
 
 | Job | Dense | Two small ones |
 |:--|--:|--:|
-| Numbers to store | 36,000,000 | 360,100 |
-| Memory for one score, our 6,000 readings | about 0.9 GB | about 15 MB |
-| Time for one score, our 6,000 readings | about 3.5 s | about 0.04 s |
-| Memory for ten years of the same cable, 36,500 readings | about 32 GB | about 0.5 GB |
-| Time for ten years of the same cable | about 13 min | about 4 s |
+| Numbers in the covariance | 36,000,000 | 360,100 |
+| Memory for one score, our 6,000 readings | 576 MB | 14 MB |
+| Time for one score, our 6,000 readings | 0.63 s | 0.03 s |
+| Memory for ten years of the same cable, 36,500 readings | about 21 GB (not run) | 0.53 GB |
+| Time for ten years of the same cable | about 2.5 min (not run) | 2.4 s |
+
+The two that we did not run are scaled up from our 6,000 readings, the memory with $N^2$ and the time with $N^3$. A fit needs a few dozen scores. For the ten years that is two minutes against an afternoon.
 
 The time of the second column is almost only the 600 days. This is typical: **the longest side decides**. When one side is very long, like ten years of hourly data, give that side to a [Kalman filter](#gp-state-space) and keep the other side as it is.
 
@@ -674,13 +757,16 @@ And nothing stops at two sides. This cable has neighbours all along the equator.
 
 | Assumption | Fails when | Then use |
 |:--|:--|:--|
-| [A1](#gp-grid-a1), separable | the depths behave differently in different seasons, or a signal travels: down the cable, or along the equator | a sum of two products, which is 3.4 in [chapter 3](#gp-ch3) |
+| [A1](#gp-grid-a1), separable | slow and fast changes reach over different depths ([ours do](#gp-grid-test)) | a sum of two products, which is 3.4 in [chapter 3](#gp-ch3) |
+| [A1](#gp-grid-a1), separable | the depths behave differently in different seasons, or a signal travels: down the cable, or along the equator | settings that change in time, or a kernel that knows the speed |
 | [A2](#gp-grid-a2), complete | a few readings are missing | [the patch](#gp-grid-step-6) |
 | [A2](#gp-grid-a2), complete | many are missing, or the places are scattered | an iterative solver with a mask ([chapter 8](#gp-ch8)) |
 | [A3](#gp-grid-a3), one noise | each depth has its own | [divide by it first](#gp-grid-tip-noise) |
 | [A3](#gp-grid-a3), one noise | each reading has its own | an iterative solver, as for many holes |
 
-The first row deserves a word, because we know that it is wrong here. In 1996 the thermocline was at about 40 m, and there the thermometers at 25 and 60 m told different stories. At the end of 1997 it was at 130 m, and the same two were in the same warm water. One $\mat{K}_s$ for all 600 days has to be a compromise between these. We will test how much it costs us: fit each half of the record on its own and compare the scores (▢▢ nats). If it is a lot, the honest answer is to pay for a richer model, and not to keep the product because it is cheap.
+The second row deserves a word, because we know that it is wrong here too. In 1996 the thermocline was at about 40 m, and there the thermometers at 25 and 60 m told different stories. At the end of 1997 it was at 130 m, and the same two were in the same warm water. One $\mat{K}_s$ for all 600 days has to be a compromise between these.
+
+How much does this cost us? We cut the record into two halves of 300 days and fit them once with shared settings and once with settings of their own. The score goes from −2,061 to −999 nats, which is a lot for 13 more settings. The first half wants its largest size at 60 m (2.1 °C) and the second half at 120 m (3.7 °C), so the thermocline is what the settings are chasing. The honest answer is to pay for a richer model, and not to keep the product because it is cheap.
 
 (gp-grid-which)=
 ## Which one to use
@@ -721,6 +807,7 @@ Thermocline
 | Symbol | Meaning | Shape | Unit |
 |:--|:--|:--|:--|
 | $t$, $s$ | day, depth | $\mathbb{R}$ | days, m |
+| $\tilde{s}$ | stretched depth, $\log(1 + s / 50 \text{ m})$ | $\mathbb{R}$ | — |
 | $N_t$, $N_s$, $N$, $M$ | days, depths, places on the grid, holes | — | — |
 | $\mat{Y}$, $\vect{y}$ | readings minus the mean of their depth, as a table and row by row | $\mathbb{R}^{N_t \times N_s}$, $\mathbb{R}^{N}$ | °C |
 | $\mat{K}_t$, $\mat{K}_s$ | covariance of the days, and of the depths | $\mathbb{R}^{N_t \times N_t}$, $\mathbb{R}^{N_s \times N_s}$ | —, °C² |
@@ -734,4 +821,4 @@ Thermocline
 | $a$, $\tau$, $\ell$, $\sigma_\varepsilon$, $\gvect{\theta}$ | size of each depth, memory, reach, noise, and all 13 together | $\mathbb{R}^{N_s}$, $\mathbb{R}$, $\mathbb{R}$, $\mathbb{R}$, $\mathbb{R}^{13}$ | °C, days, stretched depth, °C |
 :::
 
-The method for a full grid is from Saatçi's thesis [@saatci2012], which also treats more than two sides. The page grew out of gaussx's notebook on [a 2-D grid](https://jejjohnson.github.io/gaussx/gp-2d-grid/).
+The readings, the fits and the figures are in [GeoBench](https://github.com/jejjohnson/geobench/tree/main/reports/gp-full-grid). The method for a full grid is from Saatçi's thesis [@saatci2012], which also treats more than two sides. The page grew out of gaussx's notebook on [a 2-D grid](https://jejjohnson.github.io/gaussx/gp-2d-grid/).
