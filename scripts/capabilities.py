@@ -149,6 +149,7 @@ ALLOWED_SHARED_NAMES: dict[str, str] = {
         [
             "Constant",
             "Cosine",
+            "DerivativeIndexed",
             "Linear",
             "Matern",
             "Periodic",

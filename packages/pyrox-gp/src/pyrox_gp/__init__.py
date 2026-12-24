@@ -53,6 +53,11 @@ with a `DeprecationWarning`, and are the same class objects.
 
 import warnings
 
+from pyrox_gp._derivative import (
+    DerivativeIndexed,
+    derivative_mean,
+    derivative_noise,
+)
 from pyrox_gp._guides import (
     DeltaGuide,
     FullRankGuide,
@@ -260,6 +265,7 @@ __all__ = [
     "DecoupledInducingFeatures",
     "DecoupledPathwiseSampler",
     "DeltaGuide",
+    "DerivativeIndexed",
     "DistLikelihood",
     "ExpectationPropagation",
     "FourierInducingFeatures",
@@ -309,6 +315,8 @@ __all__ = [
     "bbmm_solver",
     "collapsed_lfr_log_prob",
     "decoder_posterior",
+    "derivative_mean",
+    "derivative_noise",
     "funk_hecke_coefficients",
     "gp_factor",
     "gp_laplace_factor",

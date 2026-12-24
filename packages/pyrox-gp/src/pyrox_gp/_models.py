@@ -257,8 +257,16 @@ class GPPrior(eqx.Module):
         K = K.at[jnp.diag_indices_from(K)].add(self.jitter)
         return _psd_operator(K)
 
-    def _noisy_operator(self, noise_var: Float[Array, ""]) -> lx.AbstractLinearOperator:
+    def _noisy_operator(
+        self, noise_var: Float[Array, ""] | Float[Array, " N"]
+    ) -> lx.AbstractLinearOperator:
         if self.matrix_free:
+            if jnp.ndim(noise_var) > 0:
+                raise ValueError(
+                    "GPPrior(matrix_free=True) takes one scalar noise_var, got "
+                    f"shape {jnp.shape(noise_var)}; use a dense prior "
+                    "(matrix_free=False) for a noise variance per observation."
+                )
             return self._matrix_free_operator(self.jitter + noise_var)
         K = self.kernel(self.X, self.X)
         K = K.at[jnp.diag_indices_from(K)].add(self.jitter + noise_var)
@@ -352,7 +360,7 @@ class GPPrior(eqx.Module):
     def log_marginal(
         self,
         y: Float[Array, " N"],
-        noise_var: Float[Array, ""],
+        noise_var: Float[Array, ""] | Float[Array, " N"],
     ) -> Float[Array, ""]:
         r"""Collapsed log marginal likelihood $\log p(y \mid X, \theta)$.
 
@@ -369,7 +377,8 @@ class GPPrior(eqx.Module):
 
         Args:
             y: Observations at the training inputs, shape ``(N,)``.
-            noise_var: Observation noise variance $\sigma^2$.
+            noise_var: Observation noise variance $\sigma^2$, one scalar or
+                one per observation (a matrix-free prior takes a scalar).
 
         Returns:
             The scalar log marginal likelihood.
@@ -391,9 +400,12 @@ class GPPrior(eqx.Module):
     def condition(
         self,
         y: Float[Array, " N"],
-        noise_var: Float[Array, ""],
+        noise_var: Float[Array, ""] | Float[Array, " N"],
     ) -> ConditionedGP:
         """Condition on Gaussian-likelihood observations ``y``.
+
+        ``noise_var`` is one scalar, or one variance per observation; a
+        matrix-free prior takes a scalar.
 
         Precomputes
         ``alpha = (K + (jitter + noise_var) * I)^{-1} (y - mu(X))`` and
@@ -569,6 +581,24 @@ def _derivative_kernel(kernel: Kernel) -> kl.AbstractKernel:
     return frozen
 
 
+def _holds_derivative_rows(kernel: kl.AbstractKernel) -> bool:
+    """Whether the kernel, or a part of a composite, reads rows ``[x, i]``."""
+
+    def is_indexed(node: object) -> bool:
+        return isinstance(node, kl.DerivativeIndexed)
+
+    return any(map(is_indexed, jax.tree.leaves(kernel, is_leaf=is_indexed)))
+
+
+def _reject_derivative_rows(kernel: kl.AbstractKernel, entry: str) -> None:
+    """Refuse a posterior on rows ``[x, i]``, whose index is not an input."""
+    if _holds_derivative_rows(kernel):
+        raise NotImplementedError(
+            f"{entry} is not available on a posterior conditioned on "
+            "DerivativeIndexed rows; use predict_gradient for the gradient of f."
+        )
+
+
 def _cross_gradient(
     kernel: kl.AbstractKernel,
     X_star: Float[Array, "M D"],
@@ -639,7 +669,7 @@ class ConditionedGP(eqx.Module):
 
     prior: GPPrior
     y: Float[Array, " N"]
-    noise_var: Float[Array, ""]
+    noise_var: Float[Array, ""] | Float[Array, " N"]
     cache: PredictionCache
     operator: lx.AbstractLinearOperator
     resolved_hyperparams: tuple[Float[Array, ""], Float[Array, ""]] | None = None
@@ -687,11 +717,23 @@ class ConditionedGP(eqx.Module):
             include_noise: Add the noise variance $\sigma^2$ the posterior
                 was conditioned on, giving the variance of a new
                 observation rather than of the latent function. The jitter
-                is not noise and is left out; the mean is unchanged.
+                is not noise and is left out; the mean is unchanged. It
+                needs one noise variance for every observation.
 
         Returns:
             The predictive mean and variance, each of shape ``(M,)``.
+
+        Raises:
+            ValueError: For ``include_noise=True`` when the posterior was
+                conditioned on a noise variance per observation, which says
+                nothing about the noise at ``X_star``.
         """
+        if include_noise and jnp.size(self.noise_var) > 1:
+            raise ValueError(
+                "predict(include_noise=True) needs one scalar noise_var, but this "
+                "GP was conditioned on one per observation; add the noise "
+                "variance of the new observations to the returned variance."
+            )
         with composite_call_context(self.prior.kernel):
             mean, var = self.predict_mean(X_star), self.predict_var(X_star)
         if include_noise:
@@ -772,6 +814,10 @@ class ConditionedGP(eqx.Module):
         ``RBF.variance`` / ``RBF.lengthscale`` for `pyrox_gp.RBF`); the
         cached $\alpha$ comes from the draw taken in `GPPrior.condition`.
 
+        A posterior conditioned on values and partials
+        (`pyrox_gp.DerivativeIndexed`) takes plain locations ``X_star`` here
+        too, without the index column.
+
         References: Johnson, Laparra, Pérez-Suay, Mahecha & Camps-Valls
         (2020), PLOS ONE 15(10): e0235885, doi:10.1371/journal.pone.0235885;
         Solak et al. (2003), NeurIPS 15; Rasmussen & Williams (2006), §9.4.
@@ -816,10 +862,26 @@ class ConditionedGP(eqx.Module):
         D = X_star.shape[-1]
         with composite_call_context(self.prior.kernel):
             k = _derivative_kernel(self.prior.kernel)
-            G = _cross_gradient(k, X_star, self.prior.X)
-        mean = einx.id(
+            if isinstance(k, kl.DerivativeIndexed):
+                # The training rows are values and partials [x, i], so the
+                # partials at X_star are rows of the same kernel, and the
+                # prior mean on those rows is already the gradient of m.
+                rows = kl.derivative_inputs(X_star, values=False)
+                G = k(rows, self.prior.X)
+                prior_mean = einx.id("(d m) -> m d", self.prior.mean(rows), d=D)
+                k = k.kernel
+            elif _holds_derivative_rows(k):
+                raise NotImplementedError(
+                    "predict_gradient needs DerivativeIndexed to be the outermost "
+                    "kernel: write DerivativeIndexed(0.5 * k1 + k2), not "
+                    "0.5 * DerivativeIndexed(k1) + DerivativeIndexed(k2)."
+                )
+            else:
+                G = _cross_gradient(k, X_star, self.prior.X)
+                prior_mean = _mean_fn_gradient(self.prior.mean_fn, X_star)
+        mean = prior_mean + einx.id(
             "(d m) -> m d", einx.dot("k n, n -> k", G, self.cache.alpha), d=D
-        ) + _mean_fn_gradient(self.prior.mean_fn, X_star)
+        )
         if cov == "none":
             return GradientPosterior(mean, None)
         P, Q = _whitened_cross(self.cache, G, G, solver=self.prior._resolved_solver())
@@ -870,7 +932,7 @@ class ConditionedGP(eqx.Module):
             ValueError: For a kernel whose GP is not mean-square
                 differentiable (see `predict_gradient`).
             NotImplementedError: For a `pyrox_gp` kernel without
-                ``frozen()``.
+                ``frozen()``, or a `pyrox_gp.DerivativeIndexed` one.
 
         Examples:
             ```python
@@ -882,6 +944,7 @@ class ConditionedGP(eqx.Module):
         D = X_star.shape[-1]
         with composite_call_context(self.prior.kernel):
             k = _derivative_kernel(self.prior.kernel)
+            _reject_derivative_rows(k, "predict_var_gradient")
             G = _cross_gradient(k, X_star, self.prior.X)
             K_cross = k(X_star, self.prior.X)
         prior_term = jax.vmap(jax.grad(lambda x: k.pairwise(x, x)))(X_star)
@@ -919,7 +982,7 @@ class ConditionedGP(eqx.Module):
             ValueError: For a kernel whose GP is not mean-square
                 differentiable (see `predict_gradient`).
             NotImplementedError: For a `pyrox_gp` kernel without
-                ``frozen()``.
+                ``frozen()``, or a `pyrox_gp.DerivativeIndexed` one.
 
         Examples:
             ```python
@@ -929,6 +992,7 @@ class ConditionedGP(eqx.Module):
         """
         with composite_call_context(self.prior.kernel):
             k = _derivative_kernel(self.prior.kernel)
+        _reject_derivative_rows(k, "predict_mean_hessian")
         kl.DerivativeIndexed(k)  # kernellib's mean-square differentiability check
         X, alpha, mean_fn = self.prior.X, self.cache.alpha, self.prior.mean_fn
 
@@ -945,7 +1009,7 @@ def gp_factor(
     name: str,
     prior: GPPrior,
     y: Float[Array, " N"],
-    noise_var: Float[Array, ""],
+    noise_var: Float[Array, ""] | Float[Array, " N"],
 ) -> None:
     """Register the collapsed GP log marginal likelihood with NumPyro.
 
