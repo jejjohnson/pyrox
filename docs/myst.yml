@@ -22,6 +22,8 @@ project:
   github: https://github.com/jejjohnson/pyrox
   authors:
     - name: J. Emmanuel Johnson
+  bibliography:
+    - references.bib
   references:
     api: http://127.0.0.1:8910/
   # Maths macros from the style-math standard; regenerate with its
@@ -75,6 +77,30 @@ project:
         - file: notebooks/02_priors/priors.md
           children:
             - file: notebooks/02_priors/00_kernel_to_prior.ipynb
+        - title: Start to finish, in four forms
+          children:
+            - file: gp/gp_moment.md
+              children:
+                - file: gp/gp_moment_gaussian.md
+                - file: gp/gp_moment_sites.md
+                - file: gp/gp_moment_joint.md
+                - file: gp/gp_moment_reference.md
+            - file: gp/gp_precision.md
+              children:
+                - file: gp/gp_precision_gaussian.md
+                - file: gp/gp_precision_other.md
+                - file: gp/gp_precision_reference.md
+            - file: gp/gp_spectral.md
+              children:
+                - file: gp/gp_spectral_gaussian.md
+                - file: gp/gp_spectral_other.md
+                - file: gp/gp_spectral_reference.md
+            - file: gp/gp_state_space.md
+              children:
+                - file: gp/gp_state_space_gaussian.md
+                - file: gp/gp_state_space_sites.md
+                - file: gp/gp_state_space_joint.md
+                - file: gp/gp_state_space_reference.md
         - title: Basics
           children:
             - file: notebooks/exact_gp_regression.ipynb
@@ -291,6 +317,7 @@ site:
   template: book-theme
   options:
     logo: assets/icon.svg
+    style: assets/site.css
     logo_text: pyrox
   # mystmd requires a full URL here (both `/reference/` and `reference/` are
   # rejected), so the deployed location is hard-coded the way `repo_url` is in

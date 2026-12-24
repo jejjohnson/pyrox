@@ -19,6 +19,15 @@ Claude Code users can install the `pyrox` plugin: `/plugin marketplace add jejjo
 - [Building with agents](https://jejjohnson.github.io/pyrox/agents/): the Claude Code plugin, this file, and rules to paste into your project's AGENTS.md
 - [Regression masterclass: eqx.tree_at](https://jejjohnson.github.io/pyrox/regression-masterclass-treeat/), [PyroxModule](https://jejjohnson.github.io/pyrox/regression-masterclass-pyrox-sample/), [Parameterized](https://jejjohnson.github.io/pyrox/regression-masterclass-parameterized/): one model, three patterns
 
+## Gaussian processes, start to finish
+
+One problem on real data in each form of a GP: the model, every inference scheme, the solved example, checks and costs. Each start page links its other parts and a reference page.
+
+- [Moment](https://jejjohnson.github.io/pyrox/gp-moment/): the dense covariance, up to a few thousand points
+- [Precision](https://jejjohnson.github.io/pyrox/gp-precision/): sparse precision matrices, maps
+- [Spectral](https://jejjohnson.github.io/pyrox/gp-spectral/): a few hundred waves, smooth fields
+- [State space](https://jejjohnson.github.io/pyrox/gp-state-space/): Kalman filters, long time series
+
 ## API reference
 
 - [Overview](https://jejjohnson.github.io/pyrox/reference/)
