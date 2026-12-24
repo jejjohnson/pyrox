@@ -53,10 +53,11 @@ project:
           title: Building with agents
         - file: capabilities.md
           title: Capability index
-    - file: notebooks/tutorials.md
-      children:
-        - file: equations.md
-    - title: Core (pyrox)
+    # The three tutorial series below follow the parts, chapters and numbers of their
+    # contents pages (`notebooks/tutorials.md`, `nn/neural-network-uncertainty.md`,
+    # `xtreme/extremes-and-events.md`). A new page goes under its chapter there; a
+    # chapter without a page yet is only on the contents page.
+    - title: Writing models (pyrox)
       children:
         - title: Three ways to write a model
           children:
@@ -72,215 +73,271 @@ project:
               title: Ensemble primitives
             - file: notebooks/ensemble_runner_tutorial.ipynb
               title: EnsembleMAP and EnsembleVI
-    - title: Gaussian processes (pyrox-gp)
+    - title: Gaussian processes
       children:
-        - file: gp/gp_start.md
+        - file: notebooks/tutorials.md
+          title: "Contents: the whole plan"
           children:
-            - file: gp/gp_start_forms.md
-            - file: gp/gp_start_cheap.md
-            - file: gp/gp_start_reference.md
-        - file: gp/gp_approx.md
+            - file: equations.md
+        - title: I · One Gaussian, four forms
           children:
-            - file: gp/gp_approx_solver.md
-            - file: gp/gp_approx_simpler.md
-            - file: gp/gp_approx_posterior.md
-            - file: gp/gp_approx_reference.md
-        - file: gp/gp_unknowns.md
-          children:
-            - file: gp/gp_unknowns_prior.md
-            - file: gp/gp_unknowns_settings.md
-            - file: gp/gp_unknowns_data.md
-            - file: gp/gp_unknowns_reference.md
-        - file: gp/gp_many.md
-          children:
-            - file: gp/gp_many_mixed.md
-            - file: gp/gp_many_physics.md
-            - file: gp/gp_many_stacked.md
-            - file: gp/gp_many_reference.md
-        - file: notebooks/02_priors/priors.md
-          children:
-            - file: notebooks/02_priors/00_kernel_to_prior.ipynb
-        - title: Start to finish, in four forms
-          children:
-            - file: gp/gp_moment.md
+            - file: gp/gp_start.md
+              title: "1 · One process, four forms"
               children:
-                - file: gp/gp_moment_gaussian.md
-                - file: gp/gp_moment_sites.md
-                - file: gp/gp_moment_joint.md
-                - file: gp/gp_moment_reference.md
-            - file: gp/gp_precision.md
+                - file: gp/gp_start_forms.md
+                - file: gp/gp_start_cheap.md
+                - file: gp/gp_start_reference.md
+            - file: notebooks/02_priors/priors.md
+              title: "2 · From a kernel to a prior"
               children:
-                - file: gp/gp_precision_gaussian.md
-                - file: gp/gp_precision_other.md
-                - file: gp/gp_precision_reference.md
-            - file: gp/gp_spectral.md
+                - file: notebooks/02_priors/00_kernel_to_prior.ipynb
+                  title: "2.1 Draws, and checking the prior"
+            - title: "3 · Moment"
               children:
-                - file: gp/gp_spectral_gaussian.md
-                - file: gp/gp_spectral_other.md
-                - file: gp/gp_spectral_reference.md
-            - file: gp/gp_state_space.md
+                - file: gp/gp_moment.md
+                  title: "Start to finish: weather stations"
+                  children:
+                    - file: gp/gp_moment_gaussian.md
+                    - file: gp/gp_moment_sites.md
+                    - file: gp/gp_moment_joint.md
+                    - file: gp/gp_moment_reference.md
+                - file: notebooks/exact_gp_regression.ipynb
+                  title: "3.1 Exact regression"
+                - file: notebooks/gp_derivatives.ipynb
+                  title: "3.2 Predicting and observing gradients"
+            - title: "4 · Precision"
               children:
-                - file: gp/gp_state_space_gaussian.md
-                - file: gp/gp_state_space_sites.md
-                - file: gp/gp_state_space_joint.md
-                - file: gp/gp_state_space_reference.md
-        - title: Basics
+                - file: gp/gp_precision.md
+                  title: "Start to finish: sea-surface temperature"
+                  children:
+                    - file: gp/gp_precision_gaussian.md
+                    - file: gp/gp_precision_other.md
+                    - file: gp/gp_precision_reference.md
+            - title: "5 · Spectral"
+              children:
+                - file: gp/gp_spectral.md
+                  title: "Start to finish: tropical sea level"
+                  children:
+                    - file: gp/gp_spectral_gaussian.md
+                    - file: gp/gp_spectral_other.md
+                    - file: gp/gp_spectral_reference.md
+                - file: notebooks/spectral_kernel_models.ipynb
+                  title: "5.2 Spectral kernels"
+            - title: "6 · State space"
+              children:
+                - file: gp/gp_state_space.md
+                  title: "Start to finish: the Florida Current"
+                  children:
+                    - file: gp/gp_state_space_gaussian.md
+                    - file: gp/gp_state_space_sites.md
+                    - file: gp/gp_state_space_joint.md
+                    - file: gp/gp_state_space_reference.md
+                - file: notebooks/ssm/markov_gp_sde_kernels.ipynb
+                  title: "6.1 SDE kernels"
+                - file: notebooks/ssm/markov_gp_kalman.ipynb
+                  title: "6.1 Kalman and RTS smoothing"
+                - file: notebooks/ssm/markov_gp_training.ipynb
+                  title: "6.2 Training"
+                - file: notebooks/ssm/ssm_hierarchical_sites.ipynb
+                  title: "6.4 Many sites"
+                - file: notebooks/ssm/ssm_shared_plus_site.ipynb
+                  title: "6.4 Regional plus local"
+                - file: notebooks/ssm/ssm_spatial_hierarchical.ipynb
+                  title: "6.4 A spatial field and facilities"
+                - title: More examples
+                  children:
+                    - file: notebooks/ssm/ssm_one_site.ipynb
+                      title: One site
+                    - file: notebooks/ssm/ssm_ensemble.ipynb
+                      title: Ensembles
+                    - file: notebooks/ssm/ssm_nonlinear.ipynb
+                      title: Lorenz-63
+        - title: II · One posterior, three approximations
           children:
-            - file: notebooks/exact_gp_regression.ipynb
-              title: Exact regression
-            - file: notebooks/latent_gp_classification.ipynb
-              title: Latent classification
-            - file: notebooks/multioutput_gp.ipynb
-              title: Multi-output GPs
-        - title: Samples and derivatives
+            - file: gp/gp_approx.md
+              title: "Start here: one patch of ocean"
+              children:
+                - file: gp/gp_approx_solver.md
+                - file: gp/gp_approx_simpler.md
+                - file: gp/gp_approx_posterior.md
+                - file: gp/gp_approx_reference.md
+            - title: "8 · Products instead of factors"
+              children:
+                - file: notebooks/gp_solver_choices.ipynb
+                  title: "8.1 Choosing the solver"
+                - file: notebooks/gp_pathwise.ipynb
+                  title: "8.2 Pathwise sampling"
+                - file: notebooks/gp_pathwise_numpyro.ipynb
+                  title: "8.2 Pathwise sampling in NumPyro"
+            - title: "9 · A simpler prior"
+              children:
+                - file: explainers/averaging_kernel_kiss_gp.md
+                  title: "9.1 Averaging kernel vs KISS-GP"
+                - file: notebooks/random_fourier_features.ipynb
+                  title: "9.4 RFF, SSGP and VSSGP"
+                - file: notebooks/kernel_approximation.ipynb
+                  title: "9.4 Kernel approximation with random features"
+            - title: "10 · Because there is too much data"
+              children:
+                - file: notebooks/ssm/sparse_markov_gp.ipynb
+                  title: "10.6 Sparse Markov GPs"
+            - title: "11 · Because the likelihood isn't Gaussian"
+              children:
+                - file: notebooks/latent_gp_classification.ipynb
+                  title: "11.1 Latent classification"
+                - file: notebooks/advanced_gp_laplace.ipynb
+                  title: "11.3 Laplace"
+                - file: notebooks/advanced_gp_gauss_newton.ipynb
+                  title: "11.3 Gauss–Newton"
+                - file: notebooks/advanced_gp_qn.ipynb
+                  title: "11.3 Quasi-Newton"
+                - file: notebooks/advanced_gp_pl.ipynb
+                  title: "11.3 Posterior linearisation"
+                - file: notebooks/advanced_gp_ep.ipynb
+                  title: "11.4 Expectation propagation"
+                - file: notebooks/lgm_mcmc_inla.ipynb
+                  title: "11.6 MCMC with INLA"
+                - file: notebooks/ssm/markov_gp_nongauss.ipynb
+                  title: "11.6 Non-Gaussian Markov GPs"
+                - file: notebooks/ssm/ssm_nongauss.ipynb
+                  title: "11.6 Wet and dry days"
+        - title: III · One model, every unknown
           children:
-            - file: notebooks/gp_pathwise.ipynb
-              title: Pathwise sampling
-            - file: notebooks/gp_pathwise_numpyro.ipynb
-              title: Pathwise sampling in NumPyro
-            - file: notebooks/gp_derivatives.ipynb
-              title: Predicting and observing gradients
-        - title: Scaling up
+            - file: gp/gp_unknowns.md
+              title: "Start here: floats lost under the ice"
+              children:
+                - file: gp/gp_unknowns_prior.md
+                - file: gp/gp_unknowns_settings.md
+                - file: gp/gp_unknowns_data.md
+                - file: gp/gp_unknowns_reference.md
+        - title: IV · Many functions, one covariance
           children:
-            - file: notebooks/gp_solver_choices.ipynb
-              title: Choosing the solver
-        - title: Non-conjugate inference
-          children:
-            - file: notebooks/advanced_gp_laplace.ipynb
-              title: Laplace
-            - file: notebooks/advanced_gp_gauss_newton.ipynb
-              title: Gauss–Newton
-            - file: notebooks/advanced_gp_qn.ipynb
-              title: Quasi-Newton
-            - file: notebooks/advanced_gp_pl.ipynb
-              title: Posterior linearisation
-            - file: notebooks/advanced_gp_ep.ipynb
-              title: Expectation propagation
-        - title: Spectral views
-          children:
-            - file: notebooks/kernel_approximation.ipynb
-              title: Kernel approximation with random features
-            - file: notebooks/spectral_kernel_models.ipynb
-              title: Spectral kernels
-            - file: notebooks/random_fourier_features.ipynb
-              title: RFF, SSGP and VSSGP
-    - title: Neural networks (pyrox-nn)
+            - file: gp/gp_many.md
+              title: "Start here: the Kuroshio"
+              children:
+                - file: gp/gp_many_mixed.md
+                - file: gp/gp_many_physics.md
+                - file: gp/gp_many_stacked.md
+                - file: gp/gp_many_reference.md
+            - title: "15 · Vectors of GPs"
+              children:
+                - file: notebooks/multioutput_gp.ipynb
+                  title: "15.2 Multi-output GPs"
+            - title: "16 · Stacked"
+              children:
+                - file: notebooks/deep_random_fourier_features.ipynb
+                  title: "16.1 Deep random features"
+    - title: Neural networks
       children:
         - file: nn/neural-network-uncertainty.md
-          title: Tutorial series
-        - file: notebooks/rff_as_neural_networks.ipynb
-          title: Random features as networks
-        - file: notebooks/deep_random_fourier_features.ipynb
-          title: Deep random features
-        - file: notebooks/siren_inr.ipynb
-          title: SIREN
-        - file: notebooks/conditioning.ipynb
-          title: Conditional neural fields
-        - file: notebooks/spatiotemporal_preprocessing.ipynb
-          title: Spatiotemporal preprocessing
-    - title: Latent Gaussian models (pyrox-lgm)
-      children:
-        - file: notebooks/lgm_mcmc_inla.ipynb
-          title: MCMC with INLA
-    - title: State-space models (pyrox-ssm)
-      children:
-        - title: Markov GPs
+          title: "Contents: the whole plan"
+        - title: VII · Far from the data
           children:
-            - file: notebooks/ssm/markov_gp_sde_kernels.ipynb
-              title: SDE kernels
-            - file: notebooks/ssm/markov_gp_kalman.ipynb
-              title: Kalman and RTS smoothing
-            - file: notebooks/ssm/markov_gp_nongauss.ipynb
-              title: Non-Gaussian inference
-            - file: notebooks/ssm/markov_gp_training.ipynb
-              title: Training
-            - file: notebooks/ssm/sparse_markov_gp.ipynb
-              title: Sparse variational
-        - title: Worked examples
+            - title: "8 · Distance-aware networks"
+              children:
+                - file: notebooks/rff_as_neural_networks.ipynb
+                  title: "8.4 Random features as networks"
+        - title: IX · Fields
           children:
-            - file: notebooks/ssm/ssm_one_site.ipynb
-              title: One site
-            - file: notebooks/ssm/ssm_hierarchical_sites.ipynb
-              title: Many sites
-            - file: notebooks/ssm/ssm_shared_plus_site.ipynb
-              title: Regional plus local
-            - file: notebooks/ssm/ssm_spatial_hierarchical.ipynb
-              title: A spatial field and facilities
-            - file: notebooks/ssm/ssm_nongauss.ipynb
-              title: Wet and dry days
-            - file: notebooks/ssm/ssm_ensemble.ipynb
-              title: Ensembles
-            - file: notebooks/ssm/ssm_nonlinear.ipynb
-              title: Lorenz-63
-    - title: Extremes (pyrox-xtreme)
+            - title: "10 · Bayesian neural fields"
+              children:
+                - file: notebooks/siren_inr.ipynb
+                  title: "10.1 SIREN"
+                - file: notebooks/spatiotemporal_preprocessing.ipynb
+                  title: "10.2 Spatiotemporal preprocessing"
+                - file: notebooks/conditioning.ipynb
+                  title: "10.3 Conditional neural fields"
+    - title: Extremes and events
       children:
-        - file: xtreme/extremes.md
-          title: Overview
         - file: xtreme/extremes-and-events.md
-          title: Tutorial series
-        - file: xtreme/interop.md
-          title: Interop with pipekit and NumPyro
-        - title: Distributions
+          title: "Contents: the whole plan"
+        - file: xtreme/extremes.md
+          title: Overview of pyrox-xtreme
+        - title: II · Getting the extremes out
           children:
-            - file: xtreme/notebooks/evt_distributions_overview.ipynb
-              title: A tour of the five
-            - file: xtreme/notebooks/evt_gevd_block_maxima.ipynb
-              title: GEV on block maxima
-            - file: xtreme/notebooks/evt_frechet_heavy_tails.ipynb
-              title: "Fréchet: heavy tails"
-            - file: xtreme/notebooks/evt_weibull_bounded.ipynb
-              title: "Weibull: bounded tails"
-        - title: Peaks over threshold
+            - title: "3 · Thresholds and clusters"
+              children:
+                - file: xtreme/notebooks/evt_quantile_regression_gpd.ipynb
+                  title: "3.4 Quantile-regression thresholds"
+        - title: III · The limit laws
           children:
-            - file: xtreme/notebooks/evt_gpd_pot.ipynb
-              title: GPD
-            - file: xtreme/notebooks/evt_quantile_regression_gpd.ipynb
-              title: Quantile-regression thresholds
-        - title: Non-stationary
+            - title: "4 · Maxima and the GEV"
+              children:
+                - file: xtreme/notebooks/evt_distributions_overview.ipynb
+                  title: "4.1 A tour of the five distributions"
+                - file: xtreme/notebooks/evt_gevd_block_maxima.ipynb
+                  title: "4.1 GEV on block maxima"
+                - file: xtreme/notebooks/evt_frechet_heavy_tails.ipynb
+                  title: "4.3 Fréchet: heavy tails"
+                - file: xtreme/notebooks/evt_weibull_bounded.ipynb
+                  title: "4.4 Weibull: bounded tails"
+            - title: "5 · Exceedances and the GPD"
+              children:
+                - file: xtreme/notebooks/evt_gpd_pot.ipynb
+                  title: "5.1 GPD on peaks over a threshold"
+        - title: IV · Covariates and trends
           children:
-            - file: xtreme/notebooks/evt_nonstat_parametric.ipynb
-              title: Parametric trend
-            - file: xtreme/notebooks/evt_nonstat_splines.ipynb
-              title: P-splines
-            - file: xtreme/notebooks/evt_nonstat_neural_ode.ipynb
-              title: Neural ODE
-        - title: Temporal processes
+            - title: "8 · Priors on the trend"
+              children:
+                - file: xtreme/notebooks/evt_nonstat_parametric.ipynb
+                  title: "8.1 Parametric trend"
+                - file: xtreme/notebooks/evt_nonstat_splines.ipynb
+                  title: "8.2 P-splines"
+        - title: V · Dynamical extremes
           children:
-            - file: xtreme/notebooks/hpp_from_scratch_and_numpyro.ipynb
-              title: Poisson
-            - file: xtreme/notebooks/ipp_from_scratch_and_numpyro.ipynb
-              title: Inhomogeneous Poisson
-            - file: xtreme/notebooks/renewal_from_scratch_and_numpyro.ipynb
-              title: Renewal
-            - file: xtreme/notebooks/hawkes_from_scratch_and_numpyro.ipynb
-              title: Hawkes
-            - file: xtreme/notebooks/marked_from_scratch_and_numpyro.ipynb
-              title: Marked
-            - file: xtreme/notebooks/thinning_from_scratch_and_numpyro.ipynb
-              title: Thinning
-        - title: Spatial processes
+            - title: "11 · ODE-driven extremes"
+              children:
+                - file: xtreme/notebooks/evt_nonstat_neural_ode.ipynb
+                  title: "11.1 Neural ODE"
+        - title: VII · Events in time
           children:
-            - file: xtreme/notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb
-              title: Poisson
-            - file: xtreme/notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb
-              title: Inhomogeneous Poisson
-            - file: xtreme/notebooks/marked_spatial_from_scratch_and_numpyro.ipynb
-              title: Marked
-        - title: Spatiotemporal processes
+            - title: "15 · Poisson processes"
+              children:
+                - file: xtreme/notebooks/hpp_from_scratch_and_numpyro.ipynb
+                  title: "15.1 Poisson"
+                - file: xtreme/notebooks/ipp_from_scratch_and_numpyro.ipynb
+                  title: "15.2 Inhomogeneous Poisson"
+                - file: xtreme/notebooks/renewal_from_scratch_and_numpyro.ipynb
+                  title: "15.5 Renewal"
+            - title: "16 · Self-exciting events"
+              children:
+                - file: xtreme/notebooks/hawkes_from_scratch_and_numpyro.ipynb
+                  title: "16.1 Hawkes"
+            - title: "17 · Latent intensities"
+              children:
+                - file: xtreme/notebooks/latent_ode_ipp.ipynb
+                  title: "17.4 Latent ODE intensity"
+        - title: VIII · Marks, thinning and persistence
           children:
-            - file: xtreme/notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb
-              title: Poisson
-            - file: xtreme/notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb
-              title: Inhomogeneous Poisson
-            - file: xtreme/notebooks/marked_spatiotemporal_from_scratch_and_numpyro.ipynb
-              title: Marked
-            - file: xtreme/notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb
-              title: Hawkes (ETAS)
-        - title: Neural
+            - title: "19 · Marks"
+              children:
+                - file: xtreme/notebooks/marked_from_scratch_and_numpyro.ipynb
+                  title: "19.1 Marked events"
+            - title: "20 · Seen and unseen"
+              children:
+                - file: xtreme/notebooks/thinning_from_scratch_and_numpyro.ipynb
+                  title: "20.1 Thinning"
+        - title: IX · Events in space and space-time
           children:
-            - file: xtreme/notebooks/latent_ode_ipp.ipynb
-              title: Latent ODE intensity
-        - title: Spatial extremes tutorial
+            - title: "21 · Point patterns"
+              children:
+                - file: xtreme/notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb
+                  title: "21.1 Poisson in space"
+                - file: xtreme/notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb
+                  title: "21.2 Inhomogeneous Poisson in space"
+                - file: xtreme/notebooks/marked_spatial_from_scratch_and_numpyro.ipynb
+                  title: "21.4 Marked patterns"
+            - title: "22 · Space-time events"
+              children:
+                - file: xtreme/notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb
+                  title: "22.1 Poisson in space and time"
+                - file: xtreme/notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb
+                  title: "22.1 Inhomogeneous Poisson in space and time"
+                - file: xtreme/notebooks/marked_spatiotemporal_from_scratch_and_numpyro.ipynb
+                  title: "22.2 Marked space-time events"
+                - file: xtreme/notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb
+                  title: "22.3 Hawkes (ETAS)"
+        - title: "Course: spatial extremes over Spain"
           children:
             - file: xtreme/tutorials/spatial_extremes.md
               title: Overview
@@ -324,10 +381,8 @@ project:
                   title: Mechanistic ODE
                 - file: xtreme/tutorials/spatial_extremes/04_nonstationary/12_nonstationary_gp.ipynb
                   title: State-space GP
-    - title: Explainers
-      children:
-        - file: explainers/averaging_kernel_kiss_gp.md
-          title: Averaging kernel vs KISS-GP
+        - file: xtreme/interop.md
+          title: Interop with pipekit and NumPyro
     - title: Project
       children:
         - file: contributing.md

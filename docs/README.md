@@ -20,7 +20,7 @@ mystmd is a Node CLI: install it with `npm install -g mystmd`. `.github/workflow
 
 ## The table of contents
 
-`docs/myst.yml` lists every page by package (Core, GP, NN, LGM, SSM, Extremes), then the explainers and the project pages. A page that is not in its `toc` is not built, so add each new notebook there. mystmd gives every page a flat URL from its file name (`notebooks/ssm/ssm_one_site.ipynb` is served at `/ssm-one-site/`, and a leading `NN_` is dropped), so keep file names unique across the prose tree. The nav shows a page's title, its first `# ` heading; set `short_title` in its front matter for a shorter nav label.
+`docs/myst.yml` lists every page. The Gaussian-process, neural-network and extremes sections follow the parts, chapters and numbers of their contents pages (`notebooks/tutorials.md`, `nn/neural-network-uncertainty.md`, `xtreme/extremes-and-events.md`), whichever package a page uses, so a state-space notebook sits in the chapter it covers. The spatial extremes course keeps its own order. A page that is not in its `toc` is not built, so add each new notebook there, under its chapter. mystmd gives every page a flat URL from its file name (`notebooks/ssm/ssm_one_site.ipynb` is served at `/ssm-one-site/`, and a leading `NN_` is dropped), so keep file names unique across the prose tree. The nav shows a page's title, its first `# ` heading; set `short_title` in its front matter for a shorter nav label.
 
 The API half keeps its own `nav` in `mkdocs.yml`, grouped the same way.
 

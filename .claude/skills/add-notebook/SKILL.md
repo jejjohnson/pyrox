@@ -20,7 +20,7 @@ files (figures render inline with `plt.show()`).
 
 - One question per notebook, using the public API (`pyrox._core`,
   `pyrox.inference`, `pyrox_gp`, `pyrox_nn`, `pyrox_lgm`); check the existing
-  notebooks in the `toc` of `docs/myst.yml` (one section per package) so
+  notebooks in the `toc` of `docs/myst.yml` (grouped by the chapters of the tutorial contents) so
   you extend one rather than duplicate it.
 - Show the model and its sites (the trace's site names), fit it (SVI / NUTS /
   `inla`), and check the answer against the truth or a reference.
@@ -52,7 +52,8 @@ Commit the `.ipynb`. To change an existing notebook, regenerate the `.py`
 
 ## 4. Publish it
 
-- Add it to the `toc` in `docs/myst.yml`, under its package's section. Its
+- Add it to the `toc` in `docs/myst.yml`, under the part and chapter it covers in the
+  tutorial contents, with the row's number in its nav title (`6.2 Training`). Its
   file name must be unique across the prose tree, because mystmd serves every
   page at a flat URL built from the file name.
 - `uv run poe docs` must build and be link-clean (mystmd renders the executed

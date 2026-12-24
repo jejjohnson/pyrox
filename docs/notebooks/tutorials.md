@@ -1308,5 +1308,7 @@ Each piece belongs to the library that owns its subject, and a row without an is
 (sec-gp-examples)=
 ## Examples
 
-The example notebooks under Core, Gaussian processes, Neural networks and State-space models in the sidebar predate these contents.
-A row marked **exists** links to the ones that cover it, and each moves into its chapter when that chapter is written.
+The sidebar follows these contents: every page sits under the part and chapter it covers, with the number of its row, and a chapter without a page yet is only listed here.
+Many of the notebooks predate the contents, so one can cover a row only in part, and two can share a number.
+A notebook that covers several rows is in the sidebar once, and the rows marked **exists** link to it from each.
+Three state-space examples belong to no row and are under "More examples" in chapter 6, and the notebooks of 13.1 and 13.4 are under "Writing models", because the neural-network series uses them too.
