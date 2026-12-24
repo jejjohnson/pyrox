@@ -231,6 +231,12 @@ Each `Parameterized` kernel registers its hyperparameters with positivity
 constraints where appropriate. Attach priors with `set_prior`, autoguides
 with `autoguide`, and flip `set_mode("model" | "guide")`.
 
+`pyrox_gp.Kernel` is `kernellib.AbstractKernel`, so every kernellib kernel, sum,
+product and transform also goes straight into the priors on this page.
+`frozen()` turns one of the kernels below into the plain kernellib kernel at its
+current hyperparameters. [From a kernel to a prior](../kernel-to-prior/)
+shows when to use which, and how to choose and check the priors.
+
 ::: pyrox_gp.RBF
 ::: pyrox_gp.Matern
 ::: pyrox_gp.Periodic

@@ -39,3 +39,30 @@
   meaning: kernel and likelihood hyperparameters
   shape: '\mathbb{R}^{D_\theta}'
   code: 'param'
+- symbol: '\mat{K}_{\gvect{\theta}}, \mat{L}_{\gvect{\theta}}'
+  meaning: Gram matrix at the hyperparameters $\gvect{\theta}$, and its Cholesky factor
+  shape: '\mathbb{R}^{N \times N}'
+  code: 'sample sample'
+- symbol: '\vect{f}, \vect{m}'
+  meaning: function values at the inputs, and their prior mean
+  shape: '\mathbb{R}^{N}'
+  code: 'sample'
+- symbol: '\vect{z}'
+  meaning: standard normal numbers behind a draw
+  shape: '\mathbb{R}^{N}'
+  code: 'sample'
+- symbol: '\ell, \sigma'
+  meaning: lengthscale and amplitude of a kernel, $\sigma^2 = k(\vect{x}, \vect{x})$
+  shape: '\mathbb{R}_{>0}'
+- symbol: '\ell_{\mathrm{low}}, \ell_{\mathrm{high}}'
+  meaning: ends of the range a prior is built from
+  shape: '\mathbb{R}_{>0}'
+- symbol: '\mu_\ell, s_\ell, s_\sigma'
+  meaning: mean and standard deviation of $\log \ell$, and standard deviation of $\log \sigma$
+  shape: '\mathbb{R}'
+- symbol: 'z_{0.99}'
+  meaning: 99 % quantile of a standard normal, about 2.326
+  shape: '\mathbb{R}'
+- symbol: '\nu_0'
+  meaning: average number of zero crossings per unit of distance
+  shape: '\mathbb{R}_{\geq 0}'
