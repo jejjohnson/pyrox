@@ -79,6 +79,12 @@ project:
             - file: gp/gp_start_forms.md
             - file: gp/gp_start_cheap.md
             - file: gp/gp_start_reference.md
+        - file: gp/gp_approx.md
+          children:
+            - file: gp/gp_approx_solver.md
+            - file: gp/gp_approx_simpler.md
+            - file: gp/gp_approx_posterior.md
+            - file: gp/gp_approx_reference.md
         - file: notebooks/02_priors/priors.md
           children:
             - file: notebooks/02_priors/00_kernel_to_prior.ipynb
