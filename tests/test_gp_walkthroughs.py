@@ -18,7 +18,10 @@ import pytest
 pytestmark = pytest.mark.docs
 
 GP = Path(__file__).resolve().parents[1] / "docs/gp"
-FORMS = sorted(path.stem for path in (GP / "figures").glob("*.mjs"))
+START = "start"  # the introduction, whose module is written by hand
+FORMS = sorted(
+    path.stem for path in (GP / "figures").glob("*.mjs") if path.stem != START
+)
 WIDGET = re.compile(
     r"\{anywidget\} figures/([\w-]+)\.mjs\n.*?\n\n(\{.*?\n\})\n:::", re.DOTALL
 )
@@ -57,3 +60,20 @@ def test_every_figure_on_the_pages_is_in_the_module(form: str) -> None:
                     assert f"'{figure['name']}'" in module
                 shown += 1
     assert shown
+
+
+def test_the_introduction_and_its_module_hold_the_same_figures() -> None:
+    module = (GP / "figures" / f"{START}.mjs").read_text(encoding="utf-8")
+    listed = re.search(r"^const FIGURES = \{(.*?)\};$", module, re.MULTILINE)
+    assert listed is not None
+    asked = set()
+    for page in GP.glob(f"gp_{START}*.md"):
+        text = page.read_text(encoding="utf-8")
+        blocks = WIDGET.findall(text)
+        assert len(blocks) == text.count("{anywidget}"), page.name
+        for source, model in blocks:
+            assert source == START, page.name
+            figure = json.loads(model)
+            assert figure["alt"], page.name
+            asked.add(figure["figure"])
+    assert asked == {name.strip() for name in listed[1].split(",")}
