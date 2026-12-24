@@ -1,10 +1,10 @@
 ---
-title: "Part 2 · From a kernel to a prior"
-short_title: Part 2 · Priors
+title: "2 · From a kernel to a prior"
+short_title: "2 · Priors"
 description: Choose a Gaussian-process prior from statements about sizes and distances, and check it by drawing from it.
 ---
 
-A kernel becomes a prior when it is the covariance of a Gaussian, and draws from that Gaussian show what the kernel believes. This part chooses the distributions of the hyperparameters from statements you can defend, such as "the features are 50 to 500 km long", and compares draws with what is already known before any data are used. It is chapter 2 of the [Gaussian-process contents](../tutorials.md#gp-ch2). How to build the kernel itself is the subject of the [kernel series](https://jejjohnson.github.io/kernellib/tutorials/).
+A kernel becomes a prior when it is the covariance of a Gaussian, and draws from that Gaussian show what the kernel believes. This chapter chooses the distributions of the hyperparameters from statements you can defend, such as "the features are 50 to 500 km long", and compares draws with what is already known before any data are used. It is chapter 2 of the [Gaussian-process contents](../tutorials.md#gp-ch2). How to build the kernel itself is the subject of the [kernel series](https://jejjohnson.github.io/kernellib/tutorials/).
 
 | # | Notebook | What you take away |
 | --- | --- | --- |
