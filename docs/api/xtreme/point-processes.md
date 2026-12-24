@@ -59,6 +59,18 @@ alongside.
         - MarkedSpatialSampleResult
         - MarkedSpatiotemporalSampleResult
 
+## Observed events
+
+`pad_events` turns a catalogue of event times into the same padded buffer, sorted, counted from the start of the window and padded at its end, so observed data reaches a `log_prob` as a sample does.
+
+::: pyrox_xtreme.point_processes
+    options:
+      merge_init_into_class: true
+      show_root_heading: false
+      show_root_toc_entry: false
+      members:
+        - pad_events
+
 ## Goodness of fit
 
 The bundle returned by the temporal operators' `goodness_of_fit` method —

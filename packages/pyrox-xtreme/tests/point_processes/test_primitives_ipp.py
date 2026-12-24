@@ -4,9 +4,14 @@ from __future__ import annotations
 
 import jax
 import jax.numpy as jnp
+import numpy as np
 import pytest
 from jax import random
 from pyrox_xtreme.point_processes._integration import integrate_log_intensity
+from pyrox_xtreme.point_processes.operators import (
+    InhomogeneousPoissonProcess,
+    PiecewiseConstantLogIntensity,
+)
 from pyrox_xtreme.point_processes.primitives import (
     ipp_cumulative_hazard,
     ipp_cumulative_intensity,
@@ -14,6 +19,7 @@ from pyrox_xtreme.point_processes.primitives import (
     ipp_intensity,
     ipp_inter_event_log_prob,
     ipp_log_prob,
+    ipp_mean_residual_life,
     ipp_predict_count,
     ipp_sample_inversion,
     ipp_sample_thinning,
@@ -217,3 +223,101 @@ def test_thinning_output_is_sorted(seed):
     # Real events are sorted.
     valid = times[mask]
     assert jnp.all(jnp.diff(valid) >= -1e-7)
+
+
+def _daily(amplitude):
+    """log λ of 0.01 + a sin(2πt − φ) events per day, highest at 20:00."""
+
+    def fn(t):
+        return jnp.log(
+            0.01 + amplitude * jnp.sin(2.0 * jnp.pi * t - 2.0 * jnp.pi * 14.0 / 24.0)
+        )
+
+    return fn
+
+
+def _shift(t):
+    """log λ of 0.05 events per day from 06:00 to 18:00 and 0.001 otherwise."""
+    hour = 24.0 * jnp.mod(t, 1.0)
+    # each switch takes about a minute
+    gate = jax.nn.sigmoid((hour - 6.0) * 60.0) * jax.nn.sigmoid((18.0 - hour) * 60.0)
+    return jnp.log(0.001 + 0.049 * gate)
+
+
+class TestMeanResidualLife:
+    # rounding of 2049 accumulated cells
+    ROUNDING = 1e4 * float(jnp.finfo(jnp.result_type(float)).eps)
+
+    @pytest.mark.parametrize("rate", [4.0, 1e-4])
+    def test_constant_rate_has_no_memory(self, rate):
+        times = jnp.array([[0.0, 7.0, 30.5]])
+        wait = ipp_mean_residual_life(times, constant_log_intensity(jnp.log(rate)))
+        assert wait.shape == times.shape
+        np.testing.assert_allclose(wait, 1.0 / rate, rtol=self.ROUNDING)
+
+    @pytest.mark.parametrize(
+        ("log_intensity", "start", "rtol"),
+        [(_daily(0.009), 0.3, 1e-4), (_shift, 0.9, 1e-3)],
+        ids=["sinusoid", "shift"],
+    )
+    def test_daily_cycle_matches_a_dense_grid(self, log_intensity, start, rtol):
+        # a trapezoid on 2 400 001 lags, 1.4 minutes apart, out to 2400 days
+        lags = np.linspace(0.0, 2400.0, 2_400_001)
+        phase = np.mod(start + lags, 1.0)
+        rate = np.asarray(jnp.exp(log_intensity(jnp.asarray(phase))), dtype=np.float64)
+        steps = 0.5 * (rate[1:] + rate[:-1]) * np.diff(lags)
+        survival = np.exp(-np.concatenate([[0.0], np.cumsum(steps)]))
+        expected = np.trapezoid(survival, lags)
+        got = float(ipp_mean_residual_life(jnp.asarray(start), log_intensity))
+        assert got == pytest.approx(expected, rel=rtol)
+
+    def test_periodic_rate_gives_a_periodic_wait(self):
+        waits = ipp_mean_residual_life(jnp.array([0.3, 5.3, 0.8]), _daily(0.009))
+        assert float(waits[1]) == pytest.approx(float(waits[0]), rel=1e-4)
+        assert float(waits[2]) != pytest.approx(float(waits[0]), rel=1e-4)
+
+    def test_uses_the_closed_form_of_the_intensity(self):
+        # 1 per day for a day, then 3: E = (1 − e⁻¹) + e⁻¹ / 3
+        intensity = PiecewiseConstantLogIntensity([0.0, 1.0, 1e5], [1.0, 3.0])
+        process = InhomogeneousPoissonProcess(intensity, 10.0)
+        expected = (1.0 - np.exp(-1.0)) + np.exp(-1.0) / 3.0
+        assert float(process.mean_residual_life(0.0)) == pytest.approx(
+            expected, rel=1e-4
+        )
+        np.testing.assert_allclose(
+            process.mean_residual_life(jnp.array([2.0, 5.0])),
+            1.0 / 3.0,
+            rtol=self.ROUNDING,
+        )
+
+    def test_a_rate_that_stops(self):
+        silent = ipp_mean_residual_life(
+            jnp.asarray(0.0), constant_log_intensity(-jnp.inf)
+        )
+        assert float(silent) == jnp.inf
+        # an event may still be missing when the last bin closes
+        stops = PiecewiseConstantLogIntensity([0.0, 1.0], [1.0])
+        assert float(ipp_mean_residual_life(jnp.asarray(0.0), stops)) == jnp.inf
+        # here the event is certain first, up to rounding
+        certain = PiecewiseConstantLogIntensity([0.0, 1.0], [1e4])
+        assert float(ipp_mean_residual_life(jnp.asarray(0.0), certain)) == (
+            pytest.approx(1e-4, rel=1e-3)
+        )
+
+    def test_transforms(self):
+        def wait(amplitude, start):
+            return ipp_mean_residual_life(start, _daily(amplitude), n_cells=512)
+
+        starts = jnp.array([0.1, 0.6])
+        looped = jnp.stack([wait(0.005, start) for start in starts])
+        batched = jax.jit(jax.vmap(wait, (None, 0)))(0.005, starts)
+        np.testing.assert_allclose(batched, looped, rtol=self.ROUNDING)
+        if jax.config.jax_enable_x64:
+            for argnum in (0, 1):
+                point, step = [0.005, 0.1], 1e-6
+                gradient = float(jax.grad(wait, argnum)(*point))
+                above, below = list(point), list(point)
+                above[argnum] += step
+                below[argnum] -= step
+                numeric = float(wait(*above) - wait(*below)) / (2.0 * step)
+                assert gradient == pytest.approx(numeric, rel=1e-5)

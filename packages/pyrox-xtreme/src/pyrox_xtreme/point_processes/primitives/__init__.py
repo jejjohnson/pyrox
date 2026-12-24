@@ -74,6 +74,7 @@ from pyrox_xtreme.point_processes.primitives.ipp import (
     ipp_intensity,
     ipp_inter_event_log_prob,
     ipp_log_prob,
+    ipp_mean_residual_life,
     ipp_predict_count,
     ipp_sample_inversion,
     ipp_sample_thinning,
@@ -126,6 +127,7 @@ from pyrox_xtreme.point_processes.primitives.renewal import (
     renewal_survival,
 )
 from pyrox_xtreme.point_processes.primitives.thinning import (
+    log_mean_retention,
     retention_compensator,
     thinning_retention_log_prob,
     thinning_sample,
@@ -174,6 +176,7 @@ __all__ = [
     "ipp_intensity",
     "ipp_inter_event_log_prob",
     "ipp_log_prob",
+    "ipp_mean_residual_life",
     "ipp_predict_count",
     "ipp_sample_inversion",
     "ipp_sample_thinning",
@@ -192,6 +195,7 @@ __all__ = [
     "ipp_spatiotemporal_sample_thinning",
     "ipp_survival",
     "ks_statistic_exp1",
+    "log_mean_retention",
     "marks_log_prob",
     "mmpp_forward_filter",
     "mmpp_no_event_log_prob",
