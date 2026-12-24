@@ -9,7 +9,11 @@ primitives in `pyrox_gp._basis._rff` (`draw_rff_cosine_basis` /
 `evaluate_rff_cosine_paths`); this module then adds the posterior
 correction and the optional prior mean.
 
-Scope: RBF and Matern kernels; point-inducing `SparseGPPrior`.
+Scope: every kernel whose frozen (kernellib) counterpart has a spectral
+sampler, which is `pyrox_gp.RBF`, `pyrox_gp.Matern` and
+`pyrox_gp.RationalQuadratic` (isotropic or ARD), the same kernellib kernels,
+and scaled kernels and sums of them; other kernels raise
+`NotImplementedError`. Point-inducing `SparseGPPrior` only.
 Inducing-feature priors (`pyrox_gp.FourierInducingFeatures`,
 `pyrox_gp.SphericalHarmonicInducingFeatures`,
 `pyrox_gp.LaplacianInducingFeatures`) are not yet covered —
@@ -29,55 +33,29 @@ import jax.numpy as jnp
 from gaussx_infer import unwhiten
 from gaussx_linalg import cholesky, solve_rows
 from jaxtyping import Array, Float
-from kernellib import functional as _kernel_fns
-from pyrox._core import call_context
 
 from pyrox_gp._basis._rff import (
     draw_rff_cosine_basis,
     evaluate_rff_cosine_paths,
 )
 from pyrox_gp._guides import WhitenedGuide
-from pyrox_gp._kernels import RBF, Matern
+from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._models import ConditionedGP
 from pyrox_gp._protocols import Guide, Kernel
 from pyrox_gp._sparse import SparseGPPrior
 
 
-def _frozen_kernel_fn(
-    kernel: Kernel,
-    variance: Float[Array, ""],
-    lengthscale: Float[Array, ""],
-) -> Callable[[Float[Array, "N1 D"], Float[Array, "N2 D"]], Float[Array, "N1 N2"]]:
-    """Return ``(X1, X2) -> K(X1, X2)`` with frozen hyperparameters.
+def _cast_kernel(kernel: Kernel, dtype: jnp.dtype) -> Kernel:
+    """The frozen kernel with its hyperparameters in the data's dtype.
 
-    Pattern B/C kernels read ``variance`` / ``lengthscale`` via
-    ``get_param`` under a ``call_context``, which resamples on every
-    call for kernels that registered priors. The pathwise sampler must
-    instead reuse the *same* hyperparameter draw that produced the RFF
-    prior basis, so the posterior correction term ``K(x_*, X_corr)``
-    uses values consistent with ``omega / lengthscale`` in the RFF draw.
-
-    This helper closes over the captured scalars and calls the pure math
-    primitive directly, bypassing the ``pyrox_sample`` layer entirely.
-    Only RBF and Matern are supported — same scope as
-    `pyrox_gp._basis._rff.draw_rff_cosine_basis`.
+    The correction term ``K(x_*, X_corr)`` then stays in the dtype of the RFF
+    draw, whose variance and lengthscale kernellib casts the same way.
     """
-    if isinstance(kernel, RBF):
-
-        def rbf_fn(X1, X2):
-            return _kernel_fns.rbf_kernel(X1, X2, variance, lengthscale)
-
-        return rbf_fn
-    if isinstance(kernel, Matern):
-        nu = kernel.nu
-
-        def matern_fn(X1, X2):
-            return _kernel_fns.matern_kernel(X1, X2, variance, lengthscale, nu)
-
-        return matern_fn
-    raise NotImplementedError(
-        "Pathwise sampling currently supports RBF and Matern kernels; "
-        f"got {type(kernel).__name__}."
+    return jax.tree.map(
+        lambda leaf: (
+            jnp.asarray(leaf, dtype=dtype) if eqx.is_inexact_array(leaf) else leaf
+        ),
+        kernel,
     )
 
 
@@ -110,8 +88,8 @@ class PathwiseFunction(eqx.Module):
     $X_{\\mathrm{corr}}$ is either the training set (exact) or
     the inducing set (sparse).
 
-    The kernel enters only as a frozen ``(X1, X2) -> K`` callable with
-    the sample-time ``variance`` and ``lengthscale`` baked in, so
+    The kernel enters only as a frozen kernellib kernel, a
+    ``(X1, X2) -> K`` callable with the sample-time hyperparameters baked in, so
     repeated evaluations stay consistent with the original RFF draw
     even for Pattern B/C kernels that register hyperparameter priors.
 
@@ -209,15 +187,15 @@ class PathwiseSampler(eqx.Module):
 
         X = self.conditioned_gp.prior.X
         kernel = self.conditioned_gp.prior.kernel
-        # Reuse the resolved (variance, lengthscale) captured by
-        # GPPrior.condition under its kernel context. For Pattern B/C
-        # kernels the cached operator was built with these exact
-        # values; resampling here would put the RFF basis in a
-        # different posterior than the cached training solve.
-        cached = self.conditioned_gp.resolved_hyperparams
-        cached_variance, cached_lengthscale = (
-            cached if cached is not None else (None, None)
-        )
+        # Reuse the kernel GPPrior.condition froze under its kernel context.
+        # For Pattern B/C kernels the cached operator was built with these
+        # exact values; resampling here would put the RFF basis in a
+        # different posterior than the cached training solve. A kernel
+        # with no plain counterpart goes through as it is, and kernellib
+        # reports it as unsupported.
+        frozen = self.conditioned_gp.frozen_kernel
+        if frozen is not None:
+            kernel = _cast_kernel(frozen, X.dtype)
         variance, lengthscale, omega, phase, feature_weights = draw_rff_cosine_basis(
             kernel,
             rff_key,
@@ -225,8 +203,6 @@ class PathwiseSampler(eqx.Module):
             n_features=self.n_features,
             in_features=X.shape[1],
             dtype=X.dtype,
-            variance=cached_variance,
-            lengthscale=cached_lengthscale,
         )
         prior_train = evaluate_rff_cosine_paths(
             X,
@@ -263,7 +239,7 @@ class PathwiseSampler(eqx.Module):
             solver=None if prior.solver is None else prior.solver_strategy(),
         )
         return PathwiseFunction(
-            kernel_fn=_frozen_kernel_fn(kernel, variance, lengthscale),
+            kernel_fn=kernel,
             correction_points=X,
             correction_weights=correction_weights,
             omega=omega,
@@ -331,8 +307,8 @@ class DecoupledPathwiseSampler(eqx.Module):
         for ``n_paths`` independent guide draws, and one for the
         jitter-augmentation of the prior inducing draw. The RFF basis
         draw and the $K_{zz}$ assembly share a single
-        ``call_context`` so kernels with hyperparameter priors
-        (Pattern B / C) sample ``(variance, lengthscale)`` once.
+        kernel context so kernels with hyperparameter priors
+        (Pattern B / C) sample every hyperparameter once.
 
         The Matheron correction needs ``Cov(u_tilde) = K_{zz} + \
         \\text{jitter}\\,I`` so it matches the operator that the
@@ -346,9 +322,10 @@ class DecoupledPathwiseSampler(eqx.Module):
 
         Z = self.prior.Z
         assert Z is not None  # __check_init__ guarantees
-        with call_context(self.prior.kernel):
+        with composite_call_context(self.prior.kernel):
+            kernel = _cast_kernel(freeze_kernel(self.prior.kernel), Z.dtype)
             basis = draw_rff_cosine_basis(
-                self.prior.kernel,
+                kernel,
                 rff_key,
                 n_paths=n_paths,
                 n_features=self.n_features,
@@ -390,7 +367,7 @@ class DecoupledPathwiseSampler(eqx.Module):
             solver=None if self.prior.solver is None else self.prior.solver_strategy(),
         )
         return PathwiseFunction(
-            kernel_fn=_frozen_kernel_fn(self.prior.kernel, variance, lengthscale),
+            kernel_fn=kernel,
             correction_points=Z,
             correction_weights=correction_weights,
             omega=omega,

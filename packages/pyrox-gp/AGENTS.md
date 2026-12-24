@@ -24,7 +24,7 @@ private `_*.py` modules, grouped by concept in `docs/capabilities.md`):
 | Latent factor | `_latent_factor.py`, `_latent_factor_models.py`, `_latent_init.py` | — |
 | Pathwise | `_pathwise.py` | `PathwiseSampler` |
 | Uncertain inputs | `_uncertain.py` (moved from gaussx; the Ψ statistics from `integrix.expect.kernel_expectations`) | `uncertain_gp_predict` |
-| Shared helpers (private) | `_context.py` (deprecated aliases of `pyrox._core.call_context` and `call_contexts`), `_basis/` (RFF draws; the private `_isotropic_spectral_density`; deprecated re-exports of the `functax.basis` family modules), `_kernel_operator.py` (`KernelOperator`, `freeze_kernel`) | — |
+| Shared helpers (private) | `_context.py` (deprecated aliases of `pyrox._core.call_context` and `call_contexts`), `_basis/` (RFF draws; the private `_isotropic_spectral_density`; deprecated re-exports of the `functax.basis` family modules), `_kernel_operator.py` (`KernelOperator`, `freeze_kernel`, `try_freeze_kernel`, and `composite_call_context` for a kernel that may be a sum or product) | — |
 
 The Markov / state-space track (`MarkovGPPrior`, the SDE kernels, the Markov non-Gaussian and sparse strategies, `NormalizingKalmanPrior`) lives in pyrox-ssm. `__init__.py`'s `__getattr__` raises an `ImportError` naming the `pyrox_ssm` home of each old name (`_MOVED_TO_SSM`; `tests/gp/test_moved_names.py`); pyrox-gp cannot re-export it, since pyrox-ssm is a sibling.
 

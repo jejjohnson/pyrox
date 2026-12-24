@@ -423,8 +423,11 @@ paths   = DecoupledPathwiseSampler(sparse, guide).sample_paths(key, n_paths=16)
 samples = paths(X_star)
 ```
 
-Currently supports RBF and Matern kernels. Point-inducing
-``SparseGPPrior`` only — inducing-feature priors raise at construction.
+Supports every kernel with a spectral sampler in kernellib: ``RBF``, ``Matern``
+and ``RationalQuadratic``, with one lengthscale or one per input dimension, from
+pyrox or kernellib, and scaled kernels and sums of them. Other kernels, such as
+``Periodic``, raise ``NotImplementedError``. Point-inducing ``SparseGPPrior``
+only — inducing-feature priors raise at construction.
 
 ::: pyrox_gp.PathwiseSampler
 ::: pyrox_gp.DecoupledPathwiseSampler
