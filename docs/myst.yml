@@ -91,6 +91,12 @@ project:
             - file: gp/gp_unknowns_settings.md
             - file: gp/gp_unknowns_data.md
             - file: gp/gp_unknowns_reference.md
+        - file: gp/gp_many.md
+          children:
+            - file: gp/gp_many_mixed.md
+            - file: gp/gp_many_physics.md
+            - file: gp/gp_many_stacked.md
+            - file: gp/gp_many_reference.md
         - file: notebooks/02_priors/priors.md
           children:
             - file: notebooks/02_priors/00_kernel_to_prior.ipynb

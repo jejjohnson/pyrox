@@ -37,6 +37,7 @@ The notation is that of the [equation bank](../equations.md), and $\mat{A} = \ma
 It is [chapter 1](#gp-ch1) of this list, on three short pages.
 Its sequel, [one posterior, three approximations](#gp-approx), opens [Part II](#gp-part-2): a patch of the same ocean where none of the four forms is cheap, solved exactly and then approximated in three ways.
 The third one, [one model, every unknown](#gp-unknowns), opens [Part III](#gp-part-3): floats that are lost under the winter ice of the Weddell Sea, and a model that admits what it doesn't know about them.
+The fourth one, [many functions, one covariance](#gp-many), opens [Part IV](#gp-part-4): sea level, current and temperature in the Kuroshio, from seven satellites and thirteen drifting buoys that help each other.
 
 The notebooks below each open one idea.
 If you would rather see one whole problem solved, each form also has a walkthrough on real data: the model, every way of doing the inference in pyrox, the solved example, and what it costs.
@@ -193,12 +194,12 @@ L3  ◐ adjective    structure  │       ├── 14.3 Uneven noise: a heteros
 L3  ◐ noun         model      │       └── 14.4 Gaps and limits: missing, censored, missing for a reason  ★
                               ├── IV · Many functions, one covariance (5): what if there is more than one function?
 L2    noun                    │   ├── 15 Vectors of GPs
-L3  ○ adverb                  │   │   ├── 15.1 Side by side: many GPs at once
+L3  ◐ adverb                  │   │   ├── 15.1 Side by side: many GPs at once
 L3  ◐ noun         structure  │   │   ├── 15.2 Mixed: ICM, LMC, coarse and fine simulators  ⚒
-L3  ○ adjective    structure  │   │   └── 15.3 Tied by physics: curl-free, divergence-free  ★ ⚒
+L3  ◐ adjective    structure  │   │   └── 15.3 Tied by physics: curl-free, divergence-free  ★ ⚒
 L2    noun                    │   └── 16 Stacked
 L3  ◐ noun         model      │       ├── 16.1 The layers: inducing points or random features  ★ ⚒
-L3  ○ verb                    │       └── 16.2 Between layers: random samples or sigma points  ★ ⚒
+L3  ◐ verb                    │       └── 16.2 Between layers: random samples or sigma points  ★ ⚒
                               └── V · Put it to work (9): can you trust it, and what will you do with it?
 L2    verb                        ├── 17 Check
 L3  ◐ verb         primitive      │   ├── 17.1 Evidence, leave-one-out, and why they disagree
@@ -985,6 +986,8 @@ Stacking them is the exception, because a function of a function is no longer Ga
 | By physics | $\vect{u} = \mathcal{L} \psi$ | yes |
 | Stacked | $f_2(f_1(\vect{x}))$ | no |
 
+**Start here.** [Many functions, one covariance](#gp-many) goes through all four rows on one real problem, the Kuroshio seen by seven satellites and thirteen drifting buoys, and shows what each tie does to the maps.
+
 (gp-ch15)=
 ### 15 · Vectors of GPs
 
@@ -1020,9 +1023,9 @@ Functions tied by physics come from one potential, so a velocity field can be di
 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 15.1 | Side by side: many GPs at once | adverb | — | batches with `vmap`, shared against separate hyperparameters | 3.10 | new |
-| 15.2 ⚒ | Mixed: ICM, LMC, coarse and fine simulators | noun | `LMCKernel` (structure) | shared latent functions, orthogonal projections, autoregressive fidelity | 2.8, 2.9, 14.16 | exists, [multi-output GPs](multioutput_gp.ipynb) + new, on `LMCKernel`, `ICMKernel`, `OILMMKernel` |
-| 15.3 ★ ⚒ | Tied by physics: curl-free, divergence-free | adjective | `CurlFree` (structure) | potentials and streamfunctions, splitting a current into two parts, joint inference with height | 2.15 | new, on kernellib `CurlFree`, `DivergenceFree`, `Helmholtz` |
+| 15.1 | Side by side: many GPs at once | adverb | — | batches with `vmap`, shared against separate hyperparameters | 3.10 | first look: [each on its own](#gp-many-step-1) + new |
+| 15.2 ⚒ | Mixed: ICM, LMC, coarse and fine simulators | noun | `LMCKernel` (structure) | shared latent functions, orthogonal projections, autoregressive fidelity | 2.8, 2.9, 14.16 | exists, [multi-output GPs](multioutput_gp.ipynb); first look: [a shared map](#gp-many-mixed) + new, on `LMCKernel`, `ICMKernel`, `OILMMKernel` |
+| 15.3 ★ ⚒ | Tied by physics: curl-free, divergence-free | adjective | `CurlFree` (structure) | potentials and streamfunctions, splitting a current into two parts, joint inference with height | 2.15 | first look: [the slope drives the current](#gp-many-physics) + new, on kernellib `CurlFree`, `DivergenceFree`, `Helmholtz` |
 
 (gp-ch16)=
 ### 16 · Stacked
@@ -1065,7 +1068,7 @@ The two notebooks take one decision each.
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 16.1 ★ ⚒ | The layers: inducing points or random features | noun | `DeepVSSGP` (model) | one layer written two ways, linear means that keep a deep prior from collapsing, weights as a Bayesian network | 5.21 | exists for random features, [deep random features](deep_random_fourier_features.ipynb) + new, on `DeepVSSGP` |
-| 16.2 ★ ⚒ | Between layers: random samples or sigma points | verb | — | a sampled bound against a finite mixture trained by maximum likelihood, calibration of the two | — | new |
+| 16.2 ★ ⚒ | Between layers: random samples or sigma points | verb | — | a sampled bound against a finite mixture trained by maximum likelihood, calibration of the two | — | first look: [a curve of the height](#gp-many-step-12) + new |
 
 **Note on 16.2.** The deep sigma point process is its own parametric model, trained by maximum likelihood, so a better score does not mean it approximates a deep GP better.
 
