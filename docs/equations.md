@@ -22,3 +22,21 @@ Symbols keep one meaning across the tutorials. Shapes use $N$ for the number of 
 | $\mat{K}_{XX}$ | Gram matrix of the kernel on the training inputs | $\mathbb{R}^{N \times N}$ | `sample sample` |
 | $\sigma_\varepsilon^2$ | observation noise variance | $\mathbb{R}_{>0}$ | — |
 | $\gvect{\theta}$ | kernel and likelihood hyperparameters | $\mathbb{R}^{D_\theta}$ | `param` |
+| $\mat{K}_{\gvect{\theta}}, \mat{L}_{\gvect{\theta}}$ | Gram matrix at the hyperparameters $\gvect{\theta}$, and its Cholesky factor | $\mathbb{R}^{N \times N}$ | `sample sample` |
+| $\vect{f}, \vect{m}$ | function values at the inputs, and their prior mean | $\mathbb{R}^{N}$ | `sample` |
+| $\vect{z}$ | standard normal numbers behind a draw | $\mathbb{R}^{N}$ | `sample` |
+| $\ell, \sigma$ | lengthscale and amplitude of a kernel, $\sigma^2 = k(\vect{x}, \vect{x})$ | $\mathbb{R}_{>0}$ | — |
+| $\ell_{\mathrm{low}}, \ell_{\mathrm{high}}$ | ends of the range a prior is built from | $\mathbb{R}_{>0}$ | — |
+| $\mu_\ell, s_\ell, s_\sigma$ | mean and standard deviation of $\log \ell$, and standard deviation of $\log \sigma$ | $\mathbb{R}$ | — |
+| $z_{0.99}$ | 99 % quantile of a standard normal, about 2.326 | $\mathbb{R}$ | — |
+| $\nu_0$ | average number of zero crossings per unit of distance | $\mathbb{R}_{\geq 0}$ | — |
+
+## Draws, hyperparameters as random variables, and checking the prior
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-prior-draw` | $\vect{f} = \vect{m} + \mat{L}_{\gvect{\theta}} \vect{z}$ | [1. A kernel is a claim about functions](notebooks/02_priors/00_kernel_to_prior.ipynb), [](#eq-prior-draw) |
+| `eq-prior-range` | $(\mu_\ell, s_\ell) = \left( \frac{\log \ell_{\mathrm{low}} + \log \ell_{\mathrm{high}}}{2}, \frac{\log \ell_{\mathrm{high}} - \log \ell_{\mathrm{low}}}{2 z_{0.99}} \right)$ | [3. A prior from a range](notebooks/02_priors/00_kernel_to_prior.ipynb), [](#eq-prior-range) |
+| `eq-prior-mixture` | $p(\vect{f}) = \int \mathcal{N}(\vect{f} \mid \vect{m}, \mat{K}_{\gvect{\theta}}) p(\gvect{\theta}) \mathrm{d}\gvect{\theta}$ | [3. A prior from a range](notebooks/02_priors/00_kernel_to_prior.ipynb), [](#eq-prior-mixture) |
+| `eq-prior-kurtosis` | $\frac{\mathbb{E}[f(\vect{x})^4]}{\mathbb{E}[f(\vect{x})^2]^2} = 3 e^{4 s_\sigma^2}$ | [3. A prior from a range](notebooks/02_priors/00_kernel_to_prior.ipynb), [](#eq-prior-kurtosis) |
+| `eq-prior-crossings` | $\nu_0 = \frac{1}{\pi} \sqrt{\frac{-k''(0)}{k(0)}}$ | [4. Two numbers that check a prior](notebooks/02_priors/00_kernel_to_prior.ipynb), [](#eq-prior-crossings) |

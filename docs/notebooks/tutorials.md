@@ -99,7 +99,7 @@ L1    sentence                │   │   ├── 1  One process, four forms
 L2  ○ verb         model      │   │   │   ├── 1.1  One Matérn process, written four ways
 L2  ○ adverb                  │   │   │   └── 1.2  What each form makes cheap
 L2    noun                    │   │   └── 2  From a kernel to a prior  (building kernels: the kernellib series)
-L3  ◐ noun                    │   │       └── 2.1  Draws, hyperparameters as random variables, and checking the prior
+L3  ✓ noun         model      │   │       └── 2.1  Draws, hyperparameters as random variables, and checking the prior
                               │   ├── THE FOUR FORMS, EXACTLY
 L2    adverb                  │   │   ├── 3  Moment
 L3  ✓ verb         model      │   │   │   ├── 3.1  The dense solve: posterior and evidence
@@ -345,7 +345,7 @@ How to build the kernel itself is the subject of the [kernel series](https://jej
 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2.1 | Draws, hyperparameters as random variables, and checking the prior | noun | — | kernels as NumPyro models, a range turned into a prior, a mixture with heavy tails, crossings and heights as checks, a prior that fails and its repair | — | draft (last section of the kernel cookbook) + new |
+| 2.1 | Draws, hyperparameters as random variables, and checking the prior | noun | `GPPrior` (model) | kernels as NumPyro models, a range turned into a prior, a mixture with heavy tails, crossings and heights as checks, a prior that fails and its repair | — | exists, [draws, random hyperparameters and a checked prior](02_priors/00_kernel_to_prior.ipynb) |
 
 **Where each kernel is taught.**
 The kernel series teaches the parts, and each one comes back in this series where a Gaussian makes use of it.

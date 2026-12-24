@@ -75,7 +75,7 @@ Both build on the same kernellib graph primitives and gaussx operators; neither 
 | Bayesian linear regression | `PyroxModule` with `pyrox_sample` for weights, NumPyro MCMC or SVI |
 | Variational BNN | Stack `pyrox.nn.DenseVariational` / `DenseFlipout` layers, SVI with AutoNormal |
 | GP with learnable kernel | `pyrox.gp` kernel (subclasses `Parameterized`) with `set_prior()`, SVI |
-| Kernel with fixed or optimiser-fitted hyperparameters, no priors | A `kernellib` kernel; it satisfies `pyrox_gp.Kernel` directly |
+| Kernel with fixed or optimiser-fitted hyperparameters, no priors | A `kernellib` kernel; it satisfies `pyrox_gp.Kernel` directly (when to use which: [tutorial 2.1](../../docs/notebooks/02_priors/00_kernel_to_prior.ipynb)) |
 | Kernel ridge regression, HSIC / MMD, kernel approximation outside a GP | `kernellib` |
 | MC-Dropout uncertainty | `pyrox.nn.MCDropout` layers, multiple forward passes at inference |
 | Add priors to existing Equinox model | Wrap with `PyroxModule`, use `pyrox_sample()` for selected parameters |

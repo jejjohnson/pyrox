@@ -72,6 +72,9 @@ project:
               title: EnsembleMAP and EnsembleVI
     - title: Gaussian processes (pyrox-gp)
       children:
+        - file: notebooks/02_priors/priors.md
+          children:
+            - file: notebooks/02_priors/00_kernel_to_prior.ipynb
         - title: Basics
           children:
             - file: notebooks/exact_gp_regression.ipynb
