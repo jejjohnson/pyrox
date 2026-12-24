@@ -31,7 +31,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-import integrix.expect as integrix_expect
 import jax
 import jax.numpy as jnp
 from jax import random
@@ -332,9 +331,10 @@ def log_mean_retention(
         # log p(m) + log f(m)
         return log_retention(mark) + mark_log_prob(mark)
 
-    inside = integrix_expect.log_simpson(
-        log_integrand, support[0], support[1], n=n_nodes
-    )
+    # here and not at the top, so that importing the package does not load integrix
+    from integrix.expect import log_simpson
+
+    inside = log_simpson(log_integrand, support[0], support[1], n=n_nodes)
     upper = jnp.asarray(support[1], dtype=inside.dtype)
     # log [p(m_hi) P(M > m_hi)]
     beyond = log_retention(upper) + mark_log_survival(upper)
