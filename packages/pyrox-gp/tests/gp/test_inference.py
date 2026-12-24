@@ -20,6 +20,7 @@ from pyrox_gp import (
     DistLikelihood,
     FullRankGuide,
     GaussianLikelihood,
+    GPPrior,
     NaturalGuide,
     PoissonLikelihood,
     SparseGPPrior,
@@ -181,6 +182,61 @@ def test_cvi_gaussian_elbo_converges():
     elbo_final = float(svgp_elbo(prior, guide, lik, X, y))
 
     assert elbo_final > elbo_init + 10.0
+
+
+@pytest.mark.parametrize(
+    "likelihood",
+    [
+        GaussianLikelihood(noise_var=0.1),
+        DistLikelihood(lambda f: nd.Gumbel(loc=f, scale=0.5)),
+    ],
+    ids=["gaussian", "gumbel"],
+)
+def test_cvi_is_invariant_to_a_constant_shift(likelihood):
+    """A prior mean c with data y + c gives the guide of mean 0 with data y.
+
+    Both likelihoods depend on y - f only, and the guide is over the
+    zero-mean process, so the shift must cancel (pyrox#219).
+    """
+    prior, X, y = _toy()
+    shift = 40.0
+    shifted = SparseGPPrior(
+        kernel=prior.kernel,
+        Z=prior.Z,
+        mean_fn=lambda Xq: jnp.full(Xq.shape[0], shift),
+        jitter=prior.jitter,
+    )
+    cvi = ConjugateVI(damping=0.5, integrator=GaussHermiteIntegrator(order=20))
+    want = got = NaturalGuide.init(num_inducing=prior.num_inducing)
+    for _ in range(5):
+        want = cvi.step(prior, want, likelihood, X, y)
+        got = cvi.step(shifted, got, likelihood, X, y + shift)
+    # x64 round-off of y + 40 - 40, amplified by K_zz^{-1}.
+    assert jnp.allclose(got.nat1, want.nat1, rtol=1e-8, atol=1e-8)
+    assert jnp.allclose(got.nat2, want.nat2, rtol=1e-8, atol=1e-8)
+
+
+def test_cvi_gaussian_full_step_matches_exact_gp_with_a_mean():
+    """With Z = X and a Gaussian likelihood, one full step is the exact posterior."""
+    _, X, y = _toy(N=6)
+    mean_fn = lambda Xq: 15.0 + 2.0 * Xq[:, 0]
+    y = y + mean_fn(X)
+    kernel = RBF(init_variance=1.0, init_lengthscale=0.5)
+    prior = SparseGPPrior(kernel=kernel, Z=X, mean_fn=mean_fn, jitter=1e-8)
+    guide = ConjugateVI(damping=1.0).step(
+        prior,
+        NaturalGuide.init(num_inducing=6),
+        GaussianLikelihood(noise_var=0.1),
+        X,
+        y,
+    )
+    K_zz_op, K_xz, K_xx_diag = prior.predictive_blocks(X)
+    loc, var = guide.predict(K_xz, K_zz_op, K_xx_diag)
+    exact = GPPrior(kernel=kernel, X=X, mean_fn=mean_fn, jitter=1e-8)
+    want_loc, want_var = exact.condition(y, jnp.asarray(0.1)).predict(X)
+    # Limited by the 1e-8 jitter, which the two models add in different places.
+    assert jnp.allclose(loc + mean_fn(X), want_loc, atol=1e-6)
+    assert jnp.allclose(var, want_var, atol=1e-6)
 
 
 def test_cvi_nonconjugate_requires_integrator():

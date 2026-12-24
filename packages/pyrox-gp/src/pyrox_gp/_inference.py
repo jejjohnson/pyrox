@@ -363,8 +363,10 @@ class ConjugateVI:
         with call_context(prior.kernel):
             K_zz_op, K_xz, K_xx_diag = prior.predictive_blocks(X)
 
-        f_loc, f_var = guide.predict(K_xz, K_zz_op, K_xx_diag)
-        f_loc = f_loc + prior.mean(X)
+        # The guide is over the zero-mean process g; the likelihood sees
+        # f = g + μ(X).
+        g_loc, f_var = guide.predict(K_xz, K_zz_op, K_xx_diag)
+        f_loc = g_loc + prior.mean(X)
 
         grad1, grad2 = self._site_gradients(likelihood, y, f_loc, f_var, X)
 
@@ -386,10 +388,11 @@ class ConjugateVI:
         nat2_prior = -0.5 * symmetrize(solve_matrix(K_zz_op, eye, solver=solver))
 
         # Project per-point site natural parameters into inducing
-        # space. The site λ₁ = grad1 - f_loc * grad2 (not just grad1);
-        # omitting the f_loc correction makes the update depend on the
-        # current guide mean instead of being a fixed-point update.
-        site_lambda1 = grad1 - f_loc * grad2
+        # space. The site λ₁ = grad1 - g_loc * grad2 (not just grad1);
+        # omitting the g_loc correction makes the update depend on the
+        # current guide mean instead of being a fixed-point update. The
+        # site is on g, so the prior mean stays out of it (pyrox#219).
+        site_lambda1 = grad1 - g_loc * grad2
         # η̂₁ = η₁ᵖʳⁱᵒʳ + B λ⁽¹⁾,  with B: (M, N), λ⁽¹⁾: (N,) → (M,).
         nat1_hat = nat1_prior + einx.dot("m n, n -> m", B, site_lambda1)
         # η̂₂ = η₂ᵖʳⁱᵒʳ + B diag(½ grad2) Bᵀ. Fold the per-point scale into
