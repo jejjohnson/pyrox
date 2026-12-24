@@ -348,9 +348,6 @@ def test_predict_returns_the_dtype_of_the_warped_moments(monkeypatch):
 
 
 @pytest.mark.slow
-@pytest.mark.xfail(
-    strict=True, reason="quadrature variance up to 36 % above the Monte Carlo one"
-)
 def test_predictive_moments_vs_monte_carlo():
     """Observation-space quadrature moments vs Monte Carlo, 2% relative."""
     warp = Exp(shape=(P,))
@@ -358,8 +355,12 @@ def test_predictive_moments_vs_monte_carlo():
     X_new = X[:3]
     mean, var = cond.predict(X_new, quad_order=64)
 
+    # predict adds the latent nugget to the smooth latent variance, so the
+    # Monte Carlo reference needs it too (pyrox#242).
     z_mean, z_var = cond.predict_latents(X_new)
-    w_mean, w_var = lfr_predictive_moments(z_mean, z_var, cond.mu_W, cond.Sigma_W)
+    w_mean, w_var = lfr_predictive_moments(
+        z_mean, z_var + cond.prior.latent_noise, cond.mu_W, cond.Sigma_W
+    )
     samples = w_mean + jnp.sqrt(w_var) * jr.normal(jr.key(9), (400_000, 3, P))
     g = jnp.exp(samples)
     mc_mean = g.mean(axis=0)
