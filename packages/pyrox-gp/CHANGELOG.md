@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.3](https://github.com/jejjohnson/pyrox/compare/pyrox-gp-v0.4.2...pyrox-gp-v0.4.3) (2026-12-24)
+
+
+### Features
+
+* **gp:** fit a GP to values and partial derivatives together ([#666](https://github.com/jejjohnson/pyrox/issues/666)) ([9571fdd](https://github.com/jejjohnson/pyrox/commit/9571fdd536b5a0bd1578370623e0d3a62bf9ec2a)), refs [#306](https://github.com/jejjohnson/pyrox/issues/306)
+* **gp:** sample paths from every kernel kernellib can sample ([#665](https://github.com/jejjohnson/pyrox/issues/665)) ([f1d9221](https://github.com/jejjohnson/pyrox/commit/f1d9221bd148d2c424e52719eebf16307a109343)), refs [#241](https://github.com/jejjohnson/pyrox/issues/241)
+
+
+### Bug Fixes
+
+* **gp:** keep the prior mean out of the conjugate VI site update ([#663](https://github.com/jejjohnson/pyrox/issues/663)) ([75dcb93](https://github.com/jejjohnson/pyrox/commit/75dcb93860c6144ede0b164eff928410398be23b)), refs [#219](https://github.com/jejjohnson/pyrox/issues/219)
+
 ## [0.4.2](https://github.com/jejjohnson/pyrox/compare/pyrox-gp-v0.4.1...pyrox-gp-v0.4.2) (2026-12-05)
 
 
