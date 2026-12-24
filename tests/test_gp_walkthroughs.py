@@ -18,7 +18,8 @@ import pytest
 pytestmark = pytest.mark.docs
 
 GP = Path(__file__).resolve().parents[1] / "docs/gp"
-WRITTEN = ("start", "approx")  # tutorials whose module is written by hand, in geobench
+# tutorials whose module is written by hand, in geobench
+WRITTEN = ("start", "approx", "unknowns")
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN
 )
