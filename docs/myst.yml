@@ -74,6 +74,11 @@ project:
               title: EnsembleMAP and EnsembleVI
     - title: Gaussian processes (pyrox-gp)
       children:
+        - file: gp/gp_start.md
+          children:
+            - file: gp/gp_start_forms.md
+            - file: gp/gp_start_cheap.md
+            - file: gp/gp_start_reference.md
         - file: notebooks/02_priors/priors.md
           children:
             - file: notebooks/02_priors/00_kernel_to_prior.ipynb

@@ -21,7 +21,7 @@ Parts are read in order; inside Part I, [chapters 1 and 2](#gp-ch1) come first a
 Each step is checked against an exact answer where one exists: a closed form, a dense solve or a reference implementation.
 
 Three marks say where a notebook stands:
-- **exists**: an executed notebook in these docs covers it today, and its link is in the row; **port**: one exists in a sister library's docs or the research notebook; **draft** or **new**: it is still to be finished or written;
+- **exists**: an executed notebook in these docs covers it today (in chapter 1, a page whose code was run), and its link is in the row; **port**: one exists in a sister library's docs or the research notebook; **draft** or **new**: it is still to be finished or written;
 - **★** marks material that no earlier version of this curriculum had;
 - **⚒** marks a notebook that needs something built in one of the libraries first, often for only part of it; the pieces are listed [at the end](#gp-build-list).
 
@@ -31,7 +31,10 @@ Building a kernel, and every use of one that needs no probability, is taught in 
 The notation is that of the [equation bank](../equations.md), and $\mat{A} = \mat{K}_{XX} + \sigma_\varepsilon^2 \mat{I}$ stands for the covariance of the noisy data throughout.
 
 (gp-walkthroughs)=
-## Start to finish, in four forms
+## Start here, then start to finish
+
+**New to Gaussian processes, or to pyrox?** Begin with [one sea level, four forms](#gp-start): ten days of satellite readings around Antarctica, mapped in four ways that give the same answer.
+It is [chapter 1](#gp-ch1) of this list, on three short pages.
 
 The notebooks below each open one idea.
 If you would rather see one whole problem solved, each form also has a walkthrough on real data: the model, every way of doing the inference in pyrox, the solved example, and what it costs.
@@ -110,8 +113,8 @@ L1    sentence                Gaussian processes (70)
                               ├── I · One Gaussian, four forms (19): which form is cheap?
                               │   ├── START HERE
 L1    sentence                │   │   ├── 1  One process, four forms
-L2  ○ verb         model      │   │   │   ├── 1.1  One Matérn process, written four ways
-L2  ○ adverb                  │   │   │   └── 1.2  What each form makes cheap
+L2  ✓ verb         model      │   │   │   ├── 1.1  One Matérn process, written four ways
+L2  ✓ adverb                  │   │   │   └── 1.2  What each form makes cheap
 L2    noun                    │   │   └── 2  From a kernel to a prior  (building kernels: the kernellib series)
 L3  ✓ noun         model      │   │       └── 2.1  Draws, hyperparameters as random variables, and checking the prior
                               │   ├── THE FOUR FORMS, EXACTLY
@@ -231,7 +234,8 @@ Only then does it open up the rest of the model: the mean, the kernel, the hyper
 - check a fitted model against held-out data and use it to make a decision.
 
 **The running example** of Part I is a sea-surface-height field with a Matérn covariance in space, a Matérn covariance in time and a few cosines for the season.
-It lives on an evenly spaced periodic grid, so it can be written exactly in all four forms and every notebook can be checked against the others.
+Chapter 1 opens with the simplest version of it, on real readings: one ring of ocean, in space only.
+The field lives on an evenly spaced periodic grid, so it can be written exactly in all four forms and every notebook can be checked against the others.
 Two choices make that true: the spatial Matérn is the one defined on the grid itself, whose precision is sparse with nothing dropped, and the filter in time also carries its first state, which closes the periodic loop.
 In time, the sparse precision is the one over the state, the function together with its derivatives; the precision of the function values alone is dense.
 
@@ -300,10 +304,10 @@ They look like four unrelated methods, yet on the same data they draw the same m
 What differs is how long each one takes, and that depends on the shape of your data.
 
 **What it is.**
-One Matérn-3/2 process on one periodic grid is written as a covariance matrix, a sparse precision, a spectrum and a Kalman filter.
+One Matérn-3/2 process on one periodic grid, a ring of ocean with 508 satellite readings of sea level, is written as a covariance matrix, a sparse precision, a spectrum and a Kalman filter.
 The sparse precision is over the function and its slope at every point, because the function values alone have a dense one.
 The four log-likelihoods of the same data are then computed and compared.
-The second notebook times the same four operations (marginalise, condition, invert, sample) in each form as the grid grows, and then breaks the setup on purpose.
+The second part times the same jobs (score, map with error bars, draw) in each form, the score also as the grid grows, and then breaks the setup on purpose.
 
 **The essence.** Four programs with nothing in common return the same number, because they evaluate the same Gaussian.
 
@@ -321,8 +325,8 @@ The second notebook times the same four operations (marginalise, condition, inve
 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1.1 | One Matérn process, written four ways | verb | `GPPrior` (model) | one log-likelihood computed four ways, agreement to round-off, a precision that is sparse over values and slopes but dense over values alone, the bridges as code | — | new, on `GPPrior`, `MaternSDE`, `udl_from_ssm_params`, `circulant_from_symbol` |
-| 1.2 | What each form makes cheap | adverb | — | four operations timed against $N$, then a non-rational kernel, an irregular grid and a second dimension; the map of the series | — | new |
+| 1.1 | One Matérn process, written four ways | verb | `GPPrior` (model) | one log-likelihood computed four ways, agreement to round-off, a precision that is sparse over values and slopes but dense over values alone, the bridges as code | — | exists: [the data and the idea](#gp-start), then [the same answer, four times](#gp-start-forms) |
+| 1.2 | What each form makes cheap | adverb | — | one score timed against $N$, the map and a draw at one size, then an irregular grid, a non-rational kernel and a second dimension | — | exists: [what each form makes cheap](#gp-start-cheap) |
 
 (gp-ch2)=
 ### 2 · From a kernel to a prior
