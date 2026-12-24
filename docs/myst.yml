@@ -85,6 +85,12 @@ project:
             - file: gp/gp_approx_simpler.md
             - file: gp/gp_approx_posterior.md
             - file: gp/gp_approx_reference.md
+        - file: gp/gp_unknowns.md
+          children:
+            - file: gp/gp_unknowns_prior.md
+            - file: gp/gp_unknowns_settings.md
+            - file: gp/gp_unknowns_data.md
+            - file: gp/gp_unknowns_reference.md
         - file: notebooks/02_priors/priors.md
           children:
             - file: notebooks/02_priors/00_kernel_to_prior.ipynb

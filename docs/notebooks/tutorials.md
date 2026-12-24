@@ -36,6 +36,7 @@ The notation is that of the [equation bank](../equations.md), and $\mat{A} = \ma
 **New to Gaussian processes, or to pyrox?** Begin with [one sea level, four forms](#gp-start): ten days of satellite readings around Antarctica, mapped in four ways that give the same answer.
 It is [chapter 1](#gp-ch1) of this list, on three short pages.
 Its sequel, [one posterior, three approximations](#gp-approx), opens [Part II](#gp-part-2): a patch of the same ocean where none of the four forms is cheap, solved exactly and then approximated in three ways.
+The third one, [one model, every unknown](#gp-unknowns), opens [Part III](#gp-part-3): floats that are lost under the winter ice of the Weddell Sea, and a model that admits what it doesn't know about them.
 
 The notebooks below each open one idea.
 If you would rather see one whole problem solved, each form also has a walkthrough on real data: the model, every way of doing the inference in pyrox, the solved example, and what it costs.
@@ -177,19 +178,19 @@ L3  ◐ adverb       algorithm  │           ├── 11.5 Variational inferen
 L3  ✓ adverb       algorithm  │           └── 11.6 Sites in the fast forms: INLA and Markov GPs
                               ├── III · One model, every unknown (11): what else don't you know?
 L2    noun                    │   ├── 12 The prior: m and k
-L3  ○ noun                    │   │   ├── 12.1 Mean: trends, and physics plus a GP  ★ ⚒
+L3  ◐ noun                    │   │   ├── 12.1 Mean: trends, and physics plus a GP  ★ ⚒
 L3  ◐ noun                    │   │   └── 12.2 Kernel: let a network find the inputs
 L2    noun                    │   ├── 13 The hyperparameters: θ
 L3  ◐ adverb       model      │   │   ├── 13.1 Moment form: marginal, centred, non-centred
 L3  ○ adverb       model      │   │   ├── 13.2 Priors in the other three forms
-L3  ○ adverb                  │   │   ├── 13.3 MAP and NUTS, and what the data can't identify
+L3  ◐ adverb                  │   │   ├── 13.3 MAP and NUTS, and what the data can't identify
 L3  ✓ adverb       algorithm  │   │   ├── 13.4 Ensembles of fits
 L3  ○ noun                    │   │   └── 13.5 Groups: hierarchical GPs
 L2    noun                    │   └── 14 The data: x and y
 L3  ◐ verb         algorithm  │       ├── 14.1 Predicting at uncertain inputs
 L3  ○ noun         algorithm  │       ├── 14.2 GP-LVM: when no input is known
-L3  ○ adjective    structure  │       ├── 14.3 Uneven noise: a heteroscedastic GP
-L3  ○ noun         model      │       └── 14.4 Gaps and limits: missing, censored, missing for a reason  ★
+L3  ◐ adjective    structure  │       ├── 14.3 Uneven noise: a heteroscedastic GP
+L3  ◐ noun         model      │       └── 14.4 Gaps and limits: missing, censored, missing for a reason  ★
                               ├── IV · Many functions, one covariance (5): what if there is more than one function?
 L2    noun                    │   ├── 15 Vectors of GPs
 L3  ○ adverb                  │   │   ├── 15.1 Side by side: many GPs at once
@@ -832,6 +833,9 @@ The chapters follow the equation from the prior, to the hyperparameters, to the 
 - carry uncertainty in the inputs through to the prediction;
 - treat gaps in the data as ignorable or not, on purpose.
 
+**Start here.** [One model, every unknown](#gp-unknowns) opens all of these factors on one real problem, 270 temperature profiles of which 205 have no position, and shows what each one does to the map.
+It is four short pages, and the chapters below then open one idea each.
+
 (gp-ch12)=
 ### 12 · The prior: m and k
 
@@ -864,7 +868,7 @@ Both make the model more expressive, and both can go wrong in the same way, beca
 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 12.1 ★ ⚒ | Mean: trends, and physics plus a GP | noun | — | constant and linear trends, universal kriging, model error as a GP, confounding | 3.8 | new |
+| 12.1 ★ ⚒ | Mean: trends, and physics plus a GP | noun | — | constant and linear trends, universal kriging, model error as a GP, confounding | 3.8 | first look: [a trend next to a GP](#gp-unknowns-prior) + new |
 | 12.2 | Kernel: let a network find the inputs | noun | — | learned features, a GP on the last layer, overfitting the evidence, limits on how far distances may be distorted | 2.6 | port, research notebook `04_svgp_rff_nn` + new |
 
 (gp-ch13)=
@@ -906,7 +910,7 @@ The chapter writes each form of Part I as a probabilistic program, compares a po
 | --- | --- | --- | --- | --- | --- | --- |
 | 13.1 | Moment form: marginal, centred, non-centred | adverb | `GPPrior` (model) | sample sites, prior predictive draws, the evidence as a factor, funnels | 11.1, 11.3 | exists, the regression masterclass ([1](regression_masterclass_treeat.ipynb), [2](regression_masterclass_pyrox_sample.ipynb), [3](regression_masterclass_parameterized.ipynb)) (part) + new |
 | 13.2 | Priors in the other three forms | adverb | `GMRFDistribution` (model) | a sparse precision as a sample site, a field from white noise by FFT, the filter's likelihood as a factor | — | new, on `GMRFDistribution`, `MarkovGPPrior` |
-| 13.3 | MAP and NUTS, and what the data can't identify | adverb | — | one posterior from several forms and two engines, the ridge between $\sigma^2$ and $\ell$, priors that tame it | 3.9, 11.5 | new |
+| 13.3 | MAP and NUTS, and what the data can't identify | adverb | — | one posterior from several forms and two engines, the ridge between $\sigma^2$ and $\ell$, priors that tame it | 3.9, 11.5 | first look: [the ridge](#gp-unknowns-settings) + new |
 | 13.4 | Ensembles of fits | adverb | `ensemble_map` (algorithm) | many starts at once, modes against spread, an ensemble as a mixture | 12.1, 12.2 | exists, [ensemble primitives](ensemble_primitives_tutorial.ipynb), [EnsembleMAP and EnsembleVI](ensemble_runner_tutorial.ipynb) |
 | 13.5 | Groups: hierarchical GPs | noun | — | shared and local hyperparameters, partial pooling, a new group with little data | 11.4 | new |
 
@@ -949,10 +953,10 @@ A gap can be harmless, or it can carry information, as when a cloud or a detecti
 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 14.1 | Predicting at uncertain inputs | verb | `uncertain_gp_predict` (algorithm) | moment matching, sigma points and Monte Carlo, dense and sparse, errors growing over several steps ahead | 10.3–10.7 | port, gaussx `uncertainty_propagation` + new, on `uncertain_gp_predict`, `uncertain_svgp_predict` |
+| 14.1 | Predicting at uncertain inputs | verb | `uncertain_gp_predict` (algorithm) | moment matching, sigma points and Monte Carlo, dense and sparse, errors growing over several steps ahead | 10.3–10.7 | port, gaussx `uncertainty_propagation` + new, on `uncertain_gp_predict`, `uncertain_svgp_predict`; first look at uncertain **training** inputs: [lost floats](#gp-unknowns-step-8) |
 | 14.2 | GP-LVM: when no input is known | noun | `uncertain_bgplvm_predict` (algorithm) | latent coordinates, point estimates against distributions, switching off spare dimensions | 10.9, 10.12 | new, on `uncertain_bgplvm_predict` |
-| 14.3 | Uneven noise: a heteroscedastic GP | adjective | `HeteroscedasticGaussianLikelihood` (structure) | a second GP for the log-variance, telling signal from noise | 3.6 | new, on `HeteroscedasticGaussianLikelihood` |
-| 14.4 ★ | Gaps and limits: missing, censored, missing for a reason | noun | `MaskedLGSSM` (model) | what a gap does in each form, detection limits, gaps that depend on the value | 14.15 | new, on `MaskedLGSSM`, `DistLikelihood` |
+| 14.3 | Uneven noise: a heteroscedastic GP | adjective | `HeteroscedasticGaussianLikelihood` (structure) | a second GP for the log-variance, telling signal from noise | 3.6 | first look: [noise that varies](#gp-unknowns-step-10) + new, on `HeteroscedasticGaussianLikelihood` |
+| 14.4 ★ | Gaps and limits: missing, censored, missing for a reason | noun | `MaskedLGSSM` (model) | what a gap does in each form, detection limits, gaps that depend on the value | 14.15 | first look: [a gap with a reason](#gp-unknowns-step-11) + new, on `MaskedLGSSM`, `DistLikelihood` |
 
 **Note on 14.4.** A missing value costs each form something different: the moment form drops a row and loses its Kronecker structure, the precision form adds nothing, the spectral form loses its FFT solve, and the filter skips an update.
 
