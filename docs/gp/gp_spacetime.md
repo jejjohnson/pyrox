@@ -84,7 +84,7 @@ This is the third time that space and time meet in this series, so it is worth s
 |:--|:--|:--|:--|
 | [3.3, a full grid](#gp-grid) | two covariances | a complete table | two small dense matrices |
 | **4.3, this page** | two **precisions** | anywhere | one large sparse matrix |
-| 6.3, state space ([chapter 6](#gp-ch6)) | a map that steps through time | anywhere, one step after the other | one dense covariance of the map per step |
+| [6.3](#gp-coast), state space | a map that steps through time | anywhere, one step after the other | one dense covariance of the map per step |
 
 The last two are close relatives, and [Step 5](#gp-spacetime-step-5) shows where they are the same.
 
@@ -597,7 +597,7 @@ $$
 \vect{x}_t = \mat{F} \vect{x}_{t-1} + \gvect{\eta}_t
 $$
 
-The precision is then still sparse, block by block, but it is no longer a product. This is where a statistical model turns into a small ocean model, and it is the subject of 6.3 in [chapter 6](#gp-ch6).
+The precision is then still sparse, block by block, but it is no longer a product. This is where a statistical model turns into a small ocean model, and it is where [6.3](#gp-coast) ends.
 
 (gp-spacetime-which)=
 ## Which one to use
@@ -608,7 +608,7 @@ The precision is then still sparse, block by block, but it is no longer a produc
 | A complete table | [3.3](#gp-grid), it is much cheaper |
 | Under about 5,000 readings, any shape | [the dense solve](../notebooks/exact_gp_regression.ipynb), with a product of two kernels |
 | Yes or no, or counts, instead of heights | this page, with a Laplace step inside ([precision form](#gp-precision-other)) |
-| Readings that keep coming in | a Kalman filter over the map ([chapter 6](#gp-ch6)) |
+| Readings that keep coming in | a Kalman filter over the map ([6.3](#gp-coast)) |
 | Areas instead of a lattice | the same product, with the neighbours of 4.2 in [chapter 4](#gp-ch4) |
 
 (gp-spacetime-reference)=
