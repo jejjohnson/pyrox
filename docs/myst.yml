@@ -197,6 +197,8 @@ project:
                   title: "8.2 Pathwise samples"
                 - file: notebooks/gp_pathwise.ipynb
                   title: "8.2 Pathwise: optima, inducing points"
+                - file: gp/gp_holes.md
+                  title: "8.4 A grid with holes"
             - title: "9 · A simpler prior"
               children:
                 - file: explainers/averaging_kernel_kiss_gp.md

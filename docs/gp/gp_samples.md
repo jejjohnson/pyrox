@@ -900,7 +900,7 @@ The slope of the sea at the last message then has a spread of 0.131 cm per km to
 | The next place depends on the sample: a drifting buoy, a search for the maximum | a function, this page |
 | The maximum of an unknown function in as few measurements as possible | draw one function, measure at its maximum, repeat. It is called Thompson sampling, see the end of [this notebook](../notebooks/gp_pathwise.ipynb) and [18.1](#gp-ch18) |
 | As many readings as your memory can factor, here about 20,000 | the same function, with a factor instead of conjugate gradients |
-| A grid with holes | the same rule, with the products of [8.4](#gp-ch8) |
+| A grid with holes | the same rule, with the products of [8.4](#gp-holes) |
 | Millions of readings | weights on [inducing points](#gp-ch10) instead of the readings |
 
 (gp-pathwise-end)=
