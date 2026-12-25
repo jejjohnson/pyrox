@@ -458,7 +458,7 @@ Do we need $R = 3{,}369$ then? Luckily no. The broad patterns are the ones with 
 
 :::{dropdown} Code: the map
 
-`rank` is $R$, and `grid` has the places of the map as rows of (place, day), from `places`.
+`rank` is $R$ (we take 4,000 for all 20 years), and `grid` has the places of the map as rows of (place, day), from `places`.
 
 We hand over the `diagonal` and one `column` at a time. A solver that you only give the numbers $R$ and $\sigma_\varepsilon^2$, like `PreconditionedCGSolver`, has to get each column from a full product, and for all 20 years these are 1,600 products before the first step.
 
@@ -617,6 +617,8 @@ So the derivative of a solve is **one more solve with the same matrix**. We need
 
 **And the preparation?** It also depends on the settings, but the answer doesn't depend on the preparation. So there is no reason to take its derivative, and it is an expensive mistake: JAX then remembers the whole factor for each of its $R$ columns. For only 5,000 readings and $R = 1{,}600$ this is a request for 102 GB. So we build $\mat{P}$ once, outside of the function that we differentiate, and make a new one when the settings have moved.
 
+**And the probes?** gaussx takes the derivative of the log-determinant through its 30 Lanczos steps, for all probes at once. This needs memory for $J^2$ numbers per probe and reading: 7 GB for 10,000 readings, and about 30 GB for all 55,456. If this is too much, take ten probes at a time, with another `seed` each time, and average the slopes. The result is just as good, with a fifth of the memory.
+
 One thing to remember: the slope is only as exact as this second solve. If the tolerance is loose, the slope is not exactly the slope of the score that you computed, and an optimizer that does a line search may complain.
 
 :::{dropdown} Code: the slopes
@@ -734,7 +736,7 @@ So if you want a map of a year with many ships, cut the record and use the dense
 | One step | $256 \, N$ | $N^2$ entries of the kernel |
 | The map | $N R$ | the preparation + $j$ steps |
 | The score | $N (R + J N_z)$ | the map + $J N_z$ products |
-| The slopes | $N (R + N_z)$ | the score + about $j N_z$ products |
+| The slopes | $N (R + J^2 N_z)$ | about three times the score |
 
 ::::{figure}
 :label: fig-gp-cg-cost
@@ -753,11 +755,13 @@ Counted, not timed, with $R = 1{,}600$ and about 50 operations for one entry of 
 
 Two different things happen when $N$ grows. The **memory** decides if we can do it at all: a table of 45,000 readings fills 16 GB. The **work** decides if we want to: $N^3 / 3$ against $50 j N^2$, so the products win from $N \approx 150 j$ on, which is about 10,000 readings for 60 steps. This fits to what the [solver notebook](../notebooks/gp_solver_choices.ipynb) measured, where the dense solve was the fastest at all sizes up to 8,000.
 
-| For all 20 years | Steps | Time | Memory |
-|:--|--:|--:|--:|
-| The map | ▢▢ | ▢▢ | ▢▢ |
-| One score | ▢▢ | ▢▢ | ▢▢ |
-| One score with its slopes | ▢▢ | ▢▢ | ▢▢ |
+| With pyrox, on four cores | 10,000 readings, $R = 1{,}600$ | All 55,456 readings |
+|:--|--:|--:|
+| The map | 39 s, 4.8 GB | @MAP@ |
+| One score | 66 s, 1.4 GB | about 30 minutes |
+| One score with its slopes | 3 minutes, 7 GB | about 1.5 hours, 31 GB (ten probes at a time: 6 GB) |
+
+The first column is measured, and so is the map of all readings, with $R = 4{,}000$. The other two are estimated from the first column, since the work grows with $N^2$ and the memory with $N$. So this is why we fitted the settings on parts of the record: 25 scores with slopes on all readings would run for more than a day. With a GPU all of this is much faster, because a product is just the kind of work that a GPU is made for.
 
 (gp-cg-forms)=
 ## One case per form
