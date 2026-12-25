@@ -527,7 +527,7 @@ The draw $\vect{f}_0$ has the covariance $\mat{K}$, the same one that is in $\ma
 :::
 
 :::{aside}
-**A3 breaks** if the draws are approximate, for example with the same few random waves for every draw. With new waves each time the covariance is right, and only the shape is not Gaussian. Close to the data the correction hides the error, and far from the data nothing does. See [8.2](#gp-ch8) and [10.7](#gp-ch10).
+**A3 breaks** if the draws are approximate, for example with the same few random waves for every draw. With new waves each time the covariance is right, and only the shape is not Gaussian. Close to the data the correction hides the error, and far from the data nothing does. See [8.2](#gp-pathwise) and [10.7](#gp-ch10).
 :::
 
 This is the one condition for mixing forms. Our torus and our kernel agree to the last digit on the map. But a [Matérn on a lattice](#gp-spacetime) is only close to the kernel with the same name, so if you draw with one then also correct with it.
@@ -719,7 +719,7 @@ The memory is counted for the matrix only, with 8 bytes per number. The times ar
 | [A1](#gp-matheron-a1), known settings | six crossings say little about the reach | draw the settings too, and use the rule once for each of them, as in [part III](#gp-unknowns) |
 | [A2](#gp-matheron-a2), Gaussian noise | the readings are counts or yes and no | the rule needs a Gaussian. Replace the likelihood first, as in [chapter 11](#gp-ch11) |
 | [A3](#gp-matheron-a3), the same prior | all draws share the same few random waves | new waves for each draw, more of them, or an exact draw where you can |
-| $N$ is small, which we used in [Step 5](#gp-matheron-step-5) | there are 50,000 readings | conjugate gradients: one solve per sample, in [8.2](#gp-ch8) |
+| $N$ is small, which we used in [Step 5](#gp-matheron-step-5) | there are 50,000 readings | conjugate gradients: one solve per sample, in [8.2](#gp-pathwise) |
 
 (gp-matheron-which)=
 ## Which one to use
@@ -731,7 +731,7 @@ The memory is counted for the matrix only, with 8 bytes per number. The times ar
 | A maximum, a count, a route, a first crossing | samples of the whole map, this page |
 | The same on a map with less than about 2,000 places | factor the posterior, it is simpler |
 | The same with a sparse precision or along time | draw from the posterior factor directly ([4.3](#gp-spacetime)), or on the way back of the filter ([6.1](#gp-stream)) |
-| You don't know yet where you will evaluate the sample | [pathwise sampling](../notebooks/gp_pathwise.ipynb), which gives you a function and not a map |
+| You don't know yet where you will evaluate the sample | a [pathwise sample](#gp-pathwise), which gives you a function and not a map |
 | A graph and not a map | the same rule, with a draw from [7.1](#gp-graph) |
 
 (gp-matheron-end)=

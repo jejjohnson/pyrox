@@ -10,7 +10,7 @@ keywords: ["Gaussian processes", "Kalman filter", "state space", "streaming", "R
 
 +++ {"part": "abstract"}
 
-A Gaussian process that is told one reading at a time doesn't have to remember any of them. If the future depends on the past only through a short state, then this state and its error bars are all that we need to keep, and a new reading changes them once and can be thrown away. We use this on a pressure recorder on the floor of the Pacific, which has to know the tide so well that a tsunami of 18 cm in more than 4 km of water stands out within minutes. A Kalman filter does this with a note of 30 numbers. With settings from one recorder, it finds the tsunami of 11 March 2011 at all 19 recorders that we tested, 9 minutes before a simple rule in the median, and it never rings for the earthquake itself. Two days before, it also finds a tsunami of 5 to 7 mm that nobody had to be warned about.
+A Gaussian process that is told one reading at a time doesn't have to remember any of them. If the future depends on the past only through a short state, then this state and its error bars are all that we need to keep, and a new reading changes them once and can be thrown away. We use this on a pressure recorder on the floor of the Pacific, which has to know the tide so well that a tsunami of 18 cm in more than 4 km of water stands out within minutes. A Kalman filter does this with a note of 30 numbers. With settings from one recorder, it finds the tsunami of 11 March 2011 at all 19 recorders that we tested, 9 minutes before a simple rule in the median, and it never rings for the earthquake itself. Two days before, it also finds a tsunami of 5 to 7 mm that nobody had to be warned about. In the 30 minutes after an alarm, a few filters side by side then say if it was a wave, a bad reading or a sensor that jumped.
 
 +++
 
@@ -111,7 +111,7 @@ And if a lighthouse shows up in a completely wrong place, you know this at once,
    2. Compare the forecast with the reading ([Step 4](#gp-stream-step-4)). If there is no reading, go on with the forecast ([Step 6](#gp-stream-step-6)).
    3. If the last few readings are all too high or all too low, ring the alarm ([Step 8](#gp-stream-step-8)).
    4. Correct the note, and forget the reading.
-3. After an alarm, go back to the note of ten minutes ago, give the wave two numbers of its own, and go on. For the report, go back once over the kept notes ([Step 9](#gp-stream-step-9)).
+3. After an alarm, go back to the note of ten minutes ago, give the wave two numbers of its own, and go on. From the same note, ask what it was ([Step 10](#gp-stream-step-10)). For the report, go back once over the kept notes ([Step 9](#gp-stream-step-9)).
 
 **Output:** after every reading, the exact posterior given all readings so far, with the same work each time.
 :::
@@ -627,6 +627,118 @@ def tide_under(note, y_part):
 ```
 :::
 
+(gp-stream-step-10)=
+### Step 10: Ask what it was
+
+Uses [A1](#gp-stream-a1), [A2](#gp-stream-a2) and [Step 9](#gp-stream-step-9).
+
+The alarm says that something doesn't fit, but not what it is. In Step 9 we simply believed that it was a wave. It could also be one bad reading, or a sensor that jumped by a centimetre and stays there, and then nobody has to be warned. At the first strange reading you cannot tell these apart. But you can a few minutes later, since they go on in different ways: a bad reading is over at once, a jump stays, and a wave goes up and comes down again.
+
+So we don't decide yet. We let a few filters run side by side, and each one believes in a different story. Every story makes a forecast for the next reading, and the one with the best forecasts wins. We have to write the stories down before, and here they are:
+
+| Story | What is different | How it goes on |
+|:--|:--|:--|
+| Nothing happens | nothing | any of the others can start at any reading |
+| A bad reading | the noise is 4.6 cm for one reading | back to normal |
+| The sensor jumps | the level gets kicks, 4.6 cm in total in a typical jump | after 1 to 8 readings the level is quiet again |
+| A wave | the two numbers of the wave get their kicks | it stays |
+
+A story also needs a start, and we don't know when it began. So for every reading, each filter that we have splits into one child for every way to go on. For the child of filter $i$ that goes on with story $j$, we have
+
+$$
+w^{(i,j)}_k = w^{(i)}_{k-1} + \log p_{ij} - \frac{1}{2} \left( \frac{v_k^2}{S_k} + \log 2 \pi S_k \right)
+$$ (gp-stream-eq-weight)
+
+where $w$ is the logarithm of its weight, $p_{ij}$ is the probability to go from the story of filter $i$ to story $j$ in one step, and $v_k$ and $S_k$ are the innovation of this child and its variance. The last term is the score of one reading from [Eq. %s](#gp-stream-eq-score). So a story is not only punished when it is wrong, but also when it is vague. The wave can explain almost everything, and this is why it doesn't win on a day when nothing happens.
+
+After 160 readings there are already about 1,600 ways through our four stories, since each one can start at any reading and a jump can have eight lengths. If the stories could also follow each other, the number would explode. But almost all of the ways are hopeless, so after every reading we keep the 64 children with the largest weights and forget the others [@duranmartin2025]. (With 200 we get the same answers.) The probability of a story is the sum of the weights of its filters, divided by the sum of all of them.
+
+::::{figure}
+:label: fig-gp-stream-named
+
+:::{anywidget} figures/stream.mjs
+:css: figures/start.css
+
+{
+  "figure": "named",
+  "alt": "Above, the height of the sea without the tide from ten minutes before an alarm to 30 minutes after it. Below, the chance of each of the four stories after every reading. For the large wave of 11 March the wave is at 100 percent when the alarm rings. For a sensor that jumps by 1.8 cm, the jump is. For a wave of 6 mm, the wave leads for 20 minutes, and then the jump wins, which is wrong"
+}
+:::
+
+Three real alarms. Drag along the time axis to see what the filters believed at that moment.
+::::
+
+One detail matters more than all of the others. In our first version a jump could take as long as it wanted. Then three of the waves of 11 March, the ones that are the hardest to forecast, were called a jump, because a level that gets kicked again and again can follow anything. A story has to say what **cannot** happen. So a jump is over after 8 readings (2 minutes).
+
+:::{dropdown} Code: a few stories side by side
+
+```python
+J = 13  # 0 nothing, 1 bad reading, 2 after it, 3 to 10 the jump, 11 after it, 12 a wave
+LEVEL = 24  # where the height of the level is in the state
+
+wave = MaternSDE(4.58**2, 0.069, order=1)
+A2, Q2 = SumSDE((kernel, wave)).discretise(jnp.asarray(STEP))
+H2 = jnp.append(H, jnp.array([[1.0, 0.0]]), axis=1)
+
+
+# user
+# L with L Lᵀ = C, also if C has rows of zeros
+def root(C):
+    values, vectors = jnp.linalg.eigh(C)
+    return vectors * jnp.sqrt(jnp.maximum(values, 0.0))
+
+
+# the state always has room for the wave, but only the last story kicks it
+calm = Q2.at[-2:].set(0.0).at[:, -2:].set(0.0)
+# 4.58 cm, spread over 4 readings in a typical jump
+moving = calm.at[LEVEL, LEVEL].add(4.58**2 / 4)
+# → (J, D, D)
+kicks = jnp.stack([root(calm)] * 3 + [root(moving)] * 8 + [root(calm), root(Q2)])
+# → (J, 1, 1)
+noise = jnp.sqrt(jnp.full(J, R[0, 0]).at[1].add(4.58**2)).reshape(J, 1, 1)
+
+# from the story in the row to the story in the column
+turn = np.zeros((J, J))
+turn[0, [0, 1, 3, 12]] = 0.97, 0.01, 0.01, 0.01
+turn[[1, 2, 11, 12], [2, 2, 11, 12]] = 1.0
+for stage in range(3, 10):
+    turn[stage, [stage + 1, 11]] = 0.75, 0.25
+turn[10, 11] = 1.0
+
+rule = jnp.stack([A2] * J)
+# today (gaussx-infer)
+# entering a story does the same as staying in it, so the parts come twice
+stories = gi.FilterBankModes(
+    rule, kicks, noise, rule, jnp.zeros((J, 32)), kicks, jnp.log(turn)
+)
+
+
+# user
+# the probability of each story after every reading, from the older note
+# (30,), (30, 30), (B,) → (B, 4): nothing, bad reading, jump, wave
+@jax.jit
+def name_it(note, y_part):
+    m, P = note
+    m2 = jnp.append(m, jnp.zeros(2))
+    L2 = jax.scipy.linalg.block_diag(root(P), jnp.zeros((2, 2)))
+
+    def step(bank, y_new):
+        use = jnp.isfinite(y_new)
+        # today (gaussx-infer)
+        # w = w + log p_ij + log 𝒩(v; 0, S) for all children, then the best 64
+        bank = gi.filter_bank_step(bank, stories, H2, y_new[None], mask=use)
+        _, _, p = gi.filter_bank_moments(bank, num_modes=J)
+        return bank, jnp.stack([p[0], p[1:3].sum(), p[3:12].sum(), p[12]])
+
+    # everything starts with "nothing happens"
+    start = jnp.log(jnp.eye(J)[0])
+    bank = gi.filter_bank_init(m2, L2, start, size=64)
+    return jax.lax.scan(step, bank, y_part)[1]
+```
+
+This needs `filter_bank_step`, which is newer than gaussx-infer 0.11.3. One reading takes about 20 ms on one core here (64 filters with 13 children each), and the next one comes after 15 seconds.
+:::
+
 (gp-stream-result)=
 ## What we get
 
@@ -703,6 +815,26 @@ Every dot is one recorder and one alarm of the filter. Tap a dot to see the wave
 
 Without the ripples in the model there are 7 of them, and 3 recorders ring for the shaking or in the hours after it, before the wave can be there. (But it also finds the wave of 9 March at 8 recorders and not at 6, since it is more nervous in general.)
 
+(gp-stream-named)=
+### What was it?
+
+For all 28 alarms of the filter, we ask 30 minutes later what it was. We only take an answer with a probability of 99 % or more.
+
+| Alarm of the filter | A wave | A jump | Not sure |
+|:--|--:|--:|--:|
+| Tsunami of 11 March, 19 recorders | **19** | 0 | 0 |
+| Tsunami of 9 March, 6 recorders | **1** | 4 | 1 |
+| The reading really jumps, 2 recorders | 0 | **2** | 0 |
+| We don't know, 1 recorder | 0 | 0 | 1 |
+
+All of the large waves and both of the faults are right. For 11 of the 19 waves, the answer is already there when the alarm rings, and the last one needs 10 minutes.
+
+But look at the second row. Four of the six small waves are called a jump, and the filters are more than 99.9 % sure of it. We told them that a wave is about 4.6 cm high, and these are 5 to 7 mm. What remains after half an hour is a level that is a few millimetres off, and for this a small jump is the better story. So don't read this number as "it is a jump". It says that among our four stories the jump is the best one, and none of the four was "a very small wave".
+
+Two real jumps are not a test, so we also added some to quiet readings. For jumps of 1, 2, 4 and 8 cm that take one minute, 146 of 152 are found, and the other six are called a wave. If a jump takes three minutes, which is longer than our story allows, it is still found in 104 of 114 cases up to 4 cm. But at 8 cm all 38 are called a wave.
+
+It also helps the tide. After a jump, the ordinary filter needs a long time to understand that the level is a different one, and until then it bends the tides. In the three hours after the answer, its typical error one hour ahead is 1.6 cm if the jump was 4 cm (median). If we go on from the note of the 64 filters, it is 0.55 cm, which is what we have on a quiet day.
+
 ### The hours after
 
 How far is our wave from NOAA's version, later on the same day? The table shows the median of the 19 recorders.
@@ -717,7 +849,7 @@ How far is our wave from NOAA's version, later on the same day? The table shows 
 For the first crest it doesn't matter whether we stop or give the wave its own part. After three hours it does. NOAA's version is not the truth either, so we cannot say how much of the last 0.6 cm is ours.
 
 :::{note} What this doesn't show
-This is one large tsunami and one small one, from the same place. The two limits of the alarm (5 and 0.7) were chosen before we had seen the results, and we have not tuned them. The number of false alarms comes from one month in spring, without a large storm, and we left out one recorder (46407), because most of its readings before 9 March are missing.
+This is one large tsunami and one small one, from the same place. The two limits of the alarm (5 and 0.7) were chosen before we had seen the results, and we have not tuned them. The number of false alarms comes from one month in spring, without a large storm, and we left out one recorder (46407), because most of its readings before 9 March are missing. The rule that a jump ends after 8 readings is the one thing that we changed after we had seen the 28 alarms, and the jumps that we added were drawn after this change.
 :::
 
 (gp-stream-cost)=
@@ -743,7 +875,7 @@ The cost of the filter is in the state. One step multiplies matrices of $D \time
 |:--|:--|:--|
 | [A1](#gp-stream-a1), a short state | the kernel has no short state, such as a squared exponential | a Matérn that is close to it ([the walkthrough](#gp-state-space-a3)) |
 | [A1](#gp-stream-a1), the rule is linear | the state moves by a nonlinear model | [a nonlinear filter](../notebooks/ssm/ssm_nonlinear.ipynb) |
-| [A1](#gp-stream-a1), known settings | the sea changes its habits, for example in a storm | fit again on the last weeks, or keep a few filters with different settings and trust the one with the best score |
+| [A1](#gp-stream-a1), known settings | the sea changes its habits, for example in a storm | fit again on the last weeks, or keep a few filters with different settings, as in [Step 10](#gp-stream-step-10), and trust the one with the best score |
 | [A2](#gp-stream-a2), the noise is always the same | the sea floor shakes | a noise that follows the last few minutes, or [a likelihood with heavy tails](#gp-state-space-sites) |
 
 There is also a danger that comes from the computer. In [Eq. %s](#gp-stream-eq-update) we take something away from $\bar{\mat{P}}_k$ more than a hundred thousand times. Our state starts with a variance of 2,500 cm² for each hand, and ends with an error bar of less than a millimetre for the height. In 32-bit numbers this would not survive, and the variance can become negative. So use 64-bit numbers, or carry the square root of $\mat{P}_k$ instead (`sqrt_kalman_update` in gaussx).
@@ -764,7 +896,7 @@ There is also a danger that comes from the computer. In [Eq. %s](#gp-stream-eq-u
 
 A Gaussian process with a short state doesn't need its data. It needs a note, a rule that moves the note, and one correction for each reading. In exchange we get an answer at any time, and the work for a reading is the same in the first minute and after ten years.
 
-The forecast that comes before each correction is more than a step on the way. It says what should happen next and how sure we are, so it also tells us when something happens that is not in the model. For this, everything that we expect needs a place in the state. The ripples had none at first, and the alarm became nervous. The tsunami had none either, and the filter took it for the tide.
+The forecast that comes before each correction is more than a step on the way. It says what should happen next and how sure we are, so it also tells us when something happens that is not in the model. For this, everything that we expect needs a place in the state. The ripples had none at first, and the alarm became nervous. The tsunami had none either, and the filter took it for the tide. And if we don't know what comes next, we can write down a few stories, let the forecasts decide between them, and remember that the best of our stories can still be wrong.
 
 ::::{dropdown} Words and symbols on this page
 
@@ -793,5 +925,6 @@ Steady state
 | $\vect{m}_k$, $\mat{P}_k$ | note, after reading $k$ | $\mathbb{R}^{D}$, $\mathbb{R}^{D \times D}$ | mixed |
 | $v_k$, $S_k$, $\vect{g}_k$ | innovation, its variance, and the gain | $\mathbb{R}$, $\mathbb{R}$, $\mathbb{R}^{D}$ | cm, cm², mixed |
 | $e_k$, $M$, $r_k$, $c_k$ | surprise in error bars, how many we look at, how large and how one-sided they are | $\mathbb{R}$ | — |
+| $w^{(i)}_k$, $p_{ij}$ | logarithm of the weight of filter $i$, and the probability to go from its story to story $j$ | $\mathbb{R}$ | — |
 | $\mat{J}_k$, $\hat{\vect{m}}_k$, $\hat{\mat{P}}_k$ | share that goes back one step, and the note given all readings | $\mathbb{R}^{D \times D}$, $\mathbb{R}^{D}$, $\mathbb{R}^{D \times D}$ | mixed |
 ::::
