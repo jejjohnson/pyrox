@@ -70,7 +70,7 @@ function chain(N, memory, size = SIZE) {   // Λ: the diagonal d and the one num
   const rho = Math.exp(-1 / memory), kick = size * size * (1 - rho * rho);
   return { d: Array.from({ length: N }, (_, t) => (t === 0 || t === N - 1 ? 1 : 1 + rho * rho) / kick), e: -rho / kick, rho, kick, logdet: -N * Math.log(size * size) - (N - 1) * Math.log(1 - rho * rho) };
 }
-function sweep(d, e, b) {   // pivots ℓ², then mean and variance backwards
+function threeDiagonals(d, e, b) {   // pivots ℓ², then mean and variance backwards
   const N = d.length, pivot = [d[0]], c = [b[0]], mean = Array(N), variance = Array(N);
   for (let t = 1; t < N; t++) { pivot[t] = d[t] - (e * e) / pivot[t - 1]; c[t] = b[t] - (e * c[t - 1]) / pivot[t - 1]; }
   for (let t = N - 1; t >= 0; t--) { const g = -e / pivot[t], last = t === N - 1; mean[t] = c[t] / pivot[t] + (last ? 0 : g * mean[t + 1]); variance[t] = 1 / pivot[t] + (last ? 0 : g * g * variance[t + 1]); }
@@ -131,7 +131,7 @@ function neighbours(box, alt) {
 
 // ---- forty days, two instruments (exact, with the first guesses of the settings)
 const FORTY = 40, B40 = range(0, 39, 1).filter((t) => t < 8 || t > 31), S40 = [4, 13, 18, 26, 35];
-const forty = (buoy, night, noise = NIGHT) => { const c = chain(FORTY, 30); if (buoy) for (const t of B40) c.d[t] += 1 / BUOY ** 2; if (night) for (const t of S40) c.d[t] += 1 / noise ** 2; return { c, ...sweep(c.d, c.e, c.d.map(() => 0)) }; };
+const forty = (buoy, night, noise = NIGHT) => { const c = chain(FORTY, 30); if (buoy) for (const t of B40) c.d[t] += 1 / BUOY ** 2; if (night) for (const t of S40) c.d[t] += 1 / noise ** 2; return { c, ...threeDiagonals(c.d, c.e, c.d.map(() => 0)) }; };
 const bars40 = (W, H = 190) => frame(W, H, [1, 40], [0, 0.32], { yticks: [0, 0.1, 0.2, 0.3], digits: 1, xticks: [[1, "1"], [10, "10"], [20, "20"], [30, "30"], [39.4, "40"]], x: "day", y: "error bar (one standard deviation), °C" });
 function add(box, alt) {
   const on = toggles(box, [["buoy", "+ buoy", true], ["night", "+ satellite", false]], () => draw()), tools = make("div", box, "tools"), noise = slider(tools, "Noise of the satellite", 0.05, 0.9, 0.05, 0.45, (v) => deg(v)), row = make("div", box, "row"), left = make("div", row), right = make("div", row);
@@ -143,7 +143,7 @@ function add(box, alt) {
   const draw = () => { m.redraw(); p.redraw(); const r = forty(on.buoy, on.night, noise.value); say(out, "Middle of the silent weeks, day 20: ", [deg(Math.sqrt(r.variance[19]), 2)], ". Each satellite night adds ", [num(1 / noise.value ** 2, 1)], " per °C² to one entry of the diagonal, each buoy day adds ", ["400"], "."); };
   noise.input.oninput = () => { noise.put(); draw(); }; draw();
 }
-function sweepFigure(box, alt) {
+function sweep(box, alt) {
   const r = forty(true, true), N = FORTY, tools = make("div", box, "tools"), done = slider(tools, "Days done", 0, 2 * N, 1, 26, (v) => (v <= N ? `${v} forward` : `40 forward, ${v - N} back`)), quick = r.pivot.map((v) => Math.sqrt(1 / v)), full = r.variance.map(Math.sqrt); let timer = 0;
   button(tools, "Play", () => { clearInterval(timer); if (still()) { done.value = 2 * N; return draw(); } done.value = 0; draw(); timer = setInterval(() => { done.value = done.value + 1; draw(); if (done.value >= 2 * N) clearInterval(timer); }, 70); });
   const p = plot(make("div", box), alt, (W) => { const f = bars40(W, 230), k = Math.min(done.value, N), b = Math.max(0, done.value - N), xs = range(1, N, 1).map(f.X); let s = f.s; if (k > 1) s += line(path(xs.slice(0, k), quick.slice(0, k).map(f.Y)), "f1", 2.2); if (b > 0) s += dot(xs[N - b], f.Y(full[N - b]), "f3", 4.5) + (b > 1 ? line(path(xs.slice(N - b), full.slice(N - b).map(f.Y)), "f3", 2.6) : ""); else if (k) s += dot(xs[k - 1], f.Y(quick[k - 1]), "f1", 4.5); return [230, s + B40.map((t) => dot(xs[t], f.Y(0), "f1", 2.6)).join("") + S40.map((t) => dot(xs[t], f.Y(0) - (B40.includes(t) ? 8 : 0), "f4", 3.4)).join("")]; });
@@ -178,7 +178,7 @@ function hidden(box, alt) {
   const draw = () => { p.redraw(); const k = pick.value, e = (m) => [deg(E[m][k])]; say(out, `With ${D[k]} hidden days: `, e("buoy, long record"), " with the buoy alone, ", e("satellite, long record"), " with the satellite alone, ", e("both, long record"), " with both and ", e("line"), " with a straight line."); };
   pick.input.oninput = () => { pick.put(); draw(); }; draw();
 }
-const FIGURES = { data, matrices, neighbours, add, sweep: sweepFigure, result, score, hidden };
+const FIGURES = { data, matrices, neighbours, add, sweep, result, score, hidden };
 
 export default {
   async render({ model, el }) {
