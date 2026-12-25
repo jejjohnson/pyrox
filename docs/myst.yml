@@ -148,6 +148,8 @@ project:
                     - file: gp/gp_state_space_sites.md
                     - file: gp/gp_state_space_joint.md
                     - file: gp/gp_state_space_reference.md
+                - file: gp/gp_stream.md
+                  title: "6.1 Kalman, streaming"
                 - file: notebooks/ssm/markov_gp_sde_kernels.ipynb
                   title: "6.1 SDE kernels"
                 - file: notebooks/ssm/markov_gp_kalman.ipynb
