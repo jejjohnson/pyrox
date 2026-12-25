@@ -2,7 +2,7 @@
 title: "5.3 · 2-D grids, products and sums"
 subtitle: "Gaussian processes · the spectral form, composed"
 short_title: "2-D grids, products, sums"
-description: "Forty-six years of daily cloudiness around the equator as a sum of travelling waves and red noise: one FFT over longitude and days, a spectrum for each part, and as many parts as we like at the price of one."
+description: "Thirty-eight years of daily cloudiness around the equator as a sum of travelling waves, a slow part and red noise: one FFT over longitude and days, a spectrum for each part, and as many parts as we like at the price of one."
 label: "gp-spectral-grids"
 date: "2026-12-25"
 keywords: ["Gaussian processes", "spectral form", "FFT", "red noise", "Madden-Julian oscillation", "Kelvin waves", "additive models", "gaussx"]
@@ -10,11 +10,7 @@ keywords: ["Gaussian processes", "spectral form", "FFT", "red noise", "Madden-Ju
 
 +++ {"part": "abstract"}
 
-:::{warning} This is a draft, to judge the format
-The equations are checked, the code runs and the data exist, but **nothing has been fitted**. Figures in a dashed frame marked **FILLER** show an invented field, and ▢▢ stands for a result that we don't have yet. The settings are first guesses. Links to 5.1 work once that page is published.
-:::
-
-On an evenly spaced grid that closes on itself, waves are the independent patterns of **every** stationary covariance. So if we add up five Gaussian processes, we don't have to look for new patterns: we add five numbers for each wave. We use this on the clouds around the equator, where slow storms going east, faster waves going east, others going west and plain weather all lie on top of each other, and we take them apart with one FFT.
+On an evenly spaced grid that closes on itself, waves are the independent patterns of **every** stationary covariance. So if we add up five Gaussian processes, we don't have to look for new patterns: we add five numbers for each wave. We use this on the clouds around the equator, where slow storms going east, faster waves going east, others going west, El Niño and plain weather all lie on top of each other, and we take them apart with one FFT.
 
 +++
 
@@ -29,9 +25,9 @@ In the spectral form this limit is gone. The price is on the other side: the gri
 
 In March 2015 the Madden-Julian oscillation (MJO) was the strongest since we have satellites to watch it [@marshall2016]. The MJO is a region of heavy rain, thousands of kilometres wide, which forms over the Indian Ocean every 30 to 90 days and moves slowly to the east. The winds that come with it can push the warm water of the Pacific to the east as well. The El Niño of that year is the one in [the spectral walkthrough](#gp-spectral).
 
-But the MJO is never alone. Kelvin waves cross it going east at three times its speed, Rossby waves go to the west, and most clouds belong to no wave at all. So for one place and one day, we would like to know: how much of this cloud was MJO, how much was one of the other waves, and how much was just weather?
+But the MJO is never alone. Kelvin waves cross it going east at more than twice its speed, Rossby waves go to the west, and most clouds belong to no wave at all. So for one place and one day, we would like to know: how much of this cloud was MJO, how much was one of the other waves, and how much was just weather?
 
-The data are the daily maps of outgoing longwave radiation from NOAA [@lee2014olr], the heat that the Earth sends to space. High clouds are cold, so they send less, and a low number means a deep storm. We take the mean from 15° S to 15° N in boxes of 3° of longitude, for each day from 1979 to 2024. NOAA already fills the gaps, so the table is complete.
+The data are the daily maps of outgoing longwave radiation from NOAA [@lee2014olr], the heat that the Earth sends to space. High clouds are cold, so they send less, and a low number means a deep storm. We take the mean from 15° S to 15° N in boxes of 3° of longitude, for each day from 1987 to 2024. The record begins in 1979, but it has 26 empty days before the spring of 1986, and we need a table without holes.
 
 ::::{figure}
 :label: fig-gp-spectral-grids-start
@@ -41,25 +37,25 @@ The data are the daily maps of outgoing longwave radiation from NOAA [@lee2014ol
 
 {
   "figure": "start",
-  "alt": "Filler: a picture with longitude from left to right and 180 days from top to bottom. Blue patches of cloud and orange patches of clear sky form stripes, some tilted to the right and some to the left"
+  "alt": "A picture with longitude from left to right and 180 days from top to bottom. Blue patches of cloud and orange patches of clear sky form stripes, some tilted to the right and some to the left"
 }
 :::
 
-FILLER. Longitude goes to the right and time goes down (oceanographers know this as a Hovmöller diagram). So anything that travels is a tilted stripe. Tap a place, and compare the stripe with two speeds.
+The first half of 2015. Longitude goes to the right and time goes down (oceanographers know this as a Hovmöller diagram). So anything that travels is a tilted stripe. Tap a place, and compare the stripe with two speeds. The square is the place that we take apart below.
 ::::
 
 | Quantity | Symbol | Value | Unit |
 |:--|:--|--:|:--|
-| Days, 1 January 1979 to 31 December 2024 | $N_t$ | 16,802 | — |
+| Days, 1 January 1987 to 31 December 2024 | $N_t$ | 13,880 | — |
 | Boxes of 3° around the equator | $N_\lambda$ | 120 | — |
-| Readings, none missing | $N = N_t N_\lambda$ | 2,016,240 | — |
-| Spread after the usual year is taken off | | ▢▢ | W/m² |
+| Readings, none missing | $N = N_t N_\lambda$ | 1,665,600 | — |
+| Spread after the usual year is taken off | | 15.7 | W/m² |
 
 One axis of this grid really is a circle. If you go east for long enough, you come back. The other one is time, which has two ends, and we come back to this in [Step 7](#gp-spectral-grids-step-7).
 
-:::{dropdown} Code: download 46 years and average the band
+:::{dropdown} Code: download 38 years and average the band
 
-It reads 4.4 GB, one year at a time, and keeps 16 MB. No login is needed.
+It reads 3.6 GB, one year at a time, and keeps 13 MB. No login is needed.
 
 ```python
 import tempfile
@@ -69,7 +65,7 @@ import netCDF4
 import numpy as np
 
 NOAA = "https://noaa-cdr-outgoing-longwave-radiation-daily-pds.s3.amazonaws.com"
-YEARS = range(1979, 2025)
+YEARS = range(1987, 2025)
 
 
 # user
@@ -84,7 +80,7 @@ def one_year(year: int) -> np.ndarray:
     return band.mean(axis=1).reshape(-1, 120, 3).mean(axis=2)
 
 
-# (N_t, N_λ) = (16802, 120)
+# (N_t, N_λ) = (13880, 120)
 readings = np.concatenate([one_year(year) for year in YEARS])
 ```
 :::
@@ -114,7 +110,7 @@ Y = jnp.asarray(readings - usual @ np.linalg.lstsq(usual, readings, rcond=None)[
 |:--|:--|:--|:--|
 | $\lambda$, $t$ | longitude and day | $\mathbb{R}$, $\mathbb{R}$ | °, days |
 | $y(\lambda, t)$, $\mat{Y}$ | radiation minus its usual value for the place and the time of the year | $\mathbb{R}$, $\mathbb{R}^{N_t \times N_\lambda}$ | W/m² |
-| $f_i$, $\mat{F}_i$ | part $i$: MJO, Kelvin, Rossby or red noise | $\mathbb{R}$, $\mathbb{R}^{N_t \times N_\lambda}$ | W/m² |
+| $f_i$, $\mat{F}_i$ | part $i$: MJO, Kelvin, Rossby, slow part or red noise | $\mathbb{R}$, $\mathbb{R}^{N_t \times N_\lambda}$ | W/m² |
 | $m$ | how many waves fit around the Earth, positive to the east | $\mathbb{Z}$ | — |
 | $\omega$ | frequency, never negative | $\mathbb{R}_{\ge 0}$ | cycles per day |
 | $\hat{y}_{m\omega}$ | how much of wave $(m, \omega)$ is in the readings | $\mathbb{C}$ | W/m² |
@@ -125,7 +121,8 @@ Y = jnp.asarray(readings - usual @ np.linalg.lstsq(usual, readings, rcond=None)[
 | $c$ | speed of the Kelvin waves | $\mathbb{R}_{>0}$ | m/s |
 | $\kappa = m / a_\text{Earth}$ | wavenumber | $\mathbb{R}$ | rad/m |
 | $\beta$ | how fast the Coriolis parameter grows to the north, $2.28 \times 10^{-11}$ | $\mathbb{R}$ | 1/(m s) |
-| $\tau_\text{red}$ | memory of the red noise | $\mathbb{R}_{>0}$ | days |
+| $\sigma_\text{red}(m)$, $\tau_\text{red}(m)$ | size of one wave of the red noise, and its memory | $\mathbb{R}_{>0}$ | W/m², days |
+| $u_\text{red}$ | how fast the red noise drifts to the west | $\mathbb{R}_{>0}$ | m/s |
 | $\mat{A}$ | covariance of all readings, never built | $\mathbb{R}^{N \times N}$ | (W/m²)² |
 :::
 
@@ -166,7 +163,7 @@ and that the covariance of each part depends only on the distance between two re
 :::
 
 :::{aside}
-**A1 breaks** in longitude, and quite clearly. The clouds of the MJO live over the warm water of the Indian Ocean and the West Pacific, and over the cold East Pacific there is almost nothing to see. See [the last table](#gp-spectral-grids-which) for a repair that keeps the FFT.
+**A1 breaks** in longitude, and quite clearly. The clouds of the MJO live over the warm water of the Indian Ocean and the West Pacific, and over the cold East Pacific there is much less to see. The spread of the anomaly goes from 11 W/m² to 22 W/m² along the equator, and the model says 15.6 everywhere. See [the last table](#gp-spectral-grids-which) for a repair that keeps the FFT.
 :::
 
 :::{prf:assumption} The grid is even, complete and closes on itself
@@ -177,7 +174,7 @@ There is a reading at each of the $N_t \times N_\lambda$ places. The last box li
 :::
 
 :::{aside}
-**A2 breaks** in time, since 31 December 2024 is no neighbour of 1 January 1979. The damage stays near the two ends, about as far in as the longest memory. With 46 years this is a small part, but a forecast lives exactly there ([Step 7](#gp-spectral-grids-step-7)).
+**A2 breaks** in time, since 31 December 2024 is no neighbour of 1 January 1987. The damage stays near the two ends, about as far in as the longest memory. With 38 years this is a small part, but a forecast lives exactly there ([Step 7](#gp-spectral-grids-step-7)).
 :::
 
 (gp-spectral-grids-step-1)=
@@ -219,15 +216,17 @@ $$
 G(m, \omega) = G_\lambda(m) G_t(\omega)
 $$ (gp-spectral-grids-eq-product)
 
-This is right for ordinary weather, which is born somewhere, lasts a few days and fades. We give it an exponential kernel in longitude and [a chain](#gp-ch4) in days, with $\rho = \exp(-1 / \tau_\text{red})$:
-
-$$
-G_\text{red}(m, \omega) = \frac{1}{1 + (m / m_\text{red})^2} \cdot \frac{1}{1 - 2 \rho \cos(2\pi\omega) + \rho^2}
-$$ (gp-spectral-grids-eq-red)
-
-This is what people call **red noise**: most of its variance is in the slow waves and the wide ones, like the red end of the light. It matters here, because a slow and wide pattern in the data is not yet a sign of the MJO. The red noise makes them too.
+This is the first thing to try for ordinary weather, which is born somewhere, lasts a few days and fades: any kernel in longitude, times [a chain](#gp-ch4) in days. Its spectrum has most of the variance in the slow waves and the wide ones, like the red end of the light, and therefore people call it **red noise**. It matters here, because a slow and wide pattern in the data is not yet a sign of the MJO. The red noise makes them too.
 
 But look at $m$ and $-m$. Two readings vary together by the same amount if we swap them, so $k_\lambda$ is even and $G_\lambda(m) = G_\lambda(-m)$. Therefore a product gives **exactly the same variance to the east and to the west**. No setting can change this. For waves on the equator, where the direction is the whole point, a product cannot be enough.
+
+It isn't enough for the weather either. A product has one memory for everything, but a small cluster of storms is gone after a day and a cloudy region as wide as an ocean stays for two weeks. In the plane of waves this costs us nothing to repair. We give each $m$ its own chain, with its own size and memory, and let all of them drift slowly to the west with the trade winds:
+
+$$
+s_{\text{red}, m\omega} = \sigma_\text{red}(m)^2 \frac{1 - \rho_m^2}{1 - 2 \rho_m \cos(2\pi\omega_m) + \rho_m^2}
+$$ (gp-spectral-grids-eq-red)
+
+where $\rho_m = \exp(-1 / \tau_\text{red}(m))$, and $\omega_m = \omega + u_\text{red} \kappa / 2\pi$ is the frequency for somebody who drifts along (in the same units). For $\sigma_\text{red}$ and $\tau_\text{red}$ we fit the values at ten widths and draw lines between them.
 
 (The other kind of product, two kernels on the **same** axis, is different. There the spectra are convolved, as for [the season of the CO₂](#gp-spectral-step-3).)
 
@@ -246,19 +245,21 @@ $$
 2\pi \omega_\text{Rossby}(m) = -\frac{\beta \kappa}{\kappa^2 + 3 \beta / c}
 $$ (gp-spectral-grids-eq-dispersion)
 
-where $\kappa = m / a_\text{Earth}$ is the wavenumber and the frequencies on the left are in radians per second. Both curves share **one** number, the speed $c$. With $c$ = 15 m/s, a Kelvin wave needs 31 days to go around the Earth. We put the variance in a band around each curve, and it gets smaller for shorter waves:
+where $\kappa = m / a_\text{Earth}$ is the wavenumber and the frequencies on the left are in radians per second. Both curves share **one** number, the speed $c$. With $c$ = 12 m/s, a Kelvin wave needs 39 days to go around the Earth. We put the variance in a band around each curve, and it gets smaller for shorter waves:
 
 $$
 G_\text{Kelvin}(m, \omega) = \exp\left( -\frac{m}{m_\text{Kelvin}} - \frac{(\omega - \omega_\text{Kelvin}(m))^2}{2 b_\text{Kelvin}^2} \right)
 $$ (gp-spectral-grids-eq-kelvin)
 
-for $m > 0$ and zero otherwise. The Rossby waves are the same with $m < 0$ and $\vert m \vert$ in the first term. The MJO has no curve that everybody agrees on. So we only say where it is, with one Gaussian bump around $m_\text{MJO}$ waves and a period of $P_\text{MJO}$ days:
+for $m > 0$ and zero otherwise. The Rossby waves are the same with $m < 0$ and $\vert m \vert$ in the first term. The MJO has no curve that everybody agrees on. So we only say where it is, with one Gaussian bump around $m_\text{MJO}$ waves and a period of $P_\text{MJO}$ days, for $m > 0$ and zero otherwise:
 
 $$
 G_\text{MJO}(m, \omega) = \exp\left( -\frac{(m - m_\text{MJO})^2}{2 b_m^2} - \frac{(\omega - 1 / P_\text{MJO})^2}{2 b_\omega^2} \right)
 $$ (gp-spectral-grids-eq-mjo)
 
-This is one component of the spectral mixture of [5.2](#gp-ch5), in two dimensions. Each shape is then scaled so that $\sigma_i^2$ is the variance of the part at a single reading, and all of them are added:
+This is (half of) one component of the spectral mixture of [5.2](#gp-ch5), in two dimensions. The condition $m > 0$ looks like a detail and it is not. Without it the bump has a tail to the west, and then it also takes patterns that stand still and calls them MJO. On [made-up fields](#gp-spectral-grids-check) the error of the MJO was 4.8 W/m² with the tail and 3.0 without.
+
+The fifth part is for El Niño, which moves the clouds over the Pacific for a year or more. It is a product again, a bump at frequency zero times a bump at two or three waves around the Earth, with no direction. Each of these four shapes is then scaled so that $\sigma_i^2$ is the variance of the part at a single reading, and all of them are added to the red noise, which has its size in it already:
 
 $$
 s_{i, m\omega} = \sigma_i^2 \frac{G_i(m, \omega)}{\frac{1}{N} \sum_{m\omega} G_i(m, \omega)}
@@ -280,25 +281,31 @@ $$ (gp-spectral-grids-eq-add)
 }
 :::
 
-The spectrum and the covariance of the parts that are switched on (computed from [these equations](#gp-spectral-grids-eq-add) with the first guesses). Then press "Force one product", which keeps the covariance along each axis and multiplies them.
+The spectrum and the covariance of the parts that are switched on ([these equations](#gp-spectral-grids-eq-add) with the fitted settings of [Step 4](#gp-spectral-grids-step-4)). "Show the record" puts the power that the satellite saw next to it. "Force one product" keeps the covariance along each axis and multiplies them.
 ::::
 
-So how bad is it to stay with Kronecker products? We can always write a table as a sum of products (this is its singular value decomposition). On a smaller grid with our first guesses, the four parts together need **27** products to be right to 1 %. The red noise is one of them, the MJO needs two (one bump and its mirror image) and the rest is for the two kinds of waves. [3.4](#gp-sums) can solve two.
+So how bad is it to stay with Kronecker products? We can always write a table as a sum of products (this is its singular value decomposition). With one product, the table of variances of our fitted sum is off by 29 %. We need **three** products to be right to 10 % and **nine** for 1 %. [3.4](#gp-sums) can solve two.
 
 :::{dropdown} Code: a table of variances for each part
 
 ```python
 A_EARTH, BETA, DAY = 6.371e6, 2.28e-11, 86400.0
 
+# the settings with the highest score
 SETTINGS = {
-    "mjo": 6.0, "mjo_waves": 1.8, "mjo_period": 45.0,
-    "mjo_waves_width": 1.2, "mjo_freq_width": 0.006,
-    "kelvin": 4.0, "kelvin_reach": 5.0, "kelvin_width": 0.012,
-    "rossby": 5.0, "rossby_reach": 5.0, "rossby_width": 0.008,
-    "speed": 15.0,
-    "red": 11.0, "red_days": 4.0, "red_reach": 6.0,
-    "noise": 2.0,
+    "mjo": 4.93, "mjo_waves": 0.62, "mjo_period": 47.1,
+    "mjo_waves_width": 2.14, "mjo_freq_width": 0.0111,
+    "kelvin": 6.62, "kelvin_reach": 2.70, "kelvin_width": 0.0665,
+    "rossby": 4.77, "rossby_reach": 5.92, "rossby_width": 0.136,
+    "speed": 11.8,
+    "slow": 4.71, "slow_freq": 0.00112, "slow_waves": 2.39, "slow_waves_width": 1.08,
+    # the red noise: size and memory at ten widths, and a drift to the west
+    "red_size": [24.2, 21.1, 25.5, 27.2, 26.1, 21.1, 14.0, 7.52, 3.33, 1.13],
+    "red_days": [5.90, 8.66, 13.4, 10.9, 5.51, 2.75, 1.27, 0.655, 0.538, 0.654],
+    "drift": 0.814,
+    "noise": 1.26,
 }  # fmt: skip
+KNOTS = jnp.array([0, 1, 2, 3, 5, 8, 13, 22, 36, 60])
 
 
 # user
@@ -312,16 +319,33 @@ def waves(N_t, N_lon):
 
 
 # user
-# a shape becomes a spectrum: the same for a wave and its mirror image, with mean σ²
+# the same for a wave and its mirror image
+def even(shape):
+    return 0.5 * (shape + jnp.roll(shape[::-1, ::-1], (1, 1), axis=(0, 1)))
+
+
+# user
+# a shape becomes a spectrum with mean σ²
 def part(size, shape):
-    mirror = jnp.roll(shape[::-1, ::-1], (1, 1), axis=(0, 1))
-    shape = 0.5 * (shape + mirror)
-    return size**2 * shape / shape.mean()
+    return size**2 * even(shape) / shape.mean()
 
 
 # user
 def bell(x, width):
     return jnp.exp(-0.5 * (x / width) ** 2)
+
+
+# user
+# a chain of days with its own size and memory for each m, seen by somebody who drifts
+def red_noise(s, m, w, cycles):
+    def between(values):
+        x = jnp.log1p(jnp.abs(m))
+        return jnp.exp(jnp.interp(x, jnp.log1p(KNOTS), jnp.log(jnp.array(values))))
+
+    size, rho = between(s["red_size"]), jnp.exp(-1 / between(s["red_days"]))
+    moved = w + s["drift"] * m / A_EARTH * cycles
+    chain = (1 - rho**2) / (1 - 2 * rho * jnp.cos(2 * jnp.pi * moved) + rho**2)
+    return even(size**2 * chain)
 
 
 # user
@@ -333,11 +357,11 @@ def spectra(s, N_t, N_lon):
     # ω = c k to the east, ω = -β k / (k² + 3β/c) to the west
     kelvin = s["speed"] * k * cycles
     rossby = -BETA * k / (k**2 + 3 * BETA / s["speed"]) * cycles
-    rho = jnp.exp(-1 / s["red_days"])
     return {
         "mjo": part(
             s["mjo"],
-            bell(m - s["mjo_waves"], s["mjo_waves_width"])
+            (m > 0)
+            * bell(m - s["mjo_waves"], s["mjo_waves_width"])
             * bell(w - 1 / s["mjo_period"], s["mjo_freq_width"]),
         ),
         "kelvin": part(
@@ -352,13 +376,12 @@ def spectra(s, N_t, N_lon):
             * jnp.exp(m / s["rossby_reach"])
             * bell(w - rossby, s["rossby_width"]),
         ),
-        # a product: a chain in time, an exponential kernel in longitude
-        "red": part(
-            s["red"],
-            1
-            / (1 - 2 * rho * jnp.cos(2 * jnp.pi * w) + rho**2)
-            / (1 + (m / s["red_reach"]) ** 2),
+        "slow": part(
+            s["slow"],
+            bell(w, s["slow_freq"])
+            * bell(jnp.abs(m) - s["slow_waves"], s["slow_waves_width"]),
         ),
+        "red": red_noise(s, m, w, cycles),
     }
 ```
 :::
@@ -382,10 +405,10 @@ where the sum goes over all $N$ entries of the FFT, both copies of each wave. Th
 | | One big table | Two Kronecker products | Waves |
 |:--|--:|--:|--:|
 | Parts it can hold | any | those that fit in two products | any, if stationary |
-| Storage | $N^2$, 33 TB | $2 (N_t^2 + N_\lambda^2)$, 4.5 GB | $N$ per part, 16 MB |
+| Storage | $N^2$, 22 TB | $2 (N_t^2 + N_\lambda^2)$, 3.1 GB | $N$ per part, 13 MB |
 | Work, once | — | — | $5 N \log_2 N$, about $2 \times 10^{8}$ |
-| Work for one score | $N^3 / 3$, about $3 \times 10^{18}$ | about $10 (N_t^3 + N_\lambda^3)$, about $5 \times 10^{13}$ | a few $N$ per part, about $10^{8}$ |
-| Measured on one core | does not fit | not run | ▢▢ |
+| Work for one score | $N^3 / 3$, about $1.5 \times 10^{18}$ | about $10 (N_t^3 + N_\lambda^3)$, about $3 \times 10^{13}$ | a few $N$ per part, about $10^{8}$ |
+| Measured on one core | does not fit | not run | 0.5 s |
 
 For a sum of two or three parts on a small grid all of this is a luxury. Here it decides if we can do the problem on a laptop.
 
@@ -419,17 +442,37 @@ same = -0.5 * (y @ gl.solve(A, y) + gl.logdet(A) + y.size * jnp.log(2 * jnp.pi))
 ```
 :::
 
-**The settings.** There are 16 of them, and we take the ones with the highest score.
+In the fit we go one step further. The spectra are smooth, so we take the mean of the periodogram over neighbouring frequencies. This leaves 467 rows instead of 6,941, a score takes 9 ms, and the whole fit takes about 20 seconds on one core. At the end, the score with all waves differs by 2 in 5 million.
 
-| Part | Size | Where it lives | First guess | Fitted |
-|:--|--:|:--|--:|--:|
-| MJO | 6 W/m² | waves around the Earth, and period | 1.8, 45 days | ▢▢ |
-| Kelvin waves | 4 W/m² | on the line of speed $c$ | 15 m/s | ▢▢ |
-| Rossby waves | 5 W/m² | on the curve of the same $c$ | 15 m/s | ▢▢ |
-| Red noise | 11 W/m² | everywhere, memory $\tau_\text{red}$ | 4 days | ▢▢ |
-| White noise | 2 W/m² | everywhere | | ▢▢ |
+**The settings.** There are 38 of them (21 belong to the red noise), and we take the ones with the highest score.
 
-The number that we are most curious about is $c$. It is a physical quantity, and there are measurements to compare it with.
+| Part | Size | Where it lives |
+|:--|--:|:--|
+| MJO | 4.9 W/m² | 1 to 4 waves around the Earth, period of 47 days |
+| Kelvin waves | 6.6 W/m² | on the line of speed $c$ = 11.8 m/s, in a wide band |
+| Rossby waves | 4.8 W/m² | on the curve of the same $c$, in a very wide band |
+| Slow part | 4.7 W/m² | about two waves around the Earth, slower than a year |
+| Red noise | 11.4 W/m² | everywhere; memory of 13 days for two waves around the Earth and less than a day for 22; drifts to the west at 0.8 m/s |
+| White noise | 1.3 W/m² | everywhere |
+
+The number that we were most curious about is $c$. It is a physical quantity. A shallow layer of water with waves of 11.8 m/s would be 14 m deep, and the waves that carry clouds usually give 12 to 50 m [@kiladis2009]. With two waves around the Earth in 47 days, the MJO moves at 5 m/s.
+
+The Rossby band deserves a warning. Its width is 0.14 cycles a day, which is more than the whole curve goes up. So this part isn't a clean wave. It is more like "anything that goes to the west and that the red noise can't explain". The Kelvin band has half that width, and part of this problem.
+
+**Do we need all of this?** We can leave parts out and fit again:
+
+| The sum | Settings | Score below the best | Period of the "MJO", days |
+|:--|--:|--:|--:|
+| All five parts | 38 | 0 | 47 |
+| without the slow part | 34 | 365 | 171 |
+| without the MJO | 33 | 793 | — |
+| without the Kelvin waves | 35 | 6,091 | 63 |
+| without the Rossby waves | 35 | 6,634 | 47 |
+| only the red noise | 22 | 23,893 | — |
+| the three waves and a red noise with one memory | 16 | 67,923 | 904 |
+| one product, with a free size at each width and each tempo | 19 | 86,017 | — |
+
+Look at the last column. Our first model was the one with three waves and a simple red noise, and its MJO had a period of two and a half years. The red noise had no room for El Niño, so the bump of the MJO went there, because that raised the score the most. A part doesn't know its name. It takes whatever the other parts leave on the table, so **the parts that we don't care about have to be good before we can trust the ones that we do**. In this form it is cheap to do so, since one more part is only one more table to add.
 
 (gp-spectral-grids-read)=
 ## Read one part
@@ -461,11 +504,11 @@ This has a well-known relative. Since 1999, the usual way to see the MJO or the 
 
 {
   "figure": "share",
-  "alt": "The plane of waves, coloured by the share that one part gets. For the MJO the share is high for one to three waves to the east every 30 to 60 days and fades around it. A dashed box shows the waves that the usual way keeps"
+  "alt": "The plane of waves, coloured by the share that one part gets. For the MJO the share is high for one to three waves to the east every 30 to 60 days and fades around it. An orange line shows the waves that the usual way keeps"
 }
 :::
 
-Tap a wave to see who gets it. The dashed box is the usual way, which keeps everything inside. (Shares from the first guesses.)
+Tap a wave to see who gets it. The orange line is the usual way, which keeps everything inside. 
 ::::
 
 ::::{figure}
@@ -476,20 +519,26 @@ Tap a wave to see who gets it. The dashed box is the usual way, which keeps ever
 
 {
   "figure": "split",
-  "alt": "Filler: the picture of the first figure, taken apart. The MJO is a few wide stripes that go slowly to the right, the Kelvin waves are thin and flatter stripes to the right, the Rossby waves lean to the left, and the red noise is patches without a direction"
+  "alt": "The picture of the first figure, taken apart. The MJO is a few wide stripes that go slowly to the right, the Kelvin waves are thin and flatter stripes to the right, the Rossby waves lean to the left, and the red noise is patches without a direction"
 }
 :::
 
-FILLER. Switch between the parts, and tap a place to see its sum.
+Switch between the parts, and tap a place to see its sum. The parts are drawn with stronger colours than the readings.
 ::::
 
-| W/m², 16 March 2015 at 160° E | GP | The usual way |
+Let's go back to the question from the beginning. The MJO of March 2015 was strongest on the 10th, at 169.5° E. The satellite saw 88 W/m² less than usual there:
+
+| W/m², 10 March 2015 at 169.5° E | GP | The usual way |
 |:--|--:|--:|
-| MJO | ▢▢ ± ▢▢ | ▢▢ |
-| Kelvin waves | ▢▢ ± ▢▢ | ▢▢ |
-| Rossby waves | ▢▢ ± ▢▢ | ▢▢ |
-| Red noise and white noise | ▢▢ | ▢▢ |
-| **What the satellite saw** | ▢▢ | ▢▢ |
+| MJO | −14.0 ± 3.4 | −14.6 |
+| Kelvin waves | −9.6 ± 3.9 | −7.9 |
+| Rossby waves | −12.4 ± 3.7 | −20.0 |
+| Slow part (El Niño) | −8.1 ± 2.1 | — |
+| Red noise | −43.1 ± 5.8 | — |
+| White noise, or what is left | −0.9 | −45.5 |
+| **What the satellite saw** | **−88.1** | **−88.1** |
+
+So about one sixth of this cloud was MJO, and half of it was no wave at all. For the MJO the two ways agree here, and over the 38 years they have a correlation of 0.90. But the boxes give a larger MJO (a spread of 5.6 W/m² against 3.7), since they also keep the red noise in the box. For the Rossby waves the correlation is only 0.32: these are two different things with the same name.
 
 :::{dropdown} Code: read the parts and their error bars
 
@@ -525,14 +574,14 @@ $$ (gp-spectral-grids-eq-variance)
 
 for $i \ne j$, at the same place and day. There is no $\lambda$ and no $t$ on the right side. The error bar is **the same everywhere**, since the grid has no gaps and the model treats all places alike. This is convenient, and it is also a warning. If the errors turn out larger over Indonesia than over Peru, then the model is wrong about this ([A1](#gp-spectral-grids-a1)) and the single number will hide it.
 
-The second equation tells us when a question has no answer. Two parts trade when they claim the **same waves**. With our first guesses, the errors of the Kelvin waves and of the Rossby waves have a correlation of 0.00, because one goes east and the other goes west. The MJO and the red noise have −0.54. So when somebody asks if a slow cloud was MJO or just red noise, the honest answer has a wide bar, for any method.
+The second equation tells us when a question has no answer. Two parts trade when they claim the **same waves**. The errors of the Kelvin waves and of the Rossby waves have a correlation of 0.00, because one goes east and the other goes west. The MJO has −0.31 with the red noise and −0.38 with the Kelvin waves, and the Rossby waves have −0.62 with the red noise. So when somebody asks if a slow cloud was MJO or just red noise, the honest answer has a wide bar, for any method.
 
 (gp-spectral-grids-step-7)=
 ### Step 7: Longitude is a circle and time is not
 
 Uses [A1](#gp-spectral-grids-a1), and [A2](#gp-spectral-grids-a2) only for longitude.
 
-If we want to know where the MJO will be in two weeks, we stand at the end of the record. There the FFT is at its worst, since for it the day after the last one is the first day of 1979. [5.1](#gp-fft-step-5) shows what this does.
+If we want to know where the MJO will be in two weeks, we stand at the end of the record. There the FFT is at its worst, since for it the day after the last one is the first day of 1987. [5.1](#gp-fft-step-5) shows what this does.
 
 But nobody forces us to transform both axes. We do it for longitude, where it is exact, and leave the days as they are. Each number of waves $m$ is still independent of the others, so instead of one system with all readings we have $N_\lambda$ small ones, with only the last $N_\text{past}$ days in each:
 
@@ -544,7 +593,7 @@ $$
 \mathbb{E}[\hat{\vect{f}}_{i, m} \mid \mat{Y}] = \mat{C}_{i, m} \mat{A}_m^{-1} \hat{\vect{y}}_m
 $$ (gp-spectral-grids-eq-ahead)
 
-where $\hat{\vect{y}}_m \in \mathbb{C}^{N_\text{past}}$ is the FFT of the last days along longitude only, $\mat{A}_m \in \mathbb{C}^{N_\text{past} \times N_\text{past}}$ is its covariance (all parts and the noise), and $\mat{C}_{i, m} \in \mathbb{C}^{N_\text{ahead} \times N_\text{past}}$ is the covariance of part $i$ between the days ahead and the past ones. The frequencies in [Equation %s](#gp-spectral-grids-eq-lags) are positive and negative here, and $N_\text{long}$ is any number of days that is much longer than the memory. With 120 days of the past, this is 120 systems of size 120, which is nothing. The same trick gives clean maps for the last weeks of the record.
+where $\hat{\vect{y}}_m \in \mathbb{C}^{N_\text{past}}$ is the FFT of the last days along longitude only, $\mat{A}_m \in \mathbb{C}^{N_\text{past} \times N_\text{past}}$ is its covariance (all parts and the noise), and $\mat{C}_{i, m} \in \mathbb{C}^{N_\text{ahead} \times N_\text{past}}$ is the covariance of part $i$ between the days ahead and the past ones. The frequencies in [Equation %s](#gp-spectral-grids-eq-lags) are positive and negative here, and $N_\text{long}$ is any number of days that is much longer than the memory. With one year of the past, this is 120 systems of size 365, which takes a few seconds. The same trick gives clean maps for the last weeks of the record.
 
 ::::{figure}
 :label: fig-gp-spectral-grids-ahead
@@ -554,11 +603,11 @@ where $\hat{\vect{y}}_m \in \mathbb{C}^{N_\text{past}}$ is the FFT of the last d
 
 {
   "figure": "ahead",
-  "alt": "Filler: forty days before today and thirty days after it, longitude against time. The stripes of the forecast continue below the line and fade out, while in the other view they stay strong"
+  "alt": "Forty days before 16 March 2015 and thirty days after it, longitude against time. The small patches of the forecast are gone soon after the line and wide, pale regions stay, while in the other view the clouds are as strong as before"
 }
 :::
 
-FILLER. All waves without the noise, as we would have said it on that day, and as it came.
+What we would have said on 16 March 2015, with settings from 1987 to 2009, and what came.
 ::::
 
 The forecast fades because each part forgets, and the width of its bump in $\omega$ says how fast. A sharp line in the spectrum is a clock, which you can predict forever. A wide one is forgotten in a few days.
@@ -569,7 +618,7 @@ The forecast fades because each part forgets, and the width of its bump in $\ome
 # user
 # from the last N_past days to the next N_ahead, one system for each m
 # past: (N_past, N_λ) → (N_ahead, N_λ)
-def forecast(s, past, N_ahead, names, N_long=1024):
+def forecast(s, past, N_ahead, names, N_long=8192):
     N_past, N_lon = past.shape
     tables = spectra(s, N_long, N_lon)
     # covariance in days, for each m: C_m(t - t')
@@ -588,29 +637,37 @@ def forecast(s, past, N_ahead, names, N_long=1024):
     return jnp.fft.ifft(ahead, axis=1).real
 
 
-# the last 120 days, and the organised parts 30 days ahead
-ahead = forecast(SETTINGS, Y[-120:], 30, ["mjo", "kelvin", "rossby"])
+# the last year, and all parts 30 days ahead
+ahead = forecast(SETTINGS, Y[-365:], 30, ["mjo", "kelvin", "rossby", "slow", "red"])
 ```
 :::
 
 (gp-spectral-grids-check)=
 ## Against the usual way
 
-We will compare with the boxes of @wheeler1999 on two tests, and nothing here has been run yet:
+We compare with the boxes of @wheeler1999 on two tests.
 
-1. **Know the truth.** Nobody can measure the true MJO without the weather. So we make up twelve fields: the waves come from boxes and not from our curves, and the red noise is made from the real record with its waves shuffled. None of it is a draw from our model.
-2. **Hide the future.** Stand at 200 days between 2010 and 2024, use only what was known on that day, and predict the cloudiness 5, 10 and 20 days ahead. The boxes get zeros for the days that they don't have, which is how it is often done in real time. The settings are fitted on 1979 to 2009.
+**Hide the future.** We stand at 200 days between 2010 and 2024 and predict the cloudiness 5, 10 and 20 days ahead, with only what was known on that day. The settings and the usual year come from 1987 to 2009. The boxes get zeros for the days that they don't have, and the mean of the last 120 days stays, which is how it can be done in real time. Nobody can predict a single storm two weeks ahead, so we compare means over five days and 30° of longitude.
 
-| Test | Climatology | Boxes | One product and noise | Sum of GPs |
+| Error (rms), W/m² | Usual year | Boxes | One product | Sum of GPs |
 |:--|--:|--:|--:|--:|
-| Made-up fields, error of the MJO (rms), W/m² | — | ▢▢ | ▢▢ | ▢▢ |
-| Made-up fields, readings inside two error bars, % | — | no bars | ▢▢ | ▢▢ |
-| Hidden days, 5 ahead, error (rms), W/m² | ▢▢ | ▢▢ | ▢▢ | ▢▢ |
-| Hidden days, 10 ahead | ▢▢ | ▢▢ | ▢▢ | ▢▢ |
-| Hidden days, 20 ahead | ▢▢ | ▢▢ | ▢▢ | ▢▢ |
-| Score on 1979 to 2009 | — | — | ▢▢ | ▢▢ |
+| 5 days ahead | 10.5 | 10.1 | 9.3 | **8.7** |
+| 10 days ahead | 10.4 | 10.3 | 9.8 | **9.4** |
+| 20 days ahead | 10.2 | 9.8 | 9.6 | **9.4** |
+| Correlation with what came, at 5, 10 and 20 days | — | 0.35, 0.31, 0.35 | 0.50, 0.35, 0.35 | **0.56, 0.43, 0.38** |
+| Single readings inside two error bars, % | — | no bars | 90 | 94 to 95 |
 
-The third column is there to see what the direction is worth. It is the best model that a single Kronecker product allows.
+The sum is the best at each lead, and each difference is at least four times its standard error over the 200 days. But the gain is modest. At 5 days we remove a sixth of the error and at 20 days a fourteenth, and most of the cloudiness stays unpredictable. The one product is what a single Kronecker product can do at best, and what the sum has on top of it is direction and a memory for each width.
+
+**Know the truth.** Nobody can measure the true MJO without the weather. So we make up fields where we know it. The waves have the same variance everywhere inside their boxes, so their shapes are the ones of the usual way and not ours. The rest has the power of the real record with random phases, after we take the weaker one of east and west for each wave (the real waves go one way). None of it is a draw from our model.
+
+| Eight made-up fields, error (rms), W/m² | Say nothing | Boxes | Sum of GPs | Inside two error bars, % |
+|:--|--:|--:|--:|--:|
+| MJO | 4.0 | 3.5 | **3.0** | 95 |
+| Kelvin waves | 4.0 | 4.3 | 4.1 | 93 |
+| Rossby waves | 4.0 | **4.2** | 4.5 | 90 |
+
+For the MJO the sum is clearly better, even though the box is the true shape. For the Rossby waves it is worse than the box. And for the other two waves, neither way is better than a map of zeros! There is so much red noise in the same places that a wave of 4 W/m² can't be seen in a single day at a single place. This is the wide band from [Step 4](#gp-spectral-grids-step-4) again: our Rossby and Kelvin parts also collect weather that happens to go in their direction. So we would use this model for the MJO and for forecasts, and we would not trust its Rossby map.
 
 (gp-spectral-grids-which)=
 ## When the waves are not enough
@@ -638,4 +695,8 @@ So here is how sums compare in the two forms:
 
 ## How it was run
 
-Not yet. The snippets were run on small random grids, and the score, the parts, the error bars and the forecast agree with a dense solve to twelve digits or more. The download was tried on 2015, and NOAA's bucket has a file for every year from 1979 to 2024. The filler fields are one random draw from the model with the first guesses.
+The data, the fits and these figures are in GeoBench's [`reports/gp-equatorial-waves`](https://github.com/jejjohnson/geobench/tree/main/reports/gp-equatorial-waves), and one command runs all of it again in about three minutes on four cores. The code there is in NumPy. The snippets on this page were run on the full record, with the same score and the same parts, and on small grids the score, the parts, the error bars and the forecast agree with a dense solve to twelve digits or more.
+
+Two choices were made after we had seen results, both on a first set of made-up fields. The table above has eight new ones. The bump of the MJO got its condition $m > 0$, and the background became the weaker one of east and west instead of their mean, since the mean had half of the real waves in it. The slow part and the memories for each width came from the real record, after the first fit had put the MJO at 904 days. The settings have a weak prior, a log-normal around the first guess with a factor of $e$.
+
+What is still missing in the model: the spread along the equator is not constant ([A1](#gp-spectral-grids-a1)), and the record has up to twice the power that the model gives it for some waves to the west with periods of 12 to 30 days.

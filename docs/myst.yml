@@ -137,6 +137,8 @@ project:
                   title: "5.1 Solve by FFT"
                 - file: notebooks/spectral_kernel_models.ipynb
                   title: "5.2 Spectral kernels"
+                - file: gp/gp_spectral_grids.md
+                  title: "5.3 2-D grids, products, sums"
             - title: "6 · State space"
               children:
                 - file: gp/gp_state_space.md

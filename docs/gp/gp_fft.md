@@ -632,7 +632,7 @@ The third row is the one that you will meet first. Sentinel-6 flew over this tra
 |:--|:--|
 | Even, complete, and really a ring: longitudes, hours of the day, days of the year | this page, and it is exact |
 | Even and complete, and much longer than the reach | this page, and [mind the ends](#gp-fft-step-5) |
-| A complete grid in two dimensions, or a sum of several signals | the same idea with a 2-D FFT, in 5.3 of [chapter 5](#gp-ch5) |
+| A complete grid in two dimensions, or a sum of several signals | the same idea with a 2-D FFT, [5.3](#gp-spectral-grids) |
 | A spectrum with peaks that you want to find and continue into the future | [5.2, spectral mixtures](../notebooks/spectral_kernel_models.ipynb) |
 | Smooth and scattered | [the walkthrough of the spectral form](#gp-spectral), with its map of the tropical Pacific |
 | One long record with gaps | a [Kalman filter](#gp-state-space) or [a chain](#gp-ch4) |
