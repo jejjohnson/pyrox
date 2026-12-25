@@ -2,7 +2,7 @@
 title: "8.1 · Preconditioned CG: the mean and the evidence, from products"
 subtitle: "Gaussian processes · products instead of factors"
 short_title: "8.1 Preconditioned CG"
-description: "DRAFT. Twenty years of CO₂ in the surface water of the North Atlantic, measured by ships. The table of the exact GP doesn't fit into the computer any more. How to solve it by guessing and correcting, when to stop, how to prepare, and how to get the score and its slopes without a factor."
+description: "Twenty years of CO₂ in the surface water of the North Atlantic, measured by ships. The table of the exact GP doesn't fit into the computer any more. How to solve it by guessing and correcting, when to stop, how to prepare, and how to get the score and its slopes without a factor."
 label: "gp-cg"
 date: "2026-12-25"
 keywords: ["Gaussian processes", "conjugate gradients", "preconditioner", "pivoted Cholesky", "log-determinant", "stochastic Lanczos quadrature", "surface ocean CO2", "SOCAT", "gaussx", "pyrox"]
@@ -15,12 +15,6 @@ abbreviations:
 For twenty years, ships have measured the CO₂ in the water while they cross the North Atlantic. This makes 55,456 hourly readings, and the exact GP begins with a table of 24.6 GB that it then has to factor. We don't need the table, and we don't need the factor. We only need to multiply with the table, and for this we can compute each entry when it is its turn and forget it again. This page builds everything that we need from such products: the map, a rule for when to stop, a preparation that saves most of the steps, the score, and its slopes. The other pages of this chapter build on it.
 
 +++
-
-:::{admonition} This is a draft, to judge the format
-:class: warning
-
-The equations, the readings and the code are real. The figures that explain the steps are computed exactly, but with first guesses for the settings, and for the year 2016 only. The figure in a dashed frame marked **FILLER** shows invented maps, and ▢▢ stands for a result that we don't have yet. Nothing has been fitted, and nothing has been run on all 20 years.
-:::
 
 (gp-cg-problem)=
 ## The problem
@@ -60,7 +54,7 @@ The real readings. Compare 20 winters with 20 summers, and then look at what a s
 
 The unit is a millionth of an atmosphere: the pressure that the CO₂ in the water would have in air. (Strictly speaking it is the fugacity, which is almost the same number.)
 
-**Why not one map per year?** Then each table would be small, and we would be done. But the rhythm comes back every year, and a ship in the August of 2008 says something about the August of 2016. In many places this is the only thing we have. If we cut the record into years, we throw this away. So all readings belong into one table, and this table doesn't fit into a computer with 16 GB.
+**Why not one map per year?** Then each table would be small, and we would be done. But the rhythm comes back every year, and a ship in the August of 2008 says something about the August of 2016. In some places and years this is the only thing we have. If we cut the record into years, we throw this away. ([At the end](#gp-cg-test) we test how much this is worth.) So all readings belong into one table, and this table doesn't fit into a computer with 16 GB.
 
 And none of the four forms helps. The ships don't sail on a grid (no [Kronecker](#gp-grid), no [FFT](#gp-fft)), the readings are not one long chain (no [Kalman filter](#gp-stream)), and a rhythm that links all years has no short list of neighbours (no [sparse precision](#gp-spacetime)).
 
@@ -87,7 +81,7 @@ table = table[inside & (table.flag == 2) & table.year.between(2005, 2024)]
 # one mean per ship and hour
 hours = table.groupby(["ship", "year", "month", "day", "hour"])
 hourly = hours[["lon", "lat", "co2"]].mean().reset_index()
-print(len(hourly))  # 55455
+print(len(hourly))  # 55456
 ```
 :::
 
@@ -119,24 +113,43 @@ Listening is a product with $\mat{A}$. What is still off is the residual. The ro
 
 Let $y_n$ be the reading $n = 1, \dots, N$ in µatm, after we take out the straight line through all readings. It was taken at a place $\vect{s}_n$ on the globe and on day $t_n$, and we write $\vect{x}_n = (\vect{s}_n, t_n)$ for both together.
 
-:::{prf:assumption} A rhythm and some weather
+:::{prf:assumption} A rhythm, some weather and the detail
 :label: gp-cg-a1
 :enumerator: A1
 
-The CO₂ around the trend is the sum of two Gaussian processes, $f \sim \mathcal{GP}(0, k)$ with
+The CO₂ around the trend is the sum of three Gaussian processes, $f \sim \mathcal{GP}(0, k)$ with $k = k_s + k_w + k_d$. The first one comes back every year,
 
 $$
-k(\vect{x}, \vect{x}') = \sigma_s^2 \, m \! \left( \frac{d}{\ell_s} \right) \exp \! \left( -2 \sin^2 \frac{\pi (t - t')}{T} \right) + \sigma_w^2 \, m \! \left( \frac{d}{\ell_w} \right) m \! \left( \frac{\vert t - t' \vert}{\tau_w} \right)
+k_s(\vect{x}, \vect{x}') = \sigma_s^2 \, m \! \left( \frac{d}{\ell_s} \right) \exp \! \left( -2 \sin^2 \frac{\pi (t - t')}{T} \right)
 $$ (gp-cg-eq-kernel)
 
-where $d$ is the distance between the two places in km, $T$ is one year, and $m(u) = (1 + \sqrt{3} u) \, e^{-\sqrt{3} u}$ is the Matérn-3/2 shape. We call $\sigma_f^2 = \sigma_s^2 + \sigma_w^2$ the variance of the whole field.
+and the other two pass:
+
+$$
+k_w(\vect{x}, \vect{x}') = \sigma_w^2 \, m \! \left( \frac{d}{\ell_w} \right) m \! \left( \frac{\vert t - t' \vert}{\tau_w} \right)
+$$
+
+$$
+k_d(\vect{x}, \vect{x}') = \sigma_d^2 \, m \! \left( \frac{d}{\ell_d} \right) m \! \left( \frac{\vert t - t' \vert}{\tau_d} \right)
+$$
+
+Here $d$ is the distance between the two places in km, $T$ is one year, and $m(u) = (1 + \sqrt{3} u) \, e^{-\sqrt{3} u}$ is the Matérn-3/2 shape. We call $\sigma_f^2 = \sigma_s^2 + \sigma_w^2 + \sigma_d^2$ the variance of the whole field.
 :::
 
 :::{aside}
 **A1 breaks** at the coasts and on the shelves, where rivers and tides make their own rhythm. It also breaks if the rhythm changes over the 20 years.
 :::
 
-The first part is the **rhythm**: a yearly cycle that is different from place to place, but the same every year. The second one is the **weather** of the ocean: eddies, storms and blooms, a few hundred km wide, which are gone after a month or two. Here we use $\sigma_s = 20$ µatm, $\ell_s = 800$ km, $\sigma_w = 15$ µatm, $\ell_w = 200$ km and $\tau_w = 30$ days. These are first guesses.
+The first part is the **rhythm**: a yearly cycle that is different from place to place, but the same every year. The second one is the **weather** of the ocean: a warm month, a storm or a bloom that moves the CO₂ of a whole region for some weeks. The third one is the **detail**: fronts, tides and river plumes, some tens of km wide, which a ship crosses in a few hours.
+
+| Part | Size | Reach | Memory |
+|:--|--:|--:|--:|
+| Rhythm | $\sigma_s = 27$ µatm | $\ell_s = 1{,}280$ km | comes back every year |
+| Weather | $\sigma_w = 13$ µatm | $\ell_w = 580$ km | $\tau_w = 16$ days |
+| Detail | $\sigma_d = 7$ µatm | $\ell_d = 63$ km | $\tau_d = 3.4$ hours |
+| Noise ([A2](#gp-cg-a2)) | $\sigma_\varepsilon = 2.2$ µatm | — | — |
+
+These numbers are fitted, and [further down](#gp-cg-solved) we say how. We use them on the whole page.
 
 :::{prf:assumption} Every reading has its own error
 :label: gp-cg-a2
@@ -150,7 +163,7 @@ $$
 \varepsilon_n \sim \mathcal{N}(0, \sigma_\varepsilon^2)
 $$
 
-independent of all others, with $\sigma_\varepsilon = 3$ µatm as a first guess.
+independent of all others.
 :::
 
 :::{aside}
@@ -182,7 +195,7 @@ where $\vect{k}_* \in \mathbb{R}^N$ has the kernel between $\vect{x}_*$ and each
 :::{dropdown} Code: the readings and the kernel
 
 ```python
-# Shapes: N = 55,455 readings, D = 4 inputs
+# Shapes: N = 55,456 readings, D = 4 inputs
 # day 0 is the first of January 2015
 date = pd.to_datetime(hourly[["year", "month", "day", "hour"]])
 day = ((date - pd.Timestamp("2015-01-01")) / pd.Timedelta(days=1)).to_numpy()
@@ -208,22 +221,24 @@ where = places(hourly.lon.to_numpy(), hourly.lat.to_numpy(), day)
 import kernellib as kl
 
 
-# k = season(space) · season(day) + weather(space) · weather(day)
-def covariance(size_s, far_s, size_w, far_w, long_w):
-    space, time = (0, 1, 2), (3,)
+# size² · m(distance / reach) · m(days / memory)
+def passing(size, reach, memory):
     # today (kernellib)
-    season = kl.ActiveDims(kl.Matern(far_s, size_s**2, nu=1.5), space) * kl.ActiveDims(
-        kl.Periodic(lengthscale=1.0, period=365.25), time
-    )
-    weather = kl.ActiveDims(kl.Matern(far_w, size_w**2, nu=1.5), space) * kl.ActiveDims(
-        kl.Matern(long_w, nu=1.5), time
-    )
-    return season + weather
+    near = kl.ActiveDims(kl.Matern(reach, size**2, nu=1.5), (0, 1, 2))
+    return near * kl.ActiveDims(kl.Matern(memory, nu=1.5), (3,))
 
 
-# first guesses: µatm, km, µatm, km, days
-kernel = covariance(20.0, 800.0, 15.0, 200.0, 30.0)
-noise = 3.0
+# k = rhythm + weather + detail
+def covariance(size_s, far_s, size_w, far_w, long_w, size_d, far_d, long_d):
+    # today (kernellib)
+    yearly = kl.ActiveDims(kl.Periodic(lengthscale=1.0, period=365.25), (3,))
+    rhythm = kl.ActiveDims(kl.Matern(far_s, size_s**2, nu=1.5), (0, 1, 2)) * yearly
+    return rhythm + passing(size_w, far_w, long_w) + passing(size_d, far_d, long_d)
+
+
+# µatm, km | µatm, km, days | µatm, km, days
+kernel = covariance(27.2, 1280.0, 12.5, 583.0, 16.3, 6.7, 62.8, 0.14)
+noise = 2.19
 ```
 :::
 
@@ -317,7 +332,7 @@ $$ (gp-cg-eq-kappa)
 
 **More readings and better instruments make the problem harder.** This is a bit unfair, but it makes sense: many good readings of the same water agree on the broad pattern, which makes the large eigenvalues larger, and they differ only by the noise, which keeps the small ones small.
 
-**Numbers check.** For 2016 we have $N = 4{,}772$ and $\sigma_f^2 / \sigma_\varepsilon^2 = 625 / 9 = 69$, so the bound is 336,000. The real value is about 32,000. Then [Eq. %s](#gp-cg-eq-rate) promises only 1.1 % less error per step, and in fact it takes 190 steps to bring the residual to 1 %.
+**Numbers check.** For 2016 we have $N = 4{,}772$ and $\sigma_f^2 / \sigma_\varepsilon^2 = 941 / 4.8 = 196$, so the bound is about 940,000. The real value is about 155,000. Then [Eq. %s](#gp-cg-eq-rate) promises only 0.5 % less error per step. It goes faster than this, but it still takes 267 steps to bring the residual to 1 %.
 
 (gp-cg-step-3)=
 ### Step 3: When to stop
@@ -353,7 +368,7 @@ $$ (gp-cg-eq-bound)
 
 **Units check.** $\sigma_f / \sigma_\varepsilon$ has no unit and the residual is in µatm ✓.
 
-This is a guarantee, and it holds everywhere on the map. But it is a very careful one. For 2016 and $\delta = 1$ %, it says that the map is off by less than 155 µatm. In reality the largest error on our map of 15 August is below 1 µatm.
+This is a guarantee, and it holds everywhere on the map. But it is a very careful one. For 2016 and $\delta = 1$ %, it says that the map is off by less than 260 µatm. In reality the largest error on our map of 15 August is below 1 µatm.
 
 ::::{figure}
 :label: fig-gp-cg-curves
@@ -363,14 +378,14 @@ This is a guarantee, and it holds everywhere on the map. But it is a very carefu
 
 {
   "figure": "curves",
-  "alt": "Two plots against the number of steps, both with a logarithmic scale. The residual falls slowly without preparation, 190 steps to one percent, and faster and faster with 100, 400, 800 and 1,600 readings to prepare. The error of the map falls in the same way"
+  "alt": "Two plots against the number of steps, both with a logarithmic scale. The residual falls slowly without preparation, 267 steps to one percent, and faster and faster with 100, 400, 800 and 1,600 readings to prepare. The error of the map falls in the same way"
 }
 :::
 
 Computed for the 4,772 readings of 2016. On the left what the solver sees, on the right what we care about. The error is the typical one (root mean square) over a map of 15 August.
 ::::
 
-What we see in the figure is that both go down together. So the residual is a good clock, although it doesn't show the right time. A tolerance of 1 % gives a typical error of 0.1 to 0.3 µatm, which is ten times less than the noise of a single reading. For a map this is enough. If you want an honest error bar for the steps that you didn't take, and not a worst case, this is the subject of [8.6](#gp-stopping).
+What we see in the figure is that both go down together. So the residual is a good clock, although it doesn't show the right time. A tolerance of 1 % gives a typical error of 0.2 to 0.3 µatm, which is seven to ten times less than the noise of a single reading. For a map this is enough. If you want an honest error bar for the steps that you didn't take, and not a worst case, this is the subject of [8.6](#gp-ch8).
 
 :::{admonition} Tip: the tolerance in the code is a different one
 :class: tip dropdown
@@ -399,7 +414,7 @@ where $\mat{L}_R \in \mathbb{R}^{N \times R}$ is a {term}`pivoted Cholesky facto
 
 {
   "figure": "pivots",
-  "alt": "On the left, the ships of 2016 as thin grey lines, with the readings that are used to prepare in orange. They spread evenly over all lines. On the right, bars with the number of steps, which falls from 190 without preparation to 6 with 1,600 readings"
+  "alt": "On the left, the ships of 2016 as thin grey lines, with the readings that are used to prepare in orange. They spread evenly over all lines. On the right, bars with the number of steps, which falls from 267 without preparation to 11 with 1,600 readings"
 }
 :::
 
@@ -429,7 +444,7 @@ In conjugate gradients we then replace the residual by the prepared residual $\m
 **Output:** the weights $\vect{v}$, and the residual that is left.
 :::
 
-The preparation doesn't change the answer. A bad $\mat{P}$ costs you time, but it does not give you a wrong map. What changes is the $\kappa$ in [Eq. %s](#gp-cg-eq-rate), which is now the one of $\mat{P}^{-1} \mat{A}$. For 2016 and $R = 400$ it falls from 32,000 to 219, and the 190 steps become 33.
+The preparation doesn't change the answer. A bad $\mat{P}$ costs you time, but it does not give you a wrong map. What changes is the $\kappa$ in [Eq. %s](#gp-cg-eq-rate), which is now the one of $\mat{P}^{-1} \mat{A}$. For 2016 and $R = 400$ it falls from 155,000 to 238, and the 267 steps become 31.
 
 **How large should $R$ be?** The preparation has to describe the patterns that stand out of the noise, and we can count these. If $\lambda_i$ are the eigenvalues of $\mat{K}_{XX}$, then the {term}`effective dimension <Effective dimension>` is
 
@@ -437,22 +452,42 @@ $$
 d_\text{eff} = \sum_{i=1}^{N} \frac{\lambda_i}{\lambda_i + \sigma_\varepsilon^2}
 $$ (gp-cg-eq-deff)
 
-Each pattern counts as almost 1 if it is far above the noise, and as almost 0 if it is far below. For 2016 this is 1,738 out of 4,772, which is a lot. The ocean weather is short, and most ships see weather that no other ship sees. With $R$ close to this number the steps nearly vanish (6 steps at $R = 1{,}600$). For the map alone we don't have to go this far. For the score we do, as we will see now.
+Each pattern counts as almost 1 if it is far above the noise, and as almost 0 if it is far below. For 2016 this is 3,369 out of 4,772, which is a lot. Most of these patterns are detail: almost every ship crosses fronts that no other ship sees.
+
+Do we need $R = 3{,}369$ then? Luckily no. The broad patterns are the ones with the huge eigenvalues, and these are few. The first 400 readings catch them, and what is left are many small patterns that are all more or less alike. This is exactly what conjugate gradients are good at. So for the map a small $R$ is enough. For the score it is worth to go further, as we will see now.
 
 :::{dropdown} Code: the map
 
 `rank` is $R$, and `grid` has the places of the map as rows of (place, day), from `places`.
 
+We hand over the `diagonal` and one `column` at a time. A solver that you only give the numbers $R$ and $\sigma_\varepsilon^2$, like `PreconditionedCGSolver`, has to get each column from a full product, and for all 20 years these are 1,600 products before the first step.
+
 ```python
 import gaussx_linalg as gl
 
+
+# user
+# P = L_R L_Rᵀ + σ_ε² I, from the diagonal and R columns of the kernel
+def prepare(kernel, noise):
+    # today (kernellib)
+    table = kl.ImplicitKernelOperator(kernel, where)
+    # today (gaussx-linalg)
+    return gl.PartialCholeskyPreconditioner.from_operator(
+        table,
+        rank,
+        shift=noise**2,
+        diagonal=kernel.diag(where),
+        column=lambda n: kernel(where, where[n][None])[:, 0],
+    )
+
+
+ready = prepare(kernel, noise)
 # δ, as a share of the size of the readings
 tolerance = 1e-2
 size = float(jnp.sqrt(jnp.mean(y**2)))
 # today (gaussx-linalg)
-# P = L_R L_Rᵀ + σ_ε² I, rebuilt from A at every solve
-solver = gl.PreconditionedCGSolver(
-    preconditioner_rank=rank, shift=noise**2, rtol=0.0, atol=tolerance * size
+solver = gl.compose_solver(
+    gl.CGSolver(rtol=0.0, atol=tolerance * size), preconditioner=ready
 )
 # today (pyrox-gp)
 prior = px.GPPrior(kernel, where, solver=solver, matrix_free=True, jitter=0.0)
@@ -509,7 +544,7 @@ $$ (gp-cg-eq-slq)
 
 {
   "figure": "probes",
-  "alt": "Three rows of dots, one dot per probe, against the exact log-determinant. Without preparation all dots are several hundred nats too high. Prepared with 400 readings they are spread around the exact value by about 110 nats, and with 1,600 readings by about 19 nats"
+  "alt": "Three rows of dots, one dot per probe, against the exact log-determinant. Without preparation all dots are more than 800 nats too high. Prepared with 400 readings they are spread around the exact value by about 120 nats, and with 1,600 readings by about 60 nats"
 }
 :::
 
@@ -518,10 +553,10 @@ The log-determinant for 2016, one dot per probe, with $J = 30$. Add probes and l
 
 There are two different errors in this figure, and it is worth keeping them apart.
 
-- **The row at the top is wrong, not only noisy.** All its probes are too high, by 660 nats on average, and more probes don't help. 30 Lanczos steps are not enough for a matrix with $\kappa = 32{,}000$. This is an error of $J$, and the preparation removes it.
-- **The other two are right on average, but noisy.** One probe is typically off by 114 nats for $R = 400$ and by 19 nats for $R = 1{,}600$. With 50 probes this becomes 16 and 3 nats, since the noise only falls with $\sqrt{N_z}$.
+- **The row at the top is wrong, not only noisy.** All its probes are too high, by 1,235 nats on average, and more probes don't help. 30 Lanczos steps are not enough for a matrix with $\kappa = 155{,}000$. This is an error of $J$, and the preparation removes it.
+- **The other two are right on average, but noisy.** One probe is typically off by 118 nats for $R = 400$ and by 60 nats for $R = 1{,}600$. With 50 probes this becomes 17 and 9 nats, since the noise only falls with $\sqrt{N_z}$.
 
-So for the score, it is better to spend the time on the preparation than on the probes [@wenger2022]. Is 3 nats good enough? To compare two kernels that differ by 100 nats, yes. For a sampler like NUTS, which looks at differences of one nat, it is not.
+So for the score, it is better to spend the time on the preparation than on the probes [@wenger2022]. Half the spread saves four times the probes. Is 9 nats good enough? To compare two kernels that differ by 100 nats, yes. For a sampler like NUTS, which looks at differences of one nat, it is not.
 
 :::{admonition} Tip: keep the probes fixed
 :class: tip dropdown
@@ -531,12 +566,11 @@ If we draw new probes for every setting, the score jumps up and down between two
 
 :::{dropdown} Code: the score
 
-`PreconditionedCGSolver` uses its preparation for the solve, but not for its own log-determinant. So for the score we put the two parts together ourselves:
+The same preparation, and now also a rule for the log-determinant:
 
 ```python
 # today (gaussx-linalg)
 # log|A| = log|P| + tr log(P^(−½) A P^(−½)), with N_z = 50 probes and J = 30
-ready = gl.PartialCholeskyPreconditioner(rank=rank, shift=noise**2)
 strategy = gl.compose_solver(
     gl.CGSolver(rtol=0.0, atol=tolerance * size),
     preconditioner=ready,
@@ -581,46 +615,54 @@ $$ (gp-cg-eq-implicit)
 
 So the derivative of a solve is **one more solve with the same matrix**. We need no memory of the steps, and we can use the same preparation. lineax does it like this, and so everything in gaussx and pyrox that calls it. You just write `jax.grad`.
 
+**And the preparation?** It also depends on the settings, but the answer doesn't depend on the preparation. So there is no reason to take its derivative, and it is an expensive mistake: JAX then remembers the whole factor for each of its $R$ columns. For only 5,000 readings and $R = 1{,}600$ this is a request for 102 GB. So we build $\mat{P}$ once, outside of the function that we differentiate, and make a new one when the settings have moved.
+
 One thing to remember: the slope is only as exact as this second solve. If the tolerance is loose, the slope is not exactly the slope of the score that you computed, and an optimizer that does a line search may complain.
 
 :::{dropdown} Code: the slopes
 
 ```python
 # user
-# log p(y; θ) with θ = (σ_s, ℓ_s, σ_w, ℓ_w, τ_w, σ_ε)
-# (6,) → ()
+# log p(y; θ) with θ = (σ_s, ℓ_s, σ_w, ℓ_w, τ_w, σ_d, ℓ_d, τ_d, σ_ε)
+# (9,) → ()
 def score_of(settings):
     *shape, noise = settings
-    strategy = gl.compose_solver(
-        gl.CGSolver(rtol=0.0, atol=tolerance * size),
-        preconditioner=gl.PartialCholeskyPreconditioner(rank=rank, shift=noise**2),
-        logdet=gl.SLQLogdet(num_probes=50, lanczos_order=30, seed=0),
-    )
+    # today (pyrox-gp)
+    # the strategy, and P in it, comes from outside: no slope goes through it
     prior = px.GPPrior(
         covariance(*shape), where, solver=strategy, matrix_free=True, jitter=0.0
     )
     return prior.log_marginal(y, noise**2)
 
 
-settings = jnp.array([20.0, 800.0, 15.0, 200.0, 30.0, 3.0])
-# (6,) → (), (6,)
+settings = jnp.array([27.2, 1280.0, 12.5, 583.0, 16.3, 6.7, 62.8, 0.14, 2.19])
+# (9,) → (), (9,)
 value, slopes = jax.value_and_grad(score_of)(settings)
 ```
 
-We compared this with a dense solve on 955 readings of 2016 (every fifth one), with $R = 300$. The mean along 50° N is off by 0.06 µatm at most, and the score by 13 nats out of 3,651.
+We compared this with a dense solve on 955 readings of 2016 (every fifth one), with $R = 300$. The mean along 50° N is off by 0.05 µatm at most, and the score by 2.6 nats out of 3,520.
 
 | Slope for | From products | Dense | Unit |
 |:--|--:|--:|:--|
-| $\sigma_s$ | −1.26 | −0.73 | nats per µatm |
-| $\ell_s$ | 0.063 | 0.067 | nats per km |
-| $\sigma_w$ | −7.64 | −7.74 | nats per µatm |
-| $\ell_w$ | 0.196 | 0.197 | nats per km |
-| $\tau_w$ | −2.57 | −2.66 | nats per day |
-| $\sigma_\varepsilon$ | 48.6 | 45.6 | nats per µatm |
+| $\sigma_s$ | −1.00 | −1.08 | nats per µatm |
+| $\ell_s$ | 0.032 | 0.033 | nats per km |
+| $\sigma_w$ | −6.07 | −6.11 | nats per µatm |
+| $\ell_w$ | 0.068 | 0.070 | nats per km |
+| $\tau_w$ | 0.53 | 0.50 | nats per day |
+| $\sigma_d$ | −12.3 | −12.0 | nats per µatm |
+| $\ell_d$ | 0.042 | 0.042 | nats per km |
+| $\tau_d$ | 82.9 | 79.0 | nats per day |
+| $\sigma_\varepsilon$ | −4.63 | −4.50 | nats per µatm |
 :::
 
 (gp-cg-solved)=
 ### Running example: Twenty years in one solve
+
+**Where the settings come from.** We need many scores to fit nine numbers, and for this we don't need all readings at once. We took eight parts of the record, four draws of whole cruises from all years and four single years, with 1,700 to 5,500 readings each. The sum of their eight dense scores is what we maximised. This is a common shortcut, and the settings are then fixed for everything else. The 110 cruises that we hide below were not in it.
+
+The two kinds of parts agree on the size of the rhythm, on the detail and on the noise. They don't agree on the reach of the rhythm (1,450 km from the cruises, 930 km from the single years), and not on the weather: from single years alone it is gone after one day, which is the shortest that we allowed. So take the 1,280 km and the 16 days as rough numbers.
+
+Then we solve once, for all 55,456 readings and with $R = 4{,}000$. After 44 steps the residual is at 1 %.
 
 ::::{figure}
 :label: fig-gp-cg-result
@@ -630,38 +672,57 @@ We compared this with a dense solve on 955 readings of 2016 (every fifth one), w
 
 {
   "figure": "result",
-  "alt": "FILLER. Two invented maps of the CO2 around the trend, for a day in February and a day in August. In August the south is high and the north is low, in February the other way around"
+  "alt": "Two maps of the CO2 around the trend, for a day in February and a day in August of 2016. In August the south is up to 76 microatmospheres high and the north up to 64 low. In February it is the other way around, but weaker"
 }
 :::
 
 The CO₂ around the trend on two days of 2016, from all 20 years.
 ::::
 
-| Setting | Symbol | First guess | Fitted | Unit |
-|:--|:--|--:|--:|:--|
-| Rhythm, size and reach | $\sigma_s$, $\ell_s$ | 20, 800 | ▢▢ | µatm, km |
-| Weather, size and reach | $\sigma_w$, $\ell_w$ | 15, 200 | ▢▢ | µatm, km |
-| Weather, memory | $\tau_w$ | 30 | ▢▢ | days |
-| Noise | $\sigma_\varepsilon$ | 3 | ▢▢ | µatm |
+The two halves breathe in opposite rhythm, as we said at the start. South of Greenland the water has 29 µatm more than the trend in February and 33 less in August. Between 35 and 45° N it is 6 less and 38 more. In the figure at the top of the page, this had holes wherever no ship went.
 
-**What do these numbers say?** ▢▢
+Two checks. If we go on for 28 more steps, until the residual is at 0.01 %, the maps change by 0.26 µatm typically and by 0.6 at most. And the effective dimension, which we get from eight random probes, is 38,561 out of 55,456. So a preparation with 4,000 readings is far below it, and it is still good enough, for the reason we saw in [Step 4](#gp-cg-step-4).
 
 (gp-cg-test)=
-### Running example: Hide whole cruises
+### Running example: Hide the ships
 
 Two questions. Is the answer of the solver right, and was it worth to use all 20 years?
 
-For the first one we need a judge, so we use the year 2016 alone, where the dense solve is still possible. For the second one we hide every tenth cruise of 2016, all its readings at once, and predict them. If we hid single readings, their neighbours on the same ship would give the answer away.
+**Is it right?** For this we need a judge, so we use the year 2016 alone, where the dense solve is still possible. On the hidden readings of that year, the products and the dense solve differ by 0.17 µatm typically and by 0.36 µatm at most. So yes, at a tolerance of 1 % the solver is not what we have to worry about.
 
-| Model | Readings | Error on hidden cruises, µatm | Inside two error bars |
+**Was it worth it?** We hide every tenth cruise of the 20 years, all its readings at once, and predict them. If we hid single readings, their neighbours on the same ship would give the answer away. And then we do something harder: we pretend that no ship sailed in 2016 at all. For this one we also fit the settings again, without 2016.
+
+| Model | 110 hidden cruises | Inside two error bars | No ships in 2016 |
 |:--|--:|--:|--:|
-| Only the trend | 55,456 | ▢▢ | — |
-| One yearly cycle per 5° box | 55,456 | ▢▢ | — |
-| 2016 alone, dense | 4,772 | ▢▢ | ▢▢ |
-| 2016 alone, from products | 4,772 | ▢▢ | ▢▢ |
-| All 20 years, from products | 55,456 | ▢▢ | ▢▢ |
+| Only the trend | 25.7 µatm | — | 26.9 µatm |
+| A yearly cycle per 5° box | 15.8 µatm | — | 13.1 µatm |
+| A GP that sees one year only, dense | 14.2 µatm | 91 % | nothing to work with |
+| The GP on all years, from products | **14.1 µatm** | 90 % | **12.1 µatm** |
 
-The second row is the one to beat, because it is what one would do in an afternoon without any GP. The third and the fourth have to be the same number. The error bars need one solve per place, and [8.3](#gp-caches) shows how to get them for less.
+The second row is what one would do in an afternoon without any GP: a mean, a wave per year and a wave per half year for each box. It is a serious rival.
+
+::::{figure}
+:label: fig-gp-cg-hidden
+
+:::{anywidget} figures/cg.mjs
+:css: figures/start.css
+
+{
+  "figure": "hidden",
+  "alt": "One dot per hidden cruise, the error of the GP on all 20 years against the error of a rival. Against the yearly cycle most dots are below the diagonal. Against a GP that sees one year only they are scattered around it"
+}
+:::
+
+The typical error on each hidden cruise. Below the dashed line, the GP on all 20 years is the better one.
+::::
+
+What we see is not what we expected when we started this page.
+
+- **For a hidden cruise, one year is enough.** With 14.1 against 14.2 µatm there is no difference. Nine out of ten cruises are still there, so there is nearly always another ship close by in the same year, and it knows more than all the Augusts before.
+- **If no ship sails, the 20 years are all we have.** Then the GP is off by 12.1 µatm. This is less than half of the error of the trend, and a bit better than the cycle per box (by 0.3 to 1.7 µatm, if we draw the cruises again). This is where the rhythm pays off.
+- **The error bars are a little too small.** About 90 % of the hidden readings are inside two error bars, and it should be 95 %. A few cruises are wrong as a whole, one of them by more than 60 µatm. This is where [A2](#gp-cg-a2) breaks.
+
+So if you want a map of a year with many ships, cut the record and use the dense solve. If you want a map for the years, the months or the places without ships, then you need everything in one table, and this page. The error bars need one solve per place, and [8.3](#gp-ch8) shows how to get them for less.
 
 (gp-cg-cost)=
 ## What it costs
@@ -706,7 +767,7 @@ Nothing in Steps 2 to 6 knows that we have a table of kernel values. So whenever
 | Form | What breaks the factor | The product that is left | Prepare with |
 |:--|:--|:--|:--|
 | [Moment](#gp-ch3) | too many readings, anywhere | $\mat{K}_{XX}$, block by block | the readings that say the most (this page) |
-| [Moment, on a grid](#gp-grid) | holes in the grid | the Kronecker product of the full grid, then forget the holes | see [8.4](#gp-holes) |
+| [Moment, on a grid](#gp-grid) | holes in the grid | the Kronecker product of the full grid, then forget the holes | see [8.4](#gp-ch8) |
 | [Precision](#gp-ch4) | a mesh in three dimensions, where the sparse factor fills up | the sparse matrix itself | coarser meshes (multigrid) |
 | [Spectral](#gp-ch5) | edges that don't join, or uneven noise | an FFT on a larger ring | the ring itself, solved by one FFT |
 | [State space](#gp-ch6) | a second term that is not a chain | one pass of the filter, plus the second term | the chain alone, by a Kalman smoother |
@@ -733,11 +794,11 @@ One warning for the precision form. There we solve with $\gmat{\Lambda}_{x \mid 
 | Up to about 10,000 readings | the dense solve, [chapter 3](#gp-ch3) |
 | A grid, a chain, or short lists of neighbours | the form that fits, [chapters 4 to 6](#gp-ch4) |
 | More readings, and a smooth field ($d_\text{eff}$ up to a few thousand) | **this page** |
-| You need whole maps, not only the mean | [8.2](#gp-pathwise), one solve per map |
-| You need error bars at many places | [8.3](#gp-caches) |
-| A grid with holes | [8.4](#gp-holes) |
-| So many readings that even one look at all pairs is too much | [8.5](#gp-sdd), or a simpler model, [chapter 9](#gp-ch9) |
-| You have to stop early, and want to know what it costs you | [8.6](#gp-stopping) |
+| You need whole maps, not only the mean | [8.2](#gp-ch8), one solve per map |
+| You need error bars at many places | [8.3](#gp-ch8) |
+| A grid with holes | [8.4](#gp-ch8) |
+| So many readings that even one look at all pairs is too much | [8.5](#gp-ch8), or a simpler model, [chapter 9](#gp-ch9) |
+| You have to stop early, and want to know what it costs you | [8.6](#gp-ch8) |
 | NUTS over the settings | not this score. It is too noisy unless $R$ is large |
 
 (gp-cg-reference)=
