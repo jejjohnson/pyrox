@@ -726,7 +726,7 @@ The error against the days ahead. The distance between the orange and the blue c
 
 So the travel helps on every one of the twelve days, and it doesn't help much. Three days ahead it takes off 0.17 to 0.30 cm (95 %, from drawing the months again) of 5.69 cm, which is 4 %. How can a speed that is worth 2,184 nats do so little? The score adds up small gains over 5,113 days and 12 gauges. And most of what happens at the northern gauges is **news**: a storm that nobody saw coming, and no gauge in California could have known. What did we expect? From [Step 5](#gp-coast-step-5), at most 43 % of the variance of the wave is still there after three days, and the waves are only one half of the sea.
 
-Look at the second and the third row as well. All twelve gauges together, standing still, are no better than each gauge alone (within 1 %). This is what [Step 1](#gp-coast-step-1) said they would be.
+Look at the second and the third row as well. All twelve gauges together, standing still, are no better than each gauge alone (within 1 %). This is what [Step 1](#gp-coast-step-1) said they would be. And at the six southern gauges the travel doesn't pay in the long run. From day 5 on, each gauge on its own does better there (4.4 against 4.9 cm on day 12), since its settings are made for a calmer sea.
 
 The error bars are too small, 84 % instead of 95 %. We know two reasons. The north is rougher than our model thinks, and with a size for each gauge it is 87 %. And the model has the same news on every day, but in January the surprises are three times larger (in variance) than in August. Each gauge on its own has a size of its own, and this is why its bars are better.
 
@@ -753,9 +753,9 @@ First we test the alarm where we know the answer. We take a year out of the six 
 
 | Size of the jump | All gauges | All gauges, and each may drift | Each gauge on its own |
 |:--|--:|--:|--:|
-| 2 cm | 8 % | 6 % | 0 % |
+| 2 cm | 8 % | 7 % | 0 % |
 | 5 cm | 66 % | 75 % | 4 % |
-| 10 cm | 98 % | 99 % | 51 % |
+| 10 cm | 98 % | 100 % | 51 % |
 
 The other gauges are what makes this work. On its own a gauge moves by 5 cm all the time, and even a jump of 10 cm is found only half of the time. With the others, 5 cm is found in two to three of four cases, and 10 cm almost always. Nothing here can see 2 cm.
 
@@ -776,20 +776,28 @@ The alarm on the real record, 2005 to 2024. A jump gives a sharp peak, and a slo
 
 Now the real record. At first the alarm is very sure that something happened in Crescent City: 90 nats. But look at the shape. The hill is years wide, and the "jump" is only 1.7 cm. This is not a day on which somebody hit the pier, it is a gauge that **drifts** away from its neighbours, slowly. (This coast is moving, and we took off one straight trend per gauge, measured until 2018.) A jump was simply the only way in which our model could say so. Most of the other gauges have a hill of their own.
 
-So we have to allow the drift first. We give each gauge one more number, with the same three lines of code as its own water but with a memory of years. Fitted on all 20 years, it has a size of 0.9 cm and a memory of 3 years, and gains 365 nats. In the test with planted jumps this is the middle column, and it is the best of the three from 5 cm on. And the hill at Crescent City is gone.
+So we have to allow the drift first. We give each gauge one more number, with the same three lines of code as its own water but with a memory of years. Fitted on all 20 years, it has a size of 0.9 cm and a memory of 3 years, and gains 365 nats. The hill at Crescent City is gone. (For the middle column of the test above we fitted the drift again on the years until 2018, since that test should not see its own years. This gives 0.5 cm and 9 months. So 14 years are not enough to say how slow it is, but the alarm works about as well.)
 
-What is left are narrow peaks of at most 16 nats (a planted jump of 5 cm gives 25 in the middle of the cases). We looked at each of the first ones, and compared the gauge with what the other eleven expected:
+What is left are narrow peaks of at most 16 nats (a planted jump of 5 cm gives 28 in the middle of the cases). How much is that? We asked 12 gauges on 7,305 days, and with so many places to look, a gain of up to 11 nats can come from luck alone (the logarithm of the number of candidates). We took the twelve highest peaks, and compared the gauge with what the other eleven expected:
 
-| Alarm | Gauge | The month before, cm | The worst day, cm | Two weeks to two months later, cm |
-|:--|:--|--:|--:|--:|
-| 25 October 2021 | Arena Cove | 0.0 | +17.9 | −0.5 |
-| 25 January 2017 | Arena Cove | −2.3 | +9.6 | −4.0 |
-| 11 March 2011 | Crescent City | −0.7 | +14.4 | −1.0 |
-| 25 December 2024 | Arena Cove | +0.1 | +7.1 | — |
-| 17 December 2018 | Arena Cove | +0.6 | +22.3 | +0.4 |
-| 11 December 2015 | Arena Cove | 0.0 | +21.7 | +2.0 |
+| Alarm | Gauge | Gain, nats | The year before, cm | The worst day, cm | Two weeks to two months later, cm | The year after, cm |
+|:--|:--|--:|--:|--:|--:|--:|
+| 25 October 2021 | Arena Cove | 16 | +0.1 | +17.9 | −0.5 | +0.5 |
+| 25 January 2017 | Arena Cove | 16 | +0.3 | +9.6 | −4.0 | −0.6 |
+| 11 March 2011 | Crescent City | 16 | −1.4 | +14.4 | −1.0 | −0.9 |
+| 25 December 2024 | Arena Cove | 16 | +0.6 | +7.1 | — | — |
+| 17 December 2018 | Arena Cove | 15 | +0.2 | +22.3 | +0.4 | −0.7 |
+| 11 December 2015 | Arena Cove | 14 | −0.2 | +21.7 | +2.0 | +0.8 |
+| 5 January 2023 | San Francisco | 14 | 0.0 | +5.1 | +2.7 | +2.3 |
+| 7 January 2023 | Arena Cove | 14 | +0.7 | +16.1 | −0.4 | 0.0 |
+| 6 December 2005 | Arena Cove | 12 | −0.1 | +17.0 | −1.9 | −0.5 |
+| 14 January 2021 | South Beach | 11 | +1.1 | +9.2 | +1.4 | −0.4 |
+| 6 April 2018 | San Diego | 10 | +1.1 | +4.0 | −1.2 | −1.4 |
+| 8 January 2017 | San Francisco | 10 | +0.2 | +3.4 | +5.1 | +1.6 |
 
-These are short visits. After a few weeks the gauge is back to within 2 cm of what it did before, and 2 cm is about the error of the map. (For the last one the record ends too early to say.) One date is easy to recognise: on **11 March 2011** the [tsunami](https://en.wikipedia.org/wiki/2011_T%C5%8Dhoku_earthquake_and_tsunami) from Japan arrived in the harbour of Crescent City, and with one reading an hour the wild ups and downs don't average out. (We follow the same tsunami across the open ocean in [6.1](#gp-stream).) The peaks at Arena Cove all fall between October and January, and our guess is that these are the waves of winter storms, which push water into the open cove for a day or two. So we found no jump that lasts. That does not prove that there was none, since 2 cm could still hide.
+Most of these are short visits. The gauge is far off for a few days, and over the next year it is back to within about 1 cm of where it was. (For Christmas 2024 the record ends too early to say.) One date is easy to recognise: on **11 March 2011** the [tsunami](https://en.wikipedia.org/wiki/2011_T%C5%8Dhoku_earthquake_and_tsunami) from Japan arrived in the harbour of Crescent City, and with one reading an hour the wild ups and downs don't average out. (We follow the same tsunami across the open ocean in [6.1](#gp-stream).) The peaks at Arena Cove all fall between October and January, and our guess is that these are the waves of winter storms, which push water into the open cove for a day or two.
+
+Two gauges do not come back so quickly. San Francisco stood 5.1 cm too high after January 2017, and 2.7 cm after January 2023. Both were winters of floods in California, and the rivers go out through this bay, so it may be real water. And **San Diego** went from 1.1 cm above the others to 1.4 cm below them around 6 April 2018, and stayed there. This is what a jump should look like. But it is worth only 10 nats, which is what luck can do as well, and 3.0 cm is close to the size that we can't see in the test. So we call it a suspicion. The next step would be the maintenance log of that gauge, which we haven't read, and not a better kernel.
 
 The lesson for us was this one: the evidence for a change is always measured **against a model without a change**, and it is only as good as that model.
 
