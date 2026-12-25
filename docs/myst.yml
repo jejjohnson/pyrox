@@ -174,6 +174,10 @@ project:
                       title: Ensembles
                     - file: notebooks/ssm/ssm_nonlinear.ipynb
                       title: Lorenz-63
+            - title: "7 · What the forms share"
+              children:
+                - file: gp/gp_graph.md
+                  title: "7.1 One graph, two ways"
         - title: II · One posterior, three approximations
           children:
             - file: gp/gp_approx.md

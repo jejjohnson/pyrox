@@ -2,7 +2,7 @@
 title: "7.1 · One graph, two ways: neighbours or patterns"
 subtitle: "Gaussian processes · what the forms share"
 short_title: "7.1 One graph, two ways"
-description: "DRAFT. The sea on both sides of Baja California as a graph of water cells. Its Laplacian gives one Gaussian field in two forms: a sparse precision and a short list of patterns. What each one costs, and how many patterns are enough."
+description: "The sea on both sides of Baja California as a graph of water cells. Its Laplacian gives one Gaussian field in two forms: a sparse precision and a short list of patterns. What each one costs, how many patterns are enough, and a test on 20 nights with hidden stretches of coast."
 label: "gp-graph"
 date: "2026-12-25"
 keywords: ["Gaussian processes", "graph Laplacian", "graph Matérn", "precision matrix", "eigenvectors", "sea surface temperature", "Gulf of California", "kernellib", "gaussx"]
@@ -10,15 +10,9 @@ keywords: ["Gaussian processes", "graph Laplacian", "graph Matérn", "precision 
 
 +++ {"part": "abstract"}
 
-At 28.5° N, the Pacific and the Gulf of California are 125 km apart, and in June one is 10 °C colder than the other. The land between them is what matters, and a kernel that only knows the distance doesn't see it. A graph does: we join every patch of water to the patches beside it, and nothing else. From the links we get one Gaussian field, and we can write it down in two ways. As a list of neighbours it is a sparse precision, as in chapter 4. As a sum of patterns that fit into this sea it is a spectrum, as in chapter 5. Both give the same answer. This page is about when you want which one, and it comes down to a single number: how many times the range fits into the sea.
+At 28.5° N, the Pacific and the Gulf of California are 125 km apart, and in June one is 10 °C colder than the other. The land between them is what matters, and a kernel that only knows the distance doesn't see it. A graph does: we join every patch of water to the patches beside it, and nothing else. From the links we get one Gaussian field, and we can write it down in two ways. As a list of neighbours it is a sparse precision, as in chapter 4. As a sum of patterns that fit into this sea it is a spectrum, as in chapter 5. Both give the same answer. This page is about when you want which one. It depends on how many patterns you need, and for this sea, where the readings are exact, we need so many that the neighbours win. We also hide stretches of coast on 20 nights to see what the graph is worth.
 
 +++
-
-:::{admonition} This is a format draft
-:class: warning
-
-No experiment has been run. ▢▢ is a result that we don't have yet, and the two figures in a dashed orange frame marked FILLER hold invented temperatures. Everything else is real or computed: the satellite readings, the graph, its patterns and the counts in the cost section. The code agrees with a dense solve on a tiny made-up sea.
-:::
 
 (gp-graph-problem)=
 ## The problem
@@ -51,15 +45,15 @@ The night of 18 June 2013, seen by a satellite. Most of the Pacific coast is und
 | Box, 118.5 to 105° W and 20.5 to 32.7° N |  | 1,340 × 1,350 | km |
 | Pixels of water, 4 km wide |  | 54,315 | — |
 | of these, with a good reading |  | 19,060 | — |
-| Nodes, every 25 km, more than half water | $N_x$ | 1,657 | — |
+| Nodes, every 25 km, more than half water | $N_x$ | 1,656 | — |
 | Links between nodes that touch | | 3,136 | — |
-| Nodes with a reading | $N$ | 933 | — |
-| Mean of the readings |  | 22.8 | °C |
+| Nodes with a reading | $N$ | 935 | — |
+| Mean of the readings |  | 22.9 | °C |
 | Lowest and highest reading |  | 16.1 to 29.0 | °C |
 
 The readings are the night-time {abbr}`SST (sea surface temperature)` of Pathfinder 5.3 [@saha2016pathfinder], the same product as in [4.1](#gp-chain). We keep the two best quality levels, average the pixels of each node, and take the mean out before we start.
 
-Now look at one line of the map, at 28.5° N. On the Pacific side the last reading before the clouds is 18.2 °C. On the Gulf side, right behind the peninsula, it is 27.8 °C. The water at the Pacific coast in between is hidden. Within 200 km of it there are 42 nodes with a reading, and 39 of them are in the hot Gulf. A kernel of the distance will listen to the wrong sea.
+Now look at one line of the map, at 28.5° N. On the Pacific side the last reading before the clouds is 18.3 °C. On the Gulf side, right behind the peninsula, it is 27.4 °C. The water at the Pacific coast in between is hidden. Within 200 km of it there are 40 nodes with a reading, and 37 of them are in the hot Gulf. A kernel of the distance will listen to the wrong sea.
 
 (gp-graph-idea)=
 ## The idea
@@ -191,7 +185,7 @@ This is the **roughness** of a map, and here we can see what the graph does for 
 A reading is one degree warmer than we thought. How much warmer do we now expect the rest of the sea to be? Computed for every node, before any noise. Tap another node to move the reading.
 ::::
 
-With a range of 300 km, a kernel of the distance carries half of a surprise in the Gulf over to the Pacific coast. On the graph nothing arrives, because the way around the cape is 2,275 km long at 28.5° N, counted along the links.
+With a range of 500 km, a kernel of the distance carries almost three quarters of a surprise in the Gulf over to the Pacific coast. On the graph nothing arrives, because the way around the cape is 2,275 km long at 28.5° N, counted along the links.
 
 :::{dropdown} Code: the sea as a graph
 
@@ -229,7 +223,7 @@ sea = kl.graph_from_edges(start, stop, int(wet.sum()))
 
 Uses [A2](#gp-graph-a2) and [Eq. %s](#gp-graph-eq-laplacian).
 
-A row of $\mat{L}$ has at most 5 entries. We square it in [Eq. %s](#gp-graph-eq-prior), so the neighbours of the neighbours come in, and a row of $\gmat{\Lambda}_x$ has at most 13. For our sea this makes 19,953 entries out of 2.7 million. The covariance $\gmat{\Lambda}_x^{-1}$ has no zeros at all, since every patch of water can be reached from every other one.
+A row of $\mat{L}$ has at most 5 entries. We square it in [Eq. %s](#gp-graph-eq-prior), so the neighbours of the neighbours come in, and a row of $\gmat{\Lambda}_x$ has at most 13. For our sea this makes 19,950 entries out of 2.7 million. The covariance $\gmat{\Lambda}_x^{-1}$ has no zeros at all, since every patch of water can be reached from every other one.
 
 This is the precision form, and all of [chapter 4](#gp-ch4) holds for it.
 
@@ -293,7 +287,7 @@ The settings only appear in $\gvect{\varphi} \in \mathbb{R}^{N_x}$, and the coas
 
 {
   "figure": "patterns",
-  "alt": "On the left, one pattern of the sea around Baja California. The first one is positive in the Gulf and negative in the Pacific. On the right, bars with the share of the variance of the first 60 patterns, falling from 8 percent to about a tenth of a percent"
+  "alt": "On the left, one pattern of the sea around Baja California. The first one is positive in the Gulf and negative in the Pacific. On the right, bars with the share of the variance of the first 60 patterns, falling from 16 percent to less than a tenth of a percent"
 }
 :::
 
@@ -390,7 +384,7 @@ $$
 \gmat{\Sigma}_{x \mid y} = \mat{U}_M \gmat{\Lambda}_{w \mid y}^{-1} \mat{U}_M^\top
 $$
 
-For the neighbours, the error bars come from the {term}`selected inverse <Selected inverse>`, as in [4.3](#gp-spacetime-step-6). If you need whole maps that could all be true, and not only a mean and an error bar, go on to [7.2](#gp-matheron), which works with both ways.
+For the neighbours, the error bars come from the {term}`selected inverse <Selected inverse>`, as in [4.3](#gp-spacetime-step-6). If you need whole maps that could all be true, and not only a mean and an error bar, that is the subject of 7.2 in [this chapter](#gp-ch7).
 
 :::{dropdown} Code: the posterior at the nodes
 
@@ -461,7 +455,7 @@ $$ (gp-graph-eq-howmany)
 
 What does this say? $A / r^2$ is how many squares of one range fit into the sea, and we need a fixed number of patterns for each of them. For 95 % of the variance this number is about 12. The spacing $h$ is gone. We can make the grid as fine as we like, and the number of patterns stays the same.
 
-**Numbers check.** Our sea has $A = 1.04 \times 10^6$ km². For a range of 300 km, 11.5 squares fit in, and $M \approx \frac{2}{\pi} \times 11.5 \times 19 = 139$. Counting with the real eigenvalues gives 140 ✓. For 150 km the formula says 557 and the count is 635, and for 600 km it is 35 against 25. So it is good to about 40 %, which is enough to choose a method.
+**Numbers check.** Our sea has $A = 1.04 \times 10^6$ km². For a range of 500 km, 4.1 squares fit in, and $M \approx \frac{2}{\pi} \times 4.1 \times 19 = 50$. Counting with the real eigenvalues gives 39. For 150 km the formula says 556 and the count is 636, and for 1,000 km it is 13 against 9. So it is good to about 45 %, which is enough to choose a method.
 
 ::::{figure}
 :label: fig-gp-graph-cut
@@ -478,7 +472,15 @@ What does this say? $A / r^2$ is how many squares of one range fit into the sea,
 The variance that we keep, computed from the eigenvalues of this sea.
 ::::
 
-There is one thing to be careful with. The variance that we cut away doesn't go anywhere, the model just forgets that it exists. So with too few patterns the map gets smoother, and the error bars get **smaller**. An error bar that shrinks because we saved some work is the wrong kind of good news.
+But is 95 % enough? This is where I was wrong at first. What we cut away doesn't go anywhere. It is still in the readings, and the model has to call it noise. So the cut part has to be small compared to the noise of the readings, and not only compared to the field. We ask for $(1 - p) \, \sigma_x^2 < \sigma_\varepsilon^2$ and get a second rule:
+
+$$
+M \gtrsim \frac{2}{\pi} \frac{A}{r^2} \frac{\sigma_x^2}{\sigma_\varepsilon^2}
+$$ (gp-graph-eq-noise)
+
+This number can be a lot larger. For the settings that we find [below](#gp-graph-solved), a node average has a noise of 0.09 °C and the field a size of 2.1 °C, so the last factor is 562 and $M \approx 1{,}460$. This is almost every one of our 1,656 nodes. Exact readings need many patterns, and noisy ones need few.
+
+There is a trap in this too. If you cut too early and keep the settings, the model doesn't know that anything is missing, and its error bars get **smaller**. An error bar that shrinks because we saved some work is the wrong kind of good news. So fit the noise again after the cut, and it will tell you how much you lost.
 
 (gp-graph-step-6)=
 ### Step 6: The score
@@ -554,11 +556,11 @@ identity = prior.precision.as_matrix() @ kernel(every, every)
 
 {
   "figure": "result",
-  "alt": "FILLER. Two maps from the same invented readings, by water and as the crow flies. The second one has warm water on the cloudy Pacific coast in the north, next to the hot Gulf"
+  "alt": "Two maps of the same night, by water and by the straight distance. The second one has warmer water on the cloudy Pacific coast in the north, next to the hot Gulf"
 }
 :::
 
-The map by water, and the map from a Matérn kernel of the straight distance. Both get the same readings.
+The map by water, and the map from a Matérn kernel of the straight distance. Both get the same readings, and each has its own best settings.
 ::::
 
 ::::{figure}
@@ -569,48 +571,84 @@ The map by water, and the map from a Matérn kernel of the straight distance. Bo
 
 {
   "figure": "section",
-  "alt": "FILLER. Temperature along 28.5 degrees north, from the Pacific over the peninsula to the Gulf. Towards the land, the guess of the straight distance rises to the warm Gulf, and the guess by water does not"
+  "alt": "Temperature along 28.5 degrees north, from the Pacific over the peninsula to the Gulf. Towards the land, the guess of the straight distance rises to the warm Gulf, and the guess by water does not"
 }
 :::
 
 One line of the same maps, from the Pacific over the land into the Gulf.
 ::::
 
-| Setting | Symbol | Neighbours | Patterns, $M =$ ▢▢ | Straight distance | Unit |
-|:--|:--|--:|--:|--:|:--|
-| Range | $r$ | ▢▢ | ▢▢ | ▢▢ | km |
-| Size in the open sea | $\sigma_x$ | ▢▢ | ▢▢ | ▢▢ | °C |
-| Noise | $\sigma_\varepsilon$ | ▢▢ | ▢▢ | ▢▢ | °C |
-| Score |  | ▢▢ | ▢▢ | ▢▢ | nats |
+The settings don't come from this night. We take ten other June nights from odd years, and look for the settings with the highest score of all ten together:
 
-**What do these numbers say?** ▢▢
+| Setting | Symbol | Neighbours | 194 patterns | Straight distance | Two separate maps | Unit |
+|:--|:--|--:|--:|--:|--:|:--|
+| Range | $r$ | 504 | 577 | 682 | 515 | km |
+| Size in the open sea | $\sigma_x$ | 2.1 | 2.1 | 4.0 | 2.6 | °C |
+| Noise | $\sigma_\varepsilon$ | 0.09 | 0.36 | 0.05 | 0.11 | °C |
+| Score, ten nights |  | −4,479 | −6,105 | −4,963 | −4,386 | nats |
+
+The last column is what you would do by hand: cut the map in two along the peninsula, and from the cape on along a line to the mainland. Then use the straight distance on each side, with a mean of its own.
+
+**What do these numbers say?** At the hidden Pacific coast at 28.5° N, the graph expects 17.1 ± 2.9 °C and the straight distance 20.2 ± 1.9 °C. The nearest reading on this line is 375 km away, so we have no idea what the truth was, and an error bar of 3 °C is an honest answer. The straight distance is warmer **and** more certain, since it believes that the Gulf next door told it something. Its fit is also worse by 483 nats over the ten nights, and it needs a size of 4 °C to explain how two places so close together can be so different.
+
+The 194 patterns keep 99 % of the variance, and still the score drops by 1,626 nats. The noise goes up from 0.09 to 0.36 °C. The satellite didn't get worse, this is the missing 1 %.
 
 (gp-graph-test)=
 ### Running example: Hide a piece of coast
 
-The question is whether the graph helps where it should, close to the land. The plan is to take about 20 nights in June, hide all readings along 200 km of coast on one side, and predict them from the rest. We do this for many stretches on both sides, and we count the nodes within 100 km of the peninsula and the open sea separately.
+On the night of the figure nobody knows the truth. So we take 20 other nights, all from even years and none of them used for the settings, and hide readings that we do have:
 
-| Model | Error near the peninsula, °C | Error in the open sea, °C | Inside two error bars |
-|:--|--:|--:|--:|
-| By water, neighbours | ▢▢ | ▢▢ | ▢▢ |
-| By water, patterns | ▢▢ | ▢▢ | ▢▢ |
-| Straight distance | ▢▢ | ▢▢ | ▢▢ |
-| Two maps, each side on its own | ▢▢ | ▢▢ | ▢▢ |
+- **A large cloud:** all readings along 400 km of the peninsula on one side, out to 300 km. This is what 18 June looks like.
+- **A strip of coast:** 200 km along the peninsula, out to 100 km.
+- **The open sea:** squares of 200 km, at least 200 km away from the peninsula.
 
-The last row is the one to beat. Anybody who knows the coast would cut the map in two by hand, and the graph has to be at least as good as that. In the open sea we expect no difference between the models.
+For the first two we only score the readings within 100 km of the coast.
+
+::::{figure}
+:label: fig-gp-graph-hidden
+
+:::{anywidget} figures/graph.mjs
+:css: figures/start.css
+
+{
+  "figure": "hidden",
+  "alt": "The error of the hidden readings for seven models, on both sides of the peninsula. Under a large cloud the straight distance is off by more than 2 degrees, the neighbours by 1.2 and two separate maps by 1.1. With 38 patterns the error is almost as large as with the straight distance"
+}
+:::
+
+The error of the hidden readings, on 20 nights that no model has seen.
+::::
+
+| Model | Large cloud, °C | Strip of coast, °C | Open sea, °C | Inside two error bars, cloud | the same, strip |
+|:--|--:|--:|--:|--:|--:|
+| Neighbours | 1.22 | 0.86 | 0.49 | 98 % | 93 % |
+| 1,101 patterns (99.9 %) | 1.21 | 0.86 | 0.48 | 97 % | 93 % |
+| 194 patterns (99 %) | 1.30 | 0.92 | 0.55 | 96 % | 91 % |
+| 38 patterns (95 %) | 1.94 | 1.02 | 0.77 | 80 % | 85 % |
+| Straight distance | 2.30 | 1.01 | 0.49 | 82 % | 89 % |
+| Two separate maps | 1.09 | 0.78 | 0.58 | 97 % | 93 % |
+| Two separate graphs | 1.22 | 0.86 | 0.57 | 97 % | 92 % |
+
+**The graph is much better than the straight distance where it should be.** Under a large cloud the error goes from 2.30 to 1.22 °C, and it is better on all 20 nights. For a small strip it only helps on the Pacific side (0.86 against 1.13 °C). In the Gulf it makes no difference, because there the nearest readings are in the Gulf as well. In the open sea the two are the same, as they should be.
+
+**Two maps cut by hand are better still at the coast.** They reach 1.09 °C under a cloud, and beat the graph on 19 of the 20 nights. This surprised me, so we checked where it comes from. If we cut the **graph** at the same line, and give each half its own mean, we get 1.22 °C, the same as the graph in one piece. So it is not the way around the cape, and it is not the mean. What is left is how a graph behaves at a coast: the temperature of a node there cannot leave through the land, and the model lets it vary much more than in the open sea ([below](#gp-graph-breaks)). The straight distance on each side doesn't do this, and on these nights it is right. What you pay for the cut is an error at the cut: in the open sea, which the line crosses south of the cape, two maps have 0.58 °C and the graph 0.49 °C.
+
+So if your coast is as simple as this one, a pair of scissors is hard to beat. The graph is for the cases where you don't know where to cut: a coast with a hundred islands, a delta, or a river network.
+
+**38 patterns are far too few,** although they keep 95 % of the variance. With 1.94 °C they lose most of what the graph has won. With 194 patterns we come close to the neighbours, and 1,101 are just as good. So for filling a large hole the rule of the noise in [Eq. %s](#gp-graph-eq-noise) is too strict, and the 95 % are too loose. If you want one number to start with, take 99 %.
 
 (gp-graph-cost)=
 ## What it costs
 
-We counted the multiplications of the one factor that a score needs, for the same sea with finer and finer nodes. The patterns keep 95 % of the variance at a range of 300 km. The times are still missing.
+We take the readings of 18 June 2013 and make the nodes finer and finer. All times are for one core of a small cloud machine.
 
-| Spacing, km | Nodes $N_x$ | Entries in the sparse factor | Neighbours, multiplications | Patterns, multiplications | Dense, reading by reading |
-|--:|--:|--:|--:|--:|--:|
-| 50 | 414 | 6,437 | 0.06 million | 0.4 million | 3.5 million |
-| 25 | 1,657 | 43,597 | 0.8 million | 0.4 million | 135 million |
-| 12.5 | 6,612 | 279,250 | 9.5 million | 0.4 million | 5.1 billion |
-| 10 | 10,299 | 500,846 | 21 million | 0.4 million | 16 billion |
-| 5 | 41,290 | 2.9 million | 238 million | 0.4 million | 570 billion |
+| Spacing, km | Nodes $N_x$ | Readings $N$ | Entries in the sparse factor | Score, neighbours | Score, 194 patterns | Before the first score, 194 patterns | Score, full covariance |
+|--:|--:|--:|--:|--:|--:|--:|--:|
+| 50 | 415 | 276 | 6,446 | 3.6 ms | 0.5 ms | 188 ms | 10 ms |
+| 25 | 1,656 | 935 | 43,634 | 13 ms | 0.5 ms | 645 ms | 121 ms |
+| 12.5 | 6,629 | 3,145 | 274,865 | 65 ms | 0.9 ms | 3.8 s | 2.3 s |
+| 10 | 10,315 | 4,603 | 485,637 | 118 ms | 0.6 ms | 7.1 s | 5.2 s |
+| 5 | 41,367 | 15,034 | 2,824,444 | 758 ms | 0.5 ms | 25.9 s | — |
 
 ::::{figure}
 :label: fig-gp-graph-cost
@@ -620,21 +658,21 @@ We counted the multiplications of the one factor that a score needs, for the sam
 
 {
   "figure": "cost",
-  "alt": "Multiplications for one score against the number of nodes, on logarithmic axes. The dense solve is far above. The sparse factor grows with the nodes, and the patterns stay flat at a height that depends on the range"
+  "alt": "Seconds for one score against the number of nodes, on logarithmic axes. The full covariance is far above. The neighbours grow with the nodes, and the patterns stay flat below a millisecond"
 }
 :::
 
-The same counts, for any range. A shorter range lifts the flat line of the patterns, and leaves the neighbours where they are.
+The same times. The second button adds what has to be done before the first score.
 ::::
 
-The two ways depend on different things. The neighbours pay for the **nodes** and don't care about the range. The patterns pay for the **range** and don't care about the nodes. They cross where the two lines meet, which is at about 1,200 nodes for a range of 300 km.
+The two ways pay for different things. The neighbours pay for the **nodes** and don't care about the range or the noise. The patterns pay for the **number of patterns** and don't care about the nodes: with 194 of them a score takes about half a millisecond, for 415 nodes and for 41,367.
 
-However, this is only the bill for one more score. Before the first one, the patterns need two things that the neighbours don't:
+But there are two bills that don't show up in one score:
 
-- The patterns themselves, once per coastline. A dense eigendecomposition grows with $N_x^3$. It is under a second for 1,657 nodes, but it is out of reach for 41,290, and there we need a solver that only looks for the first $M$ (`method="arpack"` in the code).
-- The matrix $(\mat{S} \mat{U}_M)^\top (\mat{S} \mat{U}_M)$, once per night, with $N M^2 / 2$ multiplications. For our night this is 9 million, more than ten sparse factors.
+- **The patterns themselves**, once per coastline. For 194 patterns this takes 645 ms at 25 km and 26 s at 5 km. In the same time the neighbours compute 52 and 34 scores.
+- **The patterns that we really need.** A score with $M$ patterns grows with $M^3$. The 1,101 patterns that are as good as the neighbours take 37 ms per score, and at 25 km this is 3 times **slower** than the neighbours.
 
-So for a single map with settings that we already know, we expect the neighbours to win at every size in the table. The patterns win when the same sea comes back: many settings, or many nights.
+So for this sea and this satellite we use the neighbours. The patterns win when the same sea comes back many times and 99 % of the variance is good enough. Then we pay for them once, and every new night or setting is almost free.
 
 (gp-graph-breaks)=
 ## When the assumptions break
@@ -646,22 +684,24 @@ So for a single map with settings that we already know, we expect the neighbours
 | [A2](#gp-graph-a2), one range | the Gulf has smaller features than the Pacific | one $\kappa$ per node, at the nodes |
 | [A3](#gp-graph-a3), independent noise | the edges of clouds | a larger noise near clouds |
 
-The second assumption has a side effect that is easy to miss. The model is not equally sure of itself everywhere, even before it sees any data. In the open sea the {abbr}`standard deviation (the size of a typical anomaly)` is $\sigma_x$, as we asked. But at a coast the influence of a node cannot leave through the land, so it stays and adds up. For a range of 300 km, the standard deviation is 2.7 times $\sigma_x$ at the far end of the Gulf. The same happens at the edges of our box, where there is no coast at all. For the edges, the cure is a margin of extra nodes, one range wide. For a real coast it is a choice: @bakka2019 build a model for exactly this case, where the land is a barrier and the variance stays even.
+The second assumption has a side effect that is easy to miss. The model is not equally sure of itself everywhere, even before it sees any data. In the open sea the {abbr}`standard deviation (the size of a typical anomaly)` is $\sigma_x$, as we asked. But at a coast the influence of a node cannot leave through the land, so it stays and adds up. For our range of 504 km, the standard deviation is 3.1 times $\sigma_x$ at the far end of the Gulf. The same happens at the edges of our box, where there is no coast at all. For the edges, the cure is a margin of extra nodes, one range wide. For a real coast it is a choice: @bakka2019 build a model for exactly this case, where the land is a barrier and the variance stays even.
 
 (gp-graph-which)=
 ## Which one to use
 
-First count how many squares of one range fit into your domain, $A / r^2$, and multiply by 12. This is your $M$.
+First count how many squares of one range fit into your domain, $A / r^2$. Multiply by 12 for 95 % of the variance, or by 63 for 99 %. If $\frac{2}{\pi} \sigma_x^2 / \sigma_\varepsilon^2$ is larger than that, your readings are exact, and you lose something by stopping there. Now you have your $M$.
 
 | Your problem | Use |
 |:--|:--|
 | One map, or a new graph every time | neighbours |
+| Readings that are much more exact than the field is large | neighbours |
 | A range that is short compared to the domain ($M$ above a few thousand) | neighbours |
 | The settings change from place to place | neighbours |
 | The same graph for many nights or many settings, and $M$ below about 1,000 | patterns |
 | The field is one part of a larger model, and every unknown counts (NUTS, a neural network) | patterns, $M$ weights instead of $N_x$ nodes |
 | An exponent that is not a whole number, or a spectrum of your own | patterns, since [Eq. %s](#gp-graph-eq-phi) can be any function of $\lambda_j$ |
 | A graph where a few nodes are joined to almost everything | patterns, because the sparse factor fills up |
+| One simple coast, and you know where to cut | [two maps](#gp-graph-test), each side on its own |
 | No land, no gaps, edges that join up | [5.1](#gp-fft), the patterns are free |
 | A river network, a mesh, a power grid | this page, with your own list of links |
 
