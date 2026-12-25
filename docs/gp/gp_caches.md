@@ -10,20 +10,14 @@ keywords: ["Gaussian processes", "prediction cache", "LOVE", "Lanczos", "predict
 
 +++ {"part": "abstract"}
 
-With conjugate gradients we solve one system of equations, and we get the best guess everywhere. The error bars are a different story, because every place needs a solve of its own. In this tutorial we look at what we can compute once and keep. A few hundred products with the covariance give a small table that turns out error bars for any place, always a bit too large and never too small. Random probes are the other way, and here we have to be careful: one version of them is useless for our problem, and another one works very well. We use all of this to find floats in the Pacific that send the wrong salinity.
+With conjugate gradients we solve one system of equations, and we get the best guess everywhere. The error bars are a different story, because every place needs a solve of its own. In this tutorial we look at what we can compute once and keep. A few hundred products with the covariance give a small table that turns out error bars for any place, always a bit too large and never too small. Random probes are the other way, and here we have to be careful: one version of them is useless for our problem, and another one works very well. We use all of this to look for floats in the Pacific that send the wrong salinity, and we compare our alarm with what the experts found later.
 
 +++
-
-:::{admonition} This is a draft, to judge the format
-:class: warning
-
-The equations, the data and the code are real. The figures that explain the steps are computed exactly, but with first guesses for the settings. The figure in a dashed frame marked **FILLER** shows invented numbers, and ▢▢ stands for a result that we don't have yet. Nothing has been fitted.
-:::
 
 (gp-caches-problem)=
 ## The problem
 
-In [8.1](#gp-cg) we gave up on factoring the covariance of the readings, $\mat{A}$. We only multiplied with it, and after a few steps of conjugate gradients we had the weights $\vect{v} = \mat{A}^{-1} \vect{y}$. This gives the best guess at any place.
+In [8.1](#gp-ch8) we gave up on factoring the covariance of the readings, $\mat{A}$. We only multiplied with it, and after a few steps of conjugate gradients we had the weights $\vect{v} = \mat{A}^{-1} \vect{y}$. This gives the best guess at any place.
 
 But nobody wants a best guess without an error bar. With a factor the error bars came almost for free, and now the factor is gone. If we do it naively, each error bar costs as much as the whole solve before. For a map with 200,000 places this means 200,000 solves.
 
@@ -45,7 +39,7 @@ We take one month, January 2020, in the Pacific, at a pressure of 1,500 dbar (wh
 
 {
   "figure": "data",
-  "alt": "A map of the Pacific with 1,440 dots, one for each float, coloured by salinity at 1,500 dbar: fresh in the north and in the far south, saltier in the south-west and near the equator. A second view colours each dot by the correction that an expert made later, and about a fifth of the dots are orange, too salty"
+  "alt": "A map of the Pacific with 1,440 dots, one for each float, coloured by salinity at 1,500 dbar: fresh in the north and in the far south, saltier near the equator. A second view colours each dot by the correction that an expert made later, and about a fifth of the dots are orange, too salty"
 }
 :::
 
@@ -58,8 +52,9 @@ The real floats. First look for dots that don't fit to their neighbours, and the
 | Floats | | 1,440 | — |
 | Readings per float, most often | | 3 | — |
 | Mean of the readings | $m$ | 34.57 | — |
-| Floats that were judged later | | 1,335 | — |
-| Of these, too salty by more than 0.010 | | 250 | — |
+| Floats that an expert corrected or confirmed later | | 1,284 | — |
+| Of these, too salty by more than 0.010 | | 234 | — |
+| Floats that the expert threw away | | 87 | — |
 | Places on a map of the box, every quarter of a degree | $M$ | 188,209 | — |
 
 Salinity on the practical scale has no unit, and the differences that we look for are in the third digit. So from here on we count in steps of 0.001.
@@ -108,7 +103,7 @@ for path in paths:
             return np.ma.filled(file[name][:].astype(float), np.nan)
 
         names = netCDF4.chartostring(file["PLATFORM_NUMBER"][:]).astype(int)
-        # what the float sent, and what an expert made of it later
+        # what the float sent, and what was made of it later
         sent = map(at_depth, read("PRES"), read("PSAL"))
         judged = map(at_depth, read("PRES_ADJUSTED"), read("PSAL_ADJUSTED"))
         # only positions with a good flag
@@ -169,7 +164,7 @@ For us the archive is $\mat{A}$. For the best guess the folder is a single vecto
 1. Solve $\mat{A} \vect{v} = \vect{y}$ and keep $\vect{v}$ ([Step 1](#gp-caches-step-1)).
 2. Run $J$ Lanczos steps and keep $\mat{Q}_J$ and $\mat{T}_J$ ([Step 3](#gp-caches-step-3)).
 3. For each new place, compute $\vect{k}_*$ and from it the best guess and the error bar. No solve is needed.
-4. At a few places, check by how much the error bar can be too large ([Step 4](#gp-caches-step-4)). If it is too much, go back to 2 with more steps.
+4. At a few places, solve exactly and check by how much the error bar is too large ([Step 4](#gp-caches-step-4)). If it is too much, go back to 2 with more steps.
 
 **Output:** predictions with error bars that are never too small. If the settings or the readings change, start again.
 :::
@@ -198,26 +193,40 @@ where $r$ is the distance between the two places in km, $\sigma_f$ the typical s
 **A1 breaks** at the edge of the Southern Ocean, where the water masses change over a short distance. In the tropics the deep salinity varies by a few times less than there, and one $\sigma_f$ can't be right for both.
 :::
 
-:::{prf:assumption} Each reading has its own noise
+:::{prf:assumption} Each float has an offset, and each reading its noise
 :label: gp-caches-a2
 :enumerator: A2
 
 $$
-y_n = f(\vect{x}_n) + \varepsilon_n
+y_n = f(\vect{x}_n) + b_{i(n)} + \varepsilon_n
 $$
 
 $$
-\varepsilon_n \sim \mathcal{N}(0, \sigma_\varepsilon^2)
+b_i \sim \mathcal{N}(0, \sigma_b^2), \quad \varepsilon_n \sim \mathcal{N}(0, \sigma_\varepsilon^2)
 $$ (gp-caches-eq-reading)
 
-The noise contains the sensor, and also eddies and internal waves that are too small for our kernel.
+where $i(n)$ is the float that sent the reading $n$. The offset $b_i$ is the same in all readings of a float, because a sensor that drifts is wrong in the same way each time. The noise contains the rest, for example eddies and internal waves that are too small for our kernel.
 :::
 
 :::{aside}
-**A2 breaks** exactly for the floats that we are looking for! A sensor that drifts is wrong in the same way each time, so its errors are not independent. We come back to this in [Step 6](#gp-caches-step-6).
+**A2 breaks** because most sensors are fine and have no offset at all, and the ones that drift are nearly always too salty. A Gaussian around zero knows neither.
 :::
 
-As before, the covariance of the readings is $\mat{A} = \mat{K}_{XX} + \sigma_\varepsilon^2 \mat{I} \in \mathbb{R}^{N \times N}$. Until we fit them, we use first guesses for the settings: $\sigma_f = 40$, $\ell = 1{,}000$ km and $\sigma_\varepsilon = 12$.
+So the covariance of the readings has one more part than before:
+
+$$
+\mat{A} = \mat{K}_{XX} + \sigma_b^2 \mat{Z} \mat{Z}^\top + \sigma_\varepsilon^2 \mat{I} \in \mathbb{R}^{N \times N}
+$$ (gp-caches-eq-a)
+
+where $[\mat{Z} \mat{Z}^\top]_{nn'}$ is one if both readings come from the same float, and zero if not. For all that follows, this changes nothing: we can still multiply with $\mat{A}$, and it has no eigenvalue below $\sigma_\varepsilon^2$.
+
+We fit the four settings to the readings of January 2020 with the marginal likelihood, and nobody's corrections are used for this. We get $\sigma_f = 33.2$, $\ell = 797$ km, $\sigma_\varepsilon = 4.3$ and $\sigma_b = 17.0$.
+
+:::{admonition} What happens without the offset?
+:class: tip dropdown
+
+Then the model has to explain a wrong sensor with the ocean. The best reach drops from 797 to 250 km, because a small salty patch around each drifting float is the only way out. The floats around it are then too far away to say anything against it. The log-likelihood is lower by 1,522, and we find fewer of the bad floats ([below](#gp-caches-test)). This is a good example of why you should look at the fitted settings, and not only at the predictions.
+:::
 
 (gp-caches-step-1)=
 ### Step 1: The best guess needs one solve
@@ -240,7 +249,7 @@ $$
 \mu_* = \vect{k}_*^\top \vect{v}
 $$ (gp-caches-eq-mean)
 
-This is the first cache, and it is exact (up to the tolerance of [8.1](#gp-cg-step-3)). It has 4,570 numbers and works for any place on Earth.
+This is the first cache, and it is exact (up to the tolerance of [8.1](#gp-ch8)). It has 4,570 numbers and works for any place on Earth.
 
 In the variance, the new place is on **both** sides. There is nothing that we can solve for in advance, because the right-hand side is $\vect{k}_*$ itself. On the other hand, there are no readings $\vect{y}$ in it: the error bars only depend on where the floats are, and not on what they say.
 
@@ -256,8 +265,8 @@ import lineax as lx
 
 jax.config.update("jax_enable_x64", True)
 
-# first guesses: size and noise in 10⁻³, reach in km
-size, reach, noise = 40.0, 1000.0, 12.0
+# the fitted settings: size, noise and offset in 10⁻³, reach in km
+size, reach, noise, offset = 33.2, 797.0, 4.26, 17.0
 psd = lx.positive_semidefinite_tag
 # today (kernellib)
 kernel = kl.Matern(variance=size**2, lengthscale=reach, nu=1.5)
@@ -266,9 +275,10 @@ mean = sent.mean()
 # (N,)
 y = jnp.asarray(sent - mean)
 
-# A = K_XX + σ_ε² I
+# A = K_XX + σ_b² Z Zᵀ + σ_ε² I, where Z Zᵀ is 1 for two readings of the same float
 # (N, N)
-K = lx.MatrixLinearOperator(kernel(X, X), psd)
+same = jnp.asarray(name[:, None] == name)
+K = lx.MatrixLinearOperator(kernel(X, X) + offset**2 * same, psd)
 A = lx.MatrixLinearOperator(K.matrix + noise**2 * jnp.eye(len(y)), psd)
 # today (gaussx)
 # P ≈ A, built once, see 8.1
@@ -302,7 +312,7 @@ Here are four answers. The first two are the extremes, and the other two are wha
 | We keep | Numbers in memory | Work for each error bar | Error bar is |
 |:--|--:|--:|:--|
 | The Cholesky factor of $\mat{A}$ | $N^2$ | $N^2 / 2$ | exact |
-| Nothing, and solve each time | — | one solve, 15 to 30 products with $\mat{A}$ | exact, up to the tolerance |
+| Nothing, and solve each time | — | one solve, about 60 products with $\mat{A}$ | exact, up to the tolerance |
 | $J$ Lanczos steps ([Step 3](#gp-caches-step-3)) | $J N$ | $J N$ | a bit too large |
 | $S$ random misses ([Step 5](#gp-caches-step-5)) | $S N$ | $S N$ | random, off by a few percent |
 
@@ -320,7 +330,7 @@ Which one is the best depends on two numbers, how many readings we have and how 
 }
 :::
 
-Counted, not timed, with $J = 400$, $S = 100$ and 15 products per solve. Move the readings up to a million, and see what happens to the factor.
+Counted, not timed, with $J = 400$, $S = 100$ and 60 products per solve. Move the readings up to a million, and see what happens to the factor.
 ::::
 
 Every curve is flat at first and then goes up. The flat part is what we pay once. So a cache is a bad idea if you want ten error bars, and a very good one if you want a map every day.
@@ -328,7 +338,7 @@ Every curve is flat at first and then goes up. The flat part is what we pay once
 :::{admonition} The factor is not the enemy
 :class: tip dropdown
 
-For our 4,570 readings the factor takes half a second and 167 MB, and everything after it is exact. If it fits, use it. `build_prediction_cache` does this by itself when it gets a dense covariance and no iterative solver, and `predict_variance` then uses the factor again. The rest of this page is for the case where the factor doesn't fit. At 100,000 readings it has 80 GB.
+For our 4,570 readings the factor takes less than a second and 167 MB, and everything after it is exact. If it fits, use it. `build_prediction_cache` does this by itself when it gets a dense covariance and no iterative solver, and `predict_variance` then uses the factor again. The rest of this page is for the case where the factor doesn't fit. At 100,000 readings it has 80 GB.
 :::
 
 (gp-caches-step-3)=
@@ -336,7 +346,7 @@ For our 4,570 readings the factor takes half a second and 167 MB, and everything
 
 Uses [Eq. %s](#gp-caches-eq-posterior).
 
-In [8.1](#gp-cg-step-5) we already met the {term}`Lanczos steps <Lanczos steps>`. We start from the readings, $\vect{q}_1 = \vect{y} / \Vert \vect{y} \Vert$, multiply with $\mat{A}$ again and again, and make each new vector orthogonal to the ones before. After $J$ steps we have
+In [8.1](#gp-ch8) we already met the {term}`Lanczos steps <Lanczos steps>`. We start from the readings, $\vect{q}_1 = \vect{y} / \Vert \vect{y} \Vert$, multiply with $\mat{A}$ again and again, and make each new vector orthogonal to the ones before. After $J$ steps we have
 
 $$
 \mat{Q}_J^\top \mat{A} \mat{Q}_J = \mat{T}_J
@@ -380,18 +390,18 @@ For our alarm, this is a good property to have. If the cache is too coarse, then
 
 {
   "figure": "steps",
-  "alt": "A map of the Pacific coloured by the size of the error bar after a chosen number of Lanczos steps, and below it a curve for one marked place: the error bar falls from 40 to its exact value of about 6 between 10 and 1,000 steps, with a shaded band for where the exact one must be"
+  "alt": "A map of the Pacific coloured by the size of the error bar after a chosen number of Lanczos steps, and below it a curve for one marked place: the error bar falls from 32 to about 11 between 10 and 1,000 steps, and gets close to a dashed line, the exact one"
 }
 :::
 
-Drag the steps from left to right, and tap the map to choose a place. White is shallower than 1,500 m or outside of our box. After few steps the whole ocean looks unknown. The error bars get small everywhere at about the same pace, and the last bit takes the longest.
+Drag the steps from left to right, and tap the map to choose a place. White is shallower than 1,500 m or outside of our box. After few steps the whole ocean looks unknown. Then switch to the third view: the error bars that are too large the longest are in a few regions, like the one east of Japan.
 ::::
 
 | Lanczos steps $J$ | 100 | 200 | 400 | 600 | 1,000 |
 |:--|--:|--:|--:|--:|--:|
-| Error bar, times too large, typical place | 2.61 | 1.75 | 1.23 | 1.08 | 1.01 |
+| Error bar, times too large, typical place | 1.86 | 1.42 | 1.18 | 1.12 | 1.06 |
 
-This is slower than you may expect from the mean, where 15 prepared steps were enough. There are two reasons. First, the cache has to work for **all** places at once, and not only for one right-hand side. So $J$ has to be about as large as the number of patterns that stand out from the noise, and this number depends mostly on the kernel and the noise, and grows only slowly with $N$. And second, between many floats the readings explain nearly everything: of the 1,600 that we start with, only about 40 are left. If we miss 1 % of the explained part, then the variance is already 40 % too large.
+This is slower than for the mean. There, 63 prepared steps bring the residual down to $10^{-4}$. There are two reasons. First, the cache has to work for **all** places at once, and not only for one right-hand side. So $J$ has to be about as large as the number of patterns that stand out from the noise, and this number depends mostly on the kernel and the noise, and grows only slowly with $N$. And second, between many floats the readings explain nearly everything: of the 1,100 that we start with, only about 96 are left. If we miss 4 % of the explained part, then the variance is already 40 % too large. This is what happens at $J = 400$.
 
 :::{dropdown} Code: the second cache
 
@@ -421,7 +431,7 @@ def at_most(places):
 :::
 
 (gp-caches-step-4)=
-### Step 4: How much too large can it be?
+### Step 4: How much too large is it?
 
 Uses [Eq. %s](#gp-caches-eq-love).
 
@@ -443,16 +453,16 @@ $$
 0 \leq \sigma_{*,J}^2 - \sigma_*^2 \leq \frac{\Vert \vect{r}_* \Vert^2}{\sigma_\varepsilon^2}
 $$ (gp-caches-eq-bound)
 
-This is the shaded band in the figure above. It is the same trick as for the mean in [8.1](#gp-cg-step-3). The guarantee is honest but pessimistic. At $J = 400$ the variance is typically too large by about 22, and the bound says it is at most 97.
+Is this useful? For our floats, not really. At $J = 400$ the variance is typically too large by 40, and the guarantee says it is at most 2,458, which is more than the variance of the prior. The reason is that the noise of a single reading is so small. The smallest eigenvalue is $\sigma_\varepsilon^2 = 18$, but the residual mostly lies in directions where $\mat{A}$ is much larger. With more noise, or many more steps, the guarantee gets better: at $J = 1{,}000$ it is down to 190.
 
-The residual needs a product with $\mat{A}$, so we don't want it for 200,000 places. A few hundred, spread over the map and including the places with the most floats, are enough to choose $J$.
+So let's do the simple thing. We choose twenty places, spread over the map and including the ones with the most floats, and there we solve [Eq. %s](#gp-caches-eq-posterior) with conjugate gradients. One place takes 23 steps to get to $10^{-4}$, so all of them together cost about as much as the cache. Then we compare, and we know what our $J$ is worth.
 
 (gp-caches-step-5)=
 ### Step 5: Or let random numbers do it
 
 Uses [Eq. %s](#gp-caches-eq-posterior).
 
-In [8.1](#gp-cg-step-5) we got the log-determinant from a few random vectors. Can we do the same for the variances? For a whole map with the places $\mat{X}_*$ we need the diagonal of $\mat{B} = \mat{K}_{*X} \mat{A}^{-1} \mat{K}_{X*} \in \mathbb{R}^{M \times M}$. There is a classic estimator for the diagonal of a matrix that we can only multiply with [@bekas2007]:
+In [8.1](#gp-ch8) we got the log-determinant from a few random vectors. Can we do the same for the variances? For a whole map with the places $\mat{X}_*$ we need the diagonal of $\mat{B} = \mat{K}_{*X} \mat{A}^{-1} \mat{K}_{X*} \in \mathbb{R}^{M \times M}$. There is a classic estimator for the diagonal of a matrix that we can only multiply with [@bekas2007]:
 
 $$
 \op{diag}(\mat{B}) \approx \frac{1}{S} \sum_{s=1}^{S} \vect{z}_s \odot \mat{B} \vect{z}_s
@@ -476,7 +486,7 @@ and for a smooth field the neighbours have nearly the same $B$ as the diagonal. 
 
 {
   "figure": "probes",
-  "alt": "The error bar along a line from south to north. The estimates from random signs scatter wildly around the exact dashed curve, and at almost half of the places the variance is negative. The estimates from the spread of the misses follow the exact curve closely"
+  "alt": "The error bar along a line from south to north. The estimates from random signs scatter wildly around the exact dashed curve, and at many places the variance is negative. The estimates from the spread of the misses follow the exact curve closely"
 }
 :::
 
@@ -485,7 +495,7 @@ Both ways use the same number of solves. Start with the random signs, and go up 
 
 This is what happens when you look for the weight of the captain by weighing the ship with and without the captain on board.
 
-There is a better way, and we know it from [7.2](#gp-matheron-step-3). Let's draw a pretend ocean $\vect{f}_0$ from the prior, send the floats through it, and let them measure $\vect{y}_0$, with noise. From these readings we compute the best guess, and see by how much it misses the pretend ocean that we know:
+There is a better way, and we know it from [7.2](#gp-matheron-step-3). Let's draw a pretend ocean $\vect{f}_0$ from the prior, send the floats through it, and let them measure $\vect{y}_0$, with offsets and noise. From these readings we compute the best guess, and see by how much it misses the pretend ocean that we know:
 
 $$
 \vect{d}_s = \vect{f}_0 - \mat{K}_{*X} \mat{A}^{-1} \vect{y}_0
@@ -499,11 +509,11 @@ $$ (gp-caches-eq-spread)
 
 The error of this is easy to remember. An error bar from $S$ misses is off by about $1 / \sqrt{2 S}$ of itself, for any kernel, any noise and any place. With $S = 100$ this is 7 %.
 
-| Typical error of the variance (0.001²), where the variance itself is typically 41 | 10 solves | 100 solves | 1,000 solves |
+| Typical error of the variance (0.001²), where the variance itself is typically 96 | 10 solves | 100 solves | 1,000 solves |
 |:--|--:|--:|--:|
-| Random signs, [Eq. %s](#gp-caches-eq-signs) | 3,409 | 1,035 | 335 |
-| Random draws for the explained part, then subtract [@gyger2024] | 714 | 236 | 65 |
-| Spread of the misses, [Eq. %s](#gp-caches-eq-spread) | 38 | 12 | 4 |
+| Random signs, [Eq. %s](#gp-caches-eq-signs) | 1,845 | 564 | 183 |
+| Random draws for the explained part, then subtract [@gyger2024] | 481 | 160 | 42 |
+| Spread of the misses, [Eq. %s](#gp-caches-eq-spread) | 54 | 19 | 6 |
 
 The misses are also a cache. Each one is a pretend ocean plus one vector of weights, $\mat{A}^{-1} \vect{y}_{0,s}$. If we can evaluate the pretend ocean anywhere, as in [8.2](#gp-ch8), then we can keep these $S$ vectors and get an error bar for any place later on.
 
@@ -539,13 +549,15 @@ by_probes = gi.predictive_variance_spv(
 # d = f₀ − K_*X A⁻¹ (H f₀ + ε₀), how far a pretend truth is from its own best guess
 # → (M,)
 def one_miss(key):
-    key_f, key_e = jax.random.split(key)
+    key_f, key_b, key_e = jax.random.split(key, 3)
     # a draw from the prior on the grid and at the readings (8.2)
     f0 = root @ jax.random.normal(key_f, (len(root),))
-    y0 = f0[len(grid) :] + noise * jax.random.normal(key_e, y.shape)
+    b0 = offset * jax.random.normal(key_b, (len(floats),))[owner]
+    y0 = f0[len(grid) :] + b0 + noise * jax.random.normal(key_e, y.shape)
     return f0[: len(grid)] - cross @ rough.solve(A, y0)
 
 
+floats, owner = np.unique(name, return_inverse=True)
 both = jnp.concatenate([grid, X])
 root = jnp.linalg.cholesky(kernel(both, both) + 1e-6 * size**2 * jnp.eye(len(both)))
 # (100, M)
@@ -554,7 +566,7 @@ misses = jax.lax.map(one_miss, jax.random.split(jax.random.key(1), 100))
 by_misses = jnp.sqrt(jnp.mean(misses**2, axis=0))
 ```
 
-On the places where the sea is deeper than 1,500 m, `by_probes` is cut off at zero for 47 % of them, and `by_misses` is off by 7 %. To draw $\vect{f}_0$ we use a dense factor here, which is fine for 9,000 places and not for more.
+Where the sea is deeper than 1,500 m, `by_probes` is cut off at zero for 42 % of the places, and `by_misses` is off by 7 %. To draw $\vect{f}_0$ we use a dense factor here, which is fine for 9,000 places and not for more.
 :::
 
 (gp-caches-step-6)=
@@ -562,7 +574,7 @@ On the places where the sea is deeper than 1,500 m, `by_probes` is cut off at ze
 
 Uses [A2](#gp-caches-a2) and [Step 1](#gp-caches-step-1).
 
-Now to the floats. When a **new** float sends a profile, everything is ready: from the caches we get $\mu_*$ and $\sigma_*$ at its place, and we raise an alarm if the reading is too far off, compared with $\sqrt{\sigma_*^2 + \sigma_\varepsilon^2}$.
+Now to the floats. When a **new** float sends a profile, everything is ready: from the caches we get $\mu_*$ and $\sigma_*$ at its place, and we raise an alarm if the reading is too far off, compared with $\sqrt{\sigma_*^2 + \sigma_\varepsilon^2}$. This is how far off a float can be that has no offset.
 
 But most profiles come from floats that we already know, and their old readings are part of $\vect{y}$. If we compare such a float with the prediction, then we compare it partly with itself. We have to take its readings $S$ out first. Do we have to solve everything again without them? No. Let $\mat{C}_S$ be the inverse of the small block of $\mat{A}^{-1}$ that belongs to them. Then the misses are
 
@@ -574,7 +586,7 @@ $$
 \mat{C}_S = \left( [\mat{A}^{-1}]_{SS} \right)^{-1}
 $$ (gp-caches-eq-leave)
 
-and $\mat{C}_S$ is also their covariance, with the noise included. The vector $\vect{v}$ is our first cache! The only new thing is the small block, and it needs one solve per reading of the float. So we can check a float with three solves, and the answer is exact.
+and $\mat{C}_S$ is also their covariance, with the noise and the offset included. (To ask how far off a **fine** float can be, we subtract $\sigma_b^2$ again.) The vector $\vect{v}$ is our first cache! The only new thing is the small block, and it needs one solve per reading of the float. So we can check a float with three solves, and the answer is exact.
 
 :::{admonition} Where does this come from?
 :class: tip dropdown
@@ -582,7 +594,9 @@ and $\mat{C}_S$ is also their covariance, with the noise included. The vector $\
 Order the readings such that the ones of the float come first, and call the others $R$. The rule for the inverse of a matrix with blocks says that $([\mat{A}^{-1}]_{SS})^{-1} = \mat{A}_{SS} - \mat{A}_{SR} \mat{A}_{RR}^{-1} \mat{A}_{RS}$. This is the covariance of $\vect{y}_S$ given the others. The first rows of $\vect{v} = \mat{A}^{-1} \vect{y}$ are $\vect{v}_S = [\mat{A}^{-1}]_{SS} (\vect{y}_S - \mat{A}_{SR} \mat{A}_{RR}^{-1} \vect{y}_R)$. The bracket is the miss, so we multiply with $\mat{C}_S$ and we have it. For a single reading this is the well-known shortcut for leave-one-out [@rasmussen2006].
 :::
 
-What do we have to leave out, one reading or the whole float? A float that drifts sends three wrong values in a month, and they agree with each other. If we only take one out, the other two vouch for it:
+What do we have to leave out, one reading or the whole float? A float that drifts sends three wrong values in a month, and they agree with each other. If we only take one out, the other two vouch for it. The model says that this float simply has an offset, and that the third reading is just as expected.
+
+And there is another problem. About one float in five drifts, so the neighbours that we compare with are often wrong too, and nearly always in the same direction. So before we start, we take out all floats that look suspicious, with the simplest rule that we can think of: their reading is more than 12 away from the median of the twenty nearest floats. This is about a third of all floats, and many of them are fine. But we only need the others to be good. The suspicious ones are then like new floats, and we ask the caches for a prediction at their places.
 
 ::::{figure}
 :label: fig-gp-caches-without
@@ -592,14 +606,14 @@ What do we have to leave out, one reading or the whole float? A float that drift
 
 {
   "figure": "without",
-  "alt": "For one float, three dots with error bars: its salinity minus the prediction, first with all readings, then without this reading, then without all readings of this float. The dots go up towards a dashed line, which is the correction that the expert made later"
+  "alt": "For one float, four dots with error bars: its salinity minus the prediction, with all readings, without this reading, without all readings of this float, and also without all suspicious floats. Without the reading the dot is close to zero, and the last dot is the closest to a dashed line, which is the correction that the expert made later"
 }
 :::
 
-Six real floats, with the first guesses. The more of the float we take out, the closer we get to what the expert found. The last one is a float with nothing wrong, and we would blame it anyway.
+Six real floats. Look at the second dot: if only one reading is left out, nothing seems to be wrong. The last float is fine, and we would blame it anyway.
 ::::
 
-With the first guesses, the typical drifting float misses the prediction by 6 if everything stays in, by 8 without the reading and by 12 without the float. The experts took off 22. So leaving out the whole float helps a lot, but part of the drift is still hidden. One suspect is that other floats nearby drift as well.
+In January 2020 the experts took 22 off from a typical drifting float. We see 10 of it if everything stays in, less than 1 without the reading, 13 without the float, and 19 if we also take out the suspicious ones.
 
 :::{dropdown} Code: leave one float out
 
@@ -614,23 +628,18 @@ def without(float_name):
     inverse = jnp.stack([solver.solve(A, column) for column in columns])[:, own]
     C = jnp.linalg.inv(inverse)
     miss = C @ cache.alpha[own]
-    return miss.mean(), jnp.sqrt(C.mean())
+    # if the float is fine, it has no offset
+    return miss.mean(), jnp.sqrt(C.mean() - offset**2)
 
 
-print(without(4902402))  # 29.5 too salty, give or take 8.1
+print(without(4902402))  # 30.7 too salty, give or take 8.1
 ```
 :::
 
 :::{admonition} Don't read the block from the Lanczos cache
 :class: warning
 
-It is tempting to save the solves, and to take $[\mat{A}^{-1}]_{nn} \approx [\mat{Q}_J \mat{T}_J^{-1} \mat{Q}_J^\top]_{nn}$ from [Step 3](#gp-caches-step-3). On a small and smooth example this works. For our floats and $J = 400$, the error bars come out 8.5 times too large. The reason is that the cache is made for smooth vectors like $\vect{k}_*$, and here we ask it for a vector with a single one in it. For single readings, there is a detour that works,
-
-$$
-[\mat{A}^{-1}]_{nn} = \frac{1}{\sigma_\varepsilon^2} - \frac{\sigma_n^2}{\sigma_\varepsilon^4}
-$$ (gp-caches-eq-detour)
-
-where $\sigma_n^2$ is the ordinary variance of $f$ at the reading $n$, which the cache is good at. The error bars are then typically 7 % too large, but for 10 of the 4,570 readings the result is negative. For whole floats the errors add up and it fails too often, so there we solve.
+It is tempting to save the solves, and to take $[\mat{A}^{-1}]_{nn} \approx [\mat{Q}_J \mat{T}_J^{-1} \mat{Q}_J^\top]_{nn}$ from [Step 3](#gp-caches-step-3). On a small and smooth example this works. For our floats and $J = 400$, the error bars come out 20 times too large, and even with $J = 1{,}000$ it is a factor of 8. The reason is that the cache is made for smooth vectors like $\vect{k}_*$, and here we ask it for a vector with a single one in it. So use the cache for new places, and solve for the readings that are already in.
 :::
 
 (gp-caches-result)=
@@ -638,9 +647,10 @@ where $\sigma_n^2$ is the ordinary variance of $f$ at the reading $n$, which the
 
 | Setting | Symbol | Best value | Unit |
 |:--|:--|--:|:--|
-| Size of the differences | $\sigma_f$ | ▢▢ | 0.001 |
-| Reach | $\ell$ | ▢▢ | km |
-| Noise of a reading | $\sigma_\varepsilon$ | ▢▢ | 0.001 |
+| Size of the differences | $\sigma_f$ | 33.2 | 0.001 |
+| Reach | $\ell$ | 797 | km |
+| Noise of a reading | $\sigma_\varepsilon$ | 4.3 | 0.001 |
+| Offset of a float | $\sigma_b$ | 17.0 | 0.001 |
 
 ::::{figure}
 :label: fig-gp-caches-found
@@ -650,31 +660,42 @@ where $\sigma_n^2$ is the ordinary variance of $f$ at the reading $n$, which the
 
 {
   "figure": "found",
-  "alt": "Filler: for 260 floats, our miss without the float against the correction of the expert, with a band of misses that can happen by chance. Dots outside the band raise an alarm"
+  "alt": "For 1,284 floats of January 2020, what we found against the correction of the expert. Most drifting floats lie close to the dashed diagonal and raise an alarm, and a few fine floats raise one too"
 }
 :::
 
-**FILLER.** Move the slider to choose when we raise an alarm. A low bar finds more of the drifting floats, and also blames more of the good ones.
+The real floats of January 2020. Move the slider to choose how many fine floats we are allowed to blame, and compare the three ways.
 ::::
 
 (gp-caches-test)=
 ### Can we trust it?
 
-The correction of the experts is our truth here, for the 1,335 floats that have one. We call a float bad if they took off more than 0.010, and fine if it was less than 0.003. For each way we set the bar so that 5 % of the fine floats raise an alarm, and count how many of the bad ones we find:
+The correction of the experts is our truth here. We call a float bad if they took off more than 0.010, and fine if it was less than 0.003. For each way we set the bar so that 5 % of the fine floats raise an alarm, and count how many of the bad ones we find.
+
+We decided what to compare on January 2020. Then we took nine other months, January and July of the years 2017 to 2021 and kept the settings. This is the average over these nine months, with about 1,300 floats and 250 bad ones in each:
 
 | | Bad floats found | Typical error of the drift, 0.001 |
 |:--|--:|--:|
-| Compared with the mean of the five nearest floats | ▢▢ % | ▢▢ |
-| Our model, with all readings | ▢▢ % | ▢▢ |
-| Our model, without the reading | ▢▢ % | ▢▢ |
-| Our model, without the float | ▢▢ % | ▢▢ |
-| The same, with error bars from the cache | ▢▢ % | ▢▢ |
+| Mean of the five nearest floats | 51 % | 10.3 |
+| Median of the twenty nearest floats | 60 % | 7.1 |
+| Our model without offsets, without the float | 41 % | 9.1 |
+| Our model, with all readings | 50 % | 13.2 |
+| Our model, without the reading | 47 % | 20.2 |
+| Our model, without the float | 51 % | 10.1 |
+| Our model, also without the suspicious floats | 63 % | 6.5 |
+| The same, with error bars from the Lanczos cache | 62 % | 6.5 |
 
-The first row is the one to beat, because it is what you would do without a Gaussian process. It has no error bar, so it can't know that a miss of 20 means a lot in the tropics and little in the far south.
+What do we see?
 
-We also have to check the error bars themselves. For floats that are fine, the misses divided by their error bars should have a spread of 1. With the first guesses it is 1.7, so the model is too sure of itself. This is one more reason to fit the settings before we blame anybody.
+- **The shortcut costs almost nothing.** With 400 Lanczos steps the error bars of the suspicious floats are 10 % too large, and we find 62 % instead of 63 %.
+- **What we compare with matters more than the model.** Leaving out only the reading, or keeping the neighbours that drift, is worse than a simple median.
+- **As an alarm, the best model is not clearly better than the median of twenty neighbours.** It finds 2.8 ± 1.7 points more, and it wins in 6 of the 9 months. In real life we would also have to choose the bar in advance. With the one from January 2020, both find 60 or 61 % and blame about 5 % of the fine floats. If you only want a list of suspicious floats, take the median.
+- **It is better at the size of the drift**, by 0.6 ± 0.2, in 7 of 9 months. And it comes with an error bar, which the median doesn't have.
+- **The error bars are right on average, but not everywhere.** For the fine floats, the misses divided by their error bars should have a spread of 1, and it is 1.01. But in the tropics it is 0.6 to 0.7, so the error bars are too large, and between 20° N and 40° N it is 1.4, so they are too small. This is [A1](#gp-caches-a1) breaking: one size can't be right for both.
 
-To test all of this on other data, we repeat it on ▢▢ other months, with the settings from January 2020.
+Most floats are in more than one of these months. So for the ± we draw whole floats again, with all of their months.
+
+Why do we miss more than a third? A drift of 0.010 is about as large as our error bar, so there is not much that we could do at a fixed pressure. When an eddy moves the water up or down by 50 m, then the salinity at 1,500 dbar changes, and nothing is wrong with the sensor. The experts avoid this and compare salinities at the same temperature [@wong2020]. They also look at the whole life of a float, and not at a single month.
 
 (gp-caches-cost)=
 ## What it costs
@@ -688,9 +709,12 @@ For $N$ readings, $M$ places, $J$ Lanczos steps, $S$ misses and $n_\text{cg}$ st
 | Memory | $N^2$ | $J N$ | $S N$ |
 | Memory, our floats | 167 MB | 15 MB | 4 MB |
 | Memory, 100,000 readings | 80 GB | 320 MB | 80 MB |
-| Time for all 188,209 places, our floats | ▢▢ | ▢▢ | ▢▢ |
+| Time to build it, our floats | 0.7 s | 6.3 s | 9.0 s |
+| Time for all 188,209 error bars | 83 s | 11 s | 6.3 s |
 
-The memory is counted for the cache only, with 8 bytes per number, $J = 400$ and $S = 100$. The products with $\mat{A}$ need no memory if we compute its entries on the way, as in [8.1](#gp-cg-step-1).
+The memory is counted for the cache only, with 8 bytes per number, $J = 400$ and $S = 100$. The products with $\mat{A}$ need no memory if we compute its entries on the way, as in [8.1](#gp-ch8).
+
+The times are for one core. Each way also needs the covariances between the places and the readings, which takes another 21 s, and the best guess itself takes 0.5 s. For the misses, the time to evaluate the pretend oceans on the map is not included, because it depends on how you draw them.
 
 (gp-caches-breaks)=
 ## When the assumptions break
@@ -699,7 +723,7 @@ The memory is counted for the cache only, with 8 bytes per number, $J = 400$ and
 |:--|:--|:--|
 | [A1](#gp-caches-a1), one size everywhere | the tropics are quiet and the south is not | a kernel whose size changes with the place, or one model per region |
 | [A1](#gp-caches-a1), distance as the crow flies | two floats are close, but there is land between them | distances through the water, as in [7.1](#gp-graph) |
-| [A2](#gp-caches-a2), independent noise | a sensor drifts | leave out the whole float, or give each float its own offset in the kernel |
+| [A2](#gp-caches-a2), offsets around zero | nearly all drifts are too salty | take out the suspicious floats first, like here |
 | [A2](#gp-caches-a2), Gaussian noise | a sensor is broken and sends nonsense | a coarse check before, like ours, or a noise with long tails ([chapter 11](#gp-ch11)) |
 | The settings stay the same | you fit them again every day | all caches are lost and have to be built again |
 | The readings stay the same | new profiles arrive every day | build again from the old $\vect{v}$ as the first guess, or use a filter if it is about time ([6.1](#gp-stream)) |
@@ -712,20 +736,20 @@ The memory is counted for the cache only, with 8 bytes per number, $J = 400$ and
 | The factor fits into memory | keep the factor, it is exact |
 | Only the best guess | keep $\vect{v}$ |
 | Error bars at a handful of places | one solve for each |
-| Error bars at many places, and they must not be too small | Lanczos steps, with a look at the bound |
+| Error bars at many places, and they must not be too small | Lanczos steps, compared with a few exact solves |
 | Error bars at many places, a few percent off is fine | the spread of 100 misses |
 | Samples, or questions about the whole map | you need the misses anyway: [7.2](#gp-matheron) and [8.2](#gp-ch8) |
 | Places far apart, and no way to draw from the prior | random signs |
-| You stop the solver early, and want to know what this costs you | [8.6](#gp-stopping) |
+| You stop the solver early, and want to know what this costs you | [8.6](#gp-ch8) |
 
 (gp-caches-end)=
 ## What to take away
 
-The best guess at a new place is a dot product, once we have solved for the weights. The error bar isn't, because it asks a new question for every place. So we have to keep more than one vector, and the two good choices are quite different. The Lanczos steps give an error bar that is always a bit too large, and we can bound by how much. The misses give one that is off by a few percent in either direction, everywhere and for any kernel.
+The best guess at a new place is a dot product, once we have solved for the weights. The error bar isn't, because it asks a new question for every place. So we have to keep more than one vector, and the two good choices are quite different. The Lanczos steps give an error bar that is always a bit too large, and a few exact solves tell us by how much. The misses give one that is off by a few percent in either direction, everywhere and for any kernel.
 
 And one thing to remember beyond this page: if the answer is a small difference between two large numbers, then don't estimate one of the large numbers with random probes. Look for a way to estimate the small one directly.
 
-Until now, we could multiply with any $\mat{A}$, but each product looked at all pairs. In [8.4](#gp-holes) the readings sit on a grid with holes, and the product becomes much cheaper.
+Until now, we could multiply with any $\mat{A}$, but each product looked at all pairs. In [8.4](#gp-ch8) the readings sit on a grid with holes, and the product becomes much cheaper.
 
 ::::{dropdown} Words and symbols on this page
 
@@ -743,7 +767,8 @@ Leave-one-out
 | Symbol | Meaning | Shape | Unit |
 |:--|:--|:--|:--|
 | $N$, $M$, $J$, $S$ | readings, places to predict, Lanczos steps, probes or misses | — | — |
-| $\sigma_f$, $\ell$, $\sigma_\varepsilon$ | size of the differences, their reach, and the noise of a reading | $\mathbb{R}$ | 0.001, km, 0.001 |
+| $\sigma_f$, $\ell$, $\sigma_\varepsilon$, $\sigma_b$ | size of the differences, their reach, the noise of a reading, and the offset of a float | $\mathbb{R}$ | 0.001, km, 0.001, 0.001 |
+| $b_i$, $\mat{Z}$ | offset of the float $i$, and which reading is from which float | $\mathbb{R}$, $\{0, 1\}^{N \times 1440}$ | 0.001, — |
 | $\vect{y}$, $\mat{A}$ | readings minus their mean, and their covariance | $\mathbb{R}^{N}$, $\mathbb{R}^{N \times N}$ | 0.001, 0.001² |
 | $\vect{v}$ | the weights, our first cache | $\mathbb{R}^{N}$ | 1/0.001 |
 | $\vect{k}_*$, $\mu_*$, $\sigma_*^2$ | covariances of a new place with the readings, its best guess and its variance | $\mathbb{R}^{N}$, $\mathbb{R}$, $\mathbb{R}$ | 0.001², 0.001, 0.001² |
