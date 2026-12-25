@@ -757,11 +757,11 @@ Two different things happen when $N$ grows. The **memory** decides if we can do 
 
 | With pyrox, on four cores | 10,000 readings, $R = 1{,}600$ | All 55,456 readings |
 |:--|--:|--:|
-| The map | 39 s, 4.8 GB | @MAP@ |
+| The map | 39 s, 4.8 GB | 20 s per step, so 15 minutes for 44 steps |
 | One score | 66 s, 1.4 GB | about 30 minutes |
 | One score with its slopes | 3 minutes, 7 GB | about 1.5 hours, 31 GB (ten probes at a time: 6 GB) |
 
-The first column is measured, and so is the map of all readings, with $R = 4{,}000$. The other two are estimated from the first column, since the work grows with $N^2$ and the memory with $N$. So this is why we fitted the settings on parts of the record: 25 scores with slopes on all readings would run for more than a day. With a GPU all of this is much faster, because a product is just the kind of work that a GPU is made for.
+The first column is measured. The second one is estimated from it, since the work grows with $N^2$ and the memory with $N$. So this is why we fitted the settings on parts of the record: 25 scores with slopes on all readings would run for more than a day. With a GPU all of this is much faster, because a product is just the kind of work that a GPU is made for.
 
 (gp-cg-forms)=
 ## One case per form
