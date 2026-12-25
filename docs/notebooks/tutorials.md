@@ -125,7 +125,7 @@ L2    adverb                  │   │   ├── 3  Moment
 L3  ✓ verb         model      │   │   │   ├── 3.1  The dense solve: posterior and evidence
 L3  ✓ noun         model      │   │   │   ├── 3.2  Linear observations: derivatives, boundaries, footprints
 L3  ✓ adjective    structure  │   │   │   ├── 3.3  Composed: Kronecker on a full grid
-L3  ◐ noun         structure  │   │   │   └── 3.4  Composed: sums, trend + season + space
+L3  ✓ noun         structure  │   │   │   └── 3.4  Composed: sums, trend + season + space
 L2    adverb                  │   │   ├── 4  Precision
 L3  ○ verb         model      │   │   │   ├── 4.1  Conditioning by adding: a Markov chain
 L3  ○ noun         structure  │   │   │   ├── 4.2  Areal GMRFs: CAR, ICAR, BYM2
@@ -429,7 +429,7 @@ On a full grid the covariance is a Kronecker product, and the solve stays exact 
 | 3.1 | The dense solve: posterior and evidence | verb | `GPPrior` (model) | conditioning by a Schur complement, data fit against complexity, known noise that differs per point; *numerics:* jitter and float32 | 3.2, 3.3, 3.9 | exists, [exact regression](exact_gp_regression.ipynb) |
 | 3.2 | Linear observations: derivatives, boundaries, footprints | noun | `GPPrior` (model) | any linear operator, for observing and for predicting; blurred satellite pixels; sensitivities with error bars | 3.16, 3.17 | exists, [linear observations](#gp-linear) and [predicting and observing gradients](gp_derivatives.ipynb) |
 | 3.3 | Composed: Kronecker on a full grid | adjective | `Kronecker` (structure) | Roth's lemma, two small eigendecompositions, the evidence; what one missing reading breaks, and how to patch it | 4.1, 4.5 | exists, [one big solve becomes two small ones](#gp-grid) |
-| 3.4 | Composed: sums, trend + season + space | noun | `Kronecker` (structure) | additive models, reading one component, a sum of two Kronecker products | 4.3, 4.4 | port, gaussx `structured_gp` + new |
+| 3.4 | Composed: sums, trend + season + space | noun | `SumOfKroneckers` (structure) | additive models, reading one component, a sum of two Kronecker products | 4.3, 4.4 | exists, [trend + season + space](#gp-sums) |
 
 (gp-ch4)=
 ### 4 · Precision
