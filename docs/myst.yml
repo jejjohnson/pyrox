@@ -187,6 +187,8 @@ project:
               children:
                 - file: notebooks/gp_solver_choices.ipynb
                   title: "8.1 Choosing the solver"
+                - file: gp/gp_samples.md
+                  title: "8.2 Pathwise samples"
                 - file: notebooks/gp_pathwise.ipynb
                   title: "8.2 Pathwise sampling"
                 - file: notebooks/gp_pathwise_numpyro.ipynb
