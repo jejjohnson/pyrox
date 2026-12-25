@@ -385,7 +385,7 @@ This is a guarantee, and it holds everywhere on the map. But it is a very carefu
 Computed for the 4,772 readings of 2016. On the left what the solver sees, on the right what we care about. The error is the typical one (root mean square) over a map of 15 August.
 ::::
 
-What we see in the figure is that both go down together. So the residual is a good clock, although it doesn't show the right time. A tolerance of 1 % gives a typical error of 0.2 to 0.3 µatm, which is seven to ten times less than the noise of a single reading. For a map this is enough. If you want an honest error bar for the steps that you didn't take, and not a worst case, this is the subject of [8.6](#gp-ch8).
+What we see in the figure is that both go down together. So the residual is a good clock, although it doesn't show the right time. A tolerance of 1 % gives a typical error of 0.2 to 0.3 µatm, which is seven to ten times less than the noise of a single reading. For a map this is enough. If you want an honest error bar for the steps that you didn't take, and not a worst case, this is the subject of [8.6](#gp-stopping).
 
 :::{admonition} Tip: the tolerance in the code is a different one
 :class: tip dropdown
@@ -802,7 +802,7 @@ One warning for the precision form. There we solve with $\gmat{\Lambda}_{x \mid 
 | You need error bars at many places | [8.3](#gp-ch8) |
 | A grid with holes | [8.4](#gp-holes) |
 | So many readings that even one look at all pairs is too much | [8.5](#gp-sdd), or a simpler model, [chapter 9](#gp-ch9) |
-| You have to stop early, and want to know what it costs you | [8.6](#gp-ch8) |
+| You have to stop early, and want to know what it costs you | [8.6](#gp-stopping) |
 | NUTS over the settings | not this score. It is too noisy unless $R$ is large |
 
 (gp-cg-reference)=

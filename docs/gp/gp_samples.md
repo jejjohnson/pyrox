@@ -457,7 +457,7 @@ and then one pass over the kernel serves all of them. The [preconditioner](#gp-c
 Nine solves on the pretend sea, without a preconditioner. Move the tolerance, and see when the last one is done and how wrong the heights are.
 ::::
 
-When do we stop? The error of a solve goes into the sample, and it is there in **every** draw, so more draws don't average it away. The [bound from 8.1](#gp-cg-step-3) holds for each of them: a height is wrong by at most $\sigma \lVert \vect{r}^{(s)} \rVert / \sigma_\varepsilon$, where $\vect{r}^{(s)}$ is the residual. In practice it is far smaller. If you can't afford to solve that well, [8.6](#gp-ch8) counts the missing work in the error bar, and [8.5](#gp-sdd) gets the same weights with random rows instead of full products.
+When do we stop? The error of a solve goes into the sample, and it is there in **every** draw, so more draws don't average it away. The [bound from 8.1](#gp-cg-step-3) holds for each of them: a height is wrong by at most $\sigma \lVert \vect{r}^{(s)} \rVert / \sigma_\varepsilon$, where $\vect{r}^{(s)}$ is the residual. In practice it is far smaller. If you can't afford to solve that well, [8.6](#gp-stopping) counts the missing work in the error bar, and [8.5](#gp-sdd) gets the same weights with random rows instead of full products.
 
 (gp-pathwise-step-5)=
 ### Step 5: A sample that is a function
