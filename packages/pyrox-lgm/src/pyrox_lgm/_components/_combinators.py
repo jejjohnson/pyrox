@@ -255,6 +255,19 @@ class Kronecker(AbstractComponent):
             soft_constraint_scale,
         )
 
+    def assembly_precision(self, theta, gmrf):
+        """The product of the factors' own assembly precisions.
+
+        ``gmrf`` holds the operators of the factors' priors, and one of those
+        may have no entry-wise form (a grid `SPDE`'s spectral function), so
+        each factor is asked for its sparse one.
+        """
+        main, group = self._split(theta)
+        return gaussx_linalg.Kronecker(
+            self.main.assembly_precision(main, self.main.prior(main)),
+            self.group.assembly_precision(group, self.group.prior(group)),
+        )
+
 
 class Replicate(AbstractComponent):
     r"""``n_rep`` independent copies of a component, sharing its hyperparameters.
@@ -333,4 +346,11 @@ class Replicate(AbstractComponent):
             self.component.prior(theta, constraint=constraint),
             constraint,
             soft_constraint_scale,
+        )
+
+    def assembly_precision(self, theta, gmrf):
+        """The copies of the component's own assembly precision."""
+        return gaussx_linalg.Kronecker(
+            gaussx_linalg.iid_precision(self.n_rep, 1.0),
+            self.component.assembly_precision(theta, self.component.prior(theta)),
         )

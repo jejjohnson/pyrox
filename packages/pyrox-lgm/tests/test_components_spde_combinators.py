@@ -16,6 +16,7 @@ import numpyro.distributions as dist
 import pyrox_lgm as lgm
 import pytest
 from numpyro.infer import MCMC, NUTS
+from pyrox_lgm._assembly import full_coo
 
 
 jax.config.update("jax_enable_x64", True)
@@ -221,6 +222,45 @@ def test_replicate_is_block_diagonal_and_shares_theta():
     assert np.allclose(x.sum(axis=1), 0.0, atol=1e-8)  # each copy constrained
     R = np.asarray(lgm.RW1(5).structure.as_matrix())
     assert np.allclose(g.structure.as_matrix(), np.kron(np.eye(3), R))
+
+
+@pytest.mark.parametrize(
+    ("field", "theta"),
+    [
+        (
+            lgm.Kronecker(lgm.SPDE(grid=(6, 5), name="space"), lgm.AR1(4, name="time")),
+            {"space_range_sigma": jnp.array([2.5, 1.3]), "time_rho": jnp.array(0.8)},
+        ),
+        (
+            lgm.Kronecker(lgm.SPDE(grid=(6, 5), name="space"), lgm.RW1(4, name="time")),
+            {"space_range_sigma": jnp.array([2.5, 1.3])},
+        ),
+        (
+            lgm.Replicate(lgm.SPDE(grid=(6, 5)), 3),
+            {"range_sigma": jnp.array([2.5, 1.3])},
+        ),
+        (
+            lgm.Replicate(lgm.RW1(5), 3),
+            {"tau": jnp.array(2.0)},
+        ),
+    ],
+    ids=["spde-ar1", "spde-rw1", "replicated-spde", "replicated-rw1"],
+)
+def test_combinators_assemble_their_factors_sparse_precisions(field, theta):
+    # A grid SPDE's own precision is a spectral function, which assembly can
+    # only store densely; inside a product it must stay sparse as it does alone.
+    gmrf = field.prior(theta)
+    Q = field.assembly_precision(theta, gmrf)
+    rows, cols, _ = full_coo(Q)
+    scale = getattr(gmrf, "precision_scale", 1.0)
+    op = gmrf.structure if hasattr(gmrf, "structure") else gmrf.precision
+    dense = scale * np.asarray(op.as_matrix())
+    np.testing.assert_allclose(Q.as_matrix(), dense, atol=1e-10 * np.abs(dense).max())
+    # 13 entries at most in a row of the lattice, 3 in one of the time steps
+    assert np.unique(rows * field.n_nodes + cols).size <= 39 * field.n_nodes
+    if "range_sigma" in "".join(theta):
+        nonzero = (np.abs(dense) > 1e-10 * np.abs(dense).max()).sum()
+        assert np.unique(rows * field.n_nodes + cols).size == nonzero
 
 
 # --- NumPyro face: soft constraint scale ------------------------------------
