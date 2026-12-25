@@ -454,7 +454,7 @@ $$ (gp-holes-eq-matheron)
 The same line through the bay. Start with what the satellite saw, then look at the best guess, and then draw a few possible springs. Move the pink line to another place.
 ::::
 
-With $S$ draws, the error bar itself is uncertain by about $1 / \sqrt{2 S}$. So 64 draws give it to 9 %, which is enough for a map. The draws also answer questions that an error bar can't, for example on which day the bloom had its peak. The next step with this is in [8.2](#gp-ch8), and variances without draws are in [8.3](#gp-ch8).
+With $S$ draws, the error bar itself is uncertain by about $1 / \sqrt{2 S}$. So 64 draws give it to 9 %, which is enough for a map. The draws also answer questions that an error bar can't, for example on which day the bloom had its peak. The next step with this is in [8.2](#gp-ch8), and variances without draws are in [8.3](#gp-caches).
 
 :::{dropdown} Code: 64 possible springs
 
