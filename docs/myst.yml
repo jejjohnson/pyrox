@@ -199,6 +199,8 @@ project:
                   title: "8.2 Pathwise sampling in NumPyro"
                 - file: gp/gp_holes.md
                   title: "8.4 A grid with holes"
+                - file: gp/gp_sdd.md
+                  title: "8.5 Beyond CG: stochastic dual descent"
                 - file: gp/gp_stopping.md
                   title: "8.6 Stopping early"
             - title: "9 · A simpler prior"

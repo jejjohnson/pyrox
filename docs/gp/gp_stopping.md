@@ -787,7 +787,7 @@ The square of $N$ is still there. If this is too much, @wenger2024 use direction
 | There is a deadline, and the data are dense | fewer readings, solved to the end. It is this page with less code |
 | There is a deadline, and a product is cheap | `partial_inverse`, with some hundred readings first and then steps |
 | You stopped a solver anyway | the total bar, it costs almost nothing |
-| You only need a good mean, for a lot of readings | [8.5](#gp-ch8), which goes through random rows. It gives no bar for the missing work |
+| You only need a good mean, for a lot of readings | [8.5](#gp-sdd), which goes through random rows. It gives no bar for the missing work |
 | You need whole maps and not bars | [8.2](#gp-ch8), and remember that each sample has its own unfinished solve |
 
 (gp-stopping-end)=
