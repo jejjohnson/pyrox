@@ -696,7 +696,7 @@ The memory is counted for the matrix only, with 8 bytes per number. The times ar
 | Assumption | Fails when | Then use |
 |:--|:--|:--|
 | [A1](#gp-chain-a1), one day of memory | the anomaly is smooth, so its direction matters too (a Matérn-3/2) | a chain of pairs, value and slope: three diagonals of $2 \times 2$ blocks, as in [the introduction](#gp-start-step-6) |
-| [A1](#gp-chain-a1), one day of memory | a slow and a fast part add up | two chains, stacked, which is in 4.3 in [chapter 4](#gp-ch4) |
+| [A1](#gp-chain-a1), one day of memory | a slow and a fast part add up | two chains, stacked, which is in [4.3](#gp-spacetime) |
 | [A2](#gp-chain-a2), independent errors | the satellite is wrong for days in a row ([ours is](#gp-chain-test)) | give its error a chain of its own, and stack that too |
 | [A2](#gp-chain-a2), a known offset | we don't know by how much the satellite reads colder | one more unknown. It touches all satellite nights, so it adds a full row to the matrix |
 
@@ -710,7 +710,7 @@ There is one more way to break it, and it happens to careful people. The chain i
 | One record in time, with gaps or with several instruments | this page |
 | The same, but readings keep coming in | a [Kalman filter](#gp-state-space), which is this page one day at a time |
 | Under a few thousand readings and any kernel | [the dense solve](../notebooks/exact_gp_regression.ipynb), it is simpler |
-| Regions that touch each other, or a map | the same idea with more neighbours: [4.2](#gp-areas) for named regions, 4.3 in [chapter 4](#gp-ch4), and [the walkthrough](#gp-precision) for a whole satellite scene |
+| Regions that touch each other, or a map | the same idea with more neighbours: [4.2](#gp-areas) for named regions, [4.3](#gp-spacetime), and [the walkthrough](#gp-precision) for a whole satellite scene |
 
 (gp-chain-end)=
 ## What to take away
