@@ -191,6 +191,8 @@ project:
                   title: "8.2 Pathwise sampling"
                 - file: notebooks/gp_pathwise_numpyro.ipynb
                   title: "8.2 Pathwise sampling in NumPyro"
+                - file: gp/gp_holes.md
+                  title: "8.4 A grid with holes"
             - title: "9 · A simpler prior"
               children:
                 - file: explainers/averaging_kernel_kiss_gp.md
