@@ -11,6 +11,9 @@ the package whose inference recurses in time. ``pyrox_ssm`` never imports
   `markov_gp_sample`; the Kalman filter and RTS smoother over an SDE kernel.
   `markov_gp_from_innovations` and `markov_gp_innovations_sample` build the
   latent path from whitened innovations in linear time.
+* Averages over time windows: `WindowedMarkovGPPrior`,
+  `ConditionedWindowedMarkovGP`, `windowed_markov_gp_factor`; a Markov GP
+  observed through daily means, composites and other window averages.
 * Sparse Markov GPs: `SparseMarkovGPPrior`, `ConditionedSparseMarkovGP`,
   `sparse_markov_elbo`, `sparse_markov_factor`.
 * Non-Gaussian likelihoods on a Markov GP: `LaplaceMarkovInference`,
@@ -108,6 +111,11 @@ from pyrox_ssm._sparse_markov import (
     sparse_markov_elbo,
     sparse_markov_factor,
 )
+from pyrox_ssm._windows import (
+    ConditionedWindowedMarkovGP,
+    WindowedMarkovGPPrior,
+    windowed_markov_gp_factor,
+)
 
 
 __version__ = "0.2.5"  # x-release-please-version
@@ -141,6 +149,7 @@ __all__ = [
     "ConditionedNonlinearGaussianSSM",
     "ConditionedSharedPlusSiteMarkovGP",
     "ConditionedSparseMarkovGP",
+    "ConditionedWindowedMarkovGP",
     "ConstantSDE",
     "CosineSDE",
     "ExpectationPropagationMarkov",
@@ -161,6 +170,7 @@ __all__ = [
     "SharedPlusSiteMarkovGPPrior",
     "SparseMarkovGPPrior",
     "SumSDE",
+    "WindowedMarkovGPPrior",
     "__version__",
     "lgssm_factor",
     "markov_gp_factor",
@@ -176,5 +186,6 @@ __all__ = [
     "shared_plus_site_factor",
     "sparse_markov_elbo",
     "sparse_markov_factor",
+    "windowed_markov_gp_factor",
 ]
 """pyrox_ssm recurses in time and must not depend on its sibling packages."""
