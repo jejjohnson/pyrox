@@ -1299,7 +1299,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 <!-- upstream -->
 
-Listed at gaussx-linalg 0.11.1, gaussx-infer 0.11.3, kernellib 0.0.24, geonnax 0.2.0, functax 0.0.17.
+Listed at gaussx-linalg 0.11.2, gaussx-infer 0.11.3, kernellib 0.0.24, geonnax 0.2.0, functax 0.0.17.
 
 ## Upstream: `gaussx-linalg`
 
@@ -1326,6 +1326,7 @@ Structured linear algebra: solve / logdet / Cholesky on structured operators, so
 | `DenseSolver` | class | Re-exported from `gaussx_linalg`. |
 | `DiagonalSplit` | class | Re-exported from `gaussx_linalg`. |
 | `DiagonalizedOperator` | class | Re-exported from `gaussx_linalg`. |
+| `DualDescentResult` | class | Re-exported from `gaussx_linalg`. |
 | `EigInfo` | class | Re-exported from `gaussx_linalg`. |
 | `EigenDecomposition` | class | Re-exported from `gaussx_linalg`. |
 | `EstimateInfo` | class | Re-exported from `gaussx_linalg`. |
@@ -1362,6 +1363,7 @@ Structured linear algebra: solve / logdet / Cholesky on structured operators, so
 | `SparseOperator` | class | Re-exported from `gaussx_linalg`. |
 | `SparsityPattern` | class | Re-exported from `gaussx_linalg`. |
 | `SpectralFunction` | class | Re-exported from `gaussx_linalg`. |
+| `StochasticDualDescentSolver` | class | Re-exported from `gaussx_linalg`. |
 | `SumOfKroneckers` | class | Re-exported from `gaussx_linalg`. |
 | `SumOfKroneckersSqrt` | class | Re-exported from `gaussx_linalg`. |
 | `SymbolicCholesky` | class | Re-exported from `gaussx_linalg`. |
@@ -1471,6 +1473,7 @@ Structured linear algebra: solve / logdet / Cholesky on structured operators, so
 | `sqrt_inv_matmul` | function | Re-exported from `gaussx_linalg`. |
 | `sqrt_matmul` | function | Re-exported from `gaussx_linalg`. |
 | `stable_squared_distances` | function | Re-exported from `gaussx_linalg`. |
+| `stochastic_dual_descent` | function | Re-exported from `gaussx_linalg`. |
 | `submatrix` | function | Re-exported from `gaussx_linalg`. |
 | `sum_of_kroneckers_sample` | function | Re-exported from `gaussx_linalg`. |
 | `sum_operator` | function | Re-exported from `gaussx_linalg`. |
@@ -1540,6 +1543,7 @@ Gaussians: densities and KLs, GMRFs, GP conditioning, Kalman filters, quadrature
 | `MomentMatchResult` | class | Re-exported from `gaussx_infer`. |
 | `MonteCarloIntegrator` | class | Re-exported from `gaussx_infer`. |
 | `NegativeBinomialLikelihood` | class | Re-exported from `gaussx_infer`. |
+| `PartialInverse` | class | Re-exported from `gaussx_infer`. |
 | `PeriodicSDE` | class | Re-exported from `gaussx_infer`. |
 | `PoissonLikelihood` | class | Re-exported from `gaussx_infer`. |
 | `PredictionCache` | class | Re-exported from `gaussx_infer`. |
@@ -1591,6 +1595,7 @@ Gaussians: densities and KLs, GMRFs, GP conditioning, Kalman filters, quadrature
 | `expectation_to_natural` | function | Re-exported from `gaussx_infer`. |
 | `expectations_to_ssm` | function | Re-exported from `gaussx_infer`. |
 | `expected_log_likelihood` | function | Re-exported from `gaussx_infer`. |
+| `extend_partial_inverse` | function | Re-exported from `gaussx_infer`. |
 | `fifth_order_cubature_points` | function | Re-exported from `gaussx_infer`. |
 | `fisher_info` | function | Re-exported from `gaussx_infer`. |
 | `fixed_point_init` | function | Re-exported from `gaussx_infer`. |
@@ -1655,6 +1660,7 @@ Gaussians: densities and KLs, GMRFs, GP conditioning, Kalman filters, quadrature
 | `pairwise_marginals` | function | Re-exported from `gaussx_infer`. |
 | `parallel_kalman_filter` | function | Re-exported from `gaussx_infer`. |
 | `parallel_rts_smoother` | function | Re-exported from `gaussx_infer`. |
+| `partial_inverse` | function | Re-exported from `gaussx_infer`. |
 | `preconditioned_transition` | function | Re-exported from `gaussx_infer`. |
 | `predict_mean` | function | Re-exported from `gaussx_infer`. |
 | `predict_variance` | function | Re-exported from `gaussx_infer`. |
