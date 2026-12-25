@@ -384,7 +384,7 @@ $$
 \gmat{\Sigma}_{x \mid y} = \mat{U}_M \gmat{\Lambda}_{w \mid y}^{-1} \mat{U}_M^\top
 $$
 
-For the neighbours, the error bars come from the {term}`selected inverse <Selected inverse>`, as in [4.3](#gp-spacetime-step-6). If you need whole maps that could all be true, and not only a mean and an error bar, that is the subject of 7.2 in [this chapter](#gp-ch7).
+For the neighbours, the error bars come from the {term}`selected inverse <Selected inverse>`, as in [4.3](#gp-spacetime-step-6). If you need whole maps that could all be true, and not only a mean and an error bar, that is the subject of [7.2](#gp-matheron).
 
 :::{dropdown} Code: the posterior at the nodes
 

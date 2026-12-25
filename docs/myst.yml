@@ -178,6 +178,8 @@ project:
               children:
                 - file: gp/gp_graph.md
                   title: "7.1 One graph, two ways"
+                - file: gp/gp_matheron.md
+                  title: "7.2 Matheron's rule"
         - title: II · One posterior, three approximations
           children:
             - file: gp/gp_approx.md
