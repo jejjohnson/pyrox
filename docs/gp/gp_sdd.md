@@ -455,7 +455,7 @@ So where the weights are the most wrong, the factor is almost zero. The weights 
 The patterns of the strip, for plain descent. After 10 passes nearly all of the fine weights are missing (top), and the curve hardly cares (bottom).
 ::::
 
-This is also why the method is honest about what it doesn't know. Where there are a lot of pixels, the map is done early. Where there are few, for example under clouds that stayed for the whole month, the map is still close to the mean $m$, as if we had not looked yet [@lin2023sampling]. This is a harmless way to be wrong, as long as we know about it. How to put it into the error bar is the subject of [8.6](#gp-ch8).
+This is also why the method is honest about what it doesn't know. Where there are a lot of pixels, the map is done early. Where there are few, for example under clouds that stayed for the whole month, the map is still close to the mean $m$, as if we had not looked yet [@lin2023sampling]. This is a harmless way to be wrong, as long as we know about it. How to put it into the error bar is the subject of [8.6](#gp-stopping).
 
 :::{admonition} Then when do we stop?
 :class: tip dropdown
@@ -758,7 +758,7 @@ samples = level + sampler.sample_paths(jax.random.key(1), n_paths=64)(places)
 
 An iterative solver doesn't need the whole table at each step. A few random rows are enough to know in which direction to go, and since every row agrees at the solution, the randomness disappears by itself. Three choices make it work: the dual bowl and not the primal one, a step that is as long as the batch allows, and momentum with an average at the end. It is not always the fastest method. For one smooth field, a good preconditioner is better. But when the model got a field for each day, it was the descent that had a good map after one pass, and the preconditioner had to be four times larger to catch up.
 
-But the more important lesson is about the map. We don't want the weights, we want the map, and the map only uses the broad patterns. Descent finds them first. So you can stop long before the equations are solved, as long as you remember where the map has not been filled in yet. In [the next tutorial](#gp-ch8) we put this into the error bar.
+But the more important lesson is about the map. We don't want the weights, we want the map, and the map only uses the broad patterns. Descent finds them first. So you can stop long before the equations are solved, as long as you remember where the map has not been filled in yet. In [the next tutorial](#gp-stopping) we put this into the error bar.
 
 ::::{dropdown} Words and symbols on this page
 
