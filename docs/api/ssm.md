@@ -195,6 +195,55 @@ for inducing-grid scalability, the [sparse Markov GP](#sparse-markov-gp).
 ::: pyrox_ssm.markov_gp_factor
 ::: pyrox_ssm.markov_gp_sample
 
+### Averages over time windows
+
+Many records are averages: a daily-mean mooring temperature, an 8-day chlorophyll composite. Putting an average at the middle of its window, as `MarkovGPPrior` has to, biases the lengthscale and the noise upwards once the window is not short against the lengthscale. `WindowedMarkovGPPrior` uses each average as what it is,
+
+$$
+y_n = \frac{1}{b_n - a_n} \int_{a_n}^{b_n} \big( \mu(t) + f(t) \big)\, \mathrm{d}t + \varepsilon_n,
+$$
+
+exactly and in time linear in the number of windows. The state carries one running integral per sensor. It is reset where a window opens and observed where it closes:
+
+```
+time        t1      t2      t3      t4      t5
+sensor 1    |--y1---|--y2---|--y3---|--y4---|      daily means
+sensor 2    |-------------y5----------------|      composite
+z1          reset   y,reset y,reset y,reset y
+z2          reset     .       .       .     y
+```
+
+```python
+import jax.numpy as jnp
+import numpyro
+import numpyro.distributions as dist
+import pyrox_ssm as pss
+
+days = jnp.arange(16.0)
+weeks = jnp.array([0.0, 8.0])
+starts = jnp.concatenate([days, weeks])                # daily means, then
+ends = jnp.concatenate([days + 1, weeks + 8])          # 8-day composites
+sensor = jnp.array([0] * 16 + [1] * 2)
+
+def model(y):
+    ell = numpyro.sample("lengthscale", dist.LogNormal(1.5, 0.5))
+    noise = numpyro.sample("noise", dist.HalfNormal(0.1).expand([2]))
+    sde = pss.MaternSDE(variance=1.0, lengthscale=ell, order=1)
+    prior = pss.WindowedMarkovGPPrior(sde, starts, ends, sensor)
+    pss.windowed_markov_gp_factor("y", prior, y, noise)
+
+prior = pss.WindowedMarkovGPPrior(pss.MaternSDE(1.0, 4.0, order=1), starts, ends, sensor)
+cond = prior.condition(y, jnp.array([0.05, 0.01]))
+mean, var = cond.predict(jnp.linspace(0.0, 16.0, 100))          # the process itself
+mean, var = cond.predict_windows(days[:-4], days[:-4] + 5)      # its 5-day averages
+```
+
+The windows of one sensor may touch but not overlap; give overlapping windows of one instrument two sensor indices. The state grows by one per sensor and the cost with its cube, so this is not for more than about ten sensors. The window edges must be concrete arrays, so close over them in a jitted function. The notebook [Daily means and 8-day composites](../markov-gp-window-averages/) shows what goes wrong when averages are treated as points, and how long a window can be before it matters.
+
+::: pyrox_ssm.WindowedMarkovGPPrior
+::: pyrox_ssm.ConditionedWindowedMarkovGP
+::: pyrox_ssm.windowed_markov_gp_factor
+
 ### Latent paths from whitened innovations
 
 When the latent path has to be sampled, as under a Bernoulli or Poisson likelihood with NUTS or SVI, `markov_gp_sample` builds the dense `N × N` Gram and pays an `O(N^3)` Cholesky per evaluation. `markov_gp_innovations_sample` samples standard normal innovations `eps` of shape `(N, d)` as the one site `f"{name}_eps"` instead and records the path `f`, built by `markov_gp_from_innovations` with a scan over the kernel's discretisation, as the deterministic site `name`. That costs `O(N d^3)`, works for non-stationary kernels such as `IntegratedWienerSDE`, and is the whitened, non-centred parameterisation NUTS prefers. Keep `markov_gp_sample` for short series of a stationary kernel. The `sqrt=` option chooses the square roots of the process noise: `"cholesky"` (the default, with a small jitter) or `"eigh"`, which also handles a process noise that is only positive semi-definite, as at closely spaced times.

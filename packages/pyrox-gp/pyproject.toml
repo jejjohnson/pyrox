@@ -22,8 +22,8 @@ classifiers = [
 dependencies = [
     "pyrox",
     "argminax>=0.0.11",
-    "gaussx-infer>=0.10.0",
-    "gaussx-linalg>=0.10.0",
+    "gaussx-infer>=0.11.3",
+    "gaussx-linalg>=0.11.1",
     "integrix>=0.0.16",
     "pyrox-gauss",
     "kernellib>=0.0.24",
@@ -61,8 +61,8 @@ Repository = "https://github.com/jejjohnson/pyrox"
 # `>=` floor in `dependencies` is what a PyPI release will satisfy later.
 # 0.10.0 is the first release cut as gaussx-sketch, gaussx-linalg and gaussx-infer.
 # One tag for every gaussx package: they import each other from the same commit.
-gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-infer" }
-gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-linalg" }
+gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-infer-v0.11.3", subdirectory = "packages/gaussx-infer" }
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-infer-v0.11.3", subdirectory = "packages/gaussx-linalg" }
 # kernellib is not yet on PyPI either; same pattern. 0.0.5 carries the
 # spectral methods and RFF draws `_basis` delegates to, and needs gaussx >= 0.2.0.
 kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.24" }
