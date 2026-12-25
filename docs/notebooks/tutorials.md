@@ -150,7 +150,7 @@ L3  ◐ verb         strategy   │   │       ├── 8.1  Preconditioned CG
 L3  ✓ verb         model      │   │       ├── 8.2  Pathwise samples: one solve per draw
 L3  ✓ verb         setup      │   │       ├── 8.3  Predicting: caches and stochastic variances
 L3  ✓ noun         model      │   │       ├── 8.4  A grid with holes: latent Kronecker  ★
-L3  ○ adverb                  │   │       ├── 8.5  Beyond CG: stochastic dual descent  ★ ⚒
+L3  ✓ adverb       strategy   │   │       ├── 8.5  Beyond CG: stochastic dual descent  ★
 L3  ○ adverb       strategy   │   │       └── 8.6  Stopping early: the solver's error as uncertainty  ★ ⚒
                               │   ├── APPROXIMATE THE MODEL
 L2    noun                    │   │   └── 9  A simpler prior
@@ -668,7 +668,7 @@ The chapter covers the mean, the evidence, samples and variances in that order, 
 | 8.2 | Pathwise samples: one solve per draw | verb | `PathwiseSampler` (model) | Matheron's rule at scale, a random-feature prior draw, a function you can evaluate anywhere | 9.1, 9.2 | exists, [pathwise sampling](gp_pathwise.ipynb), [in NumPyro](gp_pathwise_numpyro.ipynb) |
 | 8.3 | Predicting: caches and stochastic variances | verb | `build_prediction_cache` (setup) | solve once and reuse it, LOVE and its error bound, variances by probes | 3.4 | exists, [prediction caches](#gp-caches) |
 | 8.4 ★ | A grid with holes: latent Kronecker | noun | `KroneckerGPPrior` (model) | a full grid in the prior and gaps in the data, products through the mask, the gap fraction where it stops paying | — | exists, [a grid with holes](#gp-holes) |
-| 8.5 ★ ⚒ | Beyond CG: stochastic dual descent | adverb | — | random rows, momentum and averaging, a good mean long before convergence | 5.16 | new |
+| 8.5 ★ | Beyond CG: stochastic dual descent | adverb | `StochasticDualDescentSolver` (strategy) | random rows, a step length from a few batches, momentum and averaging, a good mean long before convergence | 5.16 | exists, [stochastic dual descent](#gp-sdd) |
 | 8.6 ★ ⚒ | Stopping early: the solver's error as uncertainty | adverb | `BayesCGSolver` (strategy) | a variance that counts the solver's error, choosing a budget | — | new, on `BayesCGSolver` |
 
 **Reading.** 8.4 follows [latent Kronecker Gaussian processes](https://arxiv.org/abs/2506.06895).
@@ -1285,13 +1285,12 @@ These subjects touch Gaussian processes and are taught elsewhere, or not at all,
 (gp-build-list)=
 ## What has to be built first
 
-Thirteen notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
+Twelve notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
 Each piece belongs to the library that owns its subject, and a row without an issue has none filed.
 
 | For | What is missing | Where | Issue |
 | --- | --- | --- | --- |
 | 6.3 | a space × time state-space model | gaussx-infer | — |
-| 8.5 | stochastic dual descent | kernellib | — |
 | 8.6 | a computation-aware posterior | gaussx-infer | — |
 | 9.3 | a Vecchia precision | gaussx | [gaussx#829](https://github.com/jejjohnson/gaussx/issues/829) |
 | 9.5 | an RBF kernel as a finite state | gaussx-infer | — |
