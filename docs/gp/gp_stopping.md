@@ -783,7 +783,7 @@ The square of $N$ is still there. If this is too much, @wenger2024 use direction
 | Your situation | Use |
 |:--|:--|
 | The factor fits in memory and in time | the factor, it is simpler and there is nothing to count |
-| You can wait until the solver is done | [8.1](#gp-ch8) for the mean, and [8.3](#gp-ch8) for the bars |
+| You can wait until the solver is done | [8.1](#gp-ch8) for the mean, and [8.3](#gp-caches) for the bars |
 | There is a deadline, and the data are dense | fewer readings, solved to the end. It is this page with less code |
 | There is a deadline, and a product is cheap | `partial_inverse`, with some hundred readings first and then steps |
 | You stopped a solver anyway | the total bar, it costs almost nothing |

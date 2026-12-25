@@ -37,6 +37,7 @@ WRITTEN = (
     "graph",
     "matheron",
     "samples",
+    "caches",
     "holes",
     "sdd",
     "stopping",
