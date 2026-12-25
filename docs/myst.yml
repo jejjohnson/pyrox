@@ -197,6 +197,8 @@ project:
                   title: "8.2 Pathwise sampling"
                 - file: notebooks/gp_pathwise_numpyro.ipynb
                   title: "8.2 Pathwise sampling in NumPyro"
+                - file: gp/gp_sdd.md
+                  title: "8.5 Beyond CG: stochastic dual descent"
             - title: "9 · A simpler prior"
               children:
                 - file: explainers/averaging_kernel_kiss_gp.md
