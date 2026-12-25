@@ -103,6 +103,8 @@ project:
                     - file: gp/gp_moment_reference.md
                 - file: notebooks/exact_gp_regression.ipynb
                   title: "3.1 Exact regression"
+                - file: gp/gp_linear.md
+                  title: "3.2 Linear observations"
                 - file: notebooks/gp_derivatives.ipynb
                   title: "3.2 Predicting and observing gradients"
             - title: "4 · Precision"
