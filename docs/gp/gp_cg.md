@@ -758,11 +758,11 @@ Two different things happen when $N$ grows. The **memory** decides if we can do 
 
 | With pyrox, on four cores | 10,000 readings, $R = 1{,}600$ | All 55,456 readings |
 |:--|--:|--:|
-| The map | 49 s, 1.4 GB | about 30 minutes |
-| One score | 66 s, 1.4 GB | about 45 minutes |
+| The map | 49 s, 1.4 GB | 37 minutes, 4 GB |
+| One score | 66 s, 1.4 GB | about 50 minutes |
 | One score with its slopes | 3 minutes, 7 GB | about 2 hours, 31 GB (ten probes at a time: 6 GB) |
 
-The first column is measured. The second one is a rough estimate from it, since the work grows with $N^2$ and the memory with $N$, and one step takes 20 seconds. gaussx also asks each single reading to be below the tolerance, not only the typical one, so it takes more than the 44 steps from above. So this is why we fitted the settings on parts of the record: 25 scores with slopes on all readings would run for more than a day. With a GPU all of this is much faster, because a product is just the kind of work that a GPU is made for.
+The first column is measured, and so is the map of all readings, with $R = 4{,}000$. The other two are rough estimates, since the work grows with $N^2$ and the memory with $N$, and one step takes 20 seconds. gaussx also asks each single reading to be below the tolerance, not only the typical one, so it takes more than the 44 steps from above. So this is why we fitted the settings on parts of the record: 25 scores with slopes on all readings would run for more than a day. With a GPU all of this is much faster, because a product is just the kind of work that a GPU is made for.
 
 (gp-cg-forms)=
 ## One case per form
