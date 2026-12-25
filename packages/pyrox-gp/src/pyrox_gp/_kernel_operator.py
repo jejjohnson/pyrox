@@ -75,8 +75,10 @@ def try_freeze_kernel(kernel: Kernel) -> Kernel | None:
         return None
 
 
-def composite_call_context(kernel: Kernel) -> AbstractContextManager[None]:
-    """`pyrox._core.call_context` for a kernel that may be a composite.
+def composite_call_context(
+    kernel: Kernel | tuple[Kernel, ...],
+) -> AbstractContextManager[None]:
+    """`pyrox._core.call_context` for a composite kernel, or for several kernels.
 
     ``k1 + k2`` is a kernellib kernel with no per-call cache of its own, so
     `call_context` is a no-op on it and each evaluation would draw the priors

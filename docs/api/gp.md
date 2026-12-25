@@ -53,6 +53,8 @@ For a non-Gaussian likelihood, `gp_laplace_factor(name, prior, likelihood, y)` r
 
 The conditioned results (`ConditionedGP`, `ConditionedMultiOutputGP`, `ConditionedOILMMGP`) predict the latent function by default; `predict(X_star, include_noise=True)` adds the noise variance they were conditioned on, for a band on a new observation.
 
+For readings on a grid with holes (satellite images under clouds, sensors that fail now and then), `KroneckerGPPrior(kernels, axes, mask, solver=...)` takes one kernel per axis and a mask. An iterative solver then multiplies with the small matrix of each axis and never writes out the covariance of the readings, and `condition(y, noise_var)` gives the exact posterior in every cell: `mean_on_grid()` and `sample_on_grid(key, n_samples)`.
+
 Swap the solver strategy at construction time:
 
 ```python
@@ -92,6 +94,8 @@ Which of these to pick for a given size and kernel, with the errors and times me
 
 ::: pyrox_gp.GPPrior
 ::: pyrox_gp.ConditionedGP
+::: pyrox_gp.KroneckerGPPrior
+::: pyrox_gp.ConditionedKroneckerGP
 ::: pyrox_gp.gp_factor
 ::: pyrox_gp.gp_laplace_factor
 ::: pyrox_gp.gp_sample
