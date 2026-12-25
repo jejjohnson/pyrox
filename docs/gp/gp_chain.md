@@ -10,11 +10,7 @@ keywords: ["Gaussian processes", "precision matrix", "Markov chain", "AR(1)", "d
 
 +++ {"part": "abstract"}
 
-:::{warning} This is a draft, to judge the format
-The equations, the counts and the first figure are real, and the code runs. Figures in a dashed frame marked **FILLER** show invented readings, and ▢▢ stands for a result that we don't have yet. Nothing has been fitted.
-:::
-
-If you know the temperature of the sea yesterday and tomorrow, then last month has nothing to add about today. A covariance matrix cannot show you this, because all days vary together and every entry is filled. Its inverse, the precision, shows it at once: it has three diagonals, and the rest is exactly zero. In this form a new reading is one number added to the diagonal, and so is a second instrument. We use it to fuse a buoy with a satellite, and to look into the 172 days on which the buoy was silent.
+If you know the temperature of the sea yesterday and tomorrow, then last month has nothing to add about today. A covariance matrix cannot show you this, because all days vary together and every entry is filled. Its inverse, the precision, shows it at once: it has three diagonals, and the rest is exactly zero. In this form a new reading is one number added to the diagonal, and so is a second instrument. We use it to fuse a buoy with a satellite, and to look into the 172 days on which the buoy was silent. Then we hide good days in the other years since 1998 to see how far we can trust it: up to three months the satellite hardly helps, and over half a year it does.
 
 +++
 
@@ -56,7 +52,7 @@ The real readings. Switch to "Without the season" to see the part that we model 
 | of these, together with the buoy | | 52 | — |
 | Satellite minus buoy on the shared days, mean and spread | | −0.55, 0.43 | °C |
 
-The season is easy: it comes back every year. We fit a yearly and a half-yearly wave to all 8,965 days that this buoy has measured since 1998, and take them off. What is left is the {term}`anomaly <Anomaly>`, for example a sea that is 0.5 °C warmer than it usually is in March. We also take off the 0.55 °C by which the satellite reads colder.
+The season is easy: it comes back every year. We fit a yearly and a half-yearly wave to all 8,023 days that this buoy measured from 1998 to 2023, and take them off. What is left is the {term}`anomaly <Anomaly>`, for example a sea that is 0.5 °C warmer than it usually is in March. We also take off the 0.55 °C by which the satellite reads colder.
 
 We want three things: the anomaly on every day with an error bar, a fair way to weigh a good instrument against a poor one, and the settings of the model.
 
@@ -72,11 +68,12 @@ jax.config.update("jax_enable_x64", True)
 
 ERDDAP = "https://coastwatch.pfeg.noaa.gov/erddap"
 BUOY = "/tabledap/pmelTaoDySst.csvp?time,T_25&station=%2215n38w%22"
+BUOY += "&time%3C2024-01-01"
 NIGHT = "/griddap/nceiPH53sstn1day.csvp"
 # two years, one pixel
 WHERE = "[(2012-01-01):1:(2013-12-31T12:00:00Z)][(15.0)][(-38.0)]"
 
-# daily means at 1 m, °C, all years since 1998
+# daily means at 1 m, °C, 1998 to 2023
 buoy = pd.read_csv(ERDDAP + BUOY)
 buoy = buoy.set_axis(["time", "temp"], axis=1).dropna()
 buoy = buoy.set_index(pd.to_datetime(buoy["time"]).dt.date)["temp"]
@@ -180,7 +177,7 @@ $$
 \tau = \frac{\rho_\text{w} c_\text{w} h_\text{mix}}{\lambda_\text{air}} = \frac{4.1 \times 10^6 \cdot 40}{30} \text{ s} \approx 63 \text{ days}
 $$ (gp-chain-eq-physics)
 
-where $\rho_\text{w} c_\text{w}$ is the heat that one cubic metre of sea water takes up per degree, in J/(m³ °C), $h_\text{mix}$ the depth of the layer and $\lambda_\text{air}$ the loss. The real memory will be shorter, since currents and eddies carry the warm water away too. So we expect weeks and not years.
+where $\rho_\text{w} c_\text{w}$ is the heat that one cubic metre of sea water takes up per degree, in J/(m³ °C), $h_\text{mix}$ the depth of the layer and $\lambda_\text{air}$ the loss. The layer is thicker in winter than in summer, and currents and eddies carry the warm water away too, so this is only a first idea. But we expect months, and not days or years.
 
 It is also a Gaussian process that we have met before. If we follow the chain for $d$ days, the correlation is $\rho^d$, so the covariance of two days is
 
@@ -546,16 +543,21 @@ The difference of the two says how much the readings have taught us, and it only
 
 {
   "figure": "score",
-  "alt": "Filler: a curve of the score against the memory in days, with one maximum"
+  "alt": "Two curves of the score against the memory on a logarithmic axis. The one of two years is wide, with its best value at 25 days. The one of 26 years is narrow, with its best value at 95 days"
 }
 :::
 
-FILLER. Move the memory, and watch how much worse the score gets.
+Move the memory, and watch how much worse the score gets. Two years allow for a lot of memories, and 26 years for only a few.
 ::::
+
+This figure is a warning. On the two years of this page, the best memory is 25 days. But a memory of 95 days fills only a handful of independent pieces into two years, so they have little to say about it. The buoy has 26 years of data, and since the cost only grows with $N$, we can simply use all of them: 9,496 days take 3 milliseconds for each score. The answer is then 95 days, and the first and the second half of the record agree on it (101 and 92 days).
 
 :::{dropdown} Code: the score and its slopes
 
 ```python
+from scipy.optimize import minimize
+
+
 # user
 # log p(y; θ) = ½ (log|Λ| − log|Λ_post| + bᵀμ − Σ_n (y_n² / σ_n² + log 2πσ_n²))
 # → ()
@@ -575,13 +577,44 @@ def score(theta):
 
 
 value, slopes = jax.jit(jax.value_and_grad(score))(theta)
+
+names = list(theta)
+
+
+# user
+# the slopes by the logarithm of each setting, for an optimiser that goes downhill
+# (4,) → (), (4,)
+def cost(log_theta):
+    return -score(dict(zip(names, jnp.exp(log_theta), strict=True)))
+
+
+downhill = jax.jit(jax.value_and_grad(cost))
+start = np.log(list(theta.values()))
+# the buoy's thermometer is not better than 0.02 °C
+free, floor = (None, None), (np.log(0.02), None)
+found = minimize(downhill, start, jac=True, bounds=[free, free, floor, floor])
+best = dict(zip(names, np.exp(found.x), strict=True))
+print(best)  # 0.32 °C, 25 days, 0.02 °C, 0.42 °C
 ```
 
-With the first guesses this is the same number as the dense formula of chapter 3, to ten digits.
+With the first guesses this is the same number as the dense formula of chapter 3, to ten digits. For the 26 years we call the same function with more days, and with one offset per year, since the satellites changed.
 :::
 
 (gp-chain-result)=
 ## What we get
+
+| Setting | Symbol | These two years | All 26 years | Unit |
+|:--|:--|--:|--:|:--|
+| Size of the anomaly | $\sigma$ | 0.32 (0.24 to 0.43) | 0.53 (0.46 to 0.62) | °C |
+| Memory | $\tau$ | 25 (14 to 45) | 95 (71 to 127) | days |
+| Noise of the buoy | $\sigma_\text{b}$ | 0.02 | 0.02 | °C |
+| Noise of the satellite | $\sigma_\text{s}$ | 0.42 (0.35 to 0.50) | 0.61 (0.59 to 0.64) | °C |
+
+In brackets are two error bars, from the curvature of the score. The noise of the buoy goes as low as we allow it, and we stop it at the accuracy of its thermometer. The fit cannot tell this noise from a small kick of the sea.
+
+A memory of 95 days is longer than the 63 days of [the simple formula](#gp-chain-eq-physics), but it is the same kind of number: a layer of 60 m instead of 40 m would do it.
+
+So which column do we take? The memory belongs to the **sea**, and the long record knows more about it. The noise belongs to the **instrument**, and the satellites of 2012 and 2013 are not the ones of 1998 (0.72 °C up to 2010, and 0.45 °C after). So from now on we use the size and the memory of the 26 years, and the noises of our two years.
 
 ::::{figure}
 :label: fig-gp-chain-result
@@ -591,33 +624,58 @@ With the first guesses this is the same number as the dense formula of chapter 3
 
 {
   "figure": "result",
-  "alt": "Filler: a curve with an error band from autumn 2012 to autumn 2013. With the buoy alone, the band opens to its full width in the silent months. With the satellite it is narrower"
+  "alt": "The anomaly with its error band from autumn 2012 to autumn 2013. With the buoy alone, the band opens widely in the silent months. With the satellite it stays about half as wide, and the sea is warmer than usual by 0.1 to 0.6 °C"
 }
 :::
 
-FILLER. The silence with the buoy, with the satellite and with both.
+The silence with the buoy, with the satellite and with both. Choose "Satellite" to see the buoy that it was not shown.
 ::::
 
-One thing we already know without any fit. In the middle of the silence, the nearest day of the buoy is 86 days away. With a memory of 30 days, only $e^{-86 / 30} = 6$ % of its anomaly is left. So with the buoy alone the best guess goes back to the usual temperature of the season, and the error bar opens to the full $\sigma$. All that we know there has to come from the satellite.
+With the buoy alone, the error bar in the middle of the silence is 0.45 °C, which is most of the 0.53 °C that we would have without any reading. The nearest day of the buoy is 86 days away, and only $e^{-86 / 95} = 40$ % of its anomaly is left by then. The 20 nights of the satellite bring the error bar down to 0.20 °C. The sea was probably warmer than usual for the whole time, by 0.4 °C on average.
 
-| Setting | Symbol | Best value | Unit |
-|:--|:--|--:|:--|
-| Size of the anomaly | $\sigma$ | ▢▢ | °C |
-| Memory | $\tau$ | ▢▢ | days |
-| Noise of the buoy | $\sigma_\text{b}$ | ▢▢ | °C |
-| Noise of the satellite | $\sigma_\text{s}$ | ▢▢ | °C |
+(gp-chain-test)=
+### Can we trust it?
 
-To see if we can trust the map, we need silent days for which we know the answer. So we will hide stretches of good days of the buoy, on which the satellite kept working, and predict them:
+For this we need silent days for which we know the answer. So we take the other years of the buoy, from 1998 to 2023, hide a stretch of good days, predict it, and go on to the next stretch. The size and the memory come from the other half of the record (up to 2010, or after), and the offset and the noise of the satellite from the days around it.
 
-| We use | 10 hidden days | 30 hidden days | 90 hidden days | Inside two error bars |
-|:--|--:|--:|--:|--:|
-| Only the season | ▢▢ °C | ▢▢ °C | ▢▢ °C | — |
-| A straight line across the gap | ▢▢ °C | ▢▢ °C | ▢▢ °C | — |
-| The chain, buoy alone | ▢▢ °C | ▢▢ °C | ▢▢ °C | ▢▢ % |
-| The chain, satellite alone | ▢▢ °C | ▢▢ °C | ▢▢ °C | ▢▢ % |
-| The chain, both | ▢▢ °C | ▢▢ °C | ▢▢ °C | ▢▢ % |
+::::{figure}
+:label: fig-gp-chain-hidden
 
-We expect the straight line to do well for 10 days and badly for 90, and we would like to know how long a silence has to be before a poor satellite is worth having.
+:::{anywidget} figures/chain.mjs
+:css: figures/start.css
+
+{
+  "figure": "hidden",
+  "alt": "Typical error against the length of the silence, from 5 to 180 days. The season alone stays at 0.54 °C and the satellite alone at 0.35 °C. The buoy alone grows from 0.09 to 0.35 °C, on top of a straight line across the gap. Both instruments together follow the buoy up to 90 days and then stay lower, at 0.29 °C"
+}
+:::
+
+Drag to change the length of the silence. The dashed line is what you would draw with a ruler.
+::::
+
+| We use | 10 hidden days | 30 | 90 | 180 | Inside two error bars |
+|:--|--:|--:|--:|--:|--:|
+| Only the season | 0.54 °C | 0.54 °C | 0.54 °C | 0.51 °C | — |
+| A straight line across the gap | 0.12 °C | 0.20 °C | 0.28 °C | 0.35 °C | — |
+| The chain, satellite alone | 0.34 °C | 0.34 °C | 0.36 °C | 0.35 °C | 90 to 91 % |
+| The chain, buoy alone | 0.12 °C | 0.20 °C | 0.28 °C | 0.35 °C | 93 to 96 % |
+| The chain, both | 0.12 °C | 0.19 °C | 0.28 °C | 0.29 °C | 92 to 94 % |
+| Stretches | 732 | 238 | 73 | 32 | |
+
+There are three things to learn from this table:
+
+1. **With one instrument, the chain draws a straight line.** The gaps are not much longer than the memory, and then the best guess between two known days is almost the line between them. What we get on top is an honest error bar, which a ruler doesn't have.
+2. **The poor instrument needs a long silence to be worth it.** Up to 90 days the gain is 0.01 °C or less. At 180 days, about the length of our silence, the error goes from 0.35 to 0.29 °C. With 32 stretches this is only just more than chance (the gain is between 0.00 and 0.11 °C).
+3. **The error bars are a bit too small when the satellite is in.** Two of them should hold 95 % of the days, and they hold 92 or 93 % when the silence is a month or longer.
+
+The second and the third probably have the same reason, which is that [A2](#gp-chain-a2) is not true for this satellite. If we take the buoy off, two nights in a row still look alike (their correlation is 0.43), and it is 0.15 to 0.2 for nights that are one or two weeks apart. So ten nights are not ten independent opinions, but our additions count them as if they were.
+
+One more warning from the same test. If we use the settings of the two years, the chain with the buoy alone is worse than the ruler: 0.34 against 0.28 °C at 90 days. A memory that is too short pulls the guess back to the usual temperature too early.
+
+:::{dropdown} Where the numbers come from
+
+The data, the fits and the figures are in [geobench](https://github.com/jejjohnson/geobench/tree/main/reports/gp-markov-chain), tracked with DVC. The buoy is from PMEL and the satellite is AVHRR Pathfinder 5.3, the pixel over the buoy at night with a quality of 4 or 5. The errors are over all hidden days of a length, and the ranges are from drawing the stretches again, 2,000 times.
+:::
 
 (gp-chain-cost)=
 ## What it costs
@@ -628,9 +686,9 @@ We expect the straight line to do well for 10 days and badly for 90, and we woul
 | Numbers in the matrix, our 731 days | 534,361 | 1,461 |
 | Numbers in the matrix, ten years of hourly readings | $7.7 \times 10^9$ | 175,319 |
 | Memory for these ten years | 61 GB | 1.4 MB |
-| Time for one score, our 731 days | ▢▢ | ▢▢ |
+| Time for one score, our 731 days | 12 ms | 0.3 ms |
 
-The memory is counted for the matrix only, with 8 bytes per number.
+The memory is counted for the matrix only, with 8 bytes per number. The times are for one core with NumPy, and the 0.3 ms include the slopes and the error bars.
 
 (gp-chain-breaks)=
 ## When the assumptions break
@@ -639,7 +697,7 @@ The memory is counted for the matrix only, with 8 bytes per number.
 |:--|:--|:--|
 | [A1](#gp-chain-a1), one day of memory | the anomaly is smooth, so its direction matters too (a Matérn-3/2) | a chain of pairs, value and slope: three diagonals of $2 \times 2$ blocks, as in [the introduction](#gp-start-step-6) |
 | [A1](#gp-chain-a1), one day of memory | a slow and a fast part add up | two chains, stacked, which is in 4.3 in [chapter 4](#gp-ch4) |
-| [A2](#gp-chain-a2), independent errors | the satellite is wrong for days in a row | give its error a chain of its own, and stack that too |
+| [A2](#gp-chain-a2), independent errors | the satellite is wrong for days in a row ([ours is](#gp-chain-test)) | give its error a chain of its own, and stack that too |
 | [A2](#gp-chain-a2), a known offset | we don't know by how much the satellite reads colder | one more unknown. It touches all satellite nights, so it adds a full row to the matrix |
 
 There is one more way to break it, and it happens to careful people. The chain is the **sea**, not the readings. If we add the noise first and then invert, $(\mat{K} + \sigma_\text{b}^2 \mat{I})^{-1}$ has no zeros at all. This makes sense: a noisy reading of yesterday doesn't tell us all there is to know about yesterday, so the day before can still help. So keep the hidden temperature in the model, put the chain on it, and let the readings add to it.
@@ -658,6 +716,8 @@ There is one more way to break it, and it happens to careful people. The chain i
 ## What to take away
 
 We didn't change the model, we changed the question. The covariance asks which days vary together, and the answer is all of them. The precision asks which days still have something to tell each other, and the answer is only the neighbours. In this form, learning is adding, a gap is an addition that we don't make, and a second instrument is a second addition.
+
+This makes long records cheap, and for a slow sea we need them: two years were not enough to find a memory of three months. And the addition is only as honest as the noise that we divide by. Our satellite repeats its errors for days, so it was worth less than it claimed.
 
 What we pay for it is that the error bars are no longer on the table. For a chain, one sweep back gets them. On a map the neighbours go around in circles, and this is what the rest of the chapter is about.
 
