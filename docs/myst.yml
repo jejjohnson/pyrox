@@ -105,6 +105,8 @@ project:
                   title: "3.1 Exact regression"
                 - file: notebooks/gp_derivatives.ipynb
                   title: "3.2 Predicting and observing gradients"
+                - file: gp/gp_grid.md
+                  title: "3.3 Kronecker on a full grid"
                 - file: gp/gp_sums.md
                   title: "3.4 Trend + season + space"
             - title: "4 · Precision"
