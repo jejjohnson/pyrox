@@ -354,7 +354,7 @@ One number for 2,608 places. With the first guesses it is $0.91^2$ cm², so the 
 :::{admonition} Tip: noise that is related between neighbours
 :class: tip dropdown
 
-If the errors of neighbouring readings are related, but in the same way everywhere, then the noise is a stationary process too. It has a variance $n_j$ for each wave, and we write $s_j + n_j$ where we had $s_j + \sigma_\varepsilon^2$. Nothing else changes, and nothing costs more. In 5.3 of [chapter 5](#gp-ch5) the noise is red, and this is how it is done there. What does **not** work is a noise that is larger in some places than in others, since then the places are no longer alike.
+If the errors of neighbouring readings are related, but in the same way everywhere, then the noise is a stationary process too. It has a variance $n_j$ for each wave, and we write $s_j + n_j$ where we had $s_j + \sigma_\varepsilon^2$. Nothing else changes, and nothing costs more. In [5.3](#gp-spectral-grids) the noise is red, and this is how it is done there. What does **not** work is a noise that is larger in some places than in others, since then the places are no longer alike.
 :::
 
 :::{dropdown} Code: the best guess and its error bar
@@ -632,7 +632,7 @@ The third row is the one that you will meet first. Sentinel-6 flew over this tra
 |:--|:--|
 | Even, complete, and really a ring: longitudes, hours of the day, days of the year | this page, and it is exact |
 | Even and complete, and much longer than the reach | this page, and [mind the ends](#gp-fft-step-5) |
-| A complete grid in two dimensions, or a sum of several signals | the same idea with a 2-D FFT, [5.3](#gp-spectral-grids) |
+| A complete grid in two dimensions, or a sum of several signals | the same idea with a 2-D FFT, in [5.3](#gp-spectral-grids) |
 | A spectrum with peaks that you want to find and continue into the future | [5.2, spectral mixtures](../notebooks/spectral_kernel_models.ipynb) |
 | Smooth and scattered | [the walkthrough of the spectral form](#gp-spectral), with its map of the tropical Pacific |
 | One long record with gaps | a [Kalman filter](#gp-state-space) or [a chain](#gp-ch4) |
