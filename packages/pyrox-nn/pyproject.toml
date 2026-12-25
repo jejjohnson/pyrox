@@ -22,7 +22,7 @@ classifiers = [
 dependencies = [
     "pyrox",
     "gaussx-linalg>=0.11.2",
-    "kernellib>=0.0.24",
+    "kernellib>=0.0.26",
     "lineax>=0.1.1",
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
@@ -67,7 +67,7 @@ Repository = "https://github.com/jejjohnson/pyrox"
 # pyrox-gp's and pyrox-lgm's sources (one version per package across the workspace).
 # One tag for every gaussx package: they import each other from the same commit.
 gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-linalg-v0.11.2", subdirectory = "packages/gaussx-linalg" }
-kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.24" }
+kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.26" }
 # The curvature, evidence and prior-precision search of `last_layer_laplace`,
 # at the v0.1.2 release, in step with pyrox-gp's, pyrox-lgm's and
 # pyrox-ssm's sources.
