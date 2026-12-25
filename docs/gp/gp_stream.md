@@ -734,7 +734,7 @@ This is one large tsunami and one small one, from the same place. The two limits
 
 The memory is counted with 8 bytes per number: $N^2$ for the dense matrix, two blocks of $30 \times 30$ per step for the precision, and $30 + 30^2$ for one note. After 19 years, the note is still 7.4 kB. The times are for our filter in NumPy, on one core. A reading comes every 15 seconds, so one core could listen to almost a million recorders. We did not run the other two on all 19 days.
 
-The cost of the filter is in the state. One step multiplies matrices of $D \times D$, so it grows with $D^3$, and a state of a few hundred numbers is already slow. This is what limits this form on a map, which is the subject of 6.3 in [this chapter](#gp-ch6).
+The cost of the filter is in the state. One step multiplies matrices of $D \times D$, so it grows with $D^3$, and a state of a few hundred numbers is already slow. This is what limits this form on a map, which is the subject of [6.3](#gp-coast).
 
 (gp-stream-breaks)=
 ## When the assumptions break
@@ -757,7 +757,7 @@ There is also a danger that comes from the computer. In [Eq. %s](#gp-stream-eq-u
 | One series that is finished, with gaps or several instruments | [the precision of a chain](#gp-chain), or this page with the way back |
 | One long, finished series, and you want the settings with their uncertainty | [the walkthrough of the state-space form](#gp-state-space) |
 | A finished series without gaps on an even grid | [the FFT](#gp-fft) |
-| Many series at once | [many sites](../notebooks/ssm/ssm_hierarchical_sites.ipynb), or 6.3 for a map |
+| Many series at once | [many sites](../notebooks/ssm/ssm_hierarchical_sites.ipynb), or [6.3](#gp-coast) for a map |
 
 (gp-stream-end)=
 ## What to take away
