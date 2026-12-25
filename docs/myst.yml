@@ -121,6 +121,8 @@ project:
                     - file: gp/gp_precision_reference.md
                 - file: gp/gp_areas.md
                   title: "4.2 Areas"
+                - file: gp/gp_spacetime.md
+                  title: "4.3 Space × time"
             - title: "5 · Spectral"
               children:
                 - file: gp/gp_spectral.md
