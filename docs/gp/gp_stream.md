@@ -667,14 +667,14 @@ It should be inside two error bars in 95 % of the cases. At our own recorder it 
 
 ### Two earthquakes
 
-Now we let all three run from 2 March until the wave has passed, and count how often they ring. For the tide table we use the same 3 cm as for the cubic curve.
+Now we let all three run from 2 March until the wave has passed, and count how often they ring. For the tide table we use the same 3 cm as for the cubic curve, and it starts on 6 March. A method that is already ringing in the hour before the shaking or the wave has not found it, and this is why the tide table finds so few. It is often wrong by 3 cm all day.
 
 | Recorders that ring, out of 19 | Tide table | Cubic curve | Filter |
 |:--|--:|--:|--:|
-| For the shaking of 11 March | 16 | 13 | **0** |
-| For the tsunami of 11 March | 19 | 19 | 19 |
+| For the shaking of 11 March | 6 | 13 | **0** |
+| For the tsunami of 11 March | 8 | 19 | 19 |
 | For the tsunami of 9 March | 1 | 0 | **6** |
-| For nothing, all recorders together | 90 times | **0 times** | 3 times |
+| For nothing, all recorders together | 103 times in 100 days | **0 times** in 175 days | 3 times in 175 days |
 | Time of the first ring at our recorder | — | 14:59:00 | **14:57:30** |
 | Error of the first crest, median | 1.5 cm | 7.7 cm | **0.4 cm** |
 
@@ -699,9 +699,9 @@ Now we let all three run from 2 March until the wave has passed, and count how o
 Every dot is one recorder and one alarm of the filter. Tap a dot to see the wave there, and then switch to 9 March (the empty circles are the alarms of 11 March).
 ::::
 
-**For nothing.** Three alarms in 175 days of listening are left. In two of them the reading really jumps, by 1.2 and 1.7 cm within half a minute, and it doesn't come back. This is a fault of the sensor and not of the sea. We don't know what the third one is.
+**For nothing.** Three alarms of the filter are left. In two of them the reading really jumps, by 1.2 and 1.7 cm within half a minute, and it doesn't come back. This is a fault of the sensor and not of the sea. We don't know what the third one is.
 
-Without the ripples in the model there are 7 of them, and one recorder rings for the shaking. (But it also finds the wave of 9 March at 8 recorders and not at 6, since it is more nervous in general.)
+Without the ripples in the model there are 7 of them, and 3 recorders ring for the shaking or in the hours after it, before the wave can be there. (But it also finds the wave of 9 March at 8 recorders and not at 6, since it is more nervous in general.)
 
 ### The hours after
 
