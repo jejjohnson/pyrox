@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.3](https://github.com/jejjohnson/pyrox/compare/pyrox-lgm-v0.2.2...pyrox-lgm-v0.2.3) (2026-12-25)
+
+
+### Features
+
+* **ssm:** a temporal gp observed through time averages ([#686](https://github.com/jejjohnson/pyrox/issues/686)) ([fb76729](https://github.com/jejjohnson/pyrox/commit/fb76729728b266d40b3bc0b5fc31c0e155ec372c)), refs [#653](https://github.com/jejjohnson/pyrox/issues/653) [#654](https://github.com/jejjohnson/pyrox/issues/654)
+
+
+### Bug Fixes
+
+* **lgm:** keep a grid SPDE sparse inside Kronecker and Replicate ([#681](https://github.com/jejjohnson/pyrox/issues/681)) ([06a5969](https://github.com/jejjohnson/pyrox/commit/06a596967a1cc86dee195bfdb258ba35d46e8cd3))
+
 ## [0.2.2](https://github.com/jejjohnson/pyrox/compare/pyrox-lgm-v0.2.1...pyrox-lgm-v0.2.2) (2026-12-05)
 
 

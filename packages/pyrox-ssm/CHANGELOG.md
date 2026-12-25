@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.6](https://github.com/jejjohnson/pyrox/compare/pyrox-ssm-v0.2.5...pyrox-ssm-v0.2.6) (2026-12-25)
+
+
+### Features
+
+* **ssm:** a temporal gp observed through time averages ([#686](https://github.com/jejjohnson/pyrox/issues/686)) ([fb76729](https://github.com/jejjohnson/pyrox/commit/fb76729728b266d40b3bc0b5fc31c0e155ec372c)), refs [#653](https://github.com/jejjohnson/pyrox/issues/653) [#654](https://github.com/jejjohnson/pyrox/issues/654)
+
 ## [0.2.5](https://github.com/jejjohnson/pyrox/compare/pyrox-ssm-v0.2.4...pyrox-ssm-v0.2.5) (2026-12-05)
 
 
