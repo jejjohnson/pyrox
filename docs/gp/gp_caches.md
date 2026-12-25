@@ -515,7 +515,7 @@ The error of this is easy to remember. An error bar from $S$ misses is off by ab
 | Random draws for the explained part, then subtract [@gyger2024] | 481 | 160 | 42 |
 | Spread of the misses, [Eq. %s](#gp-caches-eq-spread) | 54 | 19 | 6 |
 
-The misses are also a cache. Each one is a pretend ocean plus one vector of weights, $\mat{A}^{-1} \vect{y}_{0,s}$. If we can evaluate the pretend ocean anywhere, as in [8.2](#gp-ch8), then we can keep these $S$ vectors and get an error bar for any place later on.
+The misses are also a cache. Each one is a pretend ocean plus one vector of weights, $\mat{A}^{-1} \vect{y}_{0,s}$. If we can evaluate the pretend ocean anywhere, as in [8.2](#gp-pathwise), then we can keep these $S$ vectors and get an error bar for any place later on.
 
 :::{admonition} When are random signs the right choice?
 :class: tip dropdown
@@ -738,9 +738,9 @@ The times are for one core. Each way also needs the covariances between the plac
 | Error bars at a handful of places | one solve for each |
 | Error bars at many places, and they must not be too small | Lanczos steps, compared with a few exact solves |
 | Error bars at many places, a few percent off is fine | the spread of 100 misses |
-| Samples, or questions about the whole map | you need the misses anyway: [7.2](#gp-matheron) and [8.2](#gp-ch8) |
+| Samples, or questions about the whole map | you need the misses anyway: [7.2](#gp-matheron) and [8.2](#gp-pathwise) |
 | Places far apart, and no way to draw from the prior | random signs |
-| You stop the solver early, and want to know what this costs you | [8.6](#gp-ch8) |
+| You stop the solver early, and want to know what this costs you | [8.6](#gp-stopping) |
 
 (gp-caches-end)=
 ## What to take away
