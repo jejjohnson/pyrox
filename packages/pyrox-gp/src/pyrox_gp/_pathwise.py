@@ -204,13 +204,24 @@ class PathwiseSampler(eqx.Module):
             in_features=X.shape[1],
             dtype=X.dtype,
         )
-        prior_train = evaluate_rff_cosine_paths(
-            X,
-            variance=variance,
-            lengthscale=lengthscale,
-            omega=omega,
-            phase=phase,
-            weights=feature_weights,
+
+        # One path at a time: all of them at once need S · N · F numbers,
+        # 12 GB for 100 paths with 1,024 features at 15,000 inputs.
+        def at_train(
+            basis: tuple[Float[Array, "D F"], Float[Array, " F"], Float[Array, " F"]],
+        ) -> Float[Array, " N"]:
+            omega_s, phase_s, weights_s = basis
+            return evaluate_rff_cosine_paths(
+                X,
+                variance=variance,
+                lengthscale=lengthscale,
+                omega=omega_s[None],
+                phase=phase_s[None],
+                weights=weights_s[None],
+            )[0]
+
+        prior_train = jax.lax.map(
+            jax.checkpoint(at_train), (omega, phase, feature_weights)
         )
         mean_train = _broadcast_mean(self.conditioned_gp.prior.mean_fn, X)
         # Matheron requires Cov(eps_tilde) to match the diagonal added to
