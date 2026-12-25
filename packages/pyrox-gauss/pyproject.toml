@@ -22,8 +22,8 @@ classifiers = [
 # No pyrox: the distributions take every argument they need and use nothing
 # from the bridge (tests/test_gauss_import_guard.py).
 dependencies = [
-    "gaussx-infer>=0.10.0",
-    "gaussx-linalg>=0.10.0",
+    "gaussx-infer>=0.11.3",
+    "gaussx-linalg>=0.11.1",
     "numpyro>=0.21",
     "jax>=0.10.1",
     "equinox>=0.13.8",
@@ -39,8 +39,8 @@ Repository = "https://github.com/jejjohnson/pyrox"
 # Not on PyPI yet; resolve the release tag from GitHub, in step with the
 # other members' sources (one version per package across the workspace).
 # One tag for every gaussx package: they import each other from the same commit.
-gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", rev = "55edecaf78da5175cf5d151382f50e1a5214f17f", subdirectory = "packages/gaussx-infer" }
-gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", rev = "55edecaf78da5175cf5d151382f50e1a5214f17f", subdirectory = "packages/gaussx-linalg" }
+gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-infer-v0.11.3", subdirectory = "packages/gaussx-infer" }
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-infer-v0.11.3", subdirectory = "packages/gaussx-linalg" }
 
 [build-system]
 requires = ["hatchling>=1.27"]

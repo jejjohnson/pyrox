@@ -23,8 +23,8 @@ classifiers = [
 # need nothing from the sibling packages (tests/test_ssm_import_guard.py).
 dependencies = [
     "pyrox",
-    "gaussx-infer>=0.10.0",
-    "gaussx-linalg>=0.10.0",
+    "gaussx-infer>=0.11.3",
+    "gaussx-linalg>=0.11.1",
     "pyrox-gauss",
     "equinox>=0.13.8",
     "lineax>=0.1.1",
@@ -55,8 +55,8 @@ Repository = "https://github.com/jejjohnson/pyrox"
 # Not on PyPI yet; resolve the release tag from GitHub, in step with the
 # other members' sources (one version per package across the workspace).
 # One tag for every gaussx package: they import each other from the same commit.
-gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", rev = "55edecaf78da5175cf5d151382f50e1a5214f17f", subdirectory = "packages/gaussx-infer" }
-gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", rev = "55edecaf78da5175cf5d151382f50e1a5214f17f", subdirectory = "packages/gaussx-linalg" }
+gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-infer-v0.11.3", subdirectory = "packages/gaussx-infer" }
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-infer-v0.11.3", subdirectory = "packages/gaussx-linalg" }
 # `markov_implicit_adjoint` is built on `argminax.adjoint.safe_implicit_adjoint`,
 # and the Markov strategies' loop is `argminax.solve.site_fixed_point` (since
 # v0.0.10; its evidence is gaussx v0.8.3's `site_evidence_correction`), at the

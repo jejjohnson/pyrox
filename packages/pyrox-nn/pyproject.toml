@@ -21,7 +21,7 @@ classifiers = [
 ]
 dependencies = [
     "pyrox",
-    "gaussx-linalg>=0.10.0",
+    "gaussx-linalg>=0.11.1",
     "kernellib>=0.0.24",
     "lineax>=0.1.1",
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
@@ -66,7 +66,7 @@ Repository = "https://github.com/jejjohnson/pyrox"
 # Neither is on PyPI yet; resolve the release tags from GitHub, in step with
 # pyrox-gp's and pyrox-lgm's sources (one version per package across the workspace).
 # One tag for every gaussx package: they import each other from the same commit.
-gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", rev = "55edecaf78da5175cf5d151382f50e1a5214f17f", subdirectory = "packages/gaussx-linalg" }
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-infer-v0.11.3", subdirectory = "packages/gaussx-linalg" }
 kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.24" }
 # The curvature, evidence and prior-precision search of `last_layer_laplace`,
 # at the v0.1.2 release, in step with pyrox-gp's, pyrox-lgm's and
