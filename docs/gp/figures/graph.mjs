@@ -204,7 +204,7 @@ function section(box, alt) {
 
 // ---- readings that were hidden and predicted, on 20 other nights
 function hidden(box, alt) {
-  const ROWS = [["two", "Two separate maps"], ["cut", "Neighbours, two graphs"], ["water", "Neighbours"], ["patterns_99.9", `${count(DATA.kept[2])} patterns`], ["patterns_99", `${DATA.kept[1]} patterns`], ["patterns_95", `${DATA.kept[0]} patterns`], ["straight", "Straight distance"]]; let kind = "cloud";
+  const ROWS = [["two", "Two separate maps"], ["cut", "Two separate graphs"], ["water", "Neighbours"], ["patterns_99.9", `${count(DATA.kept[2])} patterns`], ["patterns_99", `${DATA.kept[1]} patterns`], ["patterns_95", `${DATA.kept[0]} patterns`], ["straight", "Straight distance"]]; let kind = "cloud";
   const p = plot(make("div", box), alt, (W) => { const parts = kind === "open" ? [["open", "f3"]] : [[`${kind}_pacific`, "f4"], [`${kind}_gulf`, "f1"]], L = W < 420 ? 128 : 160, H = 34 * ROWS.length + 44, X = (v) => L + ((W - L - 16) * v) / 2.5; let s = ""; for (const v of [0, 0.5, 1, 1.5, 2, 2.5]) s += `<line x1="${X(v)}" x2="${X(v)}" y1="4" y2="${H - 40}" stroke="var(--rule)"/>` + text(X(v), H - 24, num(v, 1)); s += text((L + W) / 2, H - 6, "error of the hidden readings, °C");
     ROWS.forEach(([k, w], r) => { const y = 21 + 34 * r; s += text(L - 10, y + 4, w, "end"); const v = parts.map(([g]) => DATA.hidden[g][k].rmse); if (v.length > 1) s += `<line x1="${X(v[0])}" x2="${X(v[1])}" y1="${y}" y2="${y}" stroke="var(--muted)" stroke-width="2"/>`; parts.forEach(([, c], q) => (s += dot(X(v[q]), y, c, 6))); }); return [H, s]; });
   const WORDS = { strip: "200 km of coast, out to 100 km. ", cloud: "400 km of coast, out to 300 km. ", open: "Squares of 200 km in the open Pacific and south of the cape. " };
