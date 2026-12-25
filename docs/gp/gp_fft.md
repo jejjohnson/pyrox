@@ -2,7 +2,7 @@
 title: "5.1 · A periodic grid: solve by FFT"
 subtitle: "Gaussian processes · the spectral form"
 short_title: "5.1 Solve by FFT"
-description: "One satellite pass from Kamchatka to Antarctica, 2,608 readings without a gap: why the FFT turns the big solve into one division per wave, why the posterior mean is a filter that nobody had to design, and what goes wrong at the two ends."
+description: "One satellite pass from Kamchatka to Antarctica, 2,608 readings without a gap: why the FFT turns the big solve into one division per wave, why the posterior mean is a filter that nobody had to design, what goes wrong at the two ends, and how the filter does against five other satellites."
 label: "gp-fft"
 date: "2026-12-25"
 keywords: ["Gaussian processes", "FFT", "circulant matrix", "Toeplitz matrix", "Whittle likelihood", "filter", "altimetry", "Sentinel-6", "gaussx"]
@@ -10,11 +10,7 @@ keywords: ["Gaussian processes", "FFT", "circulant matrix", "Toeplitz matrix", "
 
 +++ {"part": "abstract"}
 
-:::{warning} This is a draft, to judge the format
-The equations and the counts are real, and the code runs. The first figure shows the real readings, and the next four are exact calculations. Figures in a dashed frame marked **FILLER** show invented readings, and ▢▢ stands for a result that we don't have yet. Nothing has been fitted.
-:::
-
-If a record is evenly spaced, has no gaps and closes into a ring, then the waves of the Fourier transform don't mix. The big system of equations falls apart into one division per wave, and the FFT takes us there and back. The best guess turns out to be a filter, the kind you would use to smooth a noisy record, but here the model chooses its shape. A satellite pass is even and complete, but it is not a ring. So we also look at what happens when we pretend that it is, how far from the ends this matters, and how to get the exact answer anyway.
+If a record is evenly spaced, has no gaps and closes into a ring, then the waves of the Fourier transform don't mix. The big system of equations falls apart into one division per wave, and the FFT takes us there and back. The best guess turns out to be a filter, the kind you would use to smooth a noisy record, but here the model chooses its shape. A satellite pass is even and complete, but it is not a ring. So we also look at what happens when we pretend that it is, how far from the ends this matters, and how to get the exact answer anyway. On 27,160 crossings with other satellites, the filter that comes out of three fitted numbers is as good as the one that experts tuned for the archive.
 
 +++
 
@@ -186,7 +182,7 @@ with independent errors of one size $\sigma_\varepsilon$.
 
 The even steps are not quite true. The satellite moves over a slightly flattened, turning Earth, so its steps are between 6.16 and 6.24 km long. We take 6.21 km for all of them.
 
-Until we have fitted the settings, all numbers below use first guesses: $\sigma = 10$ cm, $\ell = 100$ km and $\sigma_\varepsilon = 2$ cm.
+We fit the settings at the end. Until then, all numbers below use first guesses: $\sigma = 10$ cm, $\ell = 100$ km and $\sigma_\varepsilon = 2$ cm.
 
 (gp-fft-step-1)=
 ### Step 1: On a ring, one row is enough
@@ -342,7 +338,7 @@ The fraction is between 0 and 1, and it is the slider of our equaliser. Where th
 The same filter, seen twice: as a share of each wave, and as the weights of a moving average. Raise the noise, and the average gets wider.
 ::::
 
-With our first guesses, a wave of 67 km is cut in half. The archive's filter does this at about 70 km. That the two are so close is luck, since we have not fitted anything. But they come from different places. Someone chose the archive's filter once, for every ocean and every season. Ours follows from three numbers that we can estimate from the readings, and if the sea gets rougher or the radar gets better, it moves by itself.
+With our first guesses, a wave of 67 km is cut in half. The archive's filter does this at about 70 km. They are close, but they come from different places. Someone chose the archive's filter once, for every ocean and every season. Ours follows from three numbers that we can estimate from the readings, and if the sea gets rougher or the radar gets better, it moves by itself.
 
 Look at the right side of the figure too. The covariance reaches over hundreds of kilometres, but the best guess listens only to the readings within about 60 km. Once we know the near ones, the far ones have little to add. This will save us at the two ends.
 
@@ -395,6 +391,8 @@ $$ (gp-fft-eq-score)
 
 The readings enter only through $|\hat{y}_j|^2$, the power of each wave. This is the {term}`periodogram <Periodogram>`, the plot that every oceanographer makes first. So we compute it once and put the readings away. Then each score is one FFT of $\vect{c}$ and one sum.
 
+One detail matters when we fit. Wave 0 is the mean of the record, and we have taken it off, so its power is 0. The model expects a lot of power there, and it would shrink the sea to explain why it finds none. So for the fits we start the sum at $j = 1$. On one pass this hardly matters, but over a whole summer of passes it moves the size and the reach by three error bars.
+
 There is a nice way to read this. Fitting a Gaussian process on a ring means drawing a smooth curve $s_j + \sigma_\varepsilon^2$ through the periodogram, where the second term stops the curve from being too high everywhere. The flat part on the right is the noise, and it sets $\sigma_\varepsilon$. The bend sets the reach. If you have ever fitted a slope and a noise floor to an altimeter spectrum by eye, then you have done this already.
 
 ::::{figure}
@@ -405,11 +403,11 @@ There is a nice way to read this. Fitting a Gaussian process on a ring means dra
 
 {
   "figure": "score",
-  "alt": "Filler: the periodogram of invented readings as dots, falling from long to short waves and flat at the end, with the curve of the model through it"
+  "alt": "The periodogram of the pass as dots, averaged over nearby waves. It falls from 10,000 cm² at the longest waves to about 5 cm² below 30 km, where it is flat. The curve of the model goes through the dots when the reach is 82 km and the noise 2.3 cm"
 }
 :::
 
-FILLER. Move the reach and the noise until the curve goes through the dots.
+Move the reach and the noise until the curve goes through the dots. The size stays at 10 cm for our pass, and at 8.2 cm for the summer.
 ::::
 
 The gradient is safe here. In [3.3](#gp-grid-step-5) we had to keep autodiff away from the eigenvectors, because they moved with the settings. On a ring they are always the same waves, so there is nothing to differentiate.
@@ -496,9 +494,9 @@ What can we do about it? There are three ways.
 **Output:** the best guess with both ends open, as exact as we like.
 :::
 
-On our pass this takes **5** rounds with the help of the ring, to ten digits. Without it, conjugate gradients need 316.
+On our pass this takes **5** rounds with the help of the ring, to ten digits. Without it, conjugate gradients need more than 300.
 
-The score is a bit less lucky. The products give us the first term of [Eq. %s](#gp-fft-eq-score), but not the determinant. The good news is that the error of the ring's determinant stays about the same while the record gets longer, since there are never more than two ends. With our first guesses it is 1.5 nats, for a score of several thousand. How far this moves the settings is something that we have to test.
+The score is a bit less lucky. The products give us the first term of [Eq. %s](#gp-fft-eq-score), but not the determinant. The good news is that the error of the ring's determinant stays about the same while the record gets longer, since there are never more than two ends. With our first guesses it is 1.5 nats, for a score of several thousand. We also climbed the exact score, dense and with both ends open, and the best settings moved by less than a tenth of their error bars: from 10.04 to 10.01 cm, from 82.0 to 81.7 km, and the noise not at all. So for a record of this length we can fit on the ring.
 
 :::{admonition} Don't pull the ends together by hand
 :class: warning
@@ -539,38 +537,64 @@ This agrees with the dense solve to twelve digits.
 
 {
   "figure": "result",
-  "alt": "Filler: noisy readings over 800 km of track as dots, a smooth curve through them with a narrow band"
+  "alt": "Readings over 800 km of the pass as dots, and a smooth curve through them with a narrow band. The curve of the archive's filter lies almost on top of it"
 }
 :::
 
-FILLER. A piece of the pass with the best guess and two error bars.
+The pass with the best guess and two error bars, 800 km at a time. Switch on the archive's filter, and it is hard to tell the two lines apart.
 ::::
 
-| Setting | Symbol | First guess | Best value | Unit |
-|:--|:--|--:|--:|:--|
-| Size of the anomaly | $\sigma$ | 10 | ▢▢ | cm |
-| Reach | $\ell$ | 100 | ▢▢ | km |
-| Noise | $\sigma_\varepsilon$ | 2 | ▢▢ | cm |
-| Wavelength that is cut in half | | 67 | ▢▢ | km |
+We fitted the settings twice. Once on our pass alone, and once on all 697 stretches of that summer in which Sentinel-6 didn't miss a reading for at least 1,000 seconds. Each stretch is a ring of its own, and the scores add up. That is 921,609 readings, and one score of all of them takes a fraction of a second.
 
-Can we trust the filter? The sea doesn't change much within a day, and five other satellites crossed our pass within 24 hours of it, 86 times in total. At each crossing we have a second reading of the same height, with a noise of its own. A good filter should bring us closer to it:
+| Setting | Symbol | First guess | Our pass | Whole summer | Unit |
+|:--|:--|--:|--:|--:|:--|
+| Size of the anomaly | $\sigma$ | 10 | 10.0 ± 0.6 | 8.25 ± 0.03 | cm |
+| Reach | $\ell$ | 100 | 82 ± 5 | 90.8 ± 0.3 | km |
+| Noise | $\sigma_\varepsilon$ | 2 | 2.34 ± 0.04 | 2.409 ± 0.002 | cm |
+| Wavelength that is cut in half | | 67 | 62 | 76 | km |
 
-| Our height at the crossing | Difference from the other satellite | Expected by the model |
-|:--|--:|--:|
-| The raw reading | ▢▢ cm | ▢▢ cm |
-| The archive's filter | ▢▢ cm | — |
-| Our filter, settings from this pass | ▢▢ cm | ▢▢ cm |
-| Our filter, settings from the whole summer | ▢▢ cm | ▢▢ cm |
+The error bars come from the curvature of the score at its top, and they believe the model. The archive's filter cuts at about 70 km, right between our two answers. We also tried other kernels. The Matérn-3/2 is the best one on both: on our pass it beats the Matérn-1/2 by 11 nats, the Matérn-5/2 by 17 and the squared exponential by 62, and over the summer by thousands.
 
-The other satellite is noisy too, and the sea does move a little, so no filter can bring this to zero.
+(gp-fft-crossings)=
+### Does it hold? Ask another satellite
 
-For the ends we do a second test. We cut the pass in the middle, close each half into a ring of its own, and compare the answers at the cut with the ones from the whole pass, where the cut is not an end:
+Can we trust the filter? The sea doesn't change much within a few hours. In that summer, five other satellites (Sentinel-3A and 3B, HY-2B, CryoSat-2 and Jason-3) crossed our 697 stretches 27,160 times within a day of Sentinel-6, and 3,195 times within three hours. At each crossing we have a second reading of the same height, with a noise of its own. A good filter should bring us closer to it.
+
+| Our height at the crossing | Difference, within 3 hours | Within a day | Expected by the model |
+|:--|--:|--:|--:|
+| The raw reading | 3.72 cm | 4.00 cm | 3.41 cm |
+| The archive's filter | 2.95 cm | 3.24 cm | — |
+| Our filter, first guesses | 2.93 cm | 3.21 cm | 2.20 cm |
+| Our filter, settings from our pass | 2.94 cm | 3.23 cm | 2.59 cm |
+| Our filter, settings from the whole summer | **2.92 cm** | **3.19 cm** | 2.62 cm |
+
+The differences are root mean squares. The last column assumes that the sea stands still and that the other satellites are as noisy as ours, so it is the least that we can hope for. Most of what is left is the noise of the other satellite, and no filter of ours can remove that.
+
+There are three things to see here. First, the filter that we got from three fitted numbers is as good as the archive's. With the settings of the summer it is even a little better, by 1 %. This is more than chance (more than three times its error bar), but it is nothing that you would notice on a map. So the reason to do it this way is not a better line. It is that nobody had to choose the cutoff, and that we get an error bar.
+
+Second, the best guess is not picky about the settings. Our first guesses do as well as the settings from the one pass. What they get wrong is the error bar: with a noise of 2 cm they expect 2.20 cm, which is too good to be true.
+
+Third, with fitted settings the error bars are about right for a typical crossing. The root mean square is above the expected value because of a few rough places. If we go by the median of the misses instead, as if they were Gaussian, we get 3.41 cm for the raw reading and 2.59 cm for our filter, next to the expected 3.41 and 2.62 cm. The tails are heavier than the model thinks, which is [A1](#gp-fft-a1) failing: some parts of the ocean are a lot more alive than others.
+
+### And the ends?
+
+We cut each of the 697 stretches in the middle, close each half into a ring of its own, and compare the answers next to the cut with the ones from the whole stretch, where there is no cut:
 
 | Distance from the cut | Ring | Both ends open |
 |:--|--:|--:|
-| 0 to 30 km | ▢▢ cm | ▢▢ cm |
-| 30 to 60 km | ▢▢ cm | ▢▢ cm |
-| more than 60 km | ▢▢ cm | ▢▢ cm |
+| 0 to 30 km | 2.50 cm | 0.60 cm |
+| 30 to 60 km | 0.25 cm | 0.07 cm |
+| 60 to 120 km | 0.03 cm | 0.01 cm |
+
+The right column is not zero, because half of the neighbours are gone and nobody can know what they said. What the ring adds to this is its own fault. In the first 30 km it is as large as the noise of a single reading, and after 60 km it is below a millimetre, as [the table of Step 5](#gp-fft-step-5) said. The conjugate gradients needed 5 rounds on every one of the 1,394 halves.
+
+### What the model gets wrong
+
+Go back to [the periodogram](#fig-gp-fft-score) and switch to the whole summer. With so many waves the dots don't scatter any more, and we see that they don't follow the curve. Between 30 and 60 km there is up to 26 % more power than the model has, and below 15 km there is about a fifth less. So the noise is not equally loud at all wavelengths, and [A3](#gp-fft-a3) is not quite true.
+
+This is a known property of this kind of radar. A small patch that reflects the radar much more strongly than the water around it, somewhere in the large footprint, spoils several readings in a row, and the spectrum gets a hump [@dibarboure2014]. For us this means that a part of the hump is taken for sea, and the error bars don't know it. The repair costs nothing on a ring: give the noise its own variance per wave, as in [the tip of Step 3](#gp-fft-tip-noise). We leave it out here, since from one satellite alone it is hard to say which part of the hump is noise and which is sea.
+
+The long waves don't follow the curve either. The model has about 28 % too much power around 1,000 km and too little in waves that are longer than 3,000 km. The latter are whole ocean basins that are a few centimetres higher than usual. It makes no difference to the filter, since it keeps such long waves anyway, but a [second term with a long reach](#gp-sums) would be the honest way to write it.
 
 (gp-fft-cost)=
 ## What it costs
@@ -581,10 +605,10 @@ For the ends we do a second test. We cut the pass in the middle, close each half
 | Numbers that we store, our 2,608 readings | 6,801,664 | 2,608 |
 | Memory, our 2,608 readings | 54 MB | 21 kB |
 | Memory, one day of this satellite, 48,477 readings | 19 GB | 0.4 MB |
-| Time for one score, our 2,608 readings | ▢▢ | ▢▢ |
-| Time for the exact best guess with two ends | ▢▢ | ▢▢ |
+| Time for one score, our 2,608 readings | 0.29 s | 0.0002 s |
+| Time for the exact best guess with two ends | 0.35 s | 0.003 s |
 
-The memory is counted for the covariance only, with 8 bytes per number. The full day is only there to show the size. It crosses the continents, so in practice it is not one even record.
+The times are from NumPy and SciPy on one core. The memory is counted for the covariance only, with 8 bytes per number. The full day is only there to show the size. It crosses the continents, so in practice it is not one even record.
 
 (gp-fft-breaks)=
 ## When the assumptions break
@@ -616,7 +640,7 @@ The third row is the one that you will meet first. Sentinel-6 flew over this tra
 (gp-fft-end)=
 ## What to take away
 
-On a ring every place is like any other, so waves don't mix, and a Gaussian process is an equaliser with one slider per wave. Its position is $s_j / (s_j + \sigma_\varepsilon^2)$, and nobody has to choose a cutoff.
+On a ring every place is like any other, so waves don't mix, and a Gaussian process is an equaliser with one slider per wave. Its position is $s_j / (s_j + \sigma_\varepsilon^2)$, and nobody has to choose a cutoff. On one summer of altimetry it does as well as the filter of the archive, and it comes with an error bar.
 
 A record with two ends is not a ring. But the best guess listens only to its surroundings, so the mistake stays near the ends. And the ring is still so close to the truth that it helps an iterative solver to the exact answer in a few rounds.
 
@@ -652,3 +676,5 @@ Whittle likelihood
 ::::
 
 Gray's review [@gray2006] has the proofs about circulant and Toeplitz matrices, including why they come so close for long records.
+
+The data, the fits and the figures are in [geobench](https://github.com/jejjohnson/geobench/tree/main/reports/gp-periodic-grid), tracked with DVC. The heights are the along-track sea level of Copernicus Marine [@cmems_l3_sla], June to August 2022, without the archive's smoothing. The fits come from a short NumPy version of the code on this page.
