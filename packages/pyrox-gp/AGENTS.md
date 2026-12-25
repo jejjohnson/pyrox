@@ -15,6 +15,7 @@ private `_*.py` modules, grouped by concept in `docs/capabilities.md`):
 | Protocols | `_protocols.py` (`Kernel` = `kernellib.AbstractKernel`; `Guide`, `Likelihood` re-exported from `pyrox.likelihoods`) | — |
 | Kernels | `_kernels.py` (`_ParameterizedKernel(Parameterized, Kernel)`) | `RBF`; `Matern` for a static structural field |
 | Exact GP | `_models.py` (`GPPrior`, `ConditionedGP`, `gp_factor`, `gp_sample`) | — |
+| Grid with holes | `_grid.py` (one kernel per axis and a mask, over `gaussx_linalg.MaskedOperator` of a `Kronecker`) | `KroneckerGPPrior` |
 | Derivative observations | `_derivative.py` (over `kernellib.derivative_inputs` rows) | `DerivativeIndexed` |
 | Guides | `_guides.py` | `FullRankGuide`, `WhitenedGuide`, `NaturalGuide` |
 | Likelihoods | `_likelihoods.py`, `_warped.py` | `PoissonLikelihood`, `StudentTLikelihood`, `WarpedGaussianLikelihood` |
