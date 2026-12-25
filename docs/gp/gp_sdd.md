@@ -701,7 +701,7 @@ In [Step 4](#gp-sdd-step-4) we moved along the slope of the chosen rows. We coul
 |:--|:--|
 | Less than about 10,000 readings | a factor. It is exact, and gives the score |
 | A grid, a chain or a sparse precision | one of [the four forms](#gp-start). No solver can beat them |
-| A product that is fast by itself, for example with an FFT or [a grid with holes](#gp-ch8) | [conjugate gradients](#gp-ch8). A few rows would not be cheaper than all of them |
+| A product that is fast by itself, for example with an FFT or [a grid with holes](#gp-holes) | [conjugate gradients](#gp-ch8). A few rows would not be cheaper than all of them |
 | Scattered readings of one smooth field | [prepared conjugate gradients](#gp-ch8), with a few hundred readings to prepare |
 | Scattered noisy readings with small features, or many fields in a sum, and time for a few passes only | random rows, this page |
 | You don't know which of the two you have | random rows. There is nothing to prepare, and they come close in both cases after a few passes |

@@ -149,7 +149,7 @@ L2    adverb                  │   │   └── 8  Products instead of facto
 L3  ◐ verb         strategy   │   │       ├── 8.1  Preconditioned CG: mean and evidence
 L3  ✓ verb         model      │   │       ├── 8.2  Pathwise samples: one solve per draw
 L3  ◐ verb         setup      │   │       ├── 8.3  Predicting: caches and stochastic variances
-L3  ○ noun                    │   │       ├── 8.4  A grid with holes: latent Kronecker  ★ ⚒
+L3  ✓ noun         model      │   │       ├── 8.4  A grid with holes: latent Kronecker  ★
 L3  ✓ adverb       strategy   │   │       ├── 8.5  Beyond CG: stochastic dual descent  ★
 L3  ○ adverb       strategy   │   │       └── 8.6  Stopping early: the solver's error as uncertainty  ★ ⚒
                               │   ├── APPROXIMATE THE MODEL
@@ -658,7 +658,7 @@ The chapter covers the mean, the evidence, samples and variances in that order, 
 - CG convergence: ${\Vert \vect{v}_j - \vect{v} \Vert}_{\mat{A}} \le 2 (\frac{\sqrt{\kappa} - 1}{\sqrt{\kappa} + 1})^j {\Vert \vect{v}_0 - \vect{v} \Vert}_{\mat{A}}$ with $\kappa$ the condition number of the (preconditioned) matrix
 - Evidence gradient by probes: $\mathrm{tr}(\mat{A}^{-1} \partial_\theta \mat{A}) \approx \frac{1}{P} \sum_{p=1}^P \vect{z}_p^\top \mat{A}^{-1} (\partial_\theta \mat{A}) \vect{z}_p$
 - Cached mean and LOVE: $\gvect{\alpha} = \mat{A}^{-1} \vect{y}$ once, and $\mat{A}^{-1} \approx \mat{Q} \mat{T}^{-1} \mat{Q}^\top$ from a few Lanczos steps
-- Latent Kronecker: $\mat{K}_{XX} = \mat{P} (\mat{K}_t \otimes \mat{K}_s) \mat{P}^\top$ with $\mat{P}$ selecting the observed cells
+- Latent Kronecker: $\mat{K}_{XX} = \mat{H} (\mat{K}_t \otimes \mat{K}_s) \mat{H}^\top$ with $\mat{H}$ selecting the observed cells
 - The dual problem: $\gvect{\alpha} = \arg\min_{\vect{a}} \frac{1}{2} \vect{a}^\top \mat{A} \vect{a} - \vect{a}^\top \vect{y}$, descended on random rows
 - Computation-aware variance: $v_j(\vect{x}_*) = k(\vect{x}_*, \vect{x}_*) - \vect{k}_*^\top \mat{C}_j \vect{k}_*$ with $\mat{C}_j = \mat{S}_j (\mat{S}_j^\top \mat{A} \mat{S}_j)^{-1} \mat{S}_j^\top$ after $j$ solver steps
 
@@ -667,7 +667,7 @@ The chapter covers the mean, the evidence, samples and variances in that order, 
 | 8.1 | Preconditioned CG: mean and evidence | verb | `PreconditionedCGSolver` (strategy) | one case per form, preconditioners, stochastic log-determinants; *numerics:* differentiating an iterative solve | 5.15, 3.11 | exists, [choosing the solver](gp_solver_choices.ipynb) + new, on `PreconditionedCGSolver`, `SLQLogdet` |
 | 8.2 | Pathwise samples: one solve per draw | verb | `PathwiseSampler` (model) | Matheron's rule at scale, a random-feature prior draw, a function you can evaluate anywhere | 9.1, 9.2 | exists, [pathwise sampling](gp_pathwise.ipynb), [in NumPyro](gp_pathwise_numpyro.ipynb) |
 | 8.3 | Predicting: caches and stochastic variances | verb | `build_prediction_cache` (setup) | solve once and reuse it, LOVE and its error bound, variances by probes | 3.4 | port, gaussx `love_crossval` + new, on `build_prediction_cache`, `predictive_variance_spv` |
-| 8.4 ★ ⚒ | A grid with holes: latent Kronecker | noun | — | a full grid in the prior and gaps in the data, products through the mask, the gap fraction where it stops paying | — | new |
+| 8.4 ★ | A grid with holes: latent Kronecker | noun | `KroneckerGPPrior` (model) | a full grid in the prior and gaps in the data, products through the mask, the gap fraction where it stops paying | — | exists, [a grid with holes](#gp-holes) |
 | 8.5 ★ | Beyond CG: stochastic dual descent | adverb | `StochasticDualDescentSolver` (strategy) | random rows, a step length from a few batches, momentum and averaging, a good mean long before convergence | 5.16 | exists, [stochastic dual descent](#gp-sdd) |
 | 8.6 ★ ⚒ | Stopping early: the solver's error as uncertainty | adverb | `BayesCGSolver` (strategy) | a variance that counts the solver's error, choosing a budget | — | new, on `BayesCGSolver` |
 
@@ -1285,13 +1285,12 @@ These subjects touch Gaussian processes and are taught elsewhere, or not at all,
 (gp-build-list)=
 ## What has to be built first
 
-Thirteen notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
+Twelve notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
 Each piece belongs to the library that owns its subject, and a row without an issue has none filed.
 
 | For | What is missing | Where | Issue |
 | --- | --- | --- | --- |
 | 6.3 | a space × time state-space model | gaussx-infer | — |
-| 8.4 | a Kronecker GP with a mask | pyrox-gp | — |
 | 8.6 | a computation-aware posterior | gaussx-infer | — |
 | 9.3 | a Vecchia precision | gaussx | [gaussx#829](https://github.com/jejjohnson/gaussx/issues/829) |
 | 9.5 | an RBF kernel as a finite state | gaussx-infer | — |

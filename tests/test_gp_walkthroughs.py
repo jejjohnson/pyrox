@@ -36,6 +36,7 @@ WRITTEN = (
     "coast",
     "graph",
     "matheron",
+    "holes",
     "sdd",
 )
 FORMS = sorted(
