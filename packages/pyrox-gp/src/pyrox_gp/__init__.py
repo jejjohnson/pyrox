@@ -58,6 +58,7 @@ from pyrox_gp._derivative import (
     derivative_mean,
     derivative_noise,
 )
+from pyrox_gp._grid import ConditionedKroneckerGP, KroneckerGPPrior
 from pyrox_gp._guides import (
     DeltaGuide,
     FullRankGuide,
@@ -253,6 +254,7 @@ __all__ = [
     "RBF",
     "BernoulliLikelihood",
     "ConditionedGP",
+    "ConditionedKroneckerGP",
     "ConditionedLatentFactorGP",
     "ConditionedMultiOutputGP",
     "ConditionedMultiOutputSparseGP",
@@ -279,6 +281,7 @@ __all__ = [
     "ICMKernel",
     "InducingFeatures",
     "Kernel",
+    "KroneckerGPPrior",
     "LMCKernel",
     "LaplaceInference",
     "LaplacianInducingFeatures",

@@ -749,7 +749,7 @@ The best guess at a new place is a dot product, once we have solved for the weig
 
 And one thing to remember beyond this page: if the answer is a small difference between two large numbers, then don't estimate one of the large numbers with random probes. Look for a way to estimate the small one directly.
 
-Until now, we could multiply with any $\mat{A}$, but each product looked at all pairs. In [8.4](#gp-ch8) the readings sit on a grid with holes, and the product becomes much cheaper.
+Until now, we could multiply with any $\mat{A}$, but each product looked at all pairs. In [8.4](#gp-holes) the readings sit on a grid with holes, and the product becomes much cheaper.
 
 ::::{dropdown} Words and symbols on this page
 
