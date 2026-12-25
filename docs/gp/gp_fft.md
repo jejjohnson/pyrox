@@ -618,7 +618,7 @@ The times are from NumPy and SciPy on one core. The memory is counted for the co
 | [A1](#gp-fft-a1), stationary | the sea is calm in one part and full of eddies in another | shorter pieces, each with its own settings, and drop their ends |
 | [A2](#gp-fft-a2), a ring | the record has two ends | [Step 5](#gp-fft-step-5) |
 | [A2](#gp-fft-a2), complete | a few readings are missing | [the patch of 3.3](#gp-grid-step-6), which works with any fast solve: one solve per hole |
-| [A2](#gp-fft-a2), complete | many are missing | a [Kalman filter](#gp-state-space), or an iterative solver with a mask ([chapter 8](#gp-ch8)) |
+| [A2](#gp-fft-a2), complete | many are missing | a [Kalman filter](#gp-state-space), or an iterative solver with a mask ([8.4](#gp-holes)) |
 | [A2](#gp-fft-a2), even | the places are scattered | [a sum of waves with fitted weights](#gp-spectral) |
 | [A3](#gp-fft-a3), one noise | neighbours share their errors | [one noise per wave](#gp-fft-tip-noise), at no extra cost |
 | [A3](#gp-fft-a3), one noise | the noise is larger in rough seas | an iterative solver, or a Kalman filter |
