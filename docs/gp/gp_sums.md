@@ -621,7 +621,7 @@ These are again two products with small tables.
 
 Uses [A1](#gp-sums-a1) and [A2](#gp-sums-a2).
 
-The height of the trend in one year is not very interesting, because we have subtracted a mean and could have chosen another one. What we want is a **difference**, and a difference is a linear observation as in [3.2](#gp-ch3). With $\vect{c} \in \mathbb{R}^{N_t}$, which is $1/120$ in the months of the last ten years, $-1/120$ in those of the first ten and zero elsewhere, the warming at all places is
+The height of the trend in one year is not very interesting, because we have subtracted a mean and could have chosen another one. What we want is a **difference**, and a difference is a linear observation as in [3.2](#gp-linear). With $\vect{c} \in \mathbb{R}^{N_t}$, which is $1/120$ in the months of the last ten years, $-1/120$ in those of the first ten and zero elsewhere, the warming at all places is
 
 $$
 \mathbb{E}[\mat{F}_\text{trend}^\top \vect{c} \mid \mat{Y}] = \mat{S}_\text{slow} \mat{V}^\top \mat{K}_\text{trend} \vect{c}
