@@ -55,6 +55,7 @@ from pyrox_gp._solvers import compose_solver_fields
 
 
 if TYPE_CHECKING:
+    from pyrox_gp._grid import KroneckerGPPrior
     from pyrox_gp._inference_nongauss import ConditionedNonGaussGP
 
 
@@ -1007,7 +1008,7 @@ class ConditionedGP(eqx.Module):
 
 def gp_factor(
     name: str,
-    prior: GPPrior,
+    prior: GPPrior | KroneckerGPPrior,
     y: Float[Array, " N"],
     noise_var: Float[Array, ""] | Float[Array, " N"],
 ) -> None:
@@ -1020,7 +1021,8 @@ def gp_factor(
     so the covariance matches what `GPPrior.condition` builds. Use
     this inside a NumPyro model when the likelihood is Gaussian and you
     want the latent function marginalized analytically. The value is
-    `GPPrior.log_marginal`.
+    `GPPrior.log_marginal`, or `pyrox_gp.KroneckerGPPrior.log_marginal` for
+    the readings of a grid with holes.
     """
     numpyro.factor(name, prior.log_marginal(y, noise_var))
 

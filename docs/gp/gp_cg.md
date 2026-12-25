@@ -771,7 +771,7 @@ Nothing in Steps 2 to 6 knows that we have a table of kernel values. So whenever
 | Form | What breaks the factor | The product that is left | Prepare with |
 |:--|:--|:--|:--|
 | [Moment](#gp-ch3) | too many readings, anywhere | $\mat{K}_{XX}$, block by block | the readings that say the most (this page) |
-| [Moment, on a grid](#gp-grid) | holes in the grid | the Kronecker product of the full grid, then forget the holes | see [8.4](#gp-ch8) |
+| [Moment, on a grid](#gp-grid) | holes in the grid | the Kronecker product of the full grid, then forget the holes | see [8.4](#gp-holes) |
 | [Precision](#gp-ch4) | a mesh in three dimensions, where the sparse factor fills up | the sparse matrix itself | coarser meshes (multigrid) |
 | [Spectral](#gp-ch5) | edges that don't join, or uneven noise | an FFT on a larger ring | the ring itself, solved by one FFT |
 | [State space](#gp-ch6) | a second term that is not a chain | one pass of the filter, plus the second term | the chain alone, by a Kalman smoother |
@@ -800,7 +800,7 @@ One warning for the precision form. There we solve with $\gmat{\Lambda}_{x \mid 
 | More readings, and a smooth field ($d_\text{eff}$ up to a few thousand) | **this page** |
 | You need whole maps, not only the mean | [8.2](#gp-ch8), one solve per map |
 | You need error bars at many places | [8.3](#gp-ch8) |
-| A grid with holes | [8.4](#gp-ch8) |
+| A grid with holes | [8.4](#gp-holes) |
 | So many readings that even one look at all pairs is too much | [8.5](#gp-ch8), or a simpler model, [chapter 9](#gp-ch9) |
 | You have to stop early, and want to know what it costs you | [8.6](#gp-ch8) |
 | NUTS over the settings | not this score. It is too noisy unless $R$ is large |
