@@ -119,6 +119,8 @@ project:
                     - file: gp/gp_precision_gaussian.md
                     - file: gp/gp_precision_other.md
                     - file: gp/gp_precision_reference.md
+                - file: gp/gp_areas.md
+                  title: "4.2 Areas"
             - title: "5 · Spectral"
               children:
                 - file: gp/gp_spectral.md

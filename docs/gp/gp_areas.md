@@ -17,7 +17,7 @@ abbreviations:
 
 +++ {"part": "abstract"}
 
-Sometimes a number belongs to a whole region: a sea, a county, a fishing zone. Then there is no distance to put into a kernel, but there is something simpler, which is the list of regions that touch. We turn this list into a sparse precision, find out what goes wrong if we do it carelessly, and end with BYM2, a prior with two settings that you can explain to anybody.
+Sometimes a number belongs to a whole region: a sea, a county, a fishing zone. Then there is no distance to put into a kernel, but there is something simpler, which is the list of regions that touch. We turn this list into a sparse precision, find out what goes wrong if we do it carelessly, and end with BYM2, a prior with two settings that you can explain to anybody. Then we check it against a satellite, and find that the prior was not our largest problem.
 
 +++
 
@@ -376,7 +376,7 @@ $$ (gp-areas-eq-posterior)
 
 where $\mat{A}$ picks the entries of $\vect{x}$ that add up to $\eta_i$, for each sea with a buoy. The constraints of [Step 3](#gp-areas-step-3) are put in after the solve. This is where the neighbours come in: a sea with many days gets a large entry on the diagonal and holds its ground. A sea with none gets a zero, and its value comes from the prior, so from the seas around it.
 
-This leaves the three settings $\sigma_\alpha$, $\sigma$ and $\phi$. INLA averages over them, as in [Step 11 of the precision page](#gp-precision-step-11).
+This leaves the three settings $\sigma_\alpha$, $\sigma$ and $\phi$. INLA averages over them, as in [Step 11 of the precision page](#gp-precision-step-11). (The numbers and figures below come from a fine grid over the three settings with full matrices, which is quick for 98 seas. The code here gives the same shares, within 2.3 points.)
 
 :::{dropdown} Code: the fit
 
@@ -391,7 +391,115 @@ eta_mean, eta_var = hot_fit.predict_moments({"part": part, "sea": np.arange(N_SE
 ```
 :::
 
-@@RESULT@@
+(gp-areas-result)=
+## What we get
+
+We compare four ways to guess the share of hot days, and score them against the satellite:
+
+1. **Divide.** Hot days over days with a buoy, each sea for itself.
+2. **No map.** The model with $\phi = 0$: seas with few days move towards the level of their part, but it doesn't matter who their neighbours are.
+3. **Only the map.** The model with $\phi = 1$, the ICAR.
+4. **BYM2.** The data choose $\phi$.
+
+The second one is there to keep us honest. If it is as good as the fourth, then the map was not worth the trouble.
+
+(gp-areas-rows)=
+### First: hot days come in a row
+
+We first gave the model every day, as [A1](#gp-areas-a1) says, and this went wrong. The satellite was inside the 95 % range of BYM2 in only 19 of the 51 seas with a buoy. To see why, look at the Golfe du Lion, the corner of the Mediterranean south of Marseille:
+
+::::{figure}
+:label: fig-gp-areas-rows
+
+:::{anywidget} figures/areas.mjs
+:css: figures/start.css
+
+{
+  "figure": "rows",
+  "alt": "The share of the Golfe du Lion that was hot on each day of 2016. It is high in January, February and late August, and zero for most of the spring and autumn. The 42 days with a buoy are all in January and February"
+}
+:::
+
+One sea through 2016. The bars below are the days on which we had a buoy.
+::::
+
+We had a buoy there on 42 days, and 33 of them were hot. For 42 coin flips this is a clear answer: 79 %, give or take 6. But the 42 days are one visit, in a warm January and February. The satellite saw the whole year, and it says 17 %.
+
+So 42 days in a row are not 42 coin flips, but closer to a handful. The repair that needs no new model is to **keep only every tenth day**. Then we have 784 readings and not 7,712, and what is left is closer to being independent. (Not quite: two days that are ten days apart still have a correlation of 0.4.)
+
+::::{figure}
+:label: fig-gp-areas-shrink
+
+:::{anywidget} figures/areas.mjs
+:css: figures/start.css
+
+{
+  "figure": "shrink",
+  "alt": "The share of hot days of 51 seas against their number of buoy days: counted, from the model with its range, and from the satellite. With every day, the ranges are narrow and most miss the satellite. With every tenth day they are wide and most contain it"
+}
+:::
+
+Each column is a sea. With every day, the model believes the counts and the ranges miss the satellite. Switch to every tenth day: the ranges grow, and the seas with few days move away from their lucky or unlucky counts.
+::::
+
+We can start with the first day of the year, or the second, and so on, which gives us ten records. Here is the average over the ten:
+
+| Error of the share, in points | No buoy (47 seas) | 1 to 30 days (16) | More than 30 days (35) | Inside the 95 % range, seas with a buoy |
+|:--|--:|--:|--:|--:|
+| **Every day** | | | | |
+| 1. Divide | no answer | 45 | 20 | 25 % |
+| 4. BYM2 | 22 | 30 | 19 | 37 % |
+| **Every tenth day** | | | | |
+| 1. Divide | no answer | 48 (11 seas) | 22 | 56 % |
+| 2. No map, $\phi = 0$ | 20 | 17 | 15 | 75 % |
+| 3. Only the map, $\phi = 1$ | 20 | 19 | 14 | 64 % |
+| 4. BYM2, $\phi$ = 0.29 | 20 | 18 | 15 | 73 % |
+
+(With every tenth day, dividing still has an answer for only 11 of the 16 seas in the second column, on average.)
+
+Look at the seas with 1 to 30 days. Dividing is off by 45 points, and BYM2 with every day by 30. With a tenth of the data it is off by 18! We threw away nine readings out of ten, and the map got better, because the model now knows how little it knows.
+
+73 % is still not 95 %, so the error bars are too narrow even now. There are three reasons why a count and the satellite can disagree, and we can measure them one by one. For the seas with more than 30 days, with every day:
+
+| Where the error comes from | Typical size, in points | On average |
+|:--|--:|--:|
+| The thermometer: the buoy and the satellite disagree at the same place | 8 | +4 |
+| The place: the buoy is not the whole sea | 8 | +2 |
+| The days: the days with a buoy are not the whole year | 15 | +4 |
+| All together | 20 | +11 |
+
+The days are the largest, but notice the last column. All three push in the same direction, so our counts are too warm by 11 points. No prior can repair this, because the model never hears about it. It also reaches the seas without a buoy: we expect as many hot days there as in our counts, and there were fewer.
+
+### Second: did the map help?
+
+Hardly. The three models are within two points of each other, and BYM2 puts $\phi$ at 0.29, so it isn't convinced either. This is surprising, because the seas that touch **are** alike. The satellite says so: the Timor Sea had 54 % hot days, and its neighbours the Savu Sea 56 % and the Arafura Sea 43 %.
+
+So is it the model, or our data? We can find out with a world in which A1 is true. We take the satellite's shares as the truth and flip coins, for as many days as every tenth day leaves us. We do this 40 times:
+
+| Error where there is no buoy, in points | No map | Only the map | BYM2 |
+|:--|--:|--:|--:|
+| Buoys where they were | 15.4 | 15.5 | 15.5 |
+| The same days, dealt to the seas at random | 13.7 | 13.3 | 13.4 |
+| At random, and 37 days for each sea that has any | 13.3 | 12.2 | 12.7 |
+
+So it is our data. The buoys were in the large open seas, and the empty ones are close to other empty ones, such as the seas of Indonesia. With every tenth day, 51 seas have no reading. For 22 of them, nobody next door has one either, and then there is nothing to borrow. The map starts to pay when the counted seas are spread over the map and have enough days, and then it lowers the error by one point out of 13 (the ICAR) or by half a point (BYM2, which has to find $\phi$ first). That is a modest gain. But the error bars of BYM2 are nearly honest there: 93 % of the empty seas are inside.
+
+Remember that model 2 isn't completely blind, since it still knows the level of each part of the map. It only ignores who touches whom.
+
+::::{figure}
+:label: fig-gp-areas-maps
+
+:::{anywidget} figures/areas.mjs
+:css: figures/start.css
+
+{
+  "figure": "maps",
+  "alt": "A map of the seas with buttons for the counted share of hot days, the share from BYM2, the width of its range and the share from the satellite. The counts leave half of the seas grey. BYM2 fills them with shares close to 30 or 40 percent and wide ranges"
+}
+:::
+
+The map before and after, the width of its 95 % range, and the answer, for the first of the ten records.
+::::
 
 (gp-areas-cost)=
 ## What it costs, and when it breaks
@@ -429,7 +537,9 @@ And there are things that none of them can do:
 
 You don't need a distance to have a Gaussian process. A list of who touches whom is enough, and it gives you the precision directly, with one number for each link. The covariance is there too, but you never have to look at it.
 
-There are three things to remember when you use such a list. The $\rho$ of a CAR is not a correlation. If only differences count, every separate part of the map needs a level of its own. And rescale the map before you put a prior on its size. BYM2 does the last one for you, and it replaces $\rho$ by a share that you can explain.
+There are three things to remember about the matrix. The $\rho$ of a CAR is not a correlation. If only differences count, every separate part of the map needs a level of its own. And rescale the map before you put a prior on its size. BYM2 does the last one for you, and it replaces $\rho$ by a share that you can explain.
+
+And two about the data. Check whether your counts are really coin flips, because this mattered far more here than the choice of the prior. And always fit the model without the map too, since it tells you what your neighbours were worth.
 
 ::::{dropdown} Words and symbols on this page
 
