@@ -698,7 +698,7 @@ The thermometer at 80 m in 1997, with its two gaps filled from all other reading
 
 Here the memory in time does help. [Eq. %s](#gp-grid-eq-cancel) needs a complete table, and with a hole in it the days before and after count too. We have already tested this on 40 good days at a time ([above](#gp-grid-test)): the patch is off by 0.57 °C, and a straight line in time by twice as much.
 
-This is good as long as the holes are few, since we need one solve per hole and then $M^3$. A satellite image with half of its pixels under clouds has far too many. Then we go for an iterative solver, which only needs products and not an inverse: multiply on the full grid, and mask. This is [chapter 8](#gp-ch8), and 8.4 is exactly this case.
+This is good as long as the holes are few, since we need one solve per hole and then $M^3$. A satellite image with half of its pixels under clouds has far too many. Then we go for an iterative solver, which only needs products and not an inverse: multiply on the full grid, and mask. This is [chapter 8](#gp-ch8), and [8.4](#gp-holes) is exactly this case.
 
 :::{dropdown} Code: patch the 75 holes
 
