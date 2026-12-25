@@ -8,13 +8,9 @@ date: "2026-12-25"
 keywords: ["Gaussian processes", "state-space form", "Kalman filter", "space-time", "non-separable kernel", "tide gauges", "coastal trapped waves", "changepoint", "pyrox-ssm"]
 ---
 
-:::{warning} This is a draft, to judge the format
-The equations, the counts, the costs and the two figures of Step 2 are real, and the code runs. Figures in a dashed frame marked **FILLER** show invented readings, and ▢▢ stands for a result that we don't have yet. Nothing has been fitted.
-:::
-
 +++ {"part": "abstract"}
 
-A Kalman filter carries a short note from one day to the next. If we write one number per place on that note, it carries a whole map, and we get a Gaussian process in space and time that reads its data in order. We use it on twelve tide gauges along the west coast of the United States. The reason to step through time here is not only the cost. Waves travel up this coast, so what San Diego sees today says something about Oregon next week, and in this form a sea that moves is as easy as a sea that stands still. At the end we use the same filter backwards to ask when a gauge was knocked out of place.
+A Kalman filter carries a short note from one day to the next. If we write one number per place on that note, it carries a whole map, and we get a Gaussian process in space and time that reads its data in order. We use it on twelve tide gauges along the west coast of the United States. The reason to step through time here is not only the cost. Waves travel up this coast, so what San Diego sees today says something about Oregon next week, and in this form a sea that moves is as easy as a sea that stands still. The readings want waves of about 100 km a day, and the forecast gets better by 4 %. At the end we use the same filter backwards to ask when a gauge was knocked out of place.
 
 +++
 
@@ -39,11 +35,11 @@ So we take the twelve gauges of NOAA on the open coast between San Diego and Nea
 
 {
   "figure": "start",
-  "alt": "Filler: sea level at twelve gauges over 90 days, one curve above the other, San Diego at the bottom and Neah Bay at the top. An orange line crosses them from the lower left to the upper right"
+  "alt": "Sea level at twelve gauges over 90 days, one curve above the other, San Diego at the bottom and Neah Bay at the top. An orange line crosses them from the lower left to the upper right"
 }
 :::
 
-FILLER. Twelve gauges, with the distance up the coast as the distance between the curves. Tap a day and change the speed of the orange line. If a wave travels, its bumps lie along such a line.
+Ninety days of the twelve gauges, with the distance up the coast as the distance between the curves. Tap a day and change the speed of the orange line. If a wave travels, its bumps lie along such a line. (Out of the six years that we keep for the test, these are the 90 days on which the travel helps most.)
 ::::
 
 | Quantity | Symbol | Value | Unit |
@@ -53,14 +49,16 @@ FILLER. Twelve gauges, with the distance up the coast as the distance between th
 | Shortest and longest gap between two gauges | | 49, 418 | km |
 | Days, 1 January 2005 to 31 December 2024 | $T$ | 7,305 | — |
 | Readings, if none is missing | $N = T G$ | 87,660 | — |
-| Readings that are missing | | ▢▢ | — |
-| Spread of the anomalies, San Diego and Neah Bay | | ▢▢, ▢▢ | cm |
+| Readings that are missing | | 350 | — |
+| Spread of the anomalies, San Diego and Neah Bay | | 5.5, 9.3 | cm |
 
-The readings are hourly, and we need a few steps before they are the {term}`sea level anomaly <Sea level anomaly>` that we want. Three running means take the tides out, and one value per day is left. Then we take off the weight of the air (1 hPa more pressure pushes the sea down by about 1 cm), and last the mean, the trend and the usual season of each gauge. What remains is the part that comes and goes.
+The readings are hourly, and we need a few steps before they are the {term}`sea level anomaly <Sea level anomaly>` that we want. Three running means take the tides out, and one value per day is left. Then we take off the weight of the air (1 hPa more pressure pushes the sea down by about 1 cm), and last the mean, the trend and the usual season of each gauge. What remains is the part that comes and goes. (We measure the trend and the season on the years until 2018 only, since the later ones are for the test.) The air matters a lot here: with its weight left in, the spread at Neah Bay is 13.9 cm instead of 9.3.
+
+Two thirds of the missing days are a single hole. The gauge in San Francisco was silent for more than seven months in 2024, and nothing in this page needs to know about it.
 
 :::{dropdown} Code: download a gauge and take the tides out
 
-No login is needed. The server gives 28 days at a time, about a second each, so the 20 years of all gauges take about an hour.
+No login is needed. The server gives 28 days at a time, about a second each, so the 20 years of all gauges take a quarter of an hour if we ask for four pieces at once.
 
 ```python
 import jax
@@ -125,7 +123,7 @@ The page is the {term}`state <State>`, copying is the prediction and correcting 
 
 1. Write the covariance of one map, $\mat{K}_s$ ([Step 1](#gp-coast-step-1)).
 2. Build the copy of one day, $\mat{A}$ and $\mat{Q}$, with a shift for the waves ([Step 2](#gp-coast-step-2)).
-3. Stack a second sea that stands still ([Step 3](#gp-coast-step-3)).
+3. Stack a second sea that stands still, and the water that only one gauge sees ([Step 3](#gp-coast-step-3)).
 4. For every day: copy, compare with the gauges that called in, correct ([Step 4](#gp-coast-step-4)).
 5. Go on copying after the last day for a forecast ([Step 5](#gp-coast-step-5)), or walk back for the best map of the past.
 
@@ -145,19 +143,19 @@ The page is the {term}`state <State>`, copying is the prediction and correcting 
 
 Let $f(s, t)$ be the anomaly in cm at $s \in \mathbb{R}$ km up the coast on day $t$. We keep it at $S$ places $\vect{s} \in \mathbb{R}^S$: the 12 gauges, and enough places between them that no two are more than 60 km apart. This gives $S = 39$.
 
-:::{prf:assumption} The sea is a sum of two seas
+:::{prf:assumption} The sea is a sum of three seas
 :label: gp-coast-a1
 :enumerator: A1
 
 $$
-f(s, t) = w(s, t) + b(s, t)
+f(s, t) = w(s, t) + b(s, t) + u_g(t)
 $$
 
-The waves $w$ travel and are forgotten in days. The slow sea $b$ stands still and lasts for months (a warm year, for example). They don't know of each other.
+The waves $w$ travel. The second sea $b$ stands still, such as a warm year or a storm that covers the whole coast at once. The last part $u_g$ belongs to gauge $g$ alone, for example its bay or its river, and the other gauges can't see it. The three don't know of each other.
 :::
 
 :::{aside}
-**A1 breaks** if a bay has a life of its own, such as a river in flood. Then that gauge gets a third sea, which only it can see.
+**A1 breaks** if the seas do know of each other. A storm lifts the whole coast and sends a wave to the north at the same time.
 :::
 
 :::{prf:assumption} Along the coast, close places are alike
@@ -170,11 +168,11 @@ $$
 k_w(d) = \sigma_w^2 \left( 1 + \frac{\sqrt{3} |d|}{\ell_w} \right) e^{-\sqrt{3} |d| / \ell_w}
 $$
 
-for two places at a distance of $d$ km. The slow sea has the same form, with its own $\sigma_b$ and $\ell_b$.
+for two places at a distance of $d$ km. The standing sea has the same form, with its own $\sigma_b$ and $\ell_b$. The own water $u_g$ has only a size $\sigma_u$.
 :::
 
 :::{aside}
-**A2 breaks** at a cape, where the shelf changes its width and part of a wave is lost.
+**A2 breaks** here already: the sea is almost twice as rough in the north as in the south. We come back to this in [the settings](#gp-coast-solved).
 :::
 
 :::{prf:assumption} From one day to the next, the sea forgets a little and moves a little
@@ -185,11 +183,11 @@ $$
 w(s, t + 1) = \rho_w w(s - c, t) + \text{news}
 $$
 
-with $\rho_w = e^{-1 / \tau_w}$ the share that is left after one day, $\tau_w$ the memory in days, and $c$ the way that a wave travels in one day, in km. For the slow sea, $c = 0$.
+with $\rho_w = e^{-1 / \tau_w}$ the share that is left after one day, $\tau_w$ the memory in days, and $c$ the way that a wave travels in one day, in km. The other two have $c = 0$ and their own memories, $\tau_b$ and $\tau_u$.
 :::
 
 :::{aside}
-**A3 breaks** if long and short waves travel at different speeds, or if a storm travels along the coast too. The model can't tell the two apart.
+**A3 breaks** if long and short waves travel at different speeds, or if the storms travel along the coast too. The model can't tell the two apart.
 :::
 
 :::{prf:assumption} A gauge reads the sea at its own place, plus noise
@@ -200,7 +198,7 @@ $$
 y_{g,t} = f(s_g, t) + \varepsilon_{g,t}
 $$
 
-with $\varepsilon_{g,t} \sim \mathcal{N}(0, \sigma_\varepsilon^2)$, new for every gauge and every day.
+with $\varepsilon_{g,t} \sim \mathcal{N}(0, \sigma_\varepsilon^2)$, new for every gauge and every day. A mean over three days has hardly any noise left, so we set $\sigma_\varepsilon$ to 1 mm and don't fit it.
 :::
 
 :::{aside}
@@ -237,7 +235,7 @@ But look at what $\mat{A} = \rho_w \mat{I}$ says about tomorrow. The forecast fo
 
 Uses [A3](#gp-coast-a3), now with $c > 0$.
 
-To know the wave at $s$ tomorrow, we have to look at $s - c$ today, which is 220 km further south if the wave does 220 km a day. There is probably no place of ours exactly there. So we do what we always do when we need a value between points that we know, we ask the Gaussian process. Let $\mat{K}_\text{up} \in \mathbb{R}^{S \times S}$ be the covariance between the upstream points and our places, $[\mat{K}_\text{up}]_{ij} = k_w(s_i - c - s_j)$. Then
+To know the wave at $s$ tomorrow, we have to look at $s - c$ today, which is 104 km further south if the wave does 104 km a day. There is probably no place of ours exactly there. So we do what we always do when we need a value between points that we know, we ask the Gaussian process. Let $\mat{K}_\text{up} \in \mathbb{R}^{S \times S}$ be the covariance between the upstream points and our places, $[\mat{K}_\text{up}]_{ij} = k_w(s_i - c - s_j)$. Then
 
 $$
 \mat{A} = \rho_w \mat{K}_\text{up} \mat{K}_s^{-1}
@@ -263,7 +261,7 @@ If you have worked with ocean or weather models, you have seen this before. It i
 }
 :::
 
-If we knew the wave everywhere today (dashed), what would we say about the days after? Computed from the two equations above with our first guesses, a size of 5 cm, a range of 500 km and a memory of 6 days. Set the speed to zero to get Step 1 back.
+If we knew the wave everywhere today (dashed), what would we say about the days after? Computed from the two equations above with the settings that we [fit below](#gp-coast-solved): a size of 3.8 cm, a range of 787 km and a memory of 7 days. Set the speed to zero to get Step 1 back.
 ::::
 
 Look at the south in this figure. The water that reaches San Diego tomorrow is off Mexico today, where we have no gauge. We never told the model about this, but its error bar opens there first, because the interpolation has nothing to hold on to. In a numerical model we would have to write down a boundary condition. Here it follows from the kernel, and it says "I don't know".
@@ -286,7 +284,7 @@ $$ (gp-coast-eq-kernel)
 }
 :::
 
-How alike two readings are, against the days and the distance between them. Computed. Tap a point to compare it with its mirror image. Standing still, "further north and later" and "further south and later" are the same thing. With a speed, they are not.
+How alike two heights of the wave are, against the days and the distance between them. Tap a point to compare it with its mirror image. Standing still, "further north and later" and "further south and later" are the same thing. With a speed, they are not.
 ::::
 
 This spot leans, and a product of one function of time and one of space cannot lean. So the matrix of all readings is not a Kronecker product any more, and the trick of [3.3](#gp-grid) is gone. The filter never used the product, so it doesn't miss it.
@@ -294,13 +292,13 @@ This spot leans, and a product of one function of time and one of space cannot l
 :::{admonition} Note: is this still exact?
 :class: note dropdown
 
-For one day, yes: $\mat{A} \mat{K}_s$ is $\rho_w \mat{K}_\text{up}$, which is [Eq. %s](#gp-coast-eq-kernel) for $j = 1$. For several days we interpolate what was already interpolated, and a little gets lost, since the map between our places is not on the page. We compared the two for our 39 places and the first guesses. The covariances after 3 and 6 days differ from [Eq. %s](#gp-coast-eq-kernel) by less than 0.004 cm², out of 25 cm². So the filter is exact for the model on the places, and that model is very close to the kernel in the figure. With $c = 0$ there is no difference at all.
+For one day, yes: $\mat{A} \mat{K}_s$ is $\rho_w \mat{K}_\text{up}$, which is [Eq. %s](#gp-coast-eq-kernel) for $j = 1$. For several days we interpolate what was already interpolated, and a little gets lost, since the map between our places is not on the page. We compared the two for our 39 places and the fitted settings. The covariances after 3, 6 and 10 days differ from [Eq. %s](#gp-coast-eq-kernel) by less than 0.002 cm², out of 14.6 cm². So the filter is exact for the model on the places, and that model is very close to the kernel in the figure. With $c = 0$ there is no difference at all.
 :::
 
 :::{dropdown} Code: the places and the first guesses
 
 ```python
-# Shapes: S = 39 places, G = 12 gauges among them, D = 2 S = 78 numbers per day
+# Shapes: S = 39 places, G = 12 gauges among them, D = 2 S + G = 90 numbers per day
 gauges = np.array([0, 152, 430, 620, 763, 812, 933, 1143, 1252, 1430, 1575, 1993])
 # fill every gap between two gauges with places at most 60 km apart
 gaps = [
@@ -318,12 +316,14 @@ theta = {
     "wave_size": 5.0,
     "wave_range": 500.0,
     "wave_memory": 6.0,
-    "speed": 220.0,
-    "slow_size": 5.0,
-    "slow_range": 1500.0,
-    "slow_memory": 60.0,
-    "noise": 1.0,
+    "speed": 100.0,
+    "still_size": 5.0,
+    "still_range": 1500.0,
+    "still_memory": 60.0,
+    "own_size": 2.0,
+    "own_memory": 5.0,
 }
+NOISE = 0.1  # cm, a mean over three days has hardly any
 ```
 :::
 
@@ -352,35 +352,35 @@ def one_day(size, reach, memory, speed):
 :::
 
 (gp-coast-step-3)=
-### Step 3: Stack a second sea
+### Step 3: Stack the other two seas
 
 Uses [A1](#gp-coast-a1) and [A4](#gp-coast-a4).
 
-A sum of two seas is two maps on the same page, one below the other. The page has $D = 2S = 78$ numbers now, and each half is copied by its own rule:
+A sum of seas means that we write them below each other on the same page, two maps and the 12 numbers of the gauges. The page has $D = 2S + G = 90$ numbers now, and each part is copied by its own rule:
 
 $$
-\vect{z}_t = \begin{bmatrix} \vect{w}_t \\ \vect{b}_t \end{bmatrix} \in \mathbb{R}^{D}
-$$
-
-$$
-\mat{A} = \begin{bmatrix} \mat{A}_w & \mat{0} \\ \mat{0} & \mat{A}_b \end{bmatrix}
+\vect{z}_t = \begin{bmatrix} \vect{w}_t \\ \vect{b}_t \\ \vect{u}_t \end{bmatrix} \in \mathbb{R}^{D}
 $$
 
 $$
-\mat{Q} = \begin{bmatrix} \mat{Q}_w & \mat{0} \\ \mat{0} & \mat{Q}_b \end{bmatrix}
+\mat{A} = \begin{bmatrix} \mat{A}_w & \mat{0} & \mat{0} \\ \mat{0} & \rho_b \mat{I} & \mat{0} \\ \mat{0} & \mat{0} & \rho_u \mat{I} \end{bmatrix}
+$$
+
+$$
+\mat{Q} = \begin{bmatrix} \mat{Q}_w & \mat{0} & \mat{0} \\ \mat{0} & \mat{Q}_b & \mat{0} \\ \mat{0} & \mat{0} & (1 - \rho_u^2) \sigma_u^2 \mat{I} \end{bmatrix}
 $$ (gp-coast-eq-stack)
 
-A gauge can't see the two seas separately, it only sees their sum. With $\mat{E} \in \{0, 1\}^{G \times S}$, which picks the 12 gauges out of the 39 places,
+A gauge can't see the three separately, it only sees their sum. With $\mat{E} \in \{0, 1\}^{G \times S}$, which picks the 12 gauges out of the 39 places,
 
 $$
 \vect{y}_t = \mat{H} \vect{z}_t + \gvect{\varepsilon}_t
 $$
 
 $$
-\mat{H} = [\mat{E}, \mat{E}]
+\mat{H} = [\mat{E}, \mat{E}, \mat{I}]
 $$ (gp-coast-eq-read)
 
-This is the stacking of the [walkthrough](#gp-state-space-step-3) and of [4.3](#gp-spacetime-step-4). It makes sense to pay for it here, because the two seas need different things. If a high sea at San Diego is a wave, then Oregon should expect it. If it is a warm year, then Oregon already has it. One reading can't tell us which one it is, but twelve gauges over a week usually can.
+This is the stacking of the [walkthrough](#gp-state-space-step-3) and of [4.3](#gp-spacetime-step-4). It makes sense to pay for it here, because the three seas mean different things for the neighbours. If a high sea at San Diego is a wave, then Oregon should expect it. If it is a warm year, then Oregon already has it. And if it is only the bay of San Diego, then Oregon will never hear of it. One reading can't tell us which one it is, but twelve gauges over a week usually can.
 
 :::{dropdown} Code: the whole prior
 
@@ -392,23 +392,28 @@ from jax.scipy.linalg import block_diag
 
 
 # user
-# two seas, stacked: the waves travel, the slow part stands still
-# → a state-space model of D = 2 S numbers over T days
+# three seas, stacked: one travels, one stands still, one is each gauge's own
+# → a state-space model of D = 2 S + G numbers over T days
 def coast(theta, T):
     wave = [theta[f"wave_{k}"] for k in ("size", "range", "memory")]
-    slow = [theta[f"slow_{k}"] for k in ("size", "range", "memory")]
-    A, Q, K = map(block_diag, one_day(*wave, theta["speed"]), one_day(*slow, 0.0))
-    # H = [E, E]: a gauge reads the sum of the two seas at its own place
+    still = [theta[f"still_{k}"] for k in ("size", "range", "memory")]
+    # the water that only one gauge sees: K_u = σ_u² I, so A and Q are diagonal
+    K_u = theta["own_size"] ** 2 * jnp.eye(G)
+    rho = jnp.exp(-1.0 / theta["own_memory"])
+    own = rho * jnp.eye(G), (1 - rho**2) * K_u, K_u
+    seas = one_day(*wave, theta["speed"]), one_day(*still, 0.0), own
+    A, Q, K = map(block_diag, *seas)
+    # H = [E, E, I]: a gauge reads the two seas at its place, and its own water
     E = jnp.eye(S)[at_gauge]
-    H = jnp.concatenate([E, E], axis=1)
+    H = jnp.concatenate([E, E, jnp.eye(G)], axis=1)
     # today (pyrox-ssm)
     # z_k = A z_{k−1} + q_k,  y_k = H z_k + ε_k,  z_0 ~ 𝒩(0, K)
     return pyrox_ssm.LinearGaussianSSMPrior(
         transition=jnp.broadcast_to(A, (T, *A.shape)),
         obs_model=H,
         process_noise=jnp.broadcast_to(Q, (T, *Q.shape)),
-        obs_noise=theta["noise"] ** 2 * jnp.eye(G),
-        init_mean=jnp.zeros(2 * S),
+        obs_noise=NOISE**2 * jnp.eye(G),
+        init_mean=jnp.zeros(len(A)),
         init_cov=K,
     )
 ```
@@ -447,7 +452,7 @@ $$
 \mat{P}_t = \bar{\mat{P}}_t - \mat{G}_t \mat{H} \bar{\mat{P}}_t
 $$ (gp-coast-eq-update)
 
-The new part is in the gain $\mat{G}_t \in \mathbb{R}^{D \times G}$. It has one row per place and one column per gauge, so a surprise in Monterey corrects San Francisco too, and it corrects both seas at once.
+The new part is in the gain $\mat{G}_t \in \mathbb{R}^{D \times G}$. It has one row per place and one column per gauge, so a surprise in Monterey corrects San Francisco too, and it corrects all three seas at once.
 
 If a gauge is silent, we leave its row out of $\vect{y}_t$ and $\mat{H}$ for that day. If all of them are silent, we copy and go to bed. A gauge that was built last year simply joins when it starts. So the table never has to be full, and the largest matrix that we ever solve with is $12 \times 12$.
 
@@ -467,9 +472,9 @@ evening = prior.filter(readings, mask=seen)
 # the same days, now that we also know what came after
 # → (T, D), (T, D, D), ()
 mean, cov, _ = prior.smooth(readings, mask=seen)
-# the sum of the two seas at every place, with its error bar
-sea = mean[:, :S] + mean[:, S:]
-both = jnp.concatenate([jnp.eye(S), jnp.eye(S)], axis=1)
+# the sum of the two shared seas at every place, with its error bar
+sea = mean[:, :S] + mean[:, S : 2 * S]
+both = jnp.concatenate([jnp.eye(S), jnp.eye(S), jnp.zeros((S, G))], axis=1)
 error_bar = jnp.sqrt(jnp.einsum("sd,tde,se->ts", both, cov, both))
 ```
 :::
@@ -489,7 +494,7 @@ $$
 \mathbb{E}[w(s, t + j) \mid \text{today}] \approx \rho_w^j \, \mathbb{E}[w(s - c j, t) \mid \text{today}]
 $$ (gp-coast-eq-ahead)
 
-Here is the point of the whole page. For the wave at South Beach in three days, the model reads its own page at $3c = 660$ km further south, near Arena Cove. And we have gauges there. After eight days it would have to read south of San Diego, where the page is empty. So the length of our coast sets a limit to the forecast, together with the memory: after $j$ days at most a share of $\rho_w^{2j}$ of the variance of the wave can still be known. For a memory of 6 days this is 37 % after three days and 10 % after a week.
+Here is the point of the whole page. For the wave at South Beach in three days, the model reads its own page at $3c = 311$ km further south, and this is almost exactly at Crescent City, where we have a gauge. After two weeks it would have to read south of San Diego, where the page is empty. But the memory is the harder limit: after $j$ days at most a share of $\rho_w^{2j}$ of the variance of the wave can still be known. For a memory of 7 days this is 43 % after three days and 14 % after a week.
 
 ::::{figure}
 :label: fig-gp-coast-ahead
@@ -499,11 +504,11 @@ Here is the point of the whole page. For the wave at South Beach in three days, 
 
 {
   "figure": "ahead",
-  "alt": "Filler: sea level at South Beach for the last 25 days and a forecast with an error band for the next 12 days. With travelling waves the forecast moves, and without them it goes back to zero"
+  "alt": "Sea level at South Beach for the last 25 days, a forecast with an error band for the next 12 days, and what came. With travelling waves the forecast can rise or fall, and without them it goes back to zero"
 }
 :::
 
-FILLER. The forecast for South Beach, Oregon, by the three models. The two models without travel can only let today's value fade.
+The forecast for South Beach, Oregon, by the three models, from three evenings of the six hidden years: the one on which the travel helps most, the one on which it hurts most, and one in the middle. The two models without travel can only let today's value fade.
 ::::
 
 :::{dropdown} Code: copy without correcting
@@ -519,7 +524,7 @@ def ahead(prior, m, P, days):
         m, P = state
         m, P = A @ m, A @ P @ A.T + Q
         # the bar for the reading: the sea and the noise of the gauge
-        spread = jnp.diag(H @ P @ H.T) + theta["noise"] ** 2
+        spread = jnp.diag(H @ P @ H.T) + NOISE**2
         return (m, P), (H @ m, jnp.sqrt(spread))
 
     return jax.lax.scan(next_day, (m, P), length=days)[1]
@@ -531,7 +536,7 @@ guess, bar = ahead(prior, evening.filtered_means[-1], evening.filtered_covs[-1],
 :::
 
 (gp-coast-step-6)=
-### Step 6: The score, and eight settings
+### Step 6: The score, and nine settings
 
 Uses [Eq. %s](#gp-coast-eq-update).
 
@@ -541,7 +546,7 @@ $$
 \log p(\vect{y}; \gvect{\theta}) = -\frac{1}{2} \sum_{t=1}^{T} \left( \vect{v}_t^\top \mat{V}_t^{-1} \vect{v}_t + \log |\mat{V}_t| + G_t \log 2 \pi \right)
 $$ (gp-coast-eq-score)
 
-where $G_t$ is the number of gauges that called in on day $t$. It is the same number that the dense solve would give (we checked it on 60 invented days with a tenth of the readings missing, and they agree to 11 digits).
+where $G_t$ is the number of gauges that called in on day $t$. It is the same number that the dense solve would give (we checked it on 60 invented days with a tenth of the readings missing, and they agree to 13 digits).
 
 The speed $c$ is a setting like all others. We don't have to look for waves first and measure how fast they are. The score has a slope with respect to $c$, because $\mat{K}_\text{up}$ depends on it smoothly, and the fit moves it until the forecasts of tomorrow are as good as they can be.
 
@@ -600,11 +605,11 @@ nats, and its size would be $r / (n + \sigma_\delta^{-2})$. This is a trade: the
 
 {
   "figure": "jump",
-  "alt": "Filler: above, 120 days of sea level at North Spit. Below, the gain of a jump against its day. With the other gauges, North Spit has a clear peak at day 60. On its own there is no peak"
+  "alt": "Above, a year of sea level at North Spit. Below, the gain of a jump against its day, one curve for each gauge. With the other gauges, North Spit has a sharp peak on the right day. On its own there is no peak"
 }
 :::
 
-FILLER. A jump of 5 cm that you can't see in the record. The other gauges make it visible, because they know what this gauge should have said.
+A jump of 5 cm that we planted in a real year at North Spit. You can't see it in the record. The other gauges make it visible, because they know what this gauge should have said. (In this figure every gauge may also drift slowly, for a reason that we only found [later](#gp-coast-alarm).)
 ::::
 
 :::{admonition} Tip: a change that is not a jump
@@ -654,36 +659,55 @@ chance = jax.nn.softmax(gain, axis=None).reshape(gain.shape)
 :::
 
 (gp-coast-solved)=
-### Running example: The settings of the coast
+## Running example: The settings of the coast
 
-We fit the eight settings on the first 14 years, 2005 to 2018, and keep the last six for the test.
+We fit the nine settings on the first 14 years, 2005 to 2018, and keep the last six for the test.
 
 | Setting | Symbol | First guess | Best value | Unit |
 |:--|:--|--:|--:|:--|
-| Speed of the waves | $c$ | 220 | ▢▢ | km a day |
-| Size of the waves | $\sigma_w$ | 5 | ▢▢ | cm |
-| Their range | $\ell_w$ | 500 | ▢▢ | km |
-| Their memory | $\tau_w$ | 6 | ▢▢ | days |
-| Size of the slow sea | $\sigma_b$ | 5 | ▢▢ | cm |
-| Its range | $\ell_b$ | 1,500 | ▢▢ | km |
-| Its memory | $\tau_b$ | 60 | ▢▢ | days |
-| Noise of a gauge | $\sigma_\varepsilon$ | 1 | ▢▢ | cm |
-| Score | | | ▢▢ | nats |
-| Score with $c = 0$, all others fitted again | | | ▢▢ | nats |
+| Speed of the waves | $c$ | 100 | **103.8 ± 1.0** | km a day |
+| Size of the waves | $\sigma_w$ | 5 | 3.8 ± 0.1 | cm |
+| Their range | $\ell_w$ | 500 | 787 ± 13 | km |
+| Their memory | $\tau_w$ | 6 | 7.0 ± 0.2 | days |
+| Size of the standing sea | $\sigma_b$ | 5 | 4.0 ± 0.2 | cm |
+| Its range | $\ell_b$ | 1,500 | 664 ± 34 | km |
+| Its memory | $\tau_b$ | 60 | 28.7 ± 2.7 | days |
+| Size of a gauge's own water | $\sigma_u$ | 2 | 1.26 ± 0.01 | cm |
+| Its memory | $\tau_u$ | 5 | 4.5 ± 0.1 | days |
 
-**Is the speed real?** The fit will always return some number, so we need a control. We fit the model three times more: with the speed held at zero, with waves that are only allowed to go **south**, and on a copy of the data in which every gauge gets a different year. If the model finds waves in the last one, then it finds them everywhere, and we shouldn't believe it.
+The error bars come from the curvature of the score, and they are only honest if the model is right. A wave needs 19 days from San Diego to Neah Bay. This is about 1.2 m/s. We don't want to read too much into this number, because one speed has to stand for everything that moves along the coast here, waves and weather.
+
+**Is the speed real?** The fit will always return some number, so we need controls. We fitted the same model again with something taken away or made wrong, each time from two different first guesses.
+
+| Fit | Speed | Score, against the model above |
+|:--|--:|--:|
+| **Waves that may go north** | **104 km a day** | **0** (−108,260) |
+| Nothing travels ($c = 0$) | — | −2,184 |
+| Waves that may only go south | 0 km a day | −2,184 |
+| Without the standing sea | 94 km a day | −706 |
+| Without the gauges' own water | 2 km a day | −2,189 |
+
+If the waves may only go south, the best that they can do is not to move at all. So the readings know the direction, and nobody told them.
+
+There was one surprise. As a last control we gave every gauge a different year, so that nothing can travel between them, and here a speed **still** gains 1,700 nats. Why? The waves of that fit are only 69 km wide and crawl at 16 km a day. No other gauge sees them. What the fit has found is a trick: a bump that passes a gauge slowly gives a **smoother** curve in time than our exponential memory allows, and daily means over three days are smooth. But this trick works just as well in the other direction (to the south it gains 1,762 nats). So it is not the gain of a speed that proves the travel, it is the difference between north and south. In the real record this difference is 2,184 nats, and in the shuffled one it is 62.
+
+:::{admonition} Note: the north is rougher
+:class: note dropdown
+
+[A2](#gp-coast-a2) says that the sea is equally rough everywhere, and it isn't (5.5 cm in San Diego, 9.3 cm at Neah Bay). If we divide each gauge by its own spread first, the score rises by 4,864 nats, which is more than the travel is worth. The speed stays about the same (98 km a day), and the forecasts hardly change (5.50 instead of 5.46 cm in the test below, three days ahead). So we stay with the simpler model on this page, but on a longer coast we wouldn't.
+:::
 
 (gp-coast-test)=
-### Running example: Six years of forecasts
+## Running example: Six years of forecasts
 
-On every day from 2019 to 2024 we make a forecast for the next 12 days, with the pages that we had on that evening and nothing later. We compare it with what the gauges read. The six northern gauges are the interesting ones, since they have some coast in the south to listen to.
+On every day from 2019 to 2024 we make a forecast for the next 12 days, with the pages that we had on that evening and nothing later. We compare it with what the gauges read. The six northern gauges are the interesting ones, since they have some coast in the south to listen to. "Each gauge on its own" has two memories, a short and a long one, which we fitted for each gauge separately.
 
-| Forecast, error at the six northern gauges | 1 day | 3 days | 7 days | Inside two error bars, 3 days |
+| Forecast, error at the six northern gauges, cm | 1 day | 3 days | 7 days | Inside two error bars, 3 days |
 |:--|--:|--:|--:|--:|
-| **The waves travel** | ▢▢ | ▢▢ | ▢▢ | ▢▢ |
-| Everything stands still ($c = 0$) | ▢▢ | ▢▢ | ▢▢ | ▢▢ |
-| Each gauge on its own | ▢▢ | ▢▢ | ▢▢ | ▢▢ |
-| Today's value stays | ▢▢ | ▢▢ | ▢▢ | — |
+| **The waves travel** | **2.70** | **5.46** | **6.90** | 84 % |
+| Everything stands still ($c = 0$) | 2.83 | 5.69 | 7.12 | 84 % |
+| Each gauge on its own | 2.82 | 5.76 | 7.20 | 90 % |
+| Today's value stays | 2.87 | 6.21 | 8.42 | — |
 
 ::::{figure}
 :label: fig-gp-coast-lead
@@ -693,14 +717,81 @@ On every day from 2019 to 2024 we make a forecast for the next 12 days, with the
 
 {
   "figure": "lead",
-  "alt": "Filler: the error of four forecasts against the days ahead. All curves rise and level off. The one with travelling waves is the lowest for the first week"
+  "alt": "The error of four forecasts against the days ahead. All curves rise and level off. The one with travelling waves is a little below the others on every day, and today's value is far above them after a few days"
 }
 :::
 
-FILLER. The error against the days ahead. What we look for is the distance between the orange and the blue curve, which is what the travel is worth.
+The error against the days ahead. The distance between the orange and the blue curve is what the travel is worth.
 ::::
 
-There are two more tests. We hide one gauge for the whole six years, and ask the other eleven what it said (this tests the map). And we add a jump of 2, 5 or 10 cm to one gauge on a random day, and count how often [Step 7](#gp-coast-step-7) finds the gauge and the week (this tests the alarm). Then we run the alarm on the real record as well, where we don't know the answer.
+So the travel helps on every one of the twelve days, and it doesn't help much. Three days ahead it takes off 0.17 to 0.30 cm (95 %, from drawing the months again) of 5.69 cm, which is 4 %. How can a speed that is worth 2,184 nats do so little? The score adds up small gains over 5,113 days and 12 gauges. And most of what happens at the northern gauges is **news**: a storm that nobody saw coming, and no gauge in California could have known. What did we expect? From [Step 5](#gp-coast-step-5), at most 43 % of the variance of the wave is still there after three days, and the waves are only one half of the sea.
+
+Look at the second and the third row as well. All twelve gauges together, standing still, are no better than each gauge alone (within 1 %). This is what [Step 1](#gp-coast-step-1) said they would be.
+
+The error bars are too small, 84 % instead of 95 %. We know two reasons. The north is rougher than our model thinks, and with a size for each gauge it is 87 %. And the model has the same news on every day, but in January the surprises are three times larger (in variance) than in August. Each gauge on its own has a size of its own, and this is why its bars are better.
+
+:::{admonition} Note: one day ahead is not one day
+:class: note dropdown
+
+The running means that take out the tides look 36 hours in both directions. So the value of today is ready only one and a half days later, and a forecast for tomorrow shares half of its readings with it. All rows of the table have the same advantage, so the comparison is fair, but only from three days on is it a forecast in the usual sense.
+:::
+
+**Can the map replace a gauge?** We hid one gauge at a time for all six years, and asked the other eleven what it had read.
+
+| Error, mean of the 12 gauges, cm | |
+|:--|--:|
+| The map, with travel | 2.40 |
+| The map, standing still | 2.32 |
+| A straight line between the two neighbours | 2.30 |
+
+A straight line does it just as well. The gauges are close to each other compared to the 787 km of a wave, so there is not much left for a kernel to say. We had hoped that the travel would help where the coast is empty, at Neah Bay, 418 km from the next gauge. It doesn't: the error there is 5.4 cm with travel, 4.8 cm without, and 5.0 cm if we just take the value of the next gauge. What the map has and the line has not is an error bar: 91 % of the hidden readings lie inside two of them. So if you only need to fill a hole in a dense line of gauges, you don't need this page.
+
+(gp-coast-alarm)=
+## Running example: Did a gauge move?
+
+First we test the alarm where we know the answer. We take a year out of the six hidden ones, add a jump to one gauge on one day, and let [Step 7](#gp-coast-step-7) search all gauges and all days. We count a hit if it finds the right gauge and the right week. There are 240 searches for each number.
+
+| Size of the jump | All gauges | All gauges, and each may drift | Each gauge on its own |
+|:--|--:|--:|--:|
+| 2 cm | 8 % | 6 % | 0 % |
+| 5 cm | 66 % | 75 % | 4 % |
+| 10 cm | 98 % | 99 % | 51 % |
+
+The other gauges are what makes this work. On its own a gauge moves by 5 cm all the time, and even a jump of 10 cm is found only half of the time. With the others, 5 cm is found in two to three of four cases, and 10 cm almost always. Nothing here can see 2 cm.
+
+::::{figure}
+:label: fig-gp-coast-real
+
+:::{anywidget} figures/coast.mjs
+:css: figures/start.css
+
+{
+  "figure": "real",
+  "alt": "The gain of a jump against its day over 20 years, one curve for each gauge. If the gauges can't drift, the curve of Crescent City rises to a broad hill of 90 nats around 2018. If they may drift, no curve gets above 17, and only narrow peaks are left"
+}
+:::
+
+The alarm on the real record, 2005 to 2024. A jump gives a sharp peak, and a slow drift gives a broad hill.
+::::
+
+Now the real record. At first the alarm is very sure that something happened in Crescent City: 90 nats. But look at the shape. The hill is years wide, and the "jump" is only 1.7 cm. This is not a day on which somebody hit the pier, it is a gauge that **drifts** away from its neighbours, slowly. (This coast is moving, and we took off one straight trend per gauge, measured until 2018.) A jump was simply the only way in which our model could say so. Most of the other gauges have a hill of their own.
+
+So we have to allow the drift first. We give each gauge one more number, with the same three lines of code as its own water but with a memory of years. Fitted on all 20 years, it has a size of 0.9 cm and a memory of 3 years, and gains 365 nats. In the test with planted jumps this is the middle column, and it is the best of the three from 5 cm on. And the hill at Crescent City is gone.
+
+What is left are narrow peaks of at most 16 nats (a planted jump of 5 cm gives 25 in the middle of the cases). We looked at each of the first ones, and compared the gauge with what the other eleven expected:
+
+| Alarm | Gauge | The month before, cm | The worst day, cm | Two weeks to two months later, cm |
+|:--|:--|--:|--:|--:|
+| 25 October 2021 | Arena Cove | 0.0 | +17.9 | −0.5 |
+| 25 January 2017 | Arena Cove | −2.3 | +9.6 | −4.0 |
+| 11 March 2011 | Crescent City | −0.7 | +14.4 | −1.0 |
+| 25 December 2024 | Arena Cove | +0.1 | +7.1 | — |
+| 17 December 2018 | Arena Cove | +0.6 | +22.3 | +0.4 |
+| 11 December 2015 | Arena Cove | 0.0 | +21.7 | +2.0 |
+
+These are short visits. After a few weeks the gauge is back to within 2 cm of what it did before, and 2 cm is about the error of the map. (For the last one the record ends too early to say.) One date is easy to recognise: on **11 March 2011** the [tsunami](https://en.wikipedia.org/wiki/2011_T%C5%8Dhoku_earthquake_and_tsunami) from Japan arrived in the harbour of Crescent City, and with one reading an hour the wild ups and downs don't average out. (We follow the same tsunami across the open ocean in [6.1](#gp-stream).) The peaks at Arena Cove all fall between October and January, and our guess is that these are the waves of winter storms, which push water into the open cove for a day or two. So we found no jump that lasts. That does not prove that there was none, since 2 cm could still hide.
+
+The lesson for us was this one: the evidence for a change is always measured **against a model without a change**, and it is only as good as that model.
 
 (gp-coast-cost)=
 ## What it costs
@@ -708,10 +799,10 @@ There are two more tests. We hide one gauge for the whole six years, and ask the
 | Our 20 years | Dense covariance | One day after the other |
 |:--|--:|--:|
 | Work for one score | grows with $(T G)^3$ | grows with $T D^3$ |
-| Largest matrix | 87,660 × 87,660 | 78 × 78 |
-| Memory for it | 61 GB | 49 KB |
-| Time for one score | about 55 min | about 1 s |
-| Time for one score and its slopes | | about 4 s and 3 GB |
+| Largest matrix | 87,660 × 87,660 | 90 × 90 |
+| Memory for it | 61 GB | 65 KB |
+| Time for one score | about 55 min | about 1.5 s |
+| Time for one score and its slopes | | about 7 s and 6 GB |
 | One more day | everything again | 0.2 ms |
 
 These are times on one core of a small cloud machine. "About" means that we measured a smaller problem and used the growth of the cost: 1,000 days for the filter, and the 10,174 readings of [4.3](#gp-spacetime-cost) for the dense solve.
@@ -723,13 +814,14 @@ Time is cheap here and space is not. Ten times more days is ten times the work, 
 
 | Assumption | Fails when | Then use |
 |:--|:--|:--|
-| [A1](#gp-coast-a1), two seas | a gauge sits in a bay with a life of its own | one more state for this gauge alone, as in [6.4](../notebooks/ssm/ssm_shared_plus_site.ipynb) |
-| [A2](#gp-coast-a2), the same everywhere | part of a wave is lost at a cape | a $\rho_w$ that depends on the place |
+| [A1](#gp-coast-a1), a gauge's own water is forgotten in days | a gauge drifts slowly, because the ground sinks or rises | one more state for each gauge with a memory of years, as we did for [the alarm](#gp-coast-alarm) |
+| [A2](#gp-coast-a2), the same everywhere | the sea is rougher in the north | a size for each gauge (this gains 4,864 nats), or a $\rho_w$ that depends on the place |
+| [A3](#gp-coast-a3), the same news on every day | it is winter: the surprises are three times larger in January than in August | a $\mat{Q}$ for each month |
 | [A3](#gp-coast-a3), one speed | long waves are faster than short ones | two travelling seas, stacked, or one speed per wavelength ([5.3](#gp-spectral-grids)) |
 | [A3](#gp-coast-a3), the news is random | we know where the news comes from, because we have the wind | add the wind to the step, $\vect{z}_{t+1} = \mat{A} \vect{z}_t + \mat{B} \vect{u}_t + \vect{q}_t$, with $\mat{B}$ fitted too |
 | [A4](#gp-coast-a4), honest gauges | a gauge jumps | [Step 7](#gp-coast-step-7), and then fit its offset |
 
-The fourth row is where this goes next. The step $\mat{A}$ does not have to come from a kernel. It can be one step of an ocean model, with $\mat{Q}$ for what that model gets wrong. Then the Gaussian process has become [data assimilation](https://en.wikipedia.org/wiki/Data_assimilation), and all equations of Steps 4 to 7 stay as they are.
+The fifth row is where this goes next. The step $\mat{A}$ does not have to come from a kernel. It can be one step of an ocean model, with $\mat{Q}$ for what that model gets wrong. Then the Gaussian process has become [data assimilation](https://en.wikipedia.org/wiki/Data_assimilation), and all equations of Steps 4 to 7 stay as they are.
 
 (gp-coast-which)=
 ## Which one to use
@@ -750,7 +842,7 @@ The fourth row is where this goes next. The step $\mat{A}$ does not have to come
 
 One number per place turns the filter into a map that steps through the days. Standing still, this is the separable model of the other two chapters in a different order, and we would choose it for the bookkeeping: new readings come in, gaps are skipped, and the past can be forgotten.
 
-The real reason is the arrow of time. A covariance asks how much two readings have in common. A step asks **how today becomes tomorrow**, and to this question we can give an answer from physics, such as "it moves 220 km to the north". One number did this for us, and the neighbours, which were useless for the forecast before, became the forecast.
+The real reason is the arrow of time. A covariance asks how much two readings have in common. A step asks **how today becomes tomorrow**, and to this question we can give an answer from physics, such as "it moves 104 km to the north". One number did this for us. It is certain that the waves travel, and it is also certain that most of tomorrow's sea does not come from San Diego: the travel takes 4 % off the error, and no more. We think that both numbers belong in the answer.
 
 ::::{dropdown} Words and symbols on this page
 
@@ -770,8 +862,8 @@ Changepoint
 | $s$, $\vect{s}$, $t$ | distance up the coast, our places, day | $\mathbb{R}$, $\mathbb{R}^S$, — | km, km, days |
 | $S$, $G$, $G_t$ | places, gauges, gauges that called in on day $t$ | — | — |
 | $T$, $N$, $D$ | days, readings, numbers on the page | — | — |
-| $f$, $w$, $b$ | the sea, its waves, its slow part | $\mathbb{R}$ | cm |
-| $\vect{w}_t$, $\vect{b}_t$, $\vect{z}_t$ | both seas at our places, and stacked | $\mathbb{R}^S$, $\mathbb{R}^S$, $\mathbb{R}^D$ | cm |
+| $f$, $w$, $b$, $u_g$ | the sea, its waves, its standing part, and the water of gauge $g$ alone | $\mathbb{R}$ | cm |
+| $\vect{w}_t$, $\vect{b}_t$, $\vect{u}_t$, $\vect{z}_t$ | the three seas at our places and gauges, and stacked | $\mathbb{R}^S$, $\mathbb{R}^S$, $\mathbb{R}^G$, $\mathbb{R}^D$ | cm |
 | $\vect{y}_t$, $\gvect{\varepsilon}_t$ | readings of one day and their noise | $\mathbb{R}^G$ | cm |
 | $\mat{K}_s$, $\mat{K}_\text{up}$ | covariance of one map, and between the upstream points and the places | $\mathbb{R}^{S \times S}$ | cm² |
 | $\mat{A}$, $\mat{Q}$, $\vect{q}_t$ | how a page is copied, the covariance of the news, and the news | $\mathbb{R}^{D \times D}$, $\mathbb{R}^{D \times D}$, $\mathbb{R}^D$ | —, cm², cm |
@@ -782,6 +874,6 @@ Changepoint
 | $\vect{r}_t$, $\mat{N}_t$, $\mat{L}_t$ | what a push would explain, how surely we would see it, what is left of it a day later | $\mathbb{R}^{D + G}$, $\mathbb{R}^{(D + G) \times (D + G)}$, same | 1/cm, 1/cm², — |
 | $\delta$, $c_\delta$, $\sigma_\delta$ | size of a jump, its day, its usual size | $\mathbb{R}$ | cm, days, cm |
 | $c$ | way of a wave in one day | $\mathbb{R}$ | km |
-| $\sigma$, $\ell$, $\tau$, $\rho$ | size, range, memory, and share left after a day, with $w$ or $b$ for the sea | $\mathbb{R}$ | cm, km, days, — |
-| $\sigma_\varepsilon$, $\gvect{\theta}$ | noise, and all eight settings | $\mathbb{R}$, $\mathbb{R}^8$ | cm |
+| $\sigma$, $\ell$, $\tau$, $\rho$ | size, range, memory, and share left after a day, with $w$, $b$ or $u$ for the sea | $\mathbb{R}$ | cm, km, days, — |
+| $\sigma_\varepsilon$, $\gvect{\theta}$ | noise, and all nine settings | $\mathbb{R}$, $\mathbb{R}^9$ | cm, — |
 ::::

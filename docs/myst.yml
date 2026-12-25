@@ -154,6 +154,8 @@ project:
                   title: "6.1 Kalman and RTS smoothing"
                 - file: notebooks/ssm/markov_gp_training.ipynb
                   title: "6.2 Training"
+                - file: gp/gp_coast.md
+                  title: "6.3 Space and time"
                 - file: notebooks/ssm/ssm_hierarchical_sites.ipynb
                   title: "6.4 Many sites"
                 - file: notebooks/ssm/ssm_shared_plus_site.ipynb

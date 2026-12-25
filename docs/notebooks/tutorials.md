@@ -137,7 +137,7 @@ L3  ✓ noun         setup      │   │   │   └── 5.3  Composed: 2-D g
 L2    adverb                  │   │   └── 6  State space
 L3  ◐ verb         model      │   │       ├── 6.1  Matérn as an SDE: Kalman filter and streaming
 L3  ✓ verb         model      │   │       ├── 6.2  Training through the filter
-L3  ○ noun                    │   │       ├── 6.3  Composed: space–time, changepoints  ⚒
+L3  ✓ noun         model      │   │       ├── 6.3  Composed: space–time, changepoints  ⚒
 L3  ✓ noun         model      │   │       └── 6.4  Composed: many sites, shared and local
                               │   └── ACROSS THE FORMS
 L2    mixed                   │       └── 7  What the forms share
@@ -548,7 +548,7 @@ Space is added by keeping one state per place, and several sites share informati
 | --- | --- | --- | --- | --- | --- | --- |
 | 6.1 | Matérn as an SDE: Kalman filter and streaming | verb | `MarkovGPPrior` (model) | companion-form SDEs, the filter and the smoother, irregular times, filter-only updates as data arrive | 8.6, 8.7, 8.9, 8.33 | exists, [SDE kernels](ssm/markov_gp_sde_kernels.ipynb), [Kalman and RTS smoothing](ssm/markov_gp_kalman.ipynb) + new |
 | 6.2 | Training through the filter | verb | `MarkovGPPrior` (model) | gradients of the evidence, one compiled pass; *numerics:* gradients through a long scan | 8.10 | exists, [training](ssm/markov_gp_training.ipynb) |
-| 6.3 ⚒ | Composed: space–time, changepoints | noun | — | one state per place, additive temporal models, a change in kernel at an unknown time | 8.28, 8.31, 8.34 | new |
+| 6.3 ⚒ | Composed: space–time, changepoints | noun | `LinearGaussianSSMPrior` (model) | one state per place, a field that travels, seas stacked in one state, the day of a jump from one walk back | 8.28, 8.31, 8.34 | exists, [space and time](#gp-coast) |
 | 6.4 | Composed: many sites, shared and local | noun | `MarkovGPSitesPrior` (model) | a regional state plus one per site, what sharing buys a short record | 8.32 | exists, [many sites](ssm/ssm_hierarchical_sites.ipynb), [regional plus local](ssm/ssm_shared_plus_site.ipynb), [a spatial field and facilities](ssm/ssm_spatial_hierarchical.ipynb) |
 
 (gp-ch7)=
