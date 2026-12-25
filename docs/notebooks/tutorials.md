@@ -665,7 +665,7 @@ The chapter covers the mean, the evidence, samples and variances in that order, 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 8.1 | Preconditioned CG: mean and evidence | verb | `PreconditionedCGSolver` (strategy) | one case per form, preconditioners, stochastic log-determinants; *numerics:* differentiating an iterative solve | 5.15, 3.11 | exists, [choosing the solver](gp_solver_choices.ipynb) + new, on `PreconditionedCGSolver`, `SLQLogdet` |
-| 8.2 | Pathwise samples: one solve per draw | verb | `PathwiseSampler` (model) | Matheron's rule at scale, a random-feature prior draw, a function you can evaluate anywhere | 9.1, 9.2 | exists, [pathwise sampling](gp_pathwise.ipynb), [in NumPyro](gp_pathwise_numpyro.ipynb) |
+| 8.2 | Pathwise samples: one solve per draw | verb | `PathwiseSampler` (model) | Matheron's rule at scale, a random-feature prior draw, a function you can evaluate anywhere | 9.1, 9.2 | exists, [a lost buoy](#gp-pathwise), [optima and inducing points](gp_pathwise.ipynb) |
 | 8.3 | Predicting: caches and stochastic variances | verb | `build_prediction_cache` (setup) | solve once and reuse it, LOVE and its error bound, variances by probes | 3.4 | port, gaussx `love_crossval` + new, on `build_prediction_cache`, `predictive_variance_spv` |
 | 8.4 ★ ⚒ | A grid with holes: latent Kronecker | noun | — | a full grid in the prior and gaps in the data, products through the mask, the gap fraction where it stops paying | — | new |
 | 8.5 ★ ⚒ | Beyond CG: stochastic dual descent | adverb | — | random rows, momentum and averaging, a good mean long before convergence | 5.16 | new |
