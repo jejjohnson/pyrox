@@ -23,8 +23,9 @@ References:
 
 from __future__ import annotations
 
+from typing import cast
+
 import equinox as eqx
-import jax
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
@@ -34,6 +35,7 @@ from gaussx_infer import (
     build_prediction_cache,
     log_marginal_likelihood,
     matheron_update,
+    sample_mvn,
 )
 from gaussx_linalg import (
     AbstractLogdetStrategy,
@@ -41,7 +43,6 @@ from gaussx_linalg import (
     AbstractSolverStrategy,
     Kronecker,
     MaskedOperator,
-    cholesky,
 )
 from jaxtyping import Array, Bool, Float
 
@@ -85,9 +86,7 @@ class KroneckerGPPrior(eqx.Module):
         solver: Any ``gaussx_linalg.AbstractSolverStrategy``. For a large grid
             use CG, with `pyrox_gp.matfree_solver` or
             ``gaussx_linalg.CGSolver``.
-        jitter: Diagonal regularisation, added to the noise of the readings,
-            and relative to the variance in the Cholesky factors of the axes
-            that draw from the prior.
+        jitter: Diagonal regularisation, added to the noise of the readings.
         preconditioner: Optional ``gaussx_linalg.AbstractPreconditioner``,
             composed with ``solver`` (see `pyrox_gp.GPPrior`). Keyword only.
         logdet: Optional ``gaussx_linalg.AbstractLogdetStrategy`` in place of
@@ -182,7 +181,7 @@ class KroneckerGPPrior(eqx.Module):
         """$K = K_1 \\otimes \\dots \\otimes K_D$ over all cells of the grid."""
         with composite_call_context(self.kernels):
             grams = [
-                kernel(axis, axis)
+                _in_dtype_of(axis, kernel(axis, axis))
                 for kernel, axis in zip(self.kernels, self.axes, strict=True)
             ]
         return Kronecker(*(lx.MatrixLinearOperator(gram, _PSD) for gram in grams))
@@ -192,7 +191,7 @@ class KroneckerGPPrior(eqx.Module):
     ) -> lx.AbstractLinearOperator:
         """$A = H K H^\\top + (\\text{jitter} + \\sigma^2) I$, never written out."""
         # concrete, also under jit: the mask sets the size of the operator
-        seen = np.ravel(np.asarray(self.mask))
+        seen = cast(Array, np.ravel(np.asarray(self.mask)))
         observed = MaskedOperator(grid_operator, seen, seen, tags=_PSD)
         structure = observed.in_structure()
         shift = self.jitter + jnp.asarray(noise_var, dtype=structure.dtype)
@@ -291,8 +290,11 @@ class ConditionedKroneckerGP(eqx.Module):
 
     def _cross_operator(self) -> MaskedOperator:
         """$K H^\\top$: from the readings to all cells of the grid."""
+        # concrete, also under jit: the mask sets the size of the operator
         seen = np.ravel(np.asarray(self.prior.mask))
-        return MaskedOperator(self.grid_operator, np.ones_like(seen), seen)
+        return MaskedOperator(
+            self.grid_operator, cast(Array, np.ones_like(seen)), cast(Array, seen)
+        )
 
     def mean_on_grid(self) -> Float[Array, "*grid"]:
         r"""Posterior mean $K H^\top v$ in every cell, for one more product.
@@ -308,11 +310,11 @@ class ConditionedKroneckerGP(eqx.Module):
 
         $$
         f = f_0 + K H^\top A^{-1} (y - H f_0 - \varepsilon_0), \qquad
-        f_0 = (L_1 \otimes \dots \otimes L_D) z .
+        f_0 \sim \mathcal{N}(0, K_1 \otimes \dots \otimes K_D) .
         $$
 
-        The prior has no holes, so its draw $f_0$ takes one Cholesky factor
-        per axis. Each posterior draw costs one solve. They run together, so
+        The prior has no holes, so its draw $f_0$ takes one
+        eigendecomposition per axis. Each posterior draw costs one solve. They run together, so
         ask for fewer at a time if the grid is large. The spread of the draws
         is the error bar of each cell, known to about $1 / \sqrt{2 S}$.
 
@@ -325,11 +327,13 @@ class ConditionedKroneckerGP(eqx.Module):
         """
         key_prior, key_noise = jr.split(key)
         structure = self.grid_operator.in_structure()
-        # L_1 ⊗ … ⊗ L_D
-        root = cholesky(_with_relative_jitter(self.grid_operator, self.prior.jitter))
-        normals = jr.normal(key_prior, (n_samples, structure.shape[0]), structure.dtype)
-        # f₀ = (L_1 ⊗ … ⊗ L_D) z
-        prior_draws = jax.vmap(root.mv)(normals)
+        # f₀ ~ 𝒩(0, K_1 ⊗ … ⊗ K_D), one eigendecomposition per axis
+        prior_draws = sample_mvn(
+            jnp.zeros(structure.shape, structure.dtype),
+            self.grid_operator,
+            key=key_prior,
+            num_samples=n_samples,
+        )
         seen = np.flatnonzero(np.asarray(self.prior.mask))
         noise_std = jnp.sqrt(jnp.asarray(self.noise_var, dtype=structure.dtype))
         # ε₀ ~ 𝒩(0, σ² I)
@@ -347,13 +351,8 @@ class ConditionedKroneckerGP(eqx.Module):
         return draws.reshape(n_samples, *self.prior.grid_shape)
 
 
-def _with_relative_jitter(operator: Kronecker, jitter: float) -> Kronecker:
-    """Add ``jitter`` times its mean variance to the diagonal of each factor."""
-
-    def regularise(factor: lx.AbstractLinearOperator) -> lx.MatrixLinearOperator:
-        gram = factor.as_matrix()
-        variance = jnp.mean(jnp.diagonal(gram))
-        gram = gram.at[jnp.diag_indices_from(gram)].add(jitter * variance)
-        return lx.MatrixLinearOperator(gram, _PSD)
-
-    return Kronecker(*map(regularise, operator.operators))
+def _in_dtype_of(axis: Float[Array, "N P"], gram: Float[Array, "N N"]) -> Array:
+    """The Gram in the dtype of its axis, so 64-bit hyperparameters don't widen it."""
+    if not jnp.issubdtype(axis.dtype, jnp.floating):
+        return gram
+    return gram.astype(axis.dtype)

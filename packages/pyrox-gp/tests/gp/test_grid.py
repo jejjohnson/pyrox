@@ -151,29 +151,34 @@ def test_kernels_with_priors_are_drawn_once_per_call():
     assert jnp.isfinite(A)
 
 
-def test_a_smooth_kernel_still_draws():
-    """The Gram of an RBF on a fine axis is singular, so its factor needs jitter."""
-    fine = jnp.linspace(0.0, 1.0, 40)[:, None]
+@pytest.mark.parametrize("dtype", [jnp.float32, jnp.float64])
+def test_a_smooth_kernel_still_draws(dtype):
+    """The Gram of an RBF on a fine axis is singular to round-off."""
+    fine = jnp.linspace(0.0, 1.0, 40, dtype=dtype)[:, None]
     mask = np.ones((40, 7), dtype=bool)
     mask[10:20] = False
     prior = KroneckerGPPrior(
-        [RBF(init_lengthscale=0.5), Matern(nu=0.5)], [fine, DAYS], mask
+        [RBF(init_lengthscale=0.5), Matern(nu=0.5)], [fine, DAYS.astype(dtype)], mask
     )
-    draws = prior.condition(jnp.zeros(mask.sum()), NOISE).sample_on_grid(jr.key(0), 2)
+    y = jnp.zeros(mask.sum(), dtype=dtype)
+    draws = prior.condition(y, NOISE).sample_on_grid(jr.key(0), 2)
+    assert draws.dtype == dtype
     assert jnp.all(jnp.isfinite(draws))
 
 
-def test_three_axes_and_float32():
+def test_float32_readings_and_float64_hyperparameters():
+    """What NUTS and SVI hand over under x64, on three axes and through CG."""
     axes = [jnp.arange(n, dtype=jnp.float32)[:, None] for n in (3, 2, 4)]
     kernels = [
-        Matern(nu=0.5, init_lengthscale=jnp.float32(1.0), pyrox_name=f"M{d}")
+        Matern(nu=0.5, init_lengthscale=jnp.float64(1.0), pyrox_name=f"M{d}")
         for d in range(3)
     ]
     mask = np.arange(24).reshape(3, 2, 4) % 3 > 0
-    prior = KroneckerGPPrior(kernels, axes, mask)
+    prior = KroneckerGPPrior(kernels, axes, mask, solver=gl.CGSolver())
     y = jnp.ones(mask.sum(), dtype=jnp.float32)
-    draws = prior.condition(y, 0.1).sample_on_grid(jr.key(0))
+    draws = prior.condition(y, jnp.float64(0.1)).sample_on_grid(jr.key(0))
     assert draws.shape == (1, 3, 2, 4)
+    assert draws.dtype == jnp.float32
 
 
 @pytest.mark.parametrize(
