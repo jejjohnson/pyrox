@@ -25,6 +25,8 @@ from pyrox_gp import (
 from pyrox_gp._kernel_operator import KernelOperator
 from pyrox_gp._preconditioned import _NoiseSplitPreconditioner
 
+from .test_inference_nongauss_solvers import _avals
+
 
 jax.config.update("jax_enable_x64", True)
 
@@ -147,3 +149,18 @@ def test_dense_paths_unchanged():
     sampler = DecoupledPathwiseSampler(sparse, FullRankGuide.init(8), n_features=64)
     decoupled = sampler.sample_paths(jr.key(3), n_paths=2)
     np.testing.assert_allclose(decoupled(X[:4]), _DECOUPLED_REFERENCE, rtol=1e-9)
+
+
+def test_paths_never_hold_all_features_at_all_inputs():
+    # 100 paths with 1,024 features at 14,729 inputs asked for 12 GB.
+    n_paths, n_features = 50, 64
+    posterior = GPPrior(RBF(), X).condition(Y, jnp.asarray(0.1))
+    sampler = PathwiseSampler(posterior, n_features=n_features)
+
+    def weights(key):
+        return sampler.sample_paths(key, n_paths).correction_weights
+
+    largest = max(
+        aval.size for aval in _avals(jax.make_jaxpr(weights)(jr.key(2)).jaxpr)
+    )
+    assert largest < n_paths * n_features * len(Y) / 5

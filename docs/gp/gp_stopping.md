@@ -704,7 +704,7 @@ The storm, on four cores. The curves with whole-map steps start late, because th
 
 So **fewer readings wins**. Every third reading, solved to the end, takes 0.7 seconds and is 7 cm away from the finished map, and its bar says 7 cm. After the same time the solver with all readings has not even started, because it is still computing the matrix. Only after two seconds or more do the readings with some steps get closer, and then we are not far from the 5 seconds of the finished answer.
 
-In hindsight this is not a surprise. The readings are 7 km apart and the waves change over 200 km, so most of our readings tell us what their neighbour already said. And a bigger data set alone doesn't change it: if we scale our times to a million readings, then **one** product takes about two hours, and in this time we could factor more than 100,000 of them (a rough estimate from the storm, and only if they fit into the memory). The whole-map steps are worth it when a product is cheap, for example on [a grid](#gp-ch8) or with [an FFT](#gp-fft), where a product with a million readings takes less than a second.
+In hindsight this is not a surprise. The readings are 7 km apart and the waves change over 200 km, so most of our readings tell us what their neighbour already said. And a bigger data set alone doesn't change it: if we scale our times to a million readings, then **one** product takes about two hours, and in this time we could factor more than 100,000 of them (a rough estimate from the storm, and only if they fit into the memory). The whole-map steps are worth it when a product is cheap, for example on [a grid](#gp-holes) or with [an FFT](#gp-fft), where a product with a million readings takes less than a second.
 
 (gp-stopping-test)=
 ### Can we trust it?
