@@ -121,6 +121,8 @@ project:
                     - file: gp/gp_precision_reference.md
                 - file: gp/gp_chain.md
                   title: "4.1 A Markov chain"
+                - file: gp/gp_areas.md
+                  title: "4.2 Areas"
             - title: "5 · Spectral"
               children:
                 - file: gp/gp_spectral.md

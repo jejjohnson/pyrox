@@ -434,7 +434,7 @@ $$
 m_t = -\frac{\rho}{\sigma_q^2 \ell_t}
 $$ (gp-chain-eq-forward)
 
-with $m_0 = 0$. A sparse matrix whose factor has new entries is said to have {term}`fill-in <Fill-in>`. A chain has none at all, and this is what makes it so cheap. On a map we will not be so lucky, as we will see in 4.2 and 4.3 in [chapter 4](#gp-ch4).
+with $m_0 = 0$. A sparse matrix whose factor has new entries is said to have {term}`fill-in <Fill-in>`. A chain has none at all, and this is what makes it so cheap. On a map we will not be so lucky, as we will see in [4.2](#gp-areas) and in 4.3.
 
 Then we solve twice with $\mat{L}$, once forward and once back:
 
@@ -710,7 +710,7 @@ There is one more way to break it, and it happens to careful people. The chain i
 | One record in time, with gaps or with several instruments | this page |
 | The same, but readings keep coming in | a [Kalman filter](#gp-state-space), which is this page one day at a time |
 | Under a few thousand readings and any kernel | [the dense solve](../notebooks/exact_gp_regression.ipynb), it is simpler |
-| Regions that touch each other, or a map | the same idea with more neighbours: 4.2 and 4.3 in [chapter 4](#gp-ch4), and [the walkthrough](#gp-precision) for a whole satellite scene |
+| Regions that touch each other, or a map | the same idea with more neighbours: [4.2](#gp-areas) for named regions, 4.3 in [chapter 4](#gp-ch4), and [the walkthrough](#gp-precision) for a whole satellite scene |
 
 (gp-chain-end)=
 ## What to take away
