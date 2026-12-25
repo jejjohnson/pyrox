@@ -74,11 +74,13 @@ def _window_cov(theta, a, b, c, d):
     return theta[0] * integral / ((b - a) * (d - c))
 
 
+@jax.jit
 def _dense_log_marginal(theta, noise, a, b, y):
     cov = _window_cov(theta, a, b, a, b) + jnp.diag(noise)
     return dist.MultivariateNormal(jnp.zeros(y.shape), cov).log_prob(y)
 
 
+@jax.jit
 def _dense_posterior(noise, a, b, y, c, d):
     """Moments of the averages over [c, d]."""
     cov = _window_cov(THETA, a, b, a, b) + jnp.diag(noise)
@@ -86,6 +88,22 @@ def _dense_posterior(noise, a, b, y, c, d):
     prior = jnp.diagonal(_window_cov(THETA, c, d, c, d))
     gain = jnp.linalg.solve(cov, cross.T).T
     return gain @ y, prior - jnp.sum(gain * cross, axis=1)
+
+
+@jax.jit
+def _dense_at_times(noise, a, b, y, t):
+    """Moments of the process at the times t."""
+    lam = jnp.sqrt(3.0) / THETA[1]
+
+    def g(x):  # ∫₀ˣ k(τ) dτ
+        r = jnp.abs(x)
+        area = 2.0 / lam - (2.0 / lam + r) * jnp.exp(-lam * r)
+        return THETA[0] * jnp.sign(x) * area
+
+    cross = (g(b - t[:, None]) - g(a - t[:, None])) / (b - a)
+    cov = _window_cov(THETA, a, b, a, b) + jnp.diag(noise)
+    gain = jnp.linalg.solve(cov, cross.T).T
+    return gain @ y, THETA[0] - jnp.sum(gain * cross, axis=1)
 
 
 def _contiguous():
@@ -127,7 +145,7 @@ def test_log_marginal_and_gradient_match_dense(windows):
         return _dense_log_marginal(theta, noise[s], a, b, y)
 
     got, got_grad = jax.jit(jax.value_and_grad(chain, argnums=(0, 1)))(THETA, noise)
-    want, want_grad = jax.value_and_grad(dense, argnums=(0, 1))(THETA, noise)
+    want, want_grad = jax.jit(jax.value_and_grad(dense, argnums=(0, 1)))(THETA, noise)
     assert jnp.allclose(got, want, rtol=1e-8)
     for g, w in zip(got_grad, want_grad, strict=True):
         assert jnp.allclose(g, w, rtol=1e-8)
@@ -139,19 +157,8 @@ def test_predict_matches_dense(windows):
     cond = _condition(WindowedMarkovGPPrior(_sde(), a, b, s), y, noise)
     # Unsorted, before, between, at an edge and after the windows.
     t = jnp.array([25.0, -1.0, 3.0, 4.0, 7.3])
-    mean, var = _predict(cond, t)
-    lam = jnp.sqrt(3.0) / THETA[1]
-
-    def g(x):  # ∫₀ˣ k(τ) dτ
-        r = jnp.abs(x)
-        area = 2.0 / lam - (2.0 / lam + r) * jnp.exp(-lam * r)
-        return THETA[0] * jnp.sign(x) * area
-
-    cross = (g(b - t[:, None]) - g(a - t[:, None])) / (b - a)
-    cov = _window_cov(THETA, a, b, a, b) + jnp.diag(noise)
-    gain = jnp.linalg.solve(cov, cross.T).T
-    assert jnp.allclose(mean, gain @ y, atol=1e-9)
-    assert jnp.allclose(var, THETA[0] - jnp.sum(gain * cross, axis=1), atol=1e-9)
+    got, want = _predict(cond, t), _dense_at_times(noise, a, b, y, t)
+    assert jnp.allclose(jnp.stack(got), jnp.stack(want), atol=1e-9)
 
 
 def test_predict_windows_matches_dense(windows):
@@ -167,16 +174,21 @@ def test_predict_windows_matches_dense(windows):
     assert jnp.allclose(var, want_var, atol=1e-9)
 
 
-def test_narrow_windows_are_point_observations():
+def _narrow_case():
     t = jnp.linspace(0.0, 10.0, 15)
-    y = jnp.sin(t)
     half = 0.5e-4 * THETA[1]
     windowed = WindowedMarkovGPPrior(_sde(), t - half, t + half)
-    points = MarkovGPPrior(_sde(), t)
-    noise = jnp.asarray(0.1)
-    assert jnp.allclose(
-        _log_marginal(windowed, y, noise), _log_marginal(points, y, noise), atol=1e-4
-    )
+    return windowed, MarkovGPPrior(_sde(), t), jnp.sin(t), jnp.asarray(0.1)
+
+
+def test_narrow_windows_have_the_log_marginal_of_points():
+    windowed, points, y, noise = _narrow_case()
+    got, want = _log_marginal(windowed, y, noise), _log_marginal(points, y, noise)
+    assert jnp.allclose(got, want, atol=1e-4)
+
+
+def test_narrow_windows_predict_like_points():
+    windowed, points, y, noise = _narrow_case()
     t_star = jnp.linspace(-1.0, 12.0, 9)
     got = _predict(_condition(windowed, y, noise), t_star)
     want = _predict(_condition(points, y, noise), t_star)
@@ -205,26 +217,25 @@ def _masked_case():
 def test_mask_equals_dropping_the_windows():
     a, b, s, y, keep, noise = _masked_case()
     y_nan = jnp.where(keep, y, jnp.nan)
-    dropped = WindowedMarkovGPPrior(_sde(), a[keep], b[keep], s[keep])
 
     def masked(theta):
         prior = WindowedMarkovGPPrior(_sde(theta), a, b, s)
         return _log_marginal(prior, y_nan, noise, mask=keep)
 
     value, grad = jax.jit(jax.value_and_grad(masked))(THETA)
-    assert jnp.allclose(value, _log_marginal(dropped, y[keep], noise), rtol=1e-10)
+    want = _dense_log_marginal(THETA, noise[s][keep], a[keep], b[keep], y[keep])
+    assert jnp.allclose(value, want, rtol=1e-10)
     assert jnp.isfinite(grad).all()
 
 
 def test_predict_with_a_mask_equals_dropping_the_windows():
     a, b, s, y, keep, noise = _masked_case()
-    dropped = WindowedMarkovGPPrior(_sde(), a[keep], b[keep], s[keep])
     y_nan = jnp.where(keep, y, jnp.nan)
     t = jnp.linspace(0.0, 12.0, 7)
     prior = WindowedMarkovGPPrior(_sde(), a, b, s)
     got = _predict(_condition(prior, y_nan, noise, mask=keep), t)
-    want = _predict(_condition(dropped, y[keep], noise), t)
-    assert jnp.allclose(jnp.stack(got), jnp.stack(want), atol=1e-10)
+    want = _dense_at_times(noise[s][keep], a[keep], b[keep], y[keep], t)
+    assert jnp.allclose(jnp.stack(got), jnp.stack(want), atol=1e-9)
 
 
 def _linear_plus_cycle(t):
@@ -235,29 +246,29 @@ def _average_of_mean(a, b):
     return 0.15 * (a + b) - (jnp.cos(b) - jnp.cos(a)) / (b - a)
 
 
-def _with_and_without_mean():
-    """Posteriors of a zero-mean record and of the same record plus a mean."""
+def _record_with_a_mean():
+    """The windows, a zero-mean record, and the posterior of that record plus a mean."""
     a, b, s = _contiguous()
     y = jr.normal(jr.key(1), a.shape)
-    plain = WindowedMarkovGPPrior(_sde(), a, b, s)
-    shifted = WindowedMarkovGPPrior(_sde(), a, b, s, mean_fn=_linear_plus_cycle)
-    y_shifted = y + _average_of_mean(a, b)
-    return _condition(plain, y, 0.1), _condition(shifted, y_shifted, 0.1)
+    prior = WindowedMarkovGPPrior(_sde(), a, b, s, mean_fn=_linear_plus_cycle)
+    noise = jnp.full(a.shape, 0.1)
+    return a, b, y, noise, _condition(prior, y + _average_of_mean(a, b), noise)
 
 
 def test_mean_function_is_averaged():
-    plain, shifted = _with_and_without_mean()
-    assert jnp.allclose(plain.log_marginal, shifted.log_marginal, rtol=1e-10)
+    a, b, y, noise, cond = _record_with_a_mean()
+    want = _dense_log_marginal(THETA, noise, a, b, y)
+    assert jnp.allclose(cond.log_marginal, want, rtol=1e-10)
     t = jnp.array([0.5, 14.0])
-    want = _predict(plain, t)[0] + _linear_plus_cycle(t)
-    assert jnp.allclose(_predict(shifted, t)[0], want, atol=1e-9)
+    want = _dense_at_times(noise, a, b, y, t)[0] + _linear_plus_cycle(t)
+    assert jnp.allclose(_predict(cond, t)[0], want, atol=1e-9)
 
 
 def test_mean_function_in_predicted_windows():
-    plain, shifted = _with_and_without_mean()
+    a, b, y, noise, cond = _record_with_a_mean()
     c, d = np.array([1.0, 2.0]), np.array([4.0, 6.0])
-    want = _predict_windows(plain, c, d)[0] + _average_of_mean(c, d)
-    assert jnp.allclose(_predict_windows(shifted, c, d)[0], want, atol=1e-9)
+    want = _dense_posterior(noise, a, b, y, c, d)[0] + _average_of_mean(c, d)
+    assert jnp.allclose(_predict_windows(cond, c, d)[0], want, atol=1e-9)
 
 
 def test_noise_per_sensor_and_per_window():
@@ -318,18 +329,16 @@ def test_traced_windows_raise():
         jax.jit(lambda x: WindowedMarkovGPPrior(_sde(), x, b, s).starts)(a)
 
 
-def test_parallel_matches_sequential():
+def test_parallel_matches_dense():
     a, b, s = _daily_and_composite()
     y = jr.normal(jr.key(1), a.shape)
+    noise = jnp.full(a.shape, 0.1)
+    cond = _condition(WindowedMarkovGPPrior(_sde(), a, b, s, parallel=True), y, noise)
+    want = _dense_log_marginal(THETA, noise, a, b, y)
+    assert jnp.allclose(cond.log_marginal, want, rtol=1e-10)
     t = jnp.linspace(-1.0, 14.0, 6)
-    sequential, parallel = (
-        _condition(WindowedMarkovGPPrior(_sde(), a, b, s, parallel=p), y, 0.1)
-        for p in (False, True)
-    )
-    assert jnp.allclose(sequential.log_marginal, parallel.log_marginal, rtol=1e-10)
-    assert jnp.allclose(
-        jnp.stack(_predict(sequential, t)), jnp.stack(_predict(parallel, t)), atol=1e-9
-    )
+    got, want = _predict(cond, t), _dense_at_times(noise, a, b, y, t)
+    assert jnp.allclose(jnp.stack(got), jnp.stack(want), atol=1e-9)
 
 
 def test_jit_and_vmap():
