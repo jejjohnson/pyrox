@@ -629,7 +629,7 @@ What we do get on top of the straight line is an error bar, and here it is about
 | 60 and 100 m | 0.30 | 0.94 | 0.40 |
 | 120 and 140 m | 0.62 | 0.98 | 0.72 |
 
-The slow changes move the whole cable together, while the daily ones are almost private to each depth. A product has only **one** $\mat{K}_s$ for both. It settles close to the daily answer, since there are a lot more days than months, and then it thinks that a neighbour knows less about the slow changes than it really does. This is [A1](#gp-grid-a1) failing. The repair is a sum of two products, one slow and one fast, and that is the next tutorial, 3.4 in [chapter 3](#gp-ch3).
+The slow changes move the whole cable together, while the daily ones are almost private to each depth. A product has only **one** $\mat{K}_s$ for both. It settles close to the daily answer, since there are a lot more days than months, and then it thinks that a neighbour knows less about the slow changes than it really does. This is [A1](#gp-grid-a1) failing. The repair is a sum of two products, one slow and one fast, and that is the next tutorial, [3.4](#gp-sums).
 
 (gp-grid-step-6)=
 ### Step 6: One missing reading, and how to patch it
@@ -757,7 +757,7 @@ And nothing stops at two sides. This cable has neighbours all along the equator.
 
 | Assumption | Fails when | Then use |
 |:--|:--|:--|
-| [A1](#gp-grid-a1), separable | slow and fast changes reach over different depths ([ours do](#gp-grid-test)) | a sum of two products, which is 3.4 in [chapter 3](#gp-ch3) |
+| [A1](#gp-grid-a1), separable | slow and fast changes reach over different depths ([ours do](#gp-grid-test)) | a sum of two products, in [3.4](#gp-sums) |
 | [A1](#gp-grid-a1), separable | the depths behave differently in different seasons, or a signal travels: down the cable, or along the equator | settings that change in time, or a kernel that knows the speed |
 | [A2](#gp-grid-a2), complete | a few readings are missing | [the patch](#gp-grid-step-6) |
 | [A2](#gp-grid-a2), complete | many are missing, or the places are scattered | an iterative solver with a mask ([chapter 8](#gp-ch8)) |
