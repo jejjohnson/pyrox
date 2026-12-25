@@ -99,13 +99,15 @@ def test_iterative_solvers_never_write_the_matrix(name, monkeypatch):
     )
 
 
-def test_draws_have_the_posterior_moments():
+@pytest.mark.parametrize("jitter", [1e-6, 0.1])
+def test_draws_have_the_posterior_moments(jitter):
     y = _readings()
-    A, cross = _dense_system()
+    A, cross = _dense_system(jitter=jitter)
     mean = cross @ jnp.linalg.solve(A, y)
     variance = jnp.diag(_dense_grid() - cross @ jnp.linalg.solve(A, cross.T))
     count = 4000
-    draws = _prior().condition(y, NOISE).sample_on_grid(jr.key(2), count)
+    posterior = _prior(jitter=jitter).condition(y, NOISE)
+    draws = posterior.sample_on_grid(jr.key(2), count)
     assert draws.shape == (count, *SEEN.shape)
     flat = draws.reshape(count, -1)
     # five standard errors of each moment, for 42 cells
@@ -166,7 +168,8 @@ def test_a_smooth_kernel_still_draws(dtype):
     assert jnp.all(jnp.isfinite(draws))
 
 
-def test_float32_readings_and_float64_hyperparameters():
+@pytest.mark.parametrize("readings", [jnp.float32, jnp.float64])
+def test_float32_axes_and_float64_hyperparameters(readings):
     """What NUTS and SVI hand over under x64, on three axes and through CG."""
     axes = [jnp.arange(n, dtype=jnp.float32)[:, None] for n in (3, 2, 4)]
     kernels = [
@@ -175,7 +178,8 @@ def test_float32_readings_and_float64_hyperparameters():
     ]
     mask = np.arange(24).reshape(3, 2, 4) % 3 > 0
     prior = KroneckerGPPrior(kernels, axes, mask, solver=gl.CGSolver())
-    y = jnp.ones(mask.sum(), dtype=jnp.float32)
+    y = jnp.ones(mask.sum(), dtype=readings)
+    assert prior.log_marginal(y, jnp.float64(0.1)).dtype == jnp.float32
     draws = prior.condition(y, jnp.float64(0.1)).sample_on_grid(jr.key(0))
     assert draws.shape == (1, 3, 2, 4)
     assert draws.dtype == jnp.float32

@@ -43,6 +43,7 @@ from gaussx_linalg import (
     AbstractSolverStrategy,
     Kronecker,
     MaskedOperator,
+    sum_operator,
 )
 from jaxtyping import Array, Bool, Float
 
@@ -203,7 +204,7 @@ class KroneckerGPPrior(eqx.Module):
             if jnp.ndim(shift) == 0
             else lx.DiagonalLinearOperator(shift)
         )
-        return lx.TaggedLinearOperator(observed + noise, _PSD)
+        return sum_operator(observed, noise, tags=_PSD)
 
     def _check_readings(self, y: Float[Array, " N"]) -> None:
         count = int(np.sum(np.asarray(self.mask)))
@@ -244,6 +245,8 @@ class KroneckerGPPrior(eqx.Module):
         """
         self._check_readings(y)
         operator = self._noisy_operator(self._grid_operator(), noise_var)
+        # iterative solvers refuse readings of another dtype than the operator
+        y = jnp.asarray(y, dtype=operator.in_structure().dtype)
         return log_marginal_likelihood(
             jnp.zeros_like(y), operator, y, solver=self.solver_strategy()
         )
@@ -265,6 +268,8 @@ class KroneckerGPPrior(eqx.Module):
         self._check_readings(y)
         grid_operator = self._grid_operator()
         operator = self._noisy_operator(grid_operator, noise_var)
+        # iterative solvers refuse readings of another dtype than the operator
+        y = jnp.asarray(y, dtype=operator.in_structure().dtype)
         return ConditionedKroneckerGP(
             prior=self,
             y=y,
@@ -277,6 +282,9 @@ class KroneckerGPPrior(eqx.Module):
 
 class ConditionedKroneckerGP(eqx.Module):
     r"""Posterior of a `KroneckerGPPrior` over every cell of its grid.
+
+    The mask sets the shapes, so under ``jit`` close over the posterior
+    instead of passing it as an argument.
 
     Attributes:
         prior: The prior that was conditioned.
@@ -343,8 +351,11 @@ class ConditionedKroneckerGP(eqx.Module):
             num_samples=n_samples,
         )
         seen = np.flatnonzero(np.asarray(self.prior.mask))
-        noise_std = jnp.sqrt(jnp.asarray(self.noise_var, dtype=structure.dtype))
-        # ε₀ ~ 𝒩(0, σ² I)
+        # with the jitter, which A holds as well: without it the draws are too narrow
+        noise_std = jnp.sqrt(
+            self.prior.jitter + jnp.asarray(self.noise_var, dtype=structure.dtype)
+        )
+        # ε₀ ~ 𝒩(0, (jitter + σ²) I)
         noise = noise_std * jr.normal(
             key_noise, (n_samples, len(seen)), structure.dtype
         )

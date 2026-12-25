@@ -509,7 +509,7 @@ For scattered readings nobody does this, because such a $\vect{z}$ needs a facto
 ```python
 noise_var = theta["noise"] ** 2
 # today (pyrox-gp)
-# log p(y; θ), by conjugate gradients and 10 random probes
+# log p(y; θ), by conjugate gradients and 10 random probes: known to about 200 nats
 # → ()
 value = prior(theta).log_marginal(y, noise_var)
 
@@ -523,6 +523,8 @@ z = tables[:, seen] + theta["noise"] * jr.normal(key_noise, (8, len(y)))
 # u = A⁻¹ z
 # → (8, N)
 u = jax.vmap(lambda one: solver.solve(A, one))(z)
+# zᵀ u is N on average, so scale each u to make it N: less noise in the slopes
+u = u * jnp.sqrt(len(y) / jnp.sum(z * u, axis=1, keepdims=True))
 
 
 # user
