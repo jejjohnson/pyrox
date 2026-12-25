@@ -314,9 +314,10 @@ class ConditionedKroneckerGP(eqx.Module):
         $$
 
         The prior has no holes, so its draw $f_0$ takes one
-        eigendecomposition per axis. Each posterior draw costs one solve. They run together, so
-        ask for fewer at a time if the grid is large. The spread of the draws
-        is the error bar of each cell, known to about $1 / \sqrt{2 S}$.
+        eigendecomposition per axis. Each posterior draw costs one solve.
+        They run together, so ask for fewer at a time if the grid is large.
+        The spread of the draws is the error bar of each cell, known to about
+        $1 / \sqrt{2 S}$.
 
         Args:
             key: PRNG key.
