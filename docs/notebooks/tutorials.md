@@ -151,7 +151,7 @@ L3  ✓ verb         model      │   │       ├── 8.2  Pathwise samples:
 L3  ◐ verb         setup      │   │       ├── 8.3  Predicting: caches and stochastic variances
 L3  ○ noun                    │   │       ├── 8.4  A grid with holes: latent Kronecker  ★ ⚒
 L3  ○ adverb                  │   │       ├── 8.5  Beyond CG: stochastic dual descent  ★ ⚒
-L3  ○ adverb       strategy   │   │       └── 8.6  Stopping early: the solver's error as uncertainty  ★ ⚒
+L3  ✓ adverb       setup      │   │       └── 8.6  Stopping early: the solver's error as uncertainty  ★
                               │   ├── APPROXIMATE THE MODEL
 L2    noun                    │   │   └── 9  A simpler prior
 L3  ◐ noun         setup      │   │       ├── 9.1  Moment: low rank, from Woodbury to KISS-GP
@@ -669,7 +669,7 @@ The chapter covers the mean, the evidence, samples and variances in that order, 
 | 8.3 | Predicting: caches and stochastic variances | verb | `build_prediction_cache` (setup) | solve once and reuse it, LOVE and its error bound, variances by probes | 3.4 | port, gaussx `love_crossval` + new, on `build_prediction_cache`, `predictive_variance_spv` |
 | 8.4 ★ ⚒ | A grid with holes: latent Kronecker | noun | — | a full grid in the prior and gaps in the data, products through the mask, the gap fraction where it stops paying | — | new |
 | 8.5 ★ ⚒ | Beyond CG: stochastic dual descent | adverb | — | random rows, momentum and averaging, a good mean long before convergence | 5.16 | new |
-| 8.6 ★ ⚒ | Stopping early: the solver's error as uncertainty | adverb | `BayesCGSolver` (strategy) | a variance that counts the solver's error, choosing a budget | — | new, on `BayesCGSolver` |
+| 8.6 ★ | Stopping early: the solver's error as uncertainty | adverb | `partial_inverse` (setup) | a variance that counts the solver's error, choosing a budget, and why fewer readings can beat an early stop | — | exists, [stopping early](#gp-stopping) |
 
 **Reading.** 8.4 follows [latent Kronecker Gaussian processes](https://arxiv.org/abs/2506.06895).
 8.5 follows [stochastic dual descent](https://arxiv.org/abs/2310.20581) and the [SGD posterior sampling](https://arxiv.org/abs/2306.11589) before it, and mentions [ADASAP](https://arxiv.org/abs/2505.13723); these give the mean and samples, not the evidence directly.
@@ -1285,7 +1285,7 @@ These subjects touch Gaussian processes and are taught elsewhere, or not at all,
 (gp-build-list)=
 ## What has to be built first
 
-Fourteen notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
+Thirteen notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
 Each piece belongs to the library that owns its subject, and a row without an issue has none filed.
 
 | For | What is missing | Where | Issue |
@@ -1293,7 +1293,6 @@ Each piece belongs to the library that owns its subject, and a row without an is
 | 6.3 | a space × time state-space model | gaussx-infer | — |
 | 8.4 | a Kronecker GP with a mask | pyrox-gp | — |
 | 8.5 | stochastic dual descent | kernellib | — |
-| 8.6 | a computation-aware posterior | gaussx-infer | — |
 | 9.3 | a Vecchia precision | gaussx | [gaussx#829](https://github.com/jejjohnson/gaussx/issues/829) |
 | 9.5 | an RBF kernel as a finite state | gaussx-infer | — |
 | 9.6 | local GPs and experts | pyrox-gp | — |
