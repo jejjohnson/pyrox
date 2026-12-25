@@ -14,12 +14,6 @@ On a full grid, a separable model makes the exact solve cheap, and one missing r
 
 +++
 
-:::{admonition} This is a draft, to judge the format
-:class: warning
-
-The equations, the readings, the counts and the code are real. The figures that explain the steps are computed exactly, but with first guesses for the settings. Figures in a dashed frame marked **FILLER** show invented numbers, and ▢▢ stands for a result that we don't have yet. Nothing has been fitted or timed. A part of the library also has to be built first, see [below](#gp-holes-build).
-:::
-
 (gp-holes-problem)=
 ## The problem
 
@@ -182,7 +176,7 @@ where $\vect{f} \in \mathbb{R}^{G}$ is the full table, read row by row (all plac
 **A3 breaks** at the edge of a cloud, where a bit of haze is still in the pixel. This one is easy to repair, see [the tip in Step 2](#gp-holes-tip-noise).
 :::
 
-Until we fit them, we use first guesses that we read off the data by eye: $\tau = 6$ days, $\ell = 200$ km, $\sigma_f = 0.24$ and $\sigma_\varepsilon = 0.08$ (in log₁₀ units, so this noise is a factor of 1.2).
+The four settings come from the data, with the score of [Step 6](#gp-holes-step-6). The best values are $\tau = 1.68$ days, $\ell = 233$ km, $\sigma_f = 0.292$ and $\sigma_\varepsilon = 0.0100$ (in log₁₀ units, so this noise is 2.3 % of the chlorophyll). All figures and code on this page use them.
 
 (gp-holes-step-1)=
 ### Step 1: Put the holes in the data, not in the model
@@ -253,9 +247,9 @@ import kernellib as kl
 
 # Shapes: T = 120 days; S = 1,353 places; G = T S = 162,360 cells; N = 54,406 readings
 
-# first guesses: memory in days, reach in km, size and noise in log10 units
-theta = {"memory": 6.0, "reach": 200.0, "size": 0.24, "noise": 0.08}
-days = jnp.arange(120.0)
+# the best values: memory in days, reach in km, size and noise in log10 units
+theta = {"memory": 1.68, "reach": 233.0, "size": 0.292, "noise": 0.0100}
+days = jnp.arange(120.0)[:, None]
 lat = jnp.asarray(places["latitude"].values)
 lon = jnp.asarray(places["longitude"].values)
 # km north and east of the middle of the bay
@@ -266,18 +260,21 @@ km = jnp.stack(
 
 
 # user
-# K_t = [exp(−|tᵢ − tⱼ| / τ)] and K_s = [σ_f² exp(−‖sᵢ − sⱼ‖ / ℓ)]
-# → (T, T), (S, S)
-def factors(theta):
+# k_t = exp(−|t − t'| / τ) and k_s = σ_f² exp(−‖s − s'‖ / ℓ)
+def kernels(theta):
     # today (kernellib): ν = 1/2 is the exponential
     in_time = kl.Matern(nu=0.5, lengthscale=theta["memory"])
     in_space = kl.Matern(
         nu=0.5, lengthscale=theta["reach"], variance=theta["size"] ** 2
     )
-    return in_time(days[:, None], days[:, None]), in_space(km, km)
+    return in_time, in_space
 
 
-K_t, K_s = factors(theta)
+in_time, in_space = kernels(theta)
+# → (T, T)
+K_t = in_time(days, days)
+# → (S, S)
+K_s = in_space(km, km)
 ```
 :::
 
@@ -319,7 +316,7 @@ print(jnp.allclose(K_XX.mv(y), product(y)))
 
 Uses [Eq. %s](#gp-holes-eq-product).
 
-Now we are where [8.1](#gp-cg) begins. We want the weights $\vect{v} = \mat{A}^{-1} \vect{y}$, and we have a fast product with $\mat{A}$. Conjugate gradients take a guess $\vect{v}_j$, look at what is left, and correct it ([8.1](#gp-cg-step-2)):
+Now we are where [8.1](#gp-ch8) begins. We want the weights $\vect{v} = \mat{A}^{-1} \vect{y}$, and we have a fast product with $\mat{A}$. Conjugate gradients take a guess $\vect{v}_j$, look at what is left, and correct it ([8.1](#gp-ch8)):
 
 $$
 \vect{r}_j = \vect{y} - \mat{K}_{XX} \vect{v}_j - \sigma_\varepsilon^2 \vect{v}_j
@@ -327,7 +324,7 @@ $$ (gp-holes-eq-residual)
 
 We stop when $\lVert \vect{r}_j \rVert \leq \delta \lVert \vect{y} \rVert$. Nothing in the solver knows that there is a grid or a cloud.
 
-It also helps to prepare. The preconditioner $\mat{P} = \mat{L}_R \mat{L}_R^\top + \sigma_\varepsilon^2 \mat{I}$ from [8.1](#gp-cg-step-4) needs $R$ columns of $\mat{K}_{XX}$, and a column of a product is a column of $\mat{K}_t$ times a column of $\mat{K}_s$. So we never build the large matrix for this either. We only store $\mat{L}_R \in \mathbb{R}^{N \times R}$, which for $R = 100$ is 44 MB.
+It also helps to prepare. The preconditioner $\mat{P} = \mat{L}_R \mat{L}_R^\top + \sigma_\varepsilon^2 \mat{I}$ from [8.1](#gp-ch8) needs $R$ columns of $\mat{K}_{XX}$, and a column of a product is a column of $\mat{K}_t$ times a column of $\mat{K}_s$. So we never build the large matrix for this either. We only store $\mat{L}_R \in \mathbb{R}^{N \times R}$, which for $R = 300$ is 131 MB.
 
 ::::{figure}
 :label: fig-gp-holes-steps
@@ -337,11 +334,11 @@ It also helps to prepare. The preconditioner $\mat{P} = \mat{L}_R \mat{L}_R^\top
 
 {
   "figure": "steps",
-  "alt": "The chlorophyll along one line through the bay over 120 days, after a chosen number of solver steps, and below it the residual against the number of steps for plain and for prepared steps. With preparation it falls about two and a half times as fast"
+  "alt": "The chlorophyll along one line through the bay over 120 days, after a chosen number of solver steps, and below it the residual against the number of steps for plain and for prepared steps. The prepared steps stand still for about 70 steps, then fall much faster than the plain ones and overtake them at about 100 steps"
 }
 :::
 
-One line through the bay at 45.6° N, with all 120 days, solved in your browser (2,129 readings, 4,351 holes). Drag the steps, and then compare with the plain ones.
+One line through the bay at 45.6° N, with all 120 days, solved in your browser (2,129 readings, 4,351 holes). Drag the steps, and then compare with the plain ones. The prepared steps look like the worse choice at first, and win only because we ask for more than two digits.
 ::::
 
 :::{admonition} Tip: is the full grid a good preparation?
@@ -355,29 +352,42 @@ $$
 
 The right side has a rank of at most $M$. So all but $M$ eigenvalues of the prepared system are exactly 1, and conjugate gradients are done after at most $M + 1$ steps. With a few holes this is excellent, and in fact it is the patch in disguise.
 
-With many holes it is not. On the line above it needs 43 steps to a residual of $10^{-4}$, the plain solver 96, and 100 columns 36. But each of the 43 steps has two more products in it, for the two rotations. So in the end it does more work than the plain solver.
+With many holes it is not. On the line above it needs 57 steps to a residual of $10^{-4}$, the plain solver 237, and 100 columns 174. But each of the 57 steps has two more products in it, for the two rotations, so it is as much work as three plain steps. In the end this is about the same as the 100 columns.
 :::
 
 :::{dropdown} Code: the weights
 
-`atol` is there because gaussx compares each entry of the residual with its own reading. Without it, the readings close to zero would ask for far too many steps.
+`KroneckerGPPrior` takes the two kernels, the two axes and the mask, and does Step 1 and Step 2 by itself. `atol` is there because gaussx compares each entry of the residual with its own reading. Without it, the readings close to zero would ask for far too many steps.
 
 ```python
-noise_var = theta["noise"] ** 2
-# A = K_XX + σ_ε² I
-# (N, N) PSD operator
-A = lx.TaggedLinearOperator(
-    K_XX + noise_var * lx.IdentityLinearOperator(K_XX.in_structure()), psd
-)
+import pyrox_gp as px
+
 # today (gaussx-linalg)
-# P = L_R L_Rᵀ + σ_ε² I ≈ A, from R = 100 columns; every diagonal entry of K is σ_f²
-ready = gl.PartialCholeskyPreconditioner.from_operator(
-    K_XX, rank=100, shift=noise_var, diagonal=jnp.full(len(y), theta["size"] ** 2)
+# conjugate gradients, prepared with P = L_R L_Rᵀ + σ_ε² I from R = 300 columns;
+# shift=None reads σ_ε² from the system
+solver = gl.BBMMSolver(
+    rtol=1e-4,
+    atol=1e-4,
+    num_probes=10,
+    preconditioner=gl.PartialCholeskyPreconditioner(rank=300, shift=None),
 )
-solver = gl.CGSolver(rtol=1e-4, atol=1e-4, max_steps=500, preconditioner=ready)
-# v ≈ A⁻¹ y
-# (N,)
-v = solver.solve(A, y)
+
+
+# user
+def prior(theta):
+    # today (pyrox-gp)
+    # f ~ 𝒩(0, K_t ⊗ K_s), seen through the mask
+    return px.KroneckerGPPrior(
+        kernels=kernels(theta), axes=[days, km], mask=seen, solver=solver, jitter=0.0
+    )
+
+
+# today (pyrox-gp)
+# v ≈ A⁻¹ y, once
+posterior = prior(theta).condition(y, theta["noise"] ** 2)
+# → (N,)
+v = posterior.cache.alpha
+A = posterior.operator
 print("left:", jnp.linalg.norm(y - A.mv(v)) / jnp.linalg.norm(y))
 ```
 :::
@@ -400,16 +410,13 @@ The same works for days and places that are not in the table. Replace $\mat{K}_t
 :::{dropdown} Code: the best guess for every cell
 
 ```python
-# user
-# K Hᵀ v = vec(K_t mat(Hᵀ v) K_sᵀ): the same product, without the picking up
-# (N,) → (T, S)
-def everywhere(v):
-    return K_t @ jnp.zeros(seen.shape).at[seen].set(v) @ K_s.T
-
-
-# the best guess for all 162,360 cells, in log10 units
-# (T, S)
-best = everywhere(v)
+# today (pyrox-gp)
+# mat(μ) = K_t mat(Hᵀ v) K_sᵀ, in log10 units
+# → (T, S)
+best = posterior.mean_on_grid()
+# the same by hand
+by_hand = K_t @ jnp.zeros(seen.shape).at[seen].set(v) @ K_s.T
+print(jnp.allclose(best, by_hand))
 ```
 :::
 
@@ -447,30 +454,19 @@ $$ (gp-holes-eq-matheron)
 The same line through the bay. Start with what the satellite saw, then look at the best guess, and then draw a few possible springs. Move the pink line to another place.
 ::::
 
-With $S$ draws, the error bar itself is uncertain by about $1 / \sqrt{2 S}$. So 64 draws give it to 9 %, which is enough for a map. The draws also answer questions that an error bar can't, for example on which day the bloom had its peak. The next step with this is in [8.2](#gp-pathwise), and variances without draws are in [8.3](#gp-caches).
+With $S$ draws, the error bar itself is uncertain by about $1 / \sqrt{2 S}$. So 64 draws give it to 9 %, which is enough for a map. The draws also answer questions that an error bar can't, for example on which day the bloom had its peak. The next step with this is in [8.2](#gp-ch8), and variances without draws are in [8.3](#gp-ch8).
 
 :::{dropdown} Code: 64 possible springs
 
 ```python
 import jax.random as jr
 
-root_t = jnp.linalg.cholesky(K_t)
-root_s = jnp.linalg.cholesky(K_s)
-
-
-# user
-# f = f₀ + K Hᵀ A⁻¹ (y − H f₀ − ε₀),  f₀ = vec(L_t Z L_sᵀ)
-# → (T, S)
-def possible_bloom(key):
-    key_draw, key_noise = jr.split(key)
-    f0 = root_t @ jr.normal(key_draw, seen.shape) @ root_s.T
-    y0 = f0[seen] + theta["noise"] * jr.normal(key_noise, y.shape)
-    return f0 + everywhere(solver.solve(A, y - y0))
-
-
-# one solve per draw, one after the other to save memory
-# (64, T, S)
-blooms = jax.lax.map(possible_bloom, jr.split(jr.key(0), 64))
+# today (pyrox-gp)
+# f = f₀ + K Hᵀ A⁻¹ (y − H f₀ − ε₀), 16 at a time to save memory
+# → (64, T, S)
+blooms = jnp.concatenate(
+    [posterior.sample_on_grid(key, 16) for key in jr.split(jr.key(0), 4)]
+)
 error_bar = blooms.std(axis=0)
 ```
 :::
@@ -486,48 +482,68 @@ $$
 \log p(\vect{y}; \gvect{\theta}) = -\frac{1}{2} \left( \vect{y}^\top \vect{v} + \log |\mat{A}| + N \log 2 \pi \right)
 $$ (gp-holes-eq-score)
 
-The first term is done. For the determinant, the full grid doesn't help: the eigenvalues of a part of a matrix are not a part of its eigenvalues. So we estimate it with random probes, as in [8.1](#gp-cg-step-5), and each probe again needs only products with $\mat{A}$.
+The first term is done. For the determinant, the full grid doesn't help: the eigenvalues of a part of a matrix are not a part of its eigenvalues. So we estimate it with random probes, as in [8.1](#gp-ch8), and each probe again needs only products with $\mat{A}$.
 
-The [slopes](#gp-cg-step-6) are products as well. If we change the memory $\tau$, then only one of the two small matrices moves:
+The [slopes](#gp-ch8) are products as well. If we change the memory $\tau$, then only one of the two small matrices moves:
 
 $$
 \partial_\tau \mat{A} = \mat{H} (\partial_\tau \mat{K}_t \otimes \mat{K}_s) \mat{H}^\top
 $$ (gp-holes-eq-slope)
 
-This is [Eq. %s](#gp-holes-eq-product) with another matrix on the left side. Autodiff finds this by itself, and it doesn't have to look inside the solver.
+This is [Eq. %s](#gp-holes-eq-product) with another matrix on the left side. We can leave this to autodiff, but only for the products with $\mat{A}$. If it also goes through the preconditioner, then it stores the factor once per column, and for us this is 39 GB.
+
+:::{admonition} Tip: draws from the prior are the best probes for the slopes
+:class: tip
+
+A slope needs $\op{tr}(\mat{A}^{-1} \partial \mat{A})$, and for this we may choose any random vector. If we take $\vect{z} \sim \mathcal{N}(\vect{0}, \mat{A})$ and solve $\vect{u} = \mat{A}^{-1} \vect{z}$, then $\vect{u}$ has the covariance $\mat{A}^{-1}$, and so
+
+$$
+\op{tr}(\mat{A}^{-1} \partial \mat{A}) = \mathbb{E}\left[\vect{u}^\top (\partial \mat{A}) \vect{u}\right]
+$$
+
+For scattered readings nobody does this, because such a $\vect{z}$ needs a factor of $\mat{A}$. But on a grid it is only [a draw from the prior](#gp-holes-eq-draw), seen through the clouds, plus noise. On the line above, eight of these probes give the slopes for $\tau$ and $\ell$ with a six times smaller error than eight probes from the preconditioner. For the whole bay this was the difference between a search that wandered around and one that was done after a few Newton steps, with the average information of @gilmour1995 as the curvature.
+:::
 
 :::{dropdown} Code: the score and its four slopes
 
 ```python
-import gaussx_infer as gi
+noise_var = theta["noise"] ** 2
+# today (pyrox-gp)
+# log p(y; θ), by conjugate gradients and 10 random probes
+# → ()
+value = prior(theta).log_marginal(y, noise_var)
+
+# eight draws from the prior, seen through the clouds, plus noise: z ~ 𝒩(0, A)
+key_table, key_noise = jr.split(jr.key(1))
+white = jr.normal(key_table, (8, *seen.shape))
+tables = jnp.linalg.cholesky(K_t) @ white @ jnp.linalg.cholesky(K_s).T
+# → (8, N)
+z = tables[:, seen] + theta["noise"] * jr.normal(key_noise, (8, len(y)))
+# today (gaussx-linalg)
+# u = A⁻¹ z
+# → (8, N)
+u = jax.vmap(lambda one: solver.solve(A, one))(z)
 
 
 # user
-# log p(y; θ), by conjugate gradients and random probes
+# wᵀ A(θ) w, for weights that stay fixed
 # → ()
-def score(theta):
-    K_t, K_s = factors(theta)
-    K = gl.Kronecker(
-        lx.MatrixLinearOperator(K_t, psd), lx.MatrixLinearOperator(K_s, psd)
-    )
-    K_XX = gl.MaskedOperator(K, mask, mask, tags=psd)
-    noise = theta["noise"] ** 2 * lx.IdentityLinearOperator(K_XX.in_structure())
-    # today (gaussx-linalg)
-    solver = gl.PreconditionedCGSolver(
-        preconditioner=ready, rtol=1e-4, atol=1e-4, num_probes=10, lanczos_order=30
-    )
-    # today (gaussx-infer)
-    # −½ (yᵀ A⁻¹ y + log|A| + N log 2π)
-    return gi.log_marginal_likelihood(
-        jnp.zeros(len(y)),
-        lx.TaggedLinearOperator(K_XX + noise, psd),
-        y,
-        solver=solver,
-        key=jr.key(0),
-    )
+def energy(theta, weights):
+    in_time, in_space = kernels(theta)
+    sheet = jnp.zeros(seen.shape).at[seen].set(weights)
+    through = in_time(days, days) @ sheet @ in_space(km, km).T
+    return jnp.vdot(sheet, through) + theta["noise"] ** 2 * jnp.vdot(weights, weights)
 
 
-value, slopes = jax.value_and_grad(score)(theta)
+# user
+# ½ vᵀ A(θ) v − ½ mean(uᵀ A(θ) u) has the slopes of the score
+# → ()
+def tangent(theta):
+    trace = jnp.mean(jnp.stack([energy(theta, one) for one in u]))
+    return 0.5 * energy(theta, v) - 0.5 * trace
+
+
+slopes = jax.grad(tangent)(theta)
 ```
 :::
 
@@ -580,16 +596,20 @@ So the three regimes are: patch if there are few **holes**, take the pairs if th
 
 | Setting | Symbol | Best value | Unit |
 |:--|:--|--:|:--|
-| Memory | $\tau$ | ▢▢ | days |
-| Reach | $\ell$ | ▢▢ | km |
-| Size | $\sigma_f$ | ▢▢ | log₁₀ |
-| Noise | $\sigma_\varepsilon$ | ▢▢ | log₁₀ |
-| Score | | ▢▢ | nats |
+| Memory | $\tau$ | 1.68 | days |
+| Reach | $\ell$ | 233 | km |
+| Size | $\sigma_f$ | 0.292 | log₁₀ |
+| Noise | $\sigma_\varepsilon$ | 0.0100 | log₁₀ |
+| Score | | 62,047 ± 70 | nats |
+
+The memory is short. After 1.68 days, 37 % of what we knew about a place is left, and after a week nearly nothing. This is the weather of the bloom and not the season: wind mixes the water, and the next sunny days bring the plankton back. The reach is long, about a third of the width of the bay.
+
+The noise is at the smallest value that we allow. An exponential kernel is very rough at short distances, so it can also explain the noise of single cells, and if we let it, then the noise goes to zero. We stop it at 0.01, which is 2 % of the chlorophyll. This makes the solver work harder: the smaller the noise, the more steps ([8.1](#gp-ch8)).
 
 (gp-holes-test)=
 ### Running example: Borrow the clouds of another day
 
-How good is the map under a cloud? We can't look there. But we can take a day that we saw well, for example 2 May with 94 % of the bay, and put the clouds of **another** day over it. Then we hide what is under them, solve again, and compare.
+How good is the map under a cloud? We can't look there. But we can take a day that we saw well, and put the clouds of **another** day over it. Then we hide what is under them, solve again, and compare. We do this with the 40 days that we saw best, ten at a time, and this hides 21,483 readings. The settings are fitted again without any of them.
 
 It is important to borrow real clouds. If we hide single cells at random, then every hidden cell has a neighbour that we still see, and any method looks good. Real clouds are hundreds of kilometres wide and stay for days.
 
@@ -601,29 +621,40 @@ It is important to borrow real clouds. If we hide single cells at random, then e
 
 {
   "figure": "cloud",
-  "alt": "Filler: the typical error under a borrowed cloud against the number of days since the place was last seen, for the last thing we saw, for DINEOF and for this page"
+  "alt": "The typical error under a borrowed cloud against the number of days since the place was last seen, for the mean of the place, the last thing we saw, a straight line in time, the same day only, DINEOF and this page. The error of this page stays between 0.12 and 0.14 however long the place has been hidden, and the straight line in time grows from 0.16 to 0.22"
 }
 :::
 
-**FILLER.** The error under borrowed clouds, against how long the place has been hidden.
+The error under borrowed clouds, against how long the place has been hidden.
 ::::
 
 | Under borrowed clouds | Typical error, log₁₀ | Inside two error bars |
 |:--|--:|--:|
-| The mean of the place | ▢▢ | — |
-| The last thing that we saw there | ▢▢ | — |
-| DINEOF, patterns from the data [@beckers2003] | ▢▢ | — |
-| Our model, with only the readings of the same day | ▢▢ | ▢▢ % |
-| This page | ▢▢ | ▢▢ % |
+| The mean of the place | 0.287 | — |
+| The last thing that we saw there | 0.235 | — |
+| A straight line in time, from before to after | 0.180 | — |
+| DINEOF, patterns from the data [@beckers2003] | 0.191 | — |
+| Our model, with only the readings of the same day | 0.178 | 95 % |
+| This page | 0.129 | 95 % |
 
-DINEOF is the one to beat. It is what is used in practice to fill the clouds in ocean colour, and it learns its patterns from the data instead of assuming a kernel. The row above the last one asks if the other days help at all.
+DINEOF is the one to beat. It is what is used in practice to fill the clouds in ocean colour, and it learns its patterns from the data instead of assuming a kernel. We use it as it is published: the number of patterns is chosen on held-out clouds, and so is a filter that ties the days together [@alvera2009]. The row above the last one asks if the other days help at all.
+
+Our model is the best of the six in all four rounds, and better than DINEOF on 37 of the 40 days. An error of 0.129 is a factor of 1.35 in chlorophyll, and 0.191 is a factor of 1.55. The error bars are honest as well: 95 % of the hidden readings are inside two of them.
+
+The other two rows tell us why. The other days do help, since without them the error is 0.178. But a straight line in time is already better than DINEOF, and this we would have missed without that row. DINEOF learns its patterns from the table itself, and four months with two thirds of holes are a short school (it kept between 3 and 12 patterns). The straight line gets worse the longer a place is hidden, because the bloom doesn't wait. Our error stays nearly flat, because after a few days the readings of the same day, further away, take over.
+
+This test only covers days that the satellite saw well before we hid a part of them. On a day that is nearly all cloud there is less to lean on, and the error bars are wider there.
 
 **Is the solver right?** This is a separate question, and we can answer it without any clouds. On the line at 45.6° N there are only 2,129 readings, so we can still factor the full matrix. There we compare the mean, the error bar and the score:
 
 | On 2,129 readings | Dense | Through the mask |
 |:--|--:|--:|
-| Largest difference of the mean | — | ▢▢ |
-| Score, nats | ▢▢ | ▢▢ ± ▢▢ |
+| Largest difference of the mean, log₁₀ | — | $1 \times 10^{-4}$ |
+| Largest difference of the mean with a tolerance of $10^{-6}$ | — | $1 \times 10^{-6}$ |
+| Error bars from 64 springs, as a part of the exact ones | 1 | 1.00 ± 0.09 |
+| Score, nats | 2,197 | 2,191 ± 5 |
+
+The mean is right to four digits, and the error bars are as good as 64 draws can make them. The score is the weak part. With 100 probes it is a few nats off, which is fine to compare two kernels that are far apart, and not to compare two that are close.
 
 (gp-holes-cost)=
 ## What it costs
@@ -632,11 +663,11 @@ DINEOF is the one to beat. It is what is used in practice to fill the clouds in 
 |:--|--:|--:|--:|
 | Largest matrix | 23.7 GB | 93 GB | 15 MB |
 | Multiplications for one product | 2,960 million | — | 239 million |
-| Time for the weights | too large to run here | too large to run here | ▢▢ |
-| Time for 64 springs | | | ▢▢ |
-| Time for one score with its slopes | | | ▢▢ |
+| Time for the weights | too large to run here | too large to run here | 8 s |
+| Time for 64 springs | | | 3.8 minutes |
+| Time for one score with its slopes, 8 probes | | | 2.2 minutes |
 
-The memory is counted for the largest matrix, with 8 bytes per number.
+The memory is counted for the largest matrix, with 8 bytes per number. The times are for NumPy on four cores, with a preconditioner of 300 columns and a tolerance of $10^{-4}$, which takes 525 steps.
 
 **All pixels.** What if we don't average, and take all pixels of 4 km? Then there are 21,480 places and 715,746 readings. All pairs would need 4.1 TB. Through the mask, the matrix of the places alone has 3.7 GB, and this is now the bottleneck.
 
@@ -650,44 +681,12 @@ But the pixels of a satellite image are a grid too. If we also take a product fo
 
 {
   "figure": "clock",
-  "alt": "Filler: seconds for the weights against the share of holes, for the patch, for the full grid with a mask and for all pairs of readings"
+  "alt": "Seconds for the weights against the share of holes, for the patch, for the full grid with a mask, and for all pairs of readings. The patch is fastest below 14 % holes and rises to several seconds. The full grid stays below half a second and gets faster with more holes. All pairs start at 7 to 13 s and only meet the full grid at 92 to 95 %"
 }
 :::
 
-**FILLER.** The clock instead of the count: the time for the weights on a smaller table, with more and more clouds. The crossing should be close to [Eq. %s](#gp-holes-eq-even), if a multiplication costs the same in both.
+The clock instead of the count: the time for the weights on a smaller table (60 days and 200 places), with more and more clouds. The patch is the fastest up to about 1,600 holes (14 %). From there on it is the full grid, up to about 92 % holes, where the dense solve takes over. The count said 85.3 % (the dashed line). By the clock it is later, because not every multiplication takes the same time: the full grid multiplies small matrices, which stay close to the processor, and all pairs have to read a large matrix again in every step.
 ::::
-
-(gp-holes-build)=
-## What has to be built
-
-Everything on this page runs with the libraries of today, but we had to put the pieces together by hand. Two things are missing:
-
-- **In pyrox-gp, a prior that knows about the mask.** `GPPrior` takes a kernel and a list of places, and it can't see that they come from a table. We want to give it two kernels, two axes and a mask.
-- **In gaussx, the diagonal of a masked product.** The preconditioner needs $\op{diag}(\mat{K}_{XX})$. It is a part of the diagonal of the Kronecker product, so it costs nothing. But `gl.diag` writes out the whole matrix for a `MaskedOperator`, and this is why we passed the diagonal ourselves in [Step 3](#gp-holes-step-3).
-
-:::{dropdown} Sketch: how it could look
-
-None of these names exist yet.
-
-```python
-# proposed (pyrox-gp)
-# f ~ 𝒩(0, K_t ⊗ K_s), y = H f + ε
-prior = px.KroneckerGPPrior(
-    kernels=[in_time, in_space], axes=[days[:, None], km], mask=seen, solver=solver
-)
-# log p(y; θ), with 10 probes
-# → ()
-score = prior.log_marginal(y, noise_var)
-# v = A⁻¹ y, once
-posterior = prior.condition(y, noise_var)
-# mat(μ) = K_t mat(Hᵀ v) K_sᵀ
-# → (T, S)
-best = posterior.mean_on_grid()
-# one solve per draw
-# → (64, T, S)
-blooms = posterior.sample_on_grid(jr.key(0), 64)
-```
-:::
 
 (gp-holes-breaks)=
 ## When the assumptions break
@@ -698,7 +697,7 @@ blooms = posterior.sample_on_grid(jr.key(0), 64)
 | [A1](#gp-holes-a1), separable | the bloom travels | a kernel that knows the speed, without the grid |
 | [A1](#gp-holes-a1), distance as the crow flies | two places are close, but with land between them | [distances through the water](#gp-graph) for $\mat{K}_s$. It can be any matrix |
 | [A2](#gp-holes-a2), the holes tell nothing | clouds go with wind and less light | say so, or model both together |
-| [A2](#gp-holes-a2), a table | readings at scattered times and places, like floats | [8.1](#gp-cg) without the grid |
+| [A2](#gp-holes-a2), a table | readings at scattered times and places, like floats | [8.1](#gp-ch8) without the grid |
 | [A3](#gp-holes-a3), one noise | edges of clouds, haze | [a noise for each reading](#gp-holes-tip-noise), at no cost |
 | A long side | tens of thousands of days or places | a product with more sides, or a [Kalman filter](#gp-coast) along the days, which skips a hole by itself |
 
@@ -711,7 +710,7 @@ blooms = posterior.sample_on_grid(jr.key(0), 64)
 | A complete table | [two eigendecompositions](#gp-grid) |
 | A table with a few hundred holes | the same, with [the patch](#gp-grid-step-6) |
 | A table with a lot of holes, below [the border](#gp-holes-eq-even) | this page |
-| A table that is nearly empty, or no table at all | [conjugate gradients](#gp-cg) on the readings |
+| A table that is nearly empty, or no table at all | [conjugate gradients](#gp-ch8) on the readings |
 | A few places and a very long record | a [Kalman filter](#gp-coast) |
 
 (gp-holes-end)=

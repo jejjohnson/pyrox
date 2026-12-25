@@ -57,7 +57,7 @@ ITERATIVE = {
     "cg": lambda: {"solver": gl.CGSolver(rtol=1e-10, atol=1e-10)},
     "partial_cholesky": lambda: {
         "solver": gl.CGSolver(rtol=1e-10, atol=1e-10),
-        "preconditioner": gl.PartialCholeskyPreconditioner(rank=8),
+        "preconditioner": gl.PartialCholeskyPreconditioner(rank=8, shift=None),
     },
     "matfree": lambda: {
         "solver": matfree_solver(rank=8, rtol=1e-10, atol=1e-10, key=jr.key(0))

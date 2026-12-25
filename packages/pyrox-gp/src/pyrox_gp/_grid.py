@@ -111,7 +111,8 @@ class KroneckerGPPrior(eqx.Module):
         (3, 6, 4)
 
         On a large grid, conjugate gradients with a partial Cholesky
-        preconditioner:
+        preconditioner. ``shift=None`` reads the noise from the system; the
+        default shift of 1 is wrong for most data and costs many steps:
 
         ```python
         import gaussx_linalg
@@ -121,7 +122,9 @@ class KroneckerGPPrior(eqx.Module):
             axes=[days[:, None], places_km],
             mask=seen,  # (120, 1353)
             solver=gaussx_linalg.CGSolver(rtol=1e-4, atol=1e-4),
-            preconditioner=gaussx_linalg.PartialCholeskyPreconditioner(rank=100),
+            preconditioner=gaussx_linalg.PartialCholeskyPreconditioner(
+                rank=100, shift=None
+            ),
         )
         ```
     """
@@ -227,6 +230,10 @@ class KroneckerGPPrior(eqx.Module):
         so the grid gives no closed form for the determinant. An iterative
         solver estimates it from random probes. `pyrox_gp.gp_factor` registers
         this value.
+
+        A gradient of this value also goes through a partial Cholesky
+        preconditioner, which then stores $N R^2$ numbers for $R$ columns. For
+        many readings, take few columns or no preconditioner.
 
         Args:
             y: The readings ``table[mask]``, shape ``(N,)``.
