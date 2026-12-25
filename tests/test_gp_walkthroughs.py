@@ -27,6 +27,7 @@ WRITTEN = (
     "linear",
     "grid",
     "sums",
+    "chain",
     "areas",
     "spacetime",
 )
