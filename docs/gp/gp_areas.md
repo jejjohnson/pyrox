@@ -21,10 +21,6 @@ Sometimes a number belongs to a whole region: a sea, a county, a fishing zone. T
 
 +++
 
-:::{warning} This is a draft
-The text and the equations are what we want to say. The seas, their neighbours and the number of buoy days are real. The figures in a **dashed frame marked FILLER** show invented numbers, and **▢▢** marks a result that we don't have yet. No model has been fitted to the hot days.
-:::
-
 (gp-areas-problem)=
 ## The problem
 
@@ -64,9 +60,9 @@ The number of days in 2016 with at least one buoy. Tap a sea to see its neighbou
 :::{admonition} Where the data come from
 :class: dropdown
 
-The buoys are from the hourly data set of NOAA's Global Drifter Program, of which we take the reading at noon UTC. A day of a sea is hot if the middle one of its buoys is above the 90 % threshold for its place and date. This threshold comes from the years 1991 to 2020 of NOAA's daily satellite map, OISST [@huang2021]. The outlines of the seas are from Natural Earth. We left out the open oceans, seas below about one square degree, and most of those with a long ice season. Everything is public and needs no account.
+The buoys are from the hourly data set of NOAA's Global Drifter Program, of which we take the reading at noon UTC. If a sea has several buoys on a day, we draw one of them at random. The day is hot if this buoy is above the 90 % threshold for its place and date, without the part of its temperature that comes from the sun of that same day. The threshold comes from the years 1991 to 2020 of NOAA's daily satellite map, OISST [@huang2021], with a window of 11 days around each date. The outlines of the seas are from Natural Earth. We left out the open oceans, seas below about one square degree, and most of those with a long ice season. Everything is public and needs no account.
 
-**How we will check the answer.** The satellite saw every sea on every day, so it knows the share of hot days that we try to guess. We keep it hidden from the models. It is not perfectly independent, because OISST uses drifting buoys to correct the satellite.
+**How we will check the answer.** The satellite saw every sea on every day, so it knows the share of hot days that we try to guess: the average over the whole sea and the whole year. We keep it hidden from the models. It is not perfectly independent, because OISST uses drifting buoys to correct the satellite.
 :::
 
 The simple answer is to divide: hot days over days with a buoy. For the South China Sea this is fine. For the Irish Sea it is mostly luck, and for the Adriatic it is zero over zero. But we do know something about the Adriatic. It touches the Ionian Sea, which touches the rest of the Mediterranean, and there we had a buoy on all 366 days.
@@ -116,7 +112,7 @@ where $p_i$ is the share of hot days that we want, and $\eta_i \in \mathbb{R}$ i
 :::
 
 :::{aside}
-**A1 breaks** because hot days come in a row. If yesterday was hot then so is today, most likely, so 30 days in a row say much less than 30 separate days.
+**A1 breaks** because hot days come in a row. If yesterday was hot then so is today, most likely, so 30 days in a row say much less than 30 separate days. This turns out to be [the largest problem on this page](#gp-areas-rows).
 :::
 
 A share of 10 % is $\eta = -2.2$. One logit up from there is 23 %, and one down is 4 %.
@@ -354,6 +350,7 @@ hot_model = lgm.LGM(
     fixed=lgm.FixedEffects(("intercept",)),
     likelihood=lgm.Binomial(),
 )
+# buoy_days, hot_days: (98,), the counts n and y
 seen = buoy_days > 0
 hot_data = {
     "y": hot_days[seen],
@@ -394,58 +391,7 @@ eta_mean, eta_var = hot_fit.predict_moments({"part": part, "sea": np.arange(N_SE
 ```
 :::
 
-(gp-areas-result)=
-## What we get
-
-We will compare four ways to guess the share of hot days, and score them against the satellite:
-
-1. **Divide.** Hot days over days with a buoy, each sea for itself.
-2. **No map.** The model with $\phi = 0$: seas with few days move towards the level of their part, but it doesn't matter who their neighbours are.
-3. **Only the map.** The model with $\phi = 1$, the ICAR.
-4. **BYM2.** The data choose $\phi$.
-
-The second one is there to keep us honest. If it is as good as the fourth, then the map was not worth the trouble.
-
-| Model | Error, seas without a buoy | Error, 1 to 30 days | Error, more than 30 days | Inside two error bars |
-|:--|--:|--:|--:|--:|
-| 1. Divide | no answer | ▢▢ | ▢▢ | ▢▢ |
-| 2. No map, $\phi = 0$ | ▢▢ | ▢▢ | ▢▢ | ▢▢ |
-| 3. Only the map, $\phi = 1$ | ▢▢ | ▢▢ | ▢▢ | ▢▢ |
-| 4. BYM2, $\phi$ = ▢▢ | ▢▢ | ▢▢ | ▢▢ | ▢▢ |
-
-::::{figure}
-:label: fig-gp-areas-shrink
-
-:::{anywidget} figures/areas.mjs
-:css: figures/start.css
-
-{
-  "figure": "shrink",
-  "alt": "Filler. The share of hot days against the number of buoy days, before and after the model. Seas with few days move a lot and seas with many hardly at all"
-}
-:::
-
-What we expect: seas on the left move a lot, and seas on the right stay where they are.
-::::
-
-::::{figure}
-:label: fig-gp-areas-maps
-
-:::{anywidget} figures/areas.mjs
-:css: figures/start.css
-
-{
-  "figure": "maps",
-  "alt": "Filler. A map of the seas with buttons for the counted share of hot days, the model, its error bar and the satellite"
-}
-:::
-
-The map before and after, its error bar, and the answer.
-::::
-
-### Hot days come in a row
-
-[A1](#gp-areas-a1) treats each day as a new coin flip, and we know that this is wrong. If a hot spell lasts two weeks, then a buoy that stays for 30 days has seen about two spells and not 30 days. The error bars will then be too narrow, and the most for the seas with many days. We can measure this: we will fit again with every tenth day only, and see whether the error bars were honest. **▢▢**
+@@RESULT@@
 
 (gp-areas-cost)=
 ## What it costs, and when it breaks
