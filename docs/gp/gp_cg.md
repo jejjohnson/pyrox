@@ -460,7 +460,7 @@ Do we need $R = 3{,}369$ then? Luckily no. The broad patterns are the ones with 
 
 `rank` is $R$ (we take 4,000 for all 20 years), and `grid` has the places of the map as rows of (place, day), from `places`.
 
-We hand over the `diagonal` and one `column` at a time. A solver that you only give the numbers $R$ and $\sigma_\varepsilon^2$, like `PreconditionedCGSolver`, has to get each column from a full product, and for all 20 years these are 1,600 products before the first step.
+We hand over the `diagonal` and one `column` at a time. A solver that you only give the numbers $R$ and $\sigma_\varepsilon^2$, like `PreconditionedCGSolver`, has to get each column from a full product, and for all 20 years these are 1,600 products before the first step. The map comes in pieces of 500 places, because the table between 8,400 places and 55,456 readings doesn't fit either.
 
 ```python
 import gaussx_linalg as gl
@@ -493,9 +493,10 @@ solver = gl.compose_solver(
 prior = px.GPPrior(kernel, where, solver=solver, matrix_free=True, jitter=0.0)
 # v ≈ A⁻¹ y
 posterior = prior.condition(y, jnp.asarray(noise**2))
-# μ_* = k_*ᵀ v
+# μ_* = k_*ᵀ v, 500 places at a time
 # (M, D) → (M,)
-mean = posterior.predict_mean(grid)
+parts = [posterior.predict_mean(grid[i : i + 500]) for i in range(0, len(grid), 500)]
+mean = jnp.concatenate(parts)
 ```
 :::
 
@@ -757,11 +758,11 @@ Two different things happen when $N$ grows. The **memory** decides if we can do 
 
 | With pyrox, on four cores | 10,000 readings, $R = 1{,}600$ | All 55,456 readings |
 |:--|--:|--:|
-| The map | 39 s, 4.8 GB | 20 s per step, so 15 minutes for 44 steps |
-| One score | 66 s, 1.4 GB | about 30 minutes |
-| One score with its slopes | 3 minutes, 7 GB | about 1.5 hours, 31 GB (ten probes at a time: 6 GB) |
+| The map | 49 s, 1.4 GB | about 30 minutes |
+| One score | 66 s, 1.4 GB | about 45 minutes |
+| One score with its slopes | 3 minutes, 7 GB | about 2 hours, 31 GB (ten probes at a time: 6 GB) |
 
-The first column is measured. The second one is estimated from it, since the work grows with $N^2$ and the memory with $N$. So this is why we fitted the settings on parts of the record: 25 scores with slopes on all readings would run for more than a day. With a GPU all of this is much faster, because a product is just the kind of work that a GPU is made for.
+The first column is measured. The second one is a rough estimate from it, since the work grows with $N^2$ and the memory with $N$, and one step takes 20 seconds. gaussx also asks each single reading to be below the tolerance, not only the typical one, so it takes more than the 44 steps from above. So this is why we fitted the settings on parts of the record: 25 scores with slopes on all readings would run for more than a day. With a GPU all of this is much faster, because a product is just the kind of work that a GPU is made for.
 
 (gp-cg-forms)=
 ## One case per form
