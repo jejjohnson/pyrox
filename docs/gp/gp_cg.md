@@ -557,7 +557,7 @@ There are two different errors in this figure, and it is worth keeping them apar
 - **The row at the top is wrong, not only noisy.** All its probes are too high, by 1,235 nats on average, and more probes don't help. 30 Lanczos steps are not enough for a matrix with $\kappa = 155{,}000$. This is an error of $J$, and the preparation removes it.
 - **The other two are right on average, but noisy.** One probe is typically off by 118 nats for $R = 400$ and by 60 nats for $R = 1{,}600$. With 50 probes this becomes 17 and 9 nats, since the noise only falls with $\sqrt{N_z}$.
 
-So for the score, it is better to spend the time on the preparation than on the probes [@wenger2022]. Half the spread saves four times the probes. Is 9 nats good enough? To compare two kernels that differ by 100 nats, yes. For a sampler like NUTS, which looks at differences of one nat, it is not.
+So for the score, it is better to spend the time on the preparation than on the probes [@wenger2022preconditioning]. Half the spread saves four times the probes. Is 9 nats good enough? To compare two kernels that differ by 100 nats, yes. For a sampler like NUTS, which looks at differences of one nat, it is not.
 
 :::{admonition} Tip: keep the probes fixed
 :class: tip dropdown
