@@ -191,6 +191,8 @@ project:
                 - file: gp/gp_approx_reference.md
             - title: "8 · Products instead of factors"
               children:
+                - file: gp/gp_cg.md
+                  title: "8.1 Preconditioned CG"
                 - file: notebooks/gp_solver_choices.ipynb
                   title: "8.1 Choosing the solver"
                 - file: gp/gp_samples.md

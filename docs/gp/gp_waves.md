@@ -679,7 +679,7 @@ For the MJO the sum is clearly better, even though the box is the true shape. Fo
 | You don't know the shape of the spectrum | let the data choose the bumps | [5.2](#gp-ch5) |
 | The parts are stronger in some places | divide each box by its own spread first, and multiply back at the end | this page, if all parts share that spread |
 | Places are irregular, or the behaviour changes from place to place, but you only have two products | waves are no longer the patterns, eigenvectors are | [3.4](#gp-sums) |
-| A few gaps | the solve is no longer a division, but a product with $\mat{A}$ still is two FFTs | conjugate gradients, [8.1](#gp-ch8) |
+| A few gaps | the solve is no longer a division, but a product with $\mat{A}$ still is two FFTs | conjugate gradients, [8.1](#gp-cg) |
 | Scattered readings, like satellite tracks | no grid at all | a few hundred waves and least squares, [the spectral walkthrough](#gp-spectral) |
 
 So here is how sums compare in the two forms:

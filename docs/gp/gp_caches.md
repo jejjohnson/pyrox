@@ -17,7 +17,7 @@ With conjugate gradients we solve one system of equations, and we get the best g
 (gp-caches-problem)=
 ## The problem
 
-In [8.1](#gp-ch8) we gave up on factoring the covariance of the readings, $\mat{A}$. We only multiplied with it, and after a few steps of conjugate gradients we had the weights $\vect{v} = \mat{A}^{-1} \vect{y}$. This gives the best guess at any place.
+In [8.1](#gp-cg) we gave up on factoring the covariance of the readings, $\mat{A}$. We only multiplied with it, and after a few steps of conjugate gradients we had the weights $\vect{v} = \mat{A}^{-1} \vect{y}$. This gives the best guess at any place.
 
 But nobody wants a best guess without an error bar. With a factor the error bars came almost for free, and now the factor is gone. If we do it naively, each error bar costs as much as the whole solve before. For a map with 200,000 places this means 200,000 solves.
 
@@ -249,7 +249,7 @@ $$
 \mu_* = \vect{k}_*^\top \vect{v}
 $$ (gp-caches-eq-mean)
 
-This is the first cache, and it is exact (up to the tolerance of [8.1](#gp-ch8)). It has 4,570 numbers and works for any place on Earth.
+This is the first cache, and it is exact (up to the tolerance of [8.1](#gp-cg-step-3)). It has 4,570 numbers and works for any place on Earth.
 
 In the variance, the new place is on **both** sides. There is nothing that we can solve for in advance, because the right-hand side is $\vect{k}_*$ itself. On the other hand, there are no readings $\vect{y}$ in it: the error bars only depend on where the floats are, and not on what they say.
 
@@ -346,7 +346,7 @@ For our 4,570 readings the factor takes less than a second and 167 MB, and every
 
 Uses [Eq. %s](#gp-caches-eq-posterior).
 
-In [8.1](#gp-ch8) we already met the {term}`Lanczos steps <Lanczos steps>`. We start from the readings, $\vect{q}_1 = \vect{y} / \Vert \vect{y} \Vert$, multiply with $\mat{A}$ again and again, and make each new vector orthogonal to the ones before. After $J$ steps we have
+In [8.1](#gp-cg-step-5) we already met the {term}`Lanczos steps <Lanczos steps>`. We start from the readings, $\vect{q}_1 = \vect{y} / \Vert \vect{y} \Vert$, multiply with $\mat{A}$ again and again, and make each new vector orthogonal to the ones before. After $J$ steps we have
 
 $$
 \mat{Q}_J^\top \mat{A} \mat{Q}_J = \mat{T}_J
@@ -462,7 +462,7 @@ So let's do the simple thing. We choose twenty places, spread over the map and i
 
 Uses [Eq. %s](#gp-caches-eq-posterior).
 
-In [8.1](#gp-ch8) we got the log-determinant from a few random vectors. Can we do the same for the variances? For a whole map with the places $\mat{X}_*$ we need the diagonal of $\mat{B} = \mat{K}_{*X} \mat{A}^{-1} \mat{K}_{X*} \in \mathbb{R}^{M \times M}$. There is a classic estimator for the diagonal of a matrix that we can only multiply with [@bekas2007]:
+In [8.1](#gp-cg-step-5) we got the log-determinant from a few random vectors. Can we do the same for the variances? For a whole map with the places $\mat{X}_*$ we need the diagonal of $\mat{B} = \mat{K}_{*X} \mat{A}^{-1} \mat{K}_{X*} \in \mathbb{R}^{M \times M}$. There is a classic estimator for the diagonal of a matrix that we can only multiply with [@bekas2007]:
 
 $$
 \op{diag}(\mat{B}) \approx \frac{1}{S} \sum_{s=1}^{S} \vect{z}_s \odot \mat{B} \vect{z}_s
@@ -712,7 +712,7 @@ For $N$ readings, $M$ places, $J$ Lanczos steps, $S$ misses and $n_\text{cg}$ st
 | Time to build it, our floats | 0.7 s | 6.3 s | 9.0 s |
 | Time for all 188,209 error bars | 83 s | 11 s | 6.3 s |
 
-The memory is counted for the cache only, with 8 bytes per number, $J = 400$ and $S = 100$. The products with $\mat{A}$ need no memory if we compute its entries on the way, as in [8.1](#gp-ch8).
+The memory is counted for the cache only, with 8 bytes per number, $J = 400$ and $S = 100$. The products with $\mat{A}$ need no memory if we compute its entries on the way, as in [8.1](#gp-cg-step-1).
 
 The times are for one core. Each way also needs the covariances between the places and the readings, which takes another 21 s, and the best guess itself takes 0.5 s. For the misses, the time to evaluate the pretend oceans on the map is not included, because it depends on how you draw them.
 

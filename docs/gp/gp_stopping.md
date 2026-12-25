@@ -17,7 +17,7 @@ An iterative solver can be stopped at any time, and then the map is not finished
 (gp-stopping-problem)=
 ## The problem
 
-In [8.1](#gp-ch8) we replaced the factor of a big matrix by a solver that only multiplies. It starts with a guess, looks at what is left, and corrects. We let it run until the residual was so small that nobody would notice the difference.
+In [8.1](#gp-cg) we replaced the factor of a big matrix by a solver that only multiplies. It starts with a guess, looks at what is left, and corrects. We let it run until the residual was so small that nobody would notice the difference.
 
 But what if we can't wait that long? This is quite common. A weather centre stops its solver after a fixed number of steps, because the forecast has to leave on time. The map we get is then somewhere between the prior and the right answer. How far it is from the right answer we don't know, and the error bar that we print next to it doesn't tell.
 
@@ -182,7 +182,7 @@ where the readings $\vect{y} \in \mathbb{R}^{N}$ have the mean taken off.
 **A2 breaks** if one satellite always reads a bit higher than the others. Give each one an offset of its own.
 :::
 
-As in [8.1](#gp-ch8), the covariance of the readings is $\mat{A} = \mat{K}_{XX} + \sigma_\varepsilon^2 \mat{I} \in \mathbb{R}^{N \times N}$, and $\vect{k}_* \in \mathbb{R}^{N}$ is the covariance of a new place $\vect{x}_*$ with the readings. The finished answer is
+As in [8.1](#gp-cg), the covariance of the readings is $\mat{A} = \mat{K}_{XX} + \sigma_\varepsilon^2 \mat{I} \in \mathbb{R}^{N \times N}$, and $\vect{k}_* \in \mathbb{R}^{N}$ is the covariance of a new place $\vect{x}_*$ with the readings. The finished answer is
 
 $$
 \mu_* = \vect{k}_*^\top \mat{A}^{-1} \vect{y}
@@ -261,7 +261,7 @@ K_cross = kernel(grid, where)
 (gp-stopping-step-1)=
 ### Step 1: What the solver has seen after a few steps
 
-Uses [the solver of 8.1](#gp-ch8).
+Uses [the solver of 8.1](#gp-cg-step-2).
 
 We start with what we already have. After $j$ steps, conjugate gradients has used the directions $\vect{s}_1, \dots, \vect{s}_j$, which we stack as columns in $\mat{S}_j \in \mathbb{R}^{N \times j}$. Its weights $\vect{v}_j$ are the best ones that can be built from these directions, and this means
 
@@ -370,7 +370,7 @@ One reading at a time looks different. With the first five readings the guess mi
 :::{admonition} We have seen this formula before
 :class: tip dropdown
 
-The [caches of 8.3](#gp-ch8) use a few Lanczos steps to get $\mat{A}^{-1} \approx \mat{Q}_J \mat{T}_J^{-1} \mat{Q}_J^\top$. If Lanczos starts from $\vect{y}$, this is the same matrix as our $\mat{C}_J$, only with another basis. There the difference to $\mat{A}^{-1}$ is an error, and we take enough steps to get rid of it. Here we keep it, and read it as a part of the answer.
+The [caches of 8.3](#gp-caches) use a few Lanczos steps to get $\mat{A}^{-1} \approx \mat{Q}_J \mat{T}_J^{-1} \mat{Q}_J^\top$. If Lanczos starts from $\vect{y}$, this is the same matrix as our $\mat{C}_J$, only with another basis. There the difference to $\mat{A}^{-1}$ is an error, and we take enough steps to get rid of it. Here we keep it, and read it as a part of the answer.
 :::
 
 (gp-stopping-step-4)=
@@ -471,7 +471,7 @@ Nothing in Step 2 asked where the directions come from. So we can choose them, a
 
 | Direction | What the solver reads | Also known as |
 |:--|:--|:--|
-| The residual | one sum over all readings | conjugate gradients, [8.1](#gp-ch8) |
+| The residual | one sum over all readings | conjugate gradients, [8.1](#gp-cg-step-3) |
 | A one at a single reading, zeros elsewhere | one reading | a Cholesky factor that was stopped, or simply **using fewer readings** |
 | The kernel around a chosen place | the readings near this place | close to [inducing points](#gp-approx-simpler) |
 
@@ -511,7 +511,7 @@ There are three things to see here:
 
 - **Conjugate gradients is fast at the end, and its bar is too careful.** After 200 steps the guess is right to 1 cm, and the bar still says 0.56 m. This is [A3](#gp-stopping-a3). The solver aims at these readings, but the bar has to hold for any readings that could have come from the same satellites. For most of them, these 200 directions would not have been good ones.
 - **Single readings are slow, and their bar is about right.** They are chosen from the places alone, so A3 holds. The bar is a bit too wide after 100 readings and too narrow after 500 (0.27 m, where the guess is 0.41 m off), but it follows what is true. With 300 readings the finished map is inside two bars for 94 % of the sea. For a Gaussian we would expect 95 %.
-- **Do both.** A reading costs one column of $\mat{A}$ and no product. So we start with some hundred of them, which makes the bar small everywhere, and then a few whole-map steps get the guess right. This is the preconditioner of [8.1](#gp-ch8) in another role.
+- **Do both.** A reading costs one column of $\mat{A}$ and no product. So we start with some hundred of them, which makes the bar small everywhere, and then a few whole-map steps get the guess right. This is the preconditioner of [8.1](#gp-cg-step-4) in another role.
 
 :::{admonition} A preconditioner alone does not help the bar
 :class: warning
@@ -658,7 +658,7 @@ After 40 steps, at 940 km from the start, we would tell the captain that waves a
 (gp-stopping-build)=
 ## In code
 
-gaussx-infer does all of this with one function. `partial_inverse` gives us $\mat{C}_J$ in the form of its directions, and `predict_mean` and `predict_variance` take it in the place of a [cache of 8.3](#gp-ch8). If there is still time after all, `extend_partial_inverse` goes on from where we stopped, and nothing is computed twice.
+gaussx-infer does all of this with one function. `partial_inverse` gives us $\mat{C}_J$ in the form of its directions, and `predict_mean` and `predict_variance` take it in the place of a [cache of 8.3](#gp-caches). If there is still time after all, `extend_partial_inverse` goes on from where we stopped, and nothing is computed twice.
 
 ```python
 # today (gaussx-infer)
@@ -783,12 +783,12 @@ The square of $N$ is still there. If this is too much, @wenger2024 use direction
 | Your situation | Use |
 |:--|:--|
 | The factor fits in memory and in time | the factor, it is simpler and there is nothing to count |
-| You can wait until the solver is done | [8.1](#gp-ch8) for the mean, and [8.3](#gp-caches) for the bars |
+| You can wait until the solver is done | [8.1](#gp-cg) for the mean, and [8.3](#gp-caches) for the bars |
 | There is a deadline, and the data are dense | fewer readings, solved to the end. It is this page with less code |
 | There is a deadline, and a product is cheap | `partial_inverse`, with some hundred readings first and then steps |
 | You stopped a solver anyway | the total bar, it costs almost nothing |
 | You only need a good mean, for a lot of readings | [8.5](#gp-sdd), which goes through random rows. It gives no bar for the missing work |
-| You need whole maps and not bars | [8.2](#gp-ch8), and remember that each sample has its own unfinished solve |
+| You need whole maps and not bars | [8.2](#gp-pathwise), and remember that each sample has its own unfinished solve |
 
 (gp-stopping-end)=
 ## What to take away

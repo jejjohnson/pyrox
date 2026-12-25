@@ -19,7 +19,7 @@ A buoy drifts with the currents, and one day it stops sending. The satellites st
 
 In [7.2](#gp-matheron) we learned to draw a possible sea floor that agrees with a few ships. We drew all places of a map at once and then corrected them, and this works well as long as two things are true. We know the map before we draw, and there are few enough readings to factor their covariance.
 
-Now we lose both. We have so many readings that we [solve with products](#gp-ch8) and have no factor. And our question looks at the sample in places that we don't know yet.
+Now we lose both. We have so many readings that we [solve with products](#gp-cg) and have no factor. And our question looks at the sample in places that we don't know yet.
 
 ### Running example: The buoy that stopped sending
 
@@ -432,7 +432,7 @@ $$
 \mat{A} \vect{v}^{(s)} = \vect{y} - \vect{y}_0^{(s)}
 $$ (gp-pathwise-eq-weights)
 
-In 7.2 we factored $\mat{A}$ once, and then each draw was cheap. Here we have no factor, only products and [conjugate gradients](#gp-ch8). They give the solution for one right side and nothing else, so each draw needs its own solve. This is the "one solve per draw" of the title.
+In 7.2 we factored $\mat{A}$ once, and then each draw was cheap. Here we have no factor, only products and [conjugate gradients](#gp-cg-step-2). They give the solution for one right side and nothing else, so each draw needs its own solve. This is the "one solve per draw" of the title.
 
 That sounds expensive: for 100 seas we do 101 solves. But look at what costs time. We never store $\mat{A}$, so in each step we compute all $N^2$ values of the kernel again. These values don't depend on the draw. We stack the right sides in a matrix and do all solves side by side,
 
@@ -440,7 +440,7 @@ $$
 \mat{A} \begin{bmatrix} \vect{v}^{(1)} & \cdots & \vect{v}^{(S)} \end{bmatrix} = \begin{bmatrix} \vect{y} - \vect{y}_0^{(1)} & \cdots & \vect{y} - \vect{y}_0^{(S)} \end{bmatrix}
 $$ (gp-pathwise-eq-batch)
 
-and then one pass over the kernel serves all of them. The [preconditioner](#gp-ch8) is also built only once, because it depends on $\mat{A}$ and not on the right side.
+and then one pass over the kernel serves all of them. The [preconditioner](#gp-cg-step-4) is also built only once, because it depends on $\mat{A}$ and not on the right side.
 
 ::::{figure}
 :label: fig-gp-pathwise-solves
@@ -457,7 +457,7 @@ and then one pass over the kernel serves all of them. The [preconditioner](#gp-c
 Nine solves on the pretend sea, without a preconditioner. Move the tolerance, and see when the last one is done and how wrong the heights are.
 ::::
 
-When do we stop? The error of a solve goes into the sample, and it is there in **every** draw, so more draws don't average it away. The [bound from 8.1](#gp-ch8) holds for each of them: a height is wrong by at most $\sigma \lVert \vect{r}^{(s)} \rVert / \sigma_\varepsilon$, where $\vect{r}^{(s)}$ is the residual. In practice it is far smaller. If you can't afford to solve that well, [8.6](#gp-ch8) counts the missing work in the error bar, and [8.5](#gp-sdd) gets the same weights with random rows instead of full products.
+When do we stop? The error of a solve goes into the sample, and it is there in **every** draw, so more draws don't average it away. The [bound from 8.1](#gp-cg-step-3) holds for each of them: a height is wrong by at most $\sigma \lVert \vect{r}^{(s)} \rVert / \sigma_\varepsilon$, where $\vect{r}^{(s)}$ is the residual. In practice it is far smaller. If you can't afford to solve that well, [8.6](#gp-stopping) counts the missing work in the error bar, and [8.5](#gp-sdd) gets the same weights with random rows instead of full products.
 
 (gp-pathwise-step-5)=
 ### Step 5: A sample that is a function
@@ -833,7 +833,7 @@ So for our 14,729 readings the factor is six times faster, and if you have the 1
 | [A1](#gp-pathwise-a1), a stationary kernel | the waves of [Step 2](#gp-pathwise-step-2) don't exist | another draw from the prior: an [FFT](#gp-matheron-step-4), or a [sparse factor](#gp-spacetime) |
 | [A2](#gp-pathwise-a2), Gaussian noise | the readings are counts, or some are very wrong | Matheron's rule needs a Gaussian, so [replace the likelihood](#gp-ch11) first |
 | [A3](#gp-pathwise-a3), only the slope moves the buoy | wind, tides, small eddies: always, as we saw | a second random current for the rest, as in [the test](#gp-pathwise-test) and in [Step 9 of the Kuroshio](#gp-many-physics) |
-| $\mat{A}$ is easy enough for the solver | the noise is tiny, or the readings are very dense | a [better preconditioner](#gp-ch8), or [inducing points](#gp-ch10) |
+| $\mat{A}$ is easy enough for the solver | the noise is tiny, or the readings are very dense | a [better preconditioner](#gp-cg-step-4), or [inducing points](#gp-ch10) |
 
 :::{dropdown} If you don't know the settings
 
@@ -895,7 +895,7 @@ The slope of the sea at the last message then has a spread of 0.131 cm per km to
 
 | Your question | Use |
 |:--|:--|
-| A value or an error bar at given places | the mean and the variance, from a [cache](#gp-ch8) |
+| A value or an error bar at given places | the mean and the variance, from a [cache](#gp-caches) |
 | A maximum, a count or a route on a map that you know in advance | [Matheron's rule on the map](#gp-matheron) |
 | The next place depends on the sample: a drifting buoy, a search for the maximum | a function, this page |
 | The maximum of an unknown function in as few measurements as possible | draw one function, measure at its maximum, repeat. It is called Thompson sampling, see the end of [this notebook](../notebooks/gp_pathwise.ipynb) and [18.1](#gp-ch18) |
