@@ -34,6 +34,8 @@ WRITTEN = (
     "waves",
     "stream",
     "coast",
+    "graph",
+    "matheron",
     "holes",
 )
 FORMS = sorted(
