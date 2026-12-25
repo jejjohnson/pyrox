@@ -10,15 +10,9 @@ keywords: ["Gaussian processes", "Matheron's rule", "conditional simulation", "p
 
 +++ {"part": "abstract"}
 
-The best guess of a map is not a map that could exist. It is smoother than any real one, and for a question like "how deep is the shallowest place on the way through?" this matters. For such questions we need samples of the whole map. The usual way is to build the covariance of the posterior and to factor it, and for a map this is often too big. Matheron's rule does it differently: draw a map from the prior, see by how much it misses the data, and spread this miss over the map. The result is an exact sample, and we never build the big covariance. It also doesn't care which form of the Gaussian we use, so we can draw in one and correct in another. We use it to ask how deep the sill of the Samoan Passage is, if all we have is six ship crossings.
+The best guess of a map is not a map that could exist. It is smoother than any real one, and for a question like "how deep is the shallowest place on the way through?" this matters. For such questions we need samples of the whole map. The usual way is to build the covariance of the posterior and to factor it, and for a map this is often too big. Matheron's rule does it differently: draw a map from the prior, see by how much it misses the data, and spread this miss over the map. The result is an exact sample, and we never build the big covariance. It also doesn't care which form of the Gaussian we use, so we can draw in one and correct in another. We use it to ask how deep the sill of the Samoan Passage is, if all we have is six ship crossings. The possible sills go from 4,546 to 4,909 m, and the real one is at 4,863 m. Then we try the same in 57 other pieces of the ocean. There the rule does its job, but the Gaussian model blocks the channels a bit too often: only 45 of the 57 real sills are inside the 95 % range.
 
 +++
-
-:::{admonition} This is a draft, to judge the format
-:class: warning
-
-The equations, the depths and the code are real. The figures that explain the steps are computed exactly, but with first guesses for the settings. Figures in a dashed frame marked **FILLER** show invented numbers, and ▢▢ stands for a result that we don't have yet. Nothing has been fitted.
-:::
 
 (gp-matheron-problem)=
 ## The problem
@@ -181,7 +175,15 @@ $$
 \mat{A} = \mat{H} \mat{K} \mat{H}^\top + \sigma_\varepsilon^2 \mat{I} \in \mathbb{R}^{N \times N}
 $$ (gp-matheron-eq-a)
 
-Until we fit them, we use first guesses for the settings: $\sigma = 400$ m, $\ell = 25$ km and $\sigma_\varepsilon = 20$ m.
+For the settings we take the ones with the highest score on the 576 readings, as in [5.1](#gp-fft):
+
+| Setting | Symbol | Best value | Unit |
+|:--|:--|--:|:--|
+| Height of the relief | $\sigma$ | 385 ± 29 | m |
+| Reach | $\ell$ | 10.0 ± 0.7 | km |
+| Noise of a reading | $\sigma_\varepsilon$ | 24 ± 4 | m |
+
+The reach is short, compared with the 37 km between two crossings. So in the middle between two ships the model knows very little, and this is where the samples will differ most. A Matérn-1/2 is 50 nats worse on the same readings, and a Matérn-5/2 is 20 nats worse.
 
 (gp-matheron-step-1)=
 ### Step 1: The best guess is not a sea floor
@@ -364,7 +366,7 @@ One draw on the torus, which is here a bit wider than in the code. Move the edge
 :::{admonition} When a wave gets a negative variance
 :class: tip dropdown
 
-If the torus is too small for the reach, some entries of $\vect{s}$ come out negative, and there is no square root. Here the torus has 256 × 192 places, and 7 of its 49,152 waves are a bit negative. We set them to zero, which changes the covariance by less than 0.001 m², compared with 160,000 m² for the relief. If this number gets large, take a larger torus.
+If the torus is too small for the reach, some entries of $\vect{s}$ come out negative, and there is no square root. With our reach of 10 km none of the 49,152 is negative. With 25 km there are a few tiny ones, and we can set them to zero. If they get large, take a larger torus.
 :::
 
 :::{dropdown} Code: a hundred sea floors from the prior
@@ -372,8 +374,8 @@ If the torus is too small for the reach, some entries of $\vect{s}$ come out neg
 ```python
 import kernellib as kl
 
-# first guesses: size and noise in m, reach in km
-theta = {"size": 400.0, "reach": 25.0, "noise": 20.0}
+# the best settings: size and noise in m, reach in km
+theta = {"size": 385.0, "reach": 10.0, "noise": 24.0}
 # one arc minute at 8.6° S, km north and km east
 DY, DX = 1.843, 1.834
 # the torus: about twice as wide as the map in both directions
@@ -437,10 +439,12 @@ with one weight $w_n$ for each reading. The matrix $\mat{A}$ doesn't depend on t
 }
 :::
 
-The whole rule on the whole map, computed in your browser with the first guesses. Draw again a few times, and watch where the deepest route goes.
+The whole rule on the whole map, computed in your browser. Draw again a few times, and watch where the deepest route goes.
 ::::
 
-Compare a possible sea floor with the best guess. Both agree with the ships, but only one of them looks like the bottom of an ocean.
+Compare a possible sea floor with the best guess. Both agree with the ships, but only one of them is as rough as the bottom of an ocean. From one place to the next one in the east, the real depth changes by 107 m (standard deviation). On the possible sea floors it is also 107 m, and on the best guess only 46 m.
+
+But look at the shapes too. The real passage has long channels and ridges, and our draws have round blobs. We will come back to this.
 
 :::{admonition} The product can go back to the waves
 :class: tip dropdown
@@ -588,11 +592,7 @@ sills = np.array([sill(one) for one in maps])
 (gp-matheron-result)=
 ## What we get
 
-| Setting | Symbol | Best value | Unit |
-|:--|:--|--:|:--|
-| Height of the relief | $\sigma$ | ▢▢ | m |
-| Reach | $\ell$ | ▢▢ | km |
-| Noise of a reading | $\sigma_\varepsilon$ | ▢▢ | m |
+We draw 1,000 possible sea floors and ask each one for its sill.
 
 ::::{figure}
 :label: fig-gp-matheron-histogram
@@ -602,35 +602,54 @@ sills = np.array([sill(one) for one in maps])
 
 {
   "figure": "histogram",
-  "alt": "Filler: a histogram of the sill depth of 1,000 possible sea floors, with one line for the sill of the best guess"
+  "alt": "A histogram of the sill depth of 1,000 possible sea floors, from about 4,450 to 5,000 m, with its middle at 4,724 m. The sill of the best guess is at 4,774 m, and the real one at 4,863 m, in the right part of the histogram"
 }
 :::
 
-**FILLER.** Move the slider to read off how likely it is that water from a certain depth gets through.
+Move the slider to read off how likely it is that water from a certain depth gets through. Then look at what happens if we draw each place on its own.
 ::::
 
 | The sill, from six crossings | Depth, m |
 |:--|--:|
-| On the best guess | ▢▢ |
-| On 1,000 possible sea floors, the middle one | ▢▢ |
-| 95 % of them are between | ▢▢ and ▢▢ |
+| On the best guess | 4,774 |
+| On 1,000 possible sea floors, the middle one | 4,724 |
+| 95 % of them are between | 4,546 and 4,909 |
 | The real one | 4,863 |
 
-There is a second question that comes for free: **where** is the sill? For each sea floor we also know its route, so we can count how often each place is on it. Here this is interesting, because the passage has more than one channel [@voet2015].
+So the best guess has one answer and doesn't tell us how good it is, and it is wrong by 89 m. The samples give a range, and the real sill is inside. But it is not in the middle: only 6 % of our sea floors have a deeper sill. One case doesn't tell us if this is chance.
+
+There is a second question that comes for free: **where** is the sill? We only have to write down the place each time.
+
+::::{figure}
+:label: fig-gp-matheron-where
+
+:::{anywidget} figures/matheron.mjs
+:css: figures/start.css
+
+{
+  "figure": "where",
+  "alt": "The map of the passage with the six ship lines and about a thousand pink dots, one for the sill of each possible sea floor. Most dots are in the eastern half, in a band from south to north, and the ring for the real sill is among them"
+}
+:::
+
+The place of the sill on each of the 1,000 sea floors, on top of the real depths, which the model has not seen.
+::::
+
+The six ships are enough to say which side: 79 % of the sills are in the eastern half, where the real one is. The passage has more than one channel [@voet2015], and the western ones get the rest. But they are not enough to say which place, because only 14 % are within 20 km of the real one. With one more ship, we would sail along this pink band.
 
 (gp-matheron-test)=
 ### Can we trust it?
 
 There are two things to check, and they are not the same.
 
-**Is the rule right?** This we can test without any data. The rule multiplies the draw and its pretend readings with a fixed matrix, so we can compute the covariance of the result and compare it with $\gmat{\Sigma}$ from the dense formula. On 312 places spread over the map, they agree to 13 digits with the first guesses. The samples then only have to agree up to chance:
+**Is the rule right?** This we can test without any data. The rule multiplies the draw and its pretend readings with a fixed matrix, so we can compute the covariance of the result and compare it with $\gmat{\Sigma}$ from the dense formula. On 312 places spread over the map, they agree to 14 digits. The samples then only have to agree up to chance, and they do. With a hundred times more samples, the error is ten times smaller:
 
 | 312 places, against the dense posterior | 100 samples | 1,000 samples | 10,000 samples |
 |:--|--:|--:|--:|
-| Error of the mean, compared with the error bar | ▢▢ | ▢▢ | ▢▢ |
-| Error of the spread | ▢▢ | ▢▢ | ▢▢ |
+| Error of the mean, compared with the error bar | 9.9 % | 3.2 % | 1.1 % |
+| Error of the spread | 6.7 % | 2.2 % | 0.7 % |
 
-**Is the model right?** One sill is one number, and it can be right by luck. Other ships over the same passage would not help much, because the answer stays the same. So we go to other places: boxes of the same size, where ships have measured most of the sea floor. In each one we keep six crossings, fit the settings again, and see where the real sill is among the possible ones.
+**Is the model right?** One sill is one number, and it can be right by luck. Other ships over the same passage would not help much, because the answer stays the same. So we go to other places. We cut the ocean between 46° S and 46° N into boxes of the size of ours, and keep a box if ships have measured at least 85 % of it, if its sill is really measured, and if it is nowhere shallower than 500 m. From these we take one per region of 10° × 10°, by chance. This gives 57 boxes, and we made this rule before we fitted anything. In each box we keep six crossings, fit the settings again, and draw 1,000 sea floors.
 
 ::::{figure}
 :label: fig-gp-matheron-trust
@@ -640,20 +659,39 @@ There are two things to check, and they are not the same.
 
 {
   "figure": "trust",
-  "alt": "Filler: for 24 other pieces of the ocean, a vertical bar with the range of the possible sills and a dot for the real one"
+  "alt": "For 57 other pieces of the ocean, a vertical bar with the range of the possible sills around the real one. 45 bars contain the real sill and 12 do not. Most of the bars reach further to the shallow side than to the deep side"
 }
 :::
 
-**FILLER.** Each bar is another piece of the ocean, and each dot its real sill. If the model is honest, 95 % of the dots are inside.
+Each bar is another piece of the ocean, and the black line is its real sill. If the model were honest, about 54 of the 57 bars would touch the line.
 ::::
 
-| ▢▢ other boxes | Typical error, m | Too deep or too shallow, m | Real sill inside the 95 % range |
-|:--|--:|--:|--:|
-| Sill of the best guess | ▢▢ | ▢▢ | — |
-| Each place drawn on its own, from its error bar | ▢▢ | ▢▢ | ▢▢ % |
-| Matheron's rule | ▢▢ | ▢▢ | ▢▢ % |
+| The sill in 57 other boxes | Typical error, m | Half of the errors are below, m | Too deep (+) or too shallow (−), m | Real one inside the 95 % range |
+|:--|--:|--:|--:|--:|
+| Best guess | 143 | 49 | −18 ± 19 | — |
+| Each place drawn on its own, from its error bar | 179 | 82 | −80 ± 21 | 19 of 57 |
+| Matheron's rule, mean of the samples | 170 | 63 | −54 ± 22 | 45 of 57 |
 
-The second row is what we get if we ignore that neighbours vary together. Each place is then a random number around the best guess, the map is full of spikes, and every route is blocked by one of them.
+The second row is what we get if we ignore that neighbours vary together. Each place is then a random number around the best guess, the map is full of spikes, and every route is blocked by one of them. Its range is far too narrow. So the joint samples matter a lot.
+
+But the third row is not good either. The range holds the real sill in 79 % of the boxes and not in 95 %, and the possible sills are too shallow by about 54 m. If we only want **one number** for the sill, then the best guess is the better one here. The rule is exact, we just checked this, so it must be the model. Our best explanation is that it thinks that the deep places are blobs that lie around by chance. A real channel is long, because something has made it, like a fault or the flow itself. So the real sea floor lets the water through more easily than a Gaussian with the same covariance. In groundwater this is a known trap: two rocks with the same covariance can let through very different amounts of water [@gomezhernandez1998].
+
+So where are the samples better? For a question that the best guess gets wrong **on purpose**. In [Step 1](#gp-matheron-step-1) we asked for the shallowest place on a straight line, and we saw that the best guess has to be too deep. So let's ask this in the 57 boxes too, on the line from south to north through the middle of each one:
+
+| The shallowest place on a line, 57 boxes | Too deep (+) or too shallow (−), m | Typical error, m | Real one inside the 95 % range |
+|:--|--:|--:|--:|
+| Best guess | +270 ± 59 | 521 | — |
+| Each place drawn on its own, from its error bar | −170 ± 60 | 481 | 19 of 57 |
+| Matheron's rule, mean of the samples | −12 ± 55 | 408 | 37 of 57 |
+
+Here it is as the theory says. The best guess would send the submarine 270 m too deep, and the samples have no such error on average. But their range is again too narrow, and it misses on both sides: 9 of the real ones are shallower and 11 are deeper. Probably one size and one reach are not enough for a box that has flat basins and steep seamounts ([A1](#gp-matheron-a1)).
+
+We also tried the two other Matérns. The 3/2 has the highest score in 48 of the 57 boxes. But for the sill, the 1/2 does better: its range is narrower (194 m, compared with 266 m) and it still holds 43 of the 57. So the kernel that describes the readings best is not always the best one for the question.
+
+:::{dropdown} Where the numbers come from
+
+The fits, the 57 boxes and the figures are in geobench, in [`reports/gp-matheron-rule`](https://github.com/jejjohnson/geobench/tree/main/reports/gp-matheron-rule). `fit.py` makes the numbers for the passage, `boxes.py` the ones for the other boxes, and `check.py` compares the code with the dense formulas. The depths are from GEBCO 2025, which can be downloaded without an account. The best guess of a box uses the settings of the Matérn-3/2.
+:::
 
 (gp-matheron-cost)=
 ## What it costs
@@ -666,9 +704,9 @@ For $S$ samples of a map with $G$ places from $N$ readings, on a torus with $T$ 
 | For each sample | $G^2$ | $T \log T + N^2 + N G$ |
 | Largest matrix, our map | 1.1 GB | 53 MB |
 | Largest matrix, at 15 arc seconds | 272 GB | 2.7 MB, with the product by FFT |
-| Time for 1,000 samples, our map | ▢▢ | ▢▢ |
+| Time for 1,000 samples, our map | 25 s | 3.3 s |
 
-The memory is counted for the matrix only, with 8 bytes per number. The point is the first row. The cube of the **map** is gone, and only the cube of the readings is left.
+The memory is counted for the matrix only, with 8 bytes per number. The times are for one core, with the product by FFT. On our small map the usual way still works, it is only 8 times slower. The point is the first row, because it decides what happens on a larger map. The cube of the **map** is gone, and only the cube of the readings is left.
 
 (gp-matheron-breaks)=
 ## When the assumptions break
@@ -677,6 +715,7 @@ The memory is counted for the matrix only, with 8 bytes per number. The point is
 |:--|:--|:--|
 | [A1](#gp-matheron-a1), one kernel for the whole map | basins are flat and seamounts are steep | a kernel whose size changes from place to place. The draw is still cheap: draw, then multiply |
 | [A1](#gp-matheron-a1), Gaussian | the depths have a long tail | transform the depths first, use the rule, and transform each sample back |
+| [A1](#gp-matheron-a1), Gaussian | the question is about long connected shapes, like our channels | a prior that knows them, for example one that was trained on other sea floors. This is what we have not solved here |
 | [A1](#gp-matheron-a1), known settings | six crossings say little about the reach | draw the settings too, and use the rule once for each of them, as in [part III](#gp-unknowns) |
 | [A2](#gp-matheron-a2), Gaussian noise | the readings are counts or yes and no | the rule needs a Gaussian. Replace the likelihood first, as in [chapter 11](#gp-ch11) |
 | [A3](#gp-matheron-a3), the same prior | the draw is made with random features | more features, or an exact draw where you can |
@@ -700,7 +739,7 @@ The memory is counted for the matrix only, with 8 bytes per number. The point is
 
 The four forms are four ways to write down one Gaussian, and until now we picked one of them for the whole problem. Matheron's rule shows that we don't have to. A posterior sample is a prior sample plus a correction. The first needs a form that draws well, and the second one a form that solves well, and they only have to agree on the prior.
 
-And why samples? Because the best guess is an average, and the average of many possible worlds is not one of them. If your question is about one place, then you will not notice. But if you ask for a route, a maximum or a count, ask each possible world, and then count the answers.
+And why samples? Because the best guess is an average, and the average of many possible worlds is not one of them. If your question is about one place, then you will not notice. But if you ask for a route, a maximum or a count, ask each possible world, and then count the answers. The rule makes these worlds exactly as the prior describes them, and no better. In our 57 boxes the prior didn't know about channels, and so the counts were a bit off. So before you trust a count, test your question where you know the answer.
 
 This closes Part I. In all of these chapters some structure made the exact answer cheap. In [Part II](#gp-approx) there is no such structure any more, and we have to decide what to give up.
 

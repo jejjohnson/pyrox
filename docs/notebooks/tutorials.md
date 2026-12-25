@@ -142,7 +142,7 @@ L3  ✓ noun         model      │   │       └── 6.4  Composed: many si
                               │   └── ACROSS THE FORMS
 L2    mixed                   │       └── 7  What the forms share
 L3  ○ noun         structure  │           ├── 7.1  One graph, two ways: sparse precision and eigenvectors
-L3  ○ verb         algorithm  │           └── 7.2  Matheron's rule: condition a sample, not a covariance
+L3  ✓ verb         algorithm  │           └── 7.2  Matheron's rule: condition a sample, not a covariance
                               ├── II · One posterior, three approximations (26): what do you give up when no form is cheap?
                               │   ├── APPROXIMATE THE SOLVER
 L2    adverb                  │   │   └── 8  Products instead of factors
@@ -584,7 +584,7 @@ It draws a function from the prior, sees how far it misses the data, and correct
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 7.1 | One graph, two ways: sparse precision and eigenvectors | noun | `GraphMatern` (structure) | the graph Laplacian as a sparse precision and as an eigenbasis, cost against graph size, truncating the basis | 2.16, 7.16 | new, on `GraphMatern`, `GMRFDistribution` |
-| 7.2 | Matheron's rule: condition a sample, not a covariance | verb | `matheron_update` (algorithm) | a prior draw plus an update, joint conditional samples, checks against the dense posterior | 9.4, 9.5 | new, on `matheron_update` |
+| 7.2 | Matheron's rule: condition a sample, not a covariance | verb | `matheron_update` (algorithm) | a prior draw plus an update, joint conditional samples, checks against the dense posterior | 9.4, 9.5 | exists, [Matheron's rule](#gp-matheron) |
 
 (gp-part-2)=
 ## Part II · One posterior, three approximations
