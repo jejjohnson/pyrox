@@ -303,7 +303,7 @@ class ConditionedKroneckerGP(eqx.Module):
         mean = self._cross_operator().mv(self.cache.alpha)
         return mean.reshape(self.prior.grid_shape)
 
-    def sample_on_grid(self, key: Array, n_samples: int = 1) -> Float[Array, "S *grid"]:
+    def sample_on_grid(self, key: Array, n_samples: int = 1) -> Float[Array, "S ..."]:
         r"""Joint posterior draws of the whole grid, by Matheron's rule.
 
         $$
@@ -333,7 +333,9 @@ class ConditionedKroneckerGP(eqx.Module):
         seen = np.flatnonzero(np.asarray(self.prior.mask))
         noise_std = jnp.sqrt(jnp.asarray(self.noise_var, dtype=structure.dtype))
         # ε₀ ~ 𝒩(0, σ² I)
-        noise = noise_std * jr.normal(key_noise, (n_samples, len(seen)), structure.dtype)
+        noise = noise_std * jr.normal(
+            key_noise, (n_samples, len(seen)), structure.dtype
+        )
         draws = matheron_update(
             prior_draws,
             prior_draws[:, seen] + noise,

@@ -11,7 +11,6 @@ import numpy as np
 import numpyro.distributions as dist
 import pytest
 from numpyro import handlers
-
 from pyrox_gp import RBF, KroneckerGPPrior, Matern, gp_factor, matfree_solver
 
 
