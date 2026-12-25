@@ -36,6 +36,7 @@ WRITTEN = (
     "coast",
     "graph",
     "matheron",
+    "samples",
     "caches",
     "holes",
     "sdd",
