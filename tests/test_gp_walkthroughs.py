@@ -32,6 +32,7 @@ WRITTEN = (
     "spacetime",
     "fft",
     "waves",
+    "stream",
     "coast",
 )
 FORMS = sorted(

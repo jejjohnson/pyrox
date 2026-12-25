@@ -77,6 +77,7 @@ Every model in the package is a Kalman recursion over some state, and they diffe
 | Model | Entry points | The state and the likelihood | Reach for it when |
 |---|---|---|---|
 | Markov GP | `MarkovGPPrior`, `markov_gp_factor`, `.condition()` | an SDE kernel's state; Gaussian noise | a GP over a long series |
+| Markov GP through averages | `WindowedMarkovGPPrior`, `windowed_markov_gp_factor`, `.condition()` | an SDE kernel's state plus one running integral per sensor; Gaussian noise | daily means, 8-day composites and other window averages |
 | Linear-Gaussian SSM | `LinearGaussianSSMPrior`, `lgssm_factor`, `.condition()` | your matrices $`\mathbf{A}_k`$, $`\mathbf{H}_k`$, $`\mathbf{Q}_k`$, $`\mathbf{R}_k`$ | known linear dynamics, or several outputs |
 | Nonlinear SSM | `NonlinearGaussianSSMPrior`, `nonlinear_ssm_factor`, `.condition()` | dynamics $`f`$ and observation $`h`$, moment-matched | nonlinear dynamics, at the cost of a surrogate likelihood |
 | Non-Gaussian | `.condition_nongauss()`, `markov_laplace_factor` | an SDE kernel's state; a Gaussian site per observation | counts, labels or heavy tails |
@@ -114,15 +115,15 @@ We have not put pyrox-ssm on PyPI, and the name `pyrox` there belongs to an unre
 uv add "pyrox-ssm @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-ssm"
 ```
 
-gaussx 0.10.0 is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`) and a thin `gaussx` that re-exports them, all cut from the one tag `gaussx-v0.10.0`. pyrox-ssm declares the split packages, while the argminax release it installs (v0.0.11) still declares the one-package `gaussx` at an older tag, and uv refuses two refs of one package. The `ensemble` extra's filterax v0.0.10 pins geophysix v0.0.12 while its diagnostix pins v0.0.11, hence the geophysix line. So add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
+gaussx is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`) and a thin `gaussx` that re-exports them, all pinned at the one tag `gaussx-infer-v0.11.3`. pyrox-ssm declares the split packages, while the argminax release it installs (v0.0.11) still declares the one-package `gaussx` at an older tag, and uv refuses two refs of one package. The `ensemble` extra's filterax v0.0.10 pins geophysix v0.0.12 while its diagnostix pins v0.0.11, hence the geophysix line. So add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
 
 ```toml
 [tool.uv]
 override-dependencies = [
-    "gaussx-sketch @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx-sketch",
-    "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx-linalg",
-    "gaussx-infer @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx-infer",
-    "gaussx @ git+https://github.com/jejjohnson/gaussx.git@gaussx-v0.10.0#subdirectory=packages/gaussx",
+    "gaussx-sketch @ git+https://github.com/jejjohnson/gaussx.git@gaussx-infer-v0.11.3#subdirectory=packages/gaussx-sketch",
+    "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx.git@gaussx-infer-v0.11.3#subdirectory=packages/gaussx-linalg",
+    "gaussx-infer @ git+https://github.com/jejjohnson/gaussx.git@gaussx-infer-v0.11.3#subdirectory=packages/gaussx-infer",
+    "gaussx @ git+https://github.com/jejjohnson/gaussx.git@gaussx-infer-v0.11.3#subdirectory=packages/gaussx",
     "integrix @ git+https://github.com/jejjohnson/integrix.git@v0.0.18",
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",

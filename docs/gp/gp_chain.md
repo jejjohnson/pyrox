@@ -455,7 +455,7 @@ where $z_0 = 0$ and, on the last day, $\mu_N = z_N / \ell_N$. The number $g_t$ s
 :::{admonition} If this looks like a Kalman filter
 :class: tip dropdown
 
-It is one, in other words. The forward sweep collects what the past knows about each day, and the backward sweep corrects it with the future, which is a Kalman filter and its smoother. The numbers on the way are not the same: $1 / \ell_t^2$ is the variance of day $t$ given the readings so far **and** the true value of tomorrow, whereas the filter doesn't know tomorrow. To get the precision of the filter, take the pull of tomorrow off again: $\ell_t^2 - \rho^2 / \sigma_q^2$ for $t < N$. The filter is the better choice when readings keep coming in, and [6.1](#gp-ch6) is about that.
+It is one, in other words. The forward sweep collects what the past knows about each day, and the backward sweep corrects it with the future, which is a Kalman filter and its smoother. The numbers on the way are not the same: $1 / \ell_t^2$ is the variance of day $t$ given the readings so far **and** the true value of tomorrow, whereas the filter doesn't know tomorrow. To get the precision of the filter, take the pull of tomorrow off again: $\ell_t^2 - \rho^2 / \sigma_q^2$ for $t < N$. The filter is the better choice when readings keep coming in, and [6.1](#gp-stream) is about that.
 :::
 
 (gp-chain-step-6)=

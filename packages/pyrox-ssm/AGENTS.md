@@ -11,6 +11,7 @@ One facade, `pyrox_ssm` (`__init__.py` re-exports; implementation in private `_*
 | Linear-Gaussian SSM (the one `gaussx_infer.kalman_filter` call site of the core package) | `_lgssm.py` | `LinearGaussianSSMPrior`, `ConditionedLinearGaussianSSM`, `lgssm_factor` |
 | Nonlinear SSM (moment-matched `gaussx_infer.nonlinear_kalman_filter`: EKF, UKF, CKF, Gauss-Hermite, Monte Carlo) | `_nonlinear.py` | `NonlinearGaussianSSMPrior`, `ConditionedNonlinearGaussianSSM`, `nonlinear_ssm_factor` |
 | Markov GP (Kalman filter, RTS smoother) | `_markov.py` | `MarkovGPPrior`, `ConditionedMarkovGP`, `markov_gp_factor`, `markov_gp_sample`, `markov_gp_from_innovations`, `markov_gp_innovations_sample` |
+| Markov GP observed through window averages (one running integral per sensor, Bryson-Frazier smoother) | `_windows.py` | `WindowedMarkovGPPrior`, `ConditionedWindowedMarkovGP`, `windowed_markov_gp_factor` |
 | Sparse Markov GP | `_sparse_markov.py` | `SparseMarkovGPPrior`, `ConditionedSparseMarkovGP`, `sparse_markov_elbo`, `sparse_markov_factor` |
 | Non-Gaussian likelihoods | `_inference_nongauss_markov.py` | `LaplaceMarkovInference`, `GaussNewtonMarkovInference`, `PosteriorLinearizationMarkov`, `ExpectationPropagationMarkov`, `ConditionedNonGaussMarkovGP`, `markov_laplace_factor`, `markov_implicit_adjoint` |
 | Ragged sites (padding + observation mask, one prior over the padded sites) | `_sites.py` | `pad_sites`, `MarkovGPSitesPrior`, `ConditionedMarkovGPSites`, `markov_gp_sites_factor`, `noncentred_log_normal` |
