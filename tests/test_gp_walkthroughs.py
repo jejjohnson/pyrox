@@ -38,6 +38,7 @@ WRITTEN = (
     "matheron",
     "cg",
     "samples",
+    "caches",
     "holes",
     "sdd",
     "stopping",

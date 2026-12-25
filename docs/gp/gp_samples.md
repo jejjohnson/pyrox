@@ -895,7 +895,7 @@ The slope of the sea at the last message then has a spread of 0.131 cm per km to
 
 | Your question | Use |
 |:--|:--|
-| A value or an error bar at given places | the mean and the variance, from a [cache](#gp-ch8) |
+| A value or an error bar at given places | the mean and the variance, from a [cache](#gp-caches) |
 | A maximum, a count or a route on a map that you know in advance | [Matheron's rule on the map](#gp-matheron) |
 | The next place depends on the sample: a drifting buoy, a search for the maximum | a function, this page |
 | The maximum of an unknown function in as few measurements as possible | draw one function, measure at its maximum, repeat. It is called Thompson sampling, see the end of [this notebook](../notebooks/gp_pathwise.ipynb) and [18.1](#gp-ch18) |

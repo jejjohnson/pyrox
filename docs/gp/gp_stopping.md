@@ -370,7 +370,7 @@ One reading at a time looks different. With the first five readings the guess mi
 :::{admonition} We have seen this formula before
 :class: tip dropdown
 
-The [caches of 8.3](#gp-ch8) use a few Lanczos steps to get $\mat{A}^{-1} \approx \mat{Q}_J \mat{T}_J^{-1} \mat{Q}_J^\top$. If Lanczos starts from $\vect{y}$, this is the same matrix as our $\mat{C}_J$, only with another basis. There the difference to $\mat{A}^{-1}$ is an error, and we take enough steps to get rid of it. Here we keep it, and read it as a part of the answer.
+The [caches of 8.3](#gp-caches) use a few Lanczos steps to get $\mat{A}^{-1} \approx \mat{Q}_J \mat{T}_J^{-1} \mat{Q}_J^\top$. If Lanczos starts from $\vect{y}$, this is the same matrix as our $\mat{C}_J$, only with another basis. There the difference to $\mat{A}^{-1}$ is an error, and we take enough steps to get rid of it. Here we keep it, and read it as a part of the answer.
 :::
 
 (gp-stopping-step-4)=
@@ -658,7 +658,7 @@ After 40 steps, at 940 km from the start, we would tell the captain that waves a
 (gp-stopping-build)=
 ## In code
 
-gaussx-infer does all of this with one function. `partial_inverse` gives us $\mat{C}_J$ in the form of its directions, and `predict_mean` and `predict_variance` take it in the place of a [cache of 8.3](#gp-ch8). If there is still time after all, `extend_partial_inverse` goes on from where we stopped, and nothing is computed twice.
+gaussx-infer does all of this with one function. `partial_inverse` gives us $\mat{C}_J$ in the form of its directions, and `predict_mean` and `predict_variance` take it in the place of a [cache of 8.3](#gp-caches). If there is still time after all, `extend_partial_inverse` goes on from where we stopped, and nothing is computed twice.
 
 ```python
 # today (gaussx-infer)
@@ -783,7 +783,7 @@ The square of $N$ is still there. If this is too much, @wenger2024 use direction
 | Your situation | Use |
 |:--|:--|
 | The factor fits in memory and in time | the factor, it is simpler and there is nothing to count |
-| You can wait until the solver is done | [8.1](#gp-cg) for the mean, and [8.3](#gp-ch8) for the bars |
+| You can wait until the solver is done | [8.1](#gp-cg) for the mean, and [8.3](#gp-caches) for the bars |
 | There is a deadline, and the data are dense | fewer readings, solved to the end. It is this page with less code |
 | There is a deadline, and a product is cheap | `partial_inverse`, with some hundred readings first and then steps |
 | You stopped a solver anyway | the total bar, it costs almost nothing |

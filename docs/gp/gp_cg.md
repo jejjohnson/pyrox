@@ -725,7 +725,7 @@ What we see is not what we expected when we started this page.
 - **If no ship sails, the 20 years are all we have.** Then the GP is off by 12.1 µatm. This is less than half of the error of the trend, and a bit better than the cycle per box (by 0.3 to 1.7 µatm, if we draw the cruises again). This is where the rhythm pays off.
 - **The error bars are a little too small.** About 90 % of the hidden readings are inside two error bars, and it should be 95 %. A few cruises are wrong as a whole, one of them by more than 60 µatm. This is where [A2](#gp-cg-a2) breaks.
 
-So if you want a map of a year with many ships, cut the record and use the dense solve. If you want a map for the years, the months or the places without ships, then you need everything in one table, and this page. The error bars need one solve per place, and [8.3](#gp-ch8) shows how to get them for less.
+So if you want a map of a year with many ships, cut the record and use the dense solve. If you want a map for the years, the months or the places without ships, then you need everything in one table, and this page. The error bars need one solve per place, and [8.3](#gp-caches) shows how to get them for less.
 
 (gp-cg-cost)=
 ## What it costs
@@ -800,7 +800,7 @@ One warning for the precision form. There we solve with $\gmat{\Lambda}_{x \mid 
 | A grid, a chain, or short lists of neighbours | the form that fits, [chapters 4 to 6](#gp-ch4) |
 | More readings, and a smooth field ($d_\text{eff}$ up to a few thousand) | **this page** |
 | You need whole maps, not only the mean | [8.2](#gp-pathwise), one solve per map |
-| You need error bars at many places | [8.3](#gp-ch8) |
+| You need error bars at many places | [8.3](#gp-caches) |
 | A grid with holes | [8.4](#gp-holes) |
 | So many readings that even one look at all pairs is too much | [8.5](#gp-sdd), or a simpler model, [chapter 9](#gp-ch9) |
 | You have to stop early, and want to know what it costs you | [8.6](#gp-stopping) |

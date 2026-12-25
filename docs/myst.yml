@@ -199,6 +199,8 @@ project:
                   title: "8.2 Pathwise samples"
                 - file: notebooks/gp_pathwise.ipynb
                   title: "8.2 Pathwise: optima, inducing points"
+                - file: gp/gp_caches.md
+                  title: "8.3 Prediction caches"
                 - file: gp/gp_holes.md
                   title: "8.4 A grid with holes"
                 - file: gp/gp_sdd.md
