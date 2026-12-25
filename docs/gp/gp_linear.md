@@ -592,7 +592,7 @@ A Gaussian process doesn't need readings of the function. It needs readings that
 
 The data added a second half to this. The map says what the instrument looked at, but a correct map does not rescue a wrong error. On our day it took both: the averages **and** an honest description of the error of the pixels and of the edge.
 
-All that we asked for was one dense solve with a few thousand rows. When the readings fill a complete grid we can do a lot better, and this is the subject of [3.3](#gp-ch3).
+All that we asked for was one dense solve with a few thousand rows. When the readings fill a complete grid we can do a lot better, and this is the subject of [3.3](#gp-grid).
 
 ::::{dropdown} Words and symbols on this page
 

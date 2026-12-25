@@ -107,6 +107,8 @@ project:
                   title: "3.2 Linear observations"
                 - file: notebooks/gp_derivatives.ipynb
                   title: "3.2 Predicting and observing gradients"
+                - file: gp/gp_grid.md
+                  title: "3.3 Kronecker on a full grid"
             - title: "4 · Precision"
               children:
                 - file: gp/gp_precision.md
