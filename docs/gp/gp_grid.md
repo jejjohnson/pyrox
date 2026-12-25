@@ -776,7 +776,7 @@ How much does this cost us? We cut the record into two halves of 300 days and fi
 | A complete table, up to a few thousand on the longest side | this page |
 | A complete table with a few hundred holes | this page, with [the patch](#gp-grid-step-6) |
 | Under about 5,000 readings, any shape | [the dense solve](../notebooks/exact_gp_regression.ipynb), it is simpler |
-| A complete and even grid that wraps round, and a stationary kernel | the [FFT](#gp-spectral), with no eigendecomposition at all |
+| A complete and even grid that wraps round, and a stationary kernel | the [FFT](#gp-fft), with no eigendecomposition at all |
 | One very long side | a [Kalman filter](#gp-state-space) along it |
 
 (gp-grid-reference)=
