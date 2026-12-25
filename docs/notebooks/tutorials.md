@@ -131,7 +131,7 @@ L3  ✓ verb         model      │   │   │   ├── 4.1  Conditioning by
 L3  ✓ noun         structure  │   │   │   ├── 4.2  Areal GMRFs: CAR, ICAR, BYM2
 L3  ✓ noun         structure  │   │   │   └── 4.3  Composed: space ⊗ time, stacked fields  ★
 L2    adverb                  │   │   ├── 5  Spectral
-L3  ○ verb         setup      │   │   │   ├── 5.1  The periodic grid: solve by FFT
+L3  ✓ verb         setup      │   │   │   ├── 5.1  The periodic grid: solve by FFT
 L3  ✓ noun         structure  │   │   │   ├── 5.2  Spectral mixtures, fitted to data
 L3  ○ noun         setup      │   │   │   └── 5.3  Composed: 2-D grids, products, sums  ★
 L2    adverb                  │   │   └── 6  State space
@@ -506,7 +506,7 @@ In two dimensions, and for products and sums of kernels, the spectra multiply an
 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 5.1 | The periodic grid: solve by FFT | verb | `circulant_from_symbol` (setup) | circulant covariance, solve and log-determinant by FFT, the posterior as a filter, the error on a non-periodic grid | 4.7 | new, on `circulant_from_symbol` |
+| 5.1 | The periodic grid: solve by FFT | verb | `circulant_from_symbol` (setup) | circulant covariance, solve and log-determinant by FFT, the posterior as a filter, the error on a non-periodic grid | 4.7 | exists, [solve by FFT](#gp-fft) |
 | 5.2 | Spectral mixtures, fitted to data | noun | `RBFFourierFeatures` (structure) | a spectrum as a sum of Gaussians, initialising from a periodogram, extrapolation | 7.5, 7.6 | exists, [spectral kernels](spectral_kernel_models.ipynb) |
 | 5.3 ★ | Composed: 2-D grids, products, sums | noun | `circulant_from_symbol` (setup) | the 2-D FFT, separable and non-separable spectra, signal plus red noise | — | new, on `circulant_from_symbol` |
 

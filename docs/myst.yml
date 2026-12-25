@@ -133,6 +133,8 @@ project:
                     - file: gp/gp_spectral_gaussian.md
                     - file: gp/gp_spectral_other.md
                     - file: gp/gp_spectral_reference.md
+                - file: gp/gp_fft.md
+                  title: "5.1 Solve by FFT"
                 - file: notebooks/spectral_kernel_models.ipynb
                   title: "5.2 Spectral kernels"
             - title: "6 · State space"
