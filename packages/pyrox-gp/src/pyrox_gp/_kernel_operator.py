@@ -24,6 +24,8 @@ matrix-matrix product.
 `gaussx_linalg.split_diagonal` recovers $K_{\text{op}}$ and the diagonal from that
 sum, so `pyrox_gp.matfree_solver` and `pyrox_gp.bbmm_solver` can build
 their preconditioner from $K$ with the exact noise as the shift.
+`gaussx_linalg.submatrix` reads single entries and rows of the operator, which
+`gaussx_linalg.StochasticDualDescentSolver` needs.
 """
 
 from __future__ import annotations
@@ -33,10 +35,11 @@ from typing import Any, cast
 
 import einx
 import equinox as eqx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
-from jaxtyping import Array, Float
+from jaxtyping import Array, Float, Int
 from pyrox._core import call_contexts
 
 from pyrox_gp._protocols import Kernel
@@ -148,6 +151,19 @@ lx.conj.register(KernelOperator)(lambda operator: operator)
 @lx.diagonal.register(KernelOperator)
 def _(operator: KernelOperator) -> Float[Array, " N"]:
     return operator.kernel.diag(operator.X).astype(operator.X.dtype)
+
+
+@gaussx_linalg.submatrix.register(KernelOperator)
+def _(
+    operator: KernelOperator, row_idx: Int[Array, " R"], col_idx: Int[Array, " C"]
+) -> Float[Array, "R C"]:
+    # K[I, J] = k(X_I, X_J): R × C kernel evaluations, never K itself. A solver
+    # that reads a few rows per step (stochastic dual descent) lives on it.
+    X = operator.X
+    if row_idx.shape[0] == 0 or col_idx.shape[0] == 0:
+        # einx, inside the kernels, rejects zero-length axes
+        return jnp.zeros((row_idx.shape[0], col_idx.shape[0]), X.dtype)
+    return operator.kernel(X[row_idx], X[col_idx]).astype(X.dtype)
 
 
 @lx.tridiagonal.register(KernelOperator)

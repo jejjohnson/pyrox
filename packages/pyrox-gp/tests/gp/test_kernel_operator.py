@@ -53,6 +53,10 @@ SOLVERS = {
     "preconditioned_cg": gaussx_linalg.PreconditionedCGSolver(
         preconditioner_rank=20, shift=0.1, rtol=1e-8, atol=1e-8
     ),
+    # reads rows, through gaussx_linalg.submatrix, instead of products
+    "dual_descent": gaussx_linalg.StochasticDualDescentSolver(
+        jr.key(0), passes=800, batch_size=10, rtol=1e-8
+    ),
 }
 
 
@@ -65,3 +69,19 @@ def test_every_solver_runs_matrix_free(name):
     expected = jnp.linalg.solve(operator.as_matrix(), rhs)
     solution = SOLVERS[name].solve(operator, rhs)
     np.testing.assert_allclose(solution, expected, rtol=1e-5, atol=1e-6)
+
+
+def test_submatrix_reads_entries_without_forming_the_kernel(monkeypatch):
+    operator = matrix_free_operator(KERNEL, X, jnp.asarray(0.1))
+    rows, cols = jnp.array([4, 0, 3]), jnp.array([1, 4])
+    expected = operator.as_matrix()[jnp.ix_(rows, cols)]
+
+    def refuse(self):
+        raise AssertionError("the kernel matrix was formed")
+
+    monkeypatch.setattr(KernelOperator, "as_matrix", refuse)
+    block = gaussx_linalg.submatrix(operator, rows, cols)
+    np.testing.assert_allclose(block, expected, rtol=1e-12)
+    empty = jnp.array([], dtype=int)
+    bare = KernelOperator(KERNEL, X)
+    assert gaussx_linalg.submatrix(bare, empty, cols).shape == (0, 2)
