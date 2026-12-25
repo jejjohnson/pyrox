@@ -31,6 +31,7 @@ WRITTEN = (
     "areas",
     "spacetime",
     "fft",
+    "waves",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN
