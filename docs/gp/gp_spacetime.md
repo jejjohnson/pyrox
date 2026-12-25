@@ -10,15 +10,9 @@ keywords: ["Gaussian processes", "precision matrix", "space-time", "Kronecker pr
 
 +++ {"part": "abstract"}
 
-A satellite only sees the sea along a thin line, so to draw a map we have to borrow from the lines of the days before and after. In the precision form this is a small step: the map has a list of neighbours in space, the calendar has a list of neighbours in time, and the product of the two is still a short list. The readings may lie anywhere, since they only add to it. We use this to follow the sea level south of Africa for 60 days, and we stack a second field next to the first one, for the error that a whole satellite pass has in common. At the end we count what the third dimension costs us, because this is where the sparse matrix stops being cheap.
+A satellite only sees the sea along a thin line, so to draw a map we have to borrow from the lines of the days before and after. In the precision form this is a small step: the map has a list of neighbours in space, the calendar has a list of neighbours in time, and the product of the two is still a short list. The readings may lie anywhere, since they only add to it. We use this to follow the sea level south of Africa for 60 days, and we stack a second field next to the first one, for the error that a whole satellite pass has in common. It predicts a satellite that it has never seen to 5.8 cm, where a map that ignores the time makes an error of 8 to 10 cm. At the end we count what the third dimension costs us, because this is where the sparse matrix stops being cheap.
 
 +++
-
-:::{admonition} This is a draft
-:class: warning
-
-The prose, the equations and the counts of the matrices are final enough to judge. No experiment has been run. A figure in a dashed orange frame marked **FILLER** shows invented numbers, **▢▢** stands for a result that we don't have yet, and "about" marks an estimate.
-:::
 
 (gp-spacetime-problem)=
 ## The problem
@@ -39,7 +33,7 @@ South of Africa the warm Agulhas Current comes down from the Indian Ocean, turns
 
 {
   "figure": "data",
-  "alt": "Filler figure with invented numbers. A box of ocean south of Africa with the satellite tracks of three days as coloured dots, high water in orange and low water in blue. A slider moves through 60 days, and a button collects the tracks of nine days"
+  "alt": "A box of ocean south of Africa with the satellite tracks of three days as coloured dots, high water in orange and low water in blue. A slider moves through 60 days, and a button collects the tracks of nine days"
 }
 :::
 
@@ -50,14 +44,15 @@ What seven satellites see in three days, and in nine. Move through the 60 days: 
 |:--|:--|--:|:--|
 | Box, 8 to 20° E and 44 to 36° S |  | 1,020 × 890 | km |
 | Days, from 5 February 2024 |  | 60 | days |
-| Readings, each the mean of 33 km along a track | $N$ | ▢▢ (about 11,000) | — |
-| Passes of a satellite over the box | $N_b$ | ▢▢ (about 500) | — |
-| Range of the readings |  | ▢▢ | cm |
+| Readings, each the mean of 33 km along a track | $N$ | 10,174 | — |
+| Passes of a satellite over the box | $N_b$ | 454 | — |
+| Mean of the readings |  | 12 | cm |
+| Lowest and highest reading |  | −89 to 98 | cm |
 | Nodes in space, every 50 km, with a margin of 150 km | $N_s$ | 28 × 25 = 700 | — |
 | Steps in time, every 3 days | $N_t$ | 21 | — |
 | Nodes in space and time | $N_x = N_s N_t$ | 14,700 | — |
 
-The readings are the {term}`sea level anomaly <Sea level anomaly>` of Copernicus Marine [@taburet2019], the same product as in [chapter 1](#gp-start). We want three things: a map for every step with an error bar, the settings of the model, and an honest test on a satellite that the model has never seen.
+The readings are the {term}`sea level anomaly <Sea level anomaly>` of Copernicus Marine [@taburet2019], the same product as in [chapter 1](#gp-start). The sea stands 12 cm higher than its mean from 1993 to 2012 (this is mostly the sea level rise since then), and we take this mean out before we start. We want three things: a map for every step with an error bar, the settings of the model, and an honest test on a satellite that the model has never seen.
 
 (gp-spacetime-idea)=
 ## The idea
@@ -290,11 +285,11 @@ Before we see data, the two fields know nothing of each other. The readings coup
 Twelve places on a line and three passes, computed exactly. As one field, the sum of sea and offsets has no zeros. With three more unknowns the zeros are back.
 ::::
 
-So we make the problem larger to make it cheaper. The price is about 500 unknowns more, next to 14,700. An offset only touches the nodes along its own track in two steps, so it stays a thin border. A mean height for the **whole** box would touch every node instead, and this is what made the CO₂ model of the [precision form](#gp-precision-gaussian) so slow.
+So we make the problem larger to make it cheaper. The price is 454 unknowns more, next to 14,700. An offset only touches the nodes along its own track in two steps, so it stays a thin border. A mean height for the **whole** box would touch every node instead, and this is what made the CO₂ model of the [precision form](#gp-precision-gaussian) so slow.
 
 :::{dropdown} Code: the two fields
 
-The pieces exist in pyrox-lgm. `Kronecker` puts the time steps inside each node of the map, $\gmat{\Lambda}_s \otimes \gmat{\Lambda}_t$, whereas we wrote the maps inside each time step. It is the same field with its nodes in a different order. One thing has to be fixed before we use it at full size: for a lattice, `Kronecker` stores the zeros of $\gmat{\Lambda}_s$ too, so its result is right and its matrix is not sparse in space yet.
+The pieces exist in pyrox-lgm. `Kronecker` puts the time steps inside each node of the map, $\gmat{\Lambda}_s \otimes \gmat{\Lambda}_t$, whereas we wrote the maps inside each time step. It is the same field with its nodes in a different order. The readings come from [geobench](https://github.com/jejjohnson/geobench/tree/main/reports/gp-space-time): `height` (cm, without their mean), `places` (km from the corner of the lattice), `days` and the number of the pass, `passes`.
 
 ```python
 import gaussx_linalg as gl
@@ -305,7 +300,7 @@ import pyrox_lgm as lgm
 
 jax.config.update("jax_enable_x64", True)
 
-# Shapes: N ≈ 11,000 readings; 28 × 25 nodes in space; 21 steps; P ≈ 500 passes
+# Shapes: N = 10,174 readings; 28 × 25 nodes in space; 21 steps; P = 454 passes
 NX, NY, NT = 28, 25, 21
 STEP, GAP = 50.0, 3.0  # km, days
 
@@ -320,11 +315,11 @@ offsets = lgm.IID(passes.max() + 1, name="pass")
 # Λ_z = blkdiag(Λ_x, Λ_b)
 prior = lgm.LGMPrior((sea, offsets))
 
-# a first guess, not a fit: r = 300 km, σ_x = 25 cm, τ = 20 days, σ_b = 2 cm
+# the settings of Step 7: r = 202 km, σ_x = 22.3 cm, τ = 6.2 days, σ_b = 0.4 cm
 theta = {
-    "sea.space_range_sigma": jnp.array([300.0, 25.0]),
-    "sea.time_rho": jnp.exp(-GAP / 20.0),
-    "pass.tau": 1 / 2.0**2,
+    "sea.space_range_sigma": jnp.array([202.4, 22.27]),
+    "sea.time_rho": jnp.exp(-GAP / 6.17),
+    "pass.tau": 1 / 0.40**2,
 }
 ```
 :::
@@ -384,7 +379,7 @@ Factoring means to remove the nodes one after the other. When a node goes, all n
 The same 120 nodes, once as a single map and once as four steps of a smaller map. Blue is in the precision, and orange is only in its factor. Computed, and not drawn by hand.
 ::::
 
-For our sizes we counted the entries of the factor (of the sea alone, since the offsets hardly matter):
+For our sizes we counted the entries of the factor (of the sea alone):
 
 | 14,700 nodes or so, as | Order of the nodes | Entries in the factor | Multiplications |
 |:--|:--|--:|--:|
@@ -394,6 +389,8 @@ For our sizes we counted the entries of the factor (of the sea alone, since the 
 | all pairs, no zeros |  | 108 million | 1,059 billion |
 
 In the same order, the third dimension costs about 30 times more than a map with as many nodes, and it is still about 80 times less than the dense matrix.
+
+The offsets are almost free if we remove them **first**. An offset is only connected to the nodes along its track in two steps, so removing it connects these nodes to each other, and they were going to be connected anyway. A general order doesn't know this: a band has 18.5 million entries with the offsets in, and twice the multiplications.
 
 :::{admonition} Tip: step by step, this is a Kalman filter
 :class: tip dropdown
@@ -424,17 +421,17 @@ The error bars are the diagonal of $\gmat{\Lambda}_{z \mid y}^{-1}$, which is th
 
 {
   "figure": "field",
-  "alt": "Filler figure with invented numbers. Maps of sea level for one of 21 steps, with two high rings that drift to the north-west. A second view shows the error bar, which is small along the tracks and larger between them"
+  "alt": "Maps of sea level for one of 21 steps, with two high rings that drift to the north-west. A second view shows the error bar, which is small along the tracks and larger between them"
 }
 :::
 
-The map at every step, and its error bar. The error is smallest along the tracks of the same days, and the tracks of the steps before and after should still be visible as fainter lines.
+The map at every step, and its error bar. The error is smallest along the tracks of the same days, and it grows to 10 to 15 cm in the holes between them (and to 20 cm at the first and the last step, which have readings on one side only).
 ::::
 
 :::{dropdown} Code: all maps at once
 
 ```python
-noise_var = 3.0**2  # cm², a first guess
+noise_var = 2.67**2  # cm²
 # today (pyrox-lgm)
 # Λ_z∣y = Λ_z + HᵀH / σ_ε², one sparse factor
 posterior = prior.condition(theta, {"y": height}, noise_var, projector=H)
@@ -477,11 +474,11 @@ So the prior only costs us one small map. Here the product still pays, even thou
 
 {
   "figure": "dial",
-  "alt": "Filler figure with invented numbers. The score against the memory in time, a curve with one maximum. The left end is a sea without memory and the right end a frozen sea"
+  "alt": "The score against the memory in time, a curve with one maximum. The left end is a sea without memory and the right end a frozen sea"
 }
 :::
 
-The score against the memory. The two ends are models that people do use: on the left every step is on its own, and on the right the sea stands still for 60 days.
+The score against the memory, with the other settings fitted again at every dot. On the left every step is on its own. On the right the sea forgets nothing, but it also gets a larger size $\sigma_x$, and then it wanders like a random walk.
 ::::
 
 :::{dropdown} Code: the score and its gradient
@@ -504,26 +501,28 @@ value, slopes = jax.value_and_grad(score)(theta, noise_var)
 
 | Setting | Symbol | Best value | Unit |
 |:--|:--|--:|:--|
-| Range | $r$ | ▢▢ | km |
-| Size of the anomalies | $\sigma_x$ | ▢▢ | cm |
-| Memory | $\tau$ | ▢▢ | days |
-| Offset of a pass | $\sigma_b$ | ▢▢ | cm |
-| Noise | $\sigma_\varepsilon$ | ▢▢ | cm |
-| Score |  | ▢▢ | nats |
+| Range | $r$ | 202 | km |
+| Size of the anomalies | $\sigma_x$ | 22.3 | cm |
+| Memory | $\tau$ | 6.2 | days |
+| Offset of a pass | $\sigma_b$ | 0.4 | cm |
+| Noise | $\sigma_\varepsilon$ | 2.7 | cm |
+| Score |  | −31,381 | nats |
 
-**What we will ask of these numbers.** Is the range the size of a ring? Is the memory longer than the time between two tracks? If not, then the days before and after are no help. And is the offset of a pass larger than zero, or has the data centre done its job?
+**What do these numbers say?** The range is the size of a ring, as we hoped. The memory is short: after one step of 3 days 62 % is left, and after 10 days only 20 %. So a satellite that comes back to its line after 10 days hardly remembers what it saw there, and the maps live from the other six, which pass nearby a day or two before and after.
+
+The offset of a pass is 0.4 cm, against a noise of 2.7 cm. The data centre has done its job, and there was almost nothing left for our second field to find.
 
 (gp-spacetime-test)=
 ### Running example: Hide a satellite
 
-Is borrowing from other days worth it? We take one of the seven satellites away, fit the settings without it, and predict its readings along each pass. Then we give the same six satellites to three simpler models, and each of them is our model with one part switched off:
+Is borrowing from other days worth it? We take one of the seven satellites away, fit the settings without it, and predict its readings along each pass. Then we do this for the other satellites too, so that every reading is predicted once. We give the same six satellites to three simpler models. Two of them use the same map as we do, but the sea stands still: they take all readings of three or ten days around the hidden pass, as if they came from the same moment (this is what we did in [Part II](#gp-approx)), and they get settings of their own.
 
-| Model | What it assumes | Error, cm | Mean error bar, cm | Inside two error bars |
-|:--|:--|--:|--:|--:|
-| Space × time, with offsets | this page | ▢▢ | ▢▢ | ▢▢ |
-| Space × time, no offsets | $\sigma_b = 0$ | ▢▢ | ▢▢ | ▢▢ |
-| Each step alone | $\rho = 0$ | ▢▢ | ▢▢ | ▢▢ |
-| A sea that stands still for ten days | one map from the ten days around the pass, as in [Part II](#gp-approx) | ▢▢ | ▢▢ | ▢▢ |
+| Model | Error, cm | Mean error bar, cm | Inside two error bars |
+|:--|--:|--:|--:|
+| **Space × time, with offsets** | **5.8** | 4.9 | 93 % |
+| Space × time, no offsets ($\sigma_b = 0$) | 5.8 | 4.9 | 93 % |
+| One map from ten days | 8.3 | 9.4 | 96 % |
+| One map from three days | 9.8 | 7.4 | 93 % |
 
 ::::{figure}
 :label: fig-gp-spacetime-hidden
@@ -533,29 +532,41 @@ Is borrowing from other days worth it? We take one of the seven satellites away,
 
 {
   "figure": "hidden",
-  "alt": "Filler figure with invented numbers. Sea level along one hidden pass from south to north: the readings as dots, the guess of the space-time model with a narrow band that follows them, and the guess from a single step, which misses the ring"
+  "alt": "Sea level along one hidden pass from south to north: the readings as dots, the guess of the space-time model with a narrow band that follows them, and the guess from a single step, which misses the ring"
 }
 :::
 
-One pass of the hidden satellite over a ring: what it measured, and what the others would have told us.
+What a hidden satellite measured along one pass, and what the other six would have told us. These are the passes with the largest differences in height, one each for three satellites.
 ::::
 
-We are not sure how this will end. If two tracks of the same three days are always close enough, then the simple map of each step will do almost as well.
+The readings themselves vary by 26 cm. With three days of data there are holes in the map, and with ten days the holes are closed but the sea has moved in the meantime. Space × time doesn't have to choose, and it is the best one for each of the seven satellites (5.2 to 6.4 cm, against 7.3 to 11.0 cm for the two still maps).
+
+The offsets change nothing here, so for this data we would leave them out. We keep them on the page because the next data set may not come so clean, and because a second field is stacked the same way whatever it is.
+
+One warning: 93 % inside two error bars is a little less than the 95 % that we asked for. So our error bars are slightly too small.
 
 (gp-spacetime-cost)=
 ## What it costs
 
-The counts are exact and the times are estimates, with a billion multiplications per second as in geoknowledge's rule for one workstation.
+These are times on one core of a small cloud machine. The dense column only has the Cholesky factor, without filling the matrix. "About" marks what we computed from the first measurement and the growth of the cost.
 
-| Job | Dense, reading by reading | Sparse, node by node |
+| Job | Dense, reading by reading | Sparse, step by step |
 |:--|--:|--:|
-| Numbers in the matrix | about 121 million | 0.5 million |
-| Memory for one score | about 1 GB | about 0.1 GB |
-| Time for one score | about 7 min | about 13 s |
-| Time for one score, all readings along the track (5 times more) | about 15 h | about 13 s |
-| Time for one score, a year instead of 60 days | about 28 h | about 80 s |
+| Numbers in the matrix | 104 million | 0.5 million |
+| Memory of the factor | 0.8 GB | 0.2 GB |
+| Time for one score | 5.1 s | 0.8 s |
+| Time for one score, all 51,793 readings along the tracks | about 11 min, 21 GB | 0.8 s |
+| Time for one score, a year instead of 60 days | about 19 min, 31 GB | about 5 s |
 
-The second column doesn't care how many readings there are. It cares about the nodes, and mostly about the **map**: twice as many steps is twice the work, but half the spacing in space is 4 times more nodes per step and about 64 times more work. For a lattice of 10 km this form is out of reach with an exact factor, and we would need the iterative solvers of [chapter 8](#gp-ch8).
+So for these 60 days the sparse form is 6 times faster, which is nice but not a reason to change your method. The reason comes with more data.
+
+The sparse column doesn't care how many readings there are. It cares about the nodes, and mostly about the **map**: twice as many steps is twice the work, but half the spacing in space is 4 times more nodes per step and about 64 times more work. For a lattice of 10 km this form is out of reach with an exact factor, and we would need the iterative solvers of [chapter 8](#gp-ch8).
+
+:::{admonition} Note: which code made these numbers
+:class: note dropdown
+
+The fits come from a short NumPy solver that removes the offsets first and then goes step by step ([geobench](https://github.com/jejjohnson/geobench/tree/main/reports/gp-space-time)). The pyrox-lgm code on this page gives the same score on the full data, to all the digits that we print. It is slower: one score takes 20 s and 4.5 GB, and only when gaussx factors the matrix in dense blocks. With its current rule it just misses this route for our matrix and goes column by column, and we stopped that after 28 minutes. So for now, use the code of this page for up to a few thousand nodes.
+:::
 
 (gp-spacetime-breaks)=
 ## When the assumptions break
@@ -568,9 +579,19 @@ The second column doesn't care how many readings there are. It cares about the n
 | [A3](#gp-spacetime-a3), separable | small features are forgotten faster than large ones | two seas, a slow wide one and a fast narrow one, stacked as in [Step 4](#gp-spacetime-step-4) |
 | [A4](#gp-spacetime-a4), one offset per pass | the error of a pass is a slope | two numbers per pass |
 
-The third row is the honest one for our example. A ring that drifts at 5 cm/s moves about 4 km a day, so about 13 km in one step and 85 km in 20 days. This is little compared to a step of the lattice, but not compared to a ring. Our model does not know about it. It sees the water fall on one side of the ring and rise on the other, and it has to explain this by forgetting. So it will find a **shorter** memory than the ring really has.
+The third row is the one to worry about in our example, because rings drift. A ring that moves at 5 cm/s goes about 4 km a day, so 85 km in 20 days. The model sees the water fall on one side of the ring and rise on the other, and it can only explain this by forgetting. So we expected the drift to be the reason for the short memory, and we tested it: we let the whole lattice travel at a steady speed, and fitted the same model again.
 
-The precision form has a natural answer to this, which the covariance does not have. A time step does not have to be $\rho$ times the old map. It can be any sparse matrix $\mat{F} \in \mathbb{R}^{N_s \times N_s}$ that takes the old map to the new one, such as one step of an advection scheme:
+| Speed of the lattice | Score against standing still, nats | Memory, days |
+|:--|--:|--:|
+| 2 km a day to the west | +24 | 6.3 |
+| 4 km a day to the west | −55 | 6.1 |
+| 1.5 km a day to the north | +65 | 5.9 |
+| 2 km to the west and 1.5 km to the north | +62 | 6.1 |
+| 4 km to the west and 3 km to the north | −205 | 5.4 |
+
+**We were wrong.** A slow drift helps the score a little, but the memory never gets longer than 6.3 days, for all eleven speeds that we tried. So a drift that the whole box shares is not the reason. Our guess is that the features go in different directions, turn around each other and change their shape, and no single speed can follow this.
+
+The precision form has a natural way to go further, which the covariance does not have. A time step does not have to be $\rho$ times the old map. It can be any sparse matrix $\mat{F} \in \mathbb{R}^{N_s \times N_s}$ that takes the old map to the new one, such as one step of an advection scheme:
 
 $$
 \vect{x}_t = \mat{F} \vect{x}_{t-1} + \gvect{\eta}_t
