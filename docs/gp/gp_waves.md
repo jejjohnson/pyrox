@@ -32,7 +32,7 @@ The data are the daily maps of outgoing longwave radiation from NOAA [@lee2014ol
 ::::{figure}
 :label: fig-gp-spectral-grids-start
 
-:::{anywidget} figures/spectral-grids.mjs
+:::{anywidget} figures/waves.mjs
 :css: figures/start.css
 
 {
@@ -272,7 +272,7 @@ $$ (gp-spectral-grids-eq-add)
 ::::{figure}
 :label: fig-gp-spectral-grids-spectra
 
-:::{anywidget} figures/spectral-grids.mjs
+:::{anywidget} figures/waves.mjs
 :css: figures/start.css
 
 {
@@ -499,7 +499,7 @@ This has a well-known relative. Since 1999, the usual way to see the MJO or the 
 ::::{figure}
 :label: fig-gp-spectral-grids-share
 
-:::{anywidget} figures/spectral-grids.mjs
+:::{anywidget} figures/waves.mjs
 :css: figures/start.css
 
 {
@@ -514,7 +514,7 @@ Tap a wave to see who gets it. The orange line is the usual way, which keeps eve
 ::::{figure}
 :label: fig-gp-spectral-grids-split
 
-:::{anywidget} figures/spectral-grids.mjs
+:::{anywidget} figures/waves.mjs
 :css: figures/start.css
 
 {
@@ -598,7 +598,7 @@ where $\hat{\vect{y}}_m \in \mathbb{C}^{N_\text{past}}$ is the FFT of the last d
 ::::{figure}
 :label: fig-gp-spectral-grids-ahead
 
-:::{anywidget} figures/spectral-grids.mjs
+:::{anywidget} figures/waves.mjs
 :css: figures/start.css
 
 {
