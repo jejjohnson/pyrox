@@ -522,7 +522,7 @@ $$
 \vect{f} = \vect{f}_0 + \mat{K}_{*X} \mat{A}^{-1} (\vect{y} - \vect{y}_0)
 $$ (gp-sdd-eq-sample)
 
-where $\vect{y}_0$ are the pretend readings of this draw, with their own noise. This is one more solve with the **same** matrix. The expensive part of a step is to compute the rows of $\mat{A}$, and they don't depend on the right side. So we solve for the map and for 64 samples at once: we compute the rows once and multiply them with 65 columns instead of one. How to get $f_0$ at 138,770 places is shown in [8.2](#gp-ch8).
+where $\vect{y}_0$ are the pretend readings of this draw, with their own noise. This is one more solve with the **same** matrix. The expensive part of a step is to compute the rows of $\mat{A}$, and they don't depend on the right side. So we solve for the map and for 64 samples at once: we compute the rows once and multiply them with 65 columns instead of one. How to get $f_0$ at 138,770 places is shown in [8.2](#gp-pathwise).
 
 And the score? Here we have to be careful. Its first part $\vect{y}^\top \mat{A}^{-1} \vect{y}$ comes with the weights, but the second part $\log \vert \mat{A} \vert$ doesn't. Conjugate gradients give it as a by-product, from the numbers that they compute on the way ([8.1](#gp-ch8)). Random rows don't. What they can give are the **slopes** of the score, because these need only solves with random probes ([8.1](#gp-ch8), and @lin2024improving compare the solvers for this). For our lane, we do something simpler: we fit the three settings on 10,000 random pixels, where the exact score takes seconds, and then keep them.
 
