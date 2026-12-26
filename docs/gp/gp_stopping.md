@@ -799,7 +799,7 @@ For conjugate gradients this bar is careful, much more than necessary at the end
 
 For our storm it was better to read fewer readings to the end than to read all of them halfway. But we only know this because both answers came with a bar that we could compare.
 
-This closes chapter 8. We kept the model all the time, and we only changed how it is solved. In [chapter 9](#gp-ch9) we go the other way, and make the model itself simpler.
+This closes chapter 8. We kept the model all the time, and we only changed how it is solved. In [chapter 9](#gp-lowrank) we go the other way, and make the model itself simpler.
 
 ::::{dropdown} Words and symbols on this page
 
