@@ -30,7 +30,7 @@ The second reason is the more interesting one. The other pages give up something
 
 Sea ice floats, and about a tenth of it is above the water. If we measure this part, the {term}`freeboard <Freeboard>`, then we can say how thick the ice is. As a rule of thumb, 1 cm more freeboard is 10 cm more ice (without snow). So small errors matter here.
 
-A radar altimeter measures the height of the ice and the height of the water in the cracks next to it. Three satellites did this in the winter of 2018 to 2019: CryoSat-2, Sentinel-3A and Sentinel-3B. We take the means over 5 km that were published with @gregory2024 [@gregory2024data], for the nine days around 1 March 2019.
+A radar altimeter measures the height of the ice and the height of the water in the cracks next to it. Three satellites did this in the winter of 2018 to 2019: CryoSat-2, Sentinel-3A and Sentinel-3B. We take the means over 5 km for the nine days around 1 March 2019. They were published with @gregory2024, and the data are free to download [@gregory2024data].
 
 ::::{figure}
 :label: fig-gp-local-data
@@ -724,10 +724,10 @@ Look at the first column. After all this work, no Gaussian process on this page 
 
 What does the GP do with this? It has to explain it with something. The noise can't do it, because the noise has no memory. So it bends the ice: it finds a short reach of 95 km and a memory of only 7 days, and it draws bumps that belong to the satellite. The plain mean has no such idea, and it averages over many passes.
 
-We can tell the model about it. Let's add an error that the readings of the same satellite on the same day share, if they are close to each other:
+We can tell the model about it. Let's add an error that the readings of one pass share, if they are close to each other. As a pass we take one satellite on one day:
 
 $$
-\op{Cov}[y_n, y_m] = k(\vect{x}_n, \vect{x}_m) + \sigma_\varepsilon^2 \, \delta_{nm} + \begin{cases} \sigma_c^2 \exp(-d_{nm} / \ell_c) & \text{same satellite, same day} \\ 0 & \text{else} \end{cases}
+\op{Cov}[y_n, y_m] = k(\vect{x}_n, \vect{x}_m) + \sigma_\varepsilon^2 \, \delta_{nm} + \begin{cases} \sigma_c^2 \exp(-d_{nm} / \ell_c) & \text{same pass} \\ 0 & \text{else} \end{cases}
 $$ (gp-local-eq-shared)
 
 It goes into $\mat{A}_{jj}$ but not into $\vect{k}_{*j}$, since we don't want it in the map. This is the trick of [3.4](#gp-sums): a sum of parts, and then we only ask for one of them. The fit, for the whole Arctic with one setting (the middle of the 15 runs):
