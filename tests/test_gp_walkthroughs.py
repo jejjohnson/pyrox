@@ -50,6 +50,7 @@ WRITTEN = (
     "fullscale",
     "vecchia",
     "fitc_vfe",
+    "whitened",
     "decoupled",
 )
 FORMS = sorted(
