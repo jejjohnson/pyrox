@@ -57,6 +57,7 @@ WRITTEN = (
     "zoo",
     "sites",
     "laplace",
+    "ep",
     "svgp",
     "inducing_states",
 )

@@ -688,7 +688,7 @@ Each dot is one transect. Change the method, and look at the scale on the left.
 |:--|--:|--:|--:|--:|--:|--:|
 | Laplace | 0.31 | 0.01 | 0.65 | 0.98 | 0.015 | 0.046 |
 | Posterior linearisation | −0.005 | 0.002 | 0.04 | 0.97 | 0.001 | 0.006 |
-| Expectation propagation, [11.4](#gp-ch11) | −0.002 | 0.001 | 0.02 | 0.98 | 0.001 | 0.004 |
+| Expectation propagation, [11.4](#gp-ep) | −0.002 | 0.001 | 0.02 | 0.98 | 0.001 | 0.004 |
 
 **What Laplace misses is a shift, not a width.** Its error bars are fine. But at transects without a fulmar the summit is too high by 0.31 on average, which is 36 % more birds. In [11.1](#gp-zoo-test) we have seen that Laplace can be off for single chances, and this is why. Where fulmars were seen it is right, because there the likelihood is round.
 
@@ -762,7 +762,7 @@ So Laplace costs about ten times a normal GP regression, and posterior linearisa
 |:--|:--|:--|:--|
 | [A1](#gp-laplace-a1), a smooth field | flocks behind a ship | single transects with ten times as many birds as their neighbours | a smaller $\alpha$ takes care of a few of them |
 | [A2](#gp-laplace-a2), the exposure is known | fog, or empty transects that are missing | too many birds on average | ask for the visibility, put the missing ones back in |
-| [A3](#gp-laplace-a3), a round summit | zeros, limits, few readings and a wide prior | a mode that is above the mean | [posterior linearisation](#gp-laplace-step-6), or [11.4](#gp-ch11) |
+| [A3](#gp-laplace-a3), a round summit | zeros, limits, few readings and a wide prior | a mode that is above the mean | [posterior linearisation](#gp-laplace-step-6), or [11.4](#gp-ep) |
 | [A3](#gp-laplace-a3), one summit | outliers that agree with each other | another start gives another map | several starts, and take the highest evidence |
 | steps go uphill | a large field, counts or yes and no | `nan`, or `converged` is false | [halve the steps](#gp-laplace-step-2) |
 | the bend at the top says how wide the hill is | the settings are uncertain too | error bars that are too small | [average over the settings](#gp-unknowns) |
@@ -789,7 +789,7 @@ Start with Laplace. It is the only one here that has a hill, so it is the only o
 | [11.1](#gp-zoo) | nowhere yet, it chooses the likelihood |
 | [11.2](#gp-sites) | a straight line on average, for one round |
 | **11.3, this page** | slope and bend at the summit, or their mean over the cavity |
-| [11.4](#gp-ch11) | the mean and the variance of the cavity times the likelihood |
+| [11.4](#gp-ep) | the mean and the variance of the cavity times the likelihood |
 | [11.5](#gp-ch11) | the mean slope and bend over the posterior itself, so that a bound is as high as possible |
 | [11.6](#gp-ch11) | any of these, with a fast regression |
 
