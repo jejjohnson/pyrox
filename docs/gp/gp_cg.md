@@ -802,7 +802,7 @@ One warning for the precision form. There we solve with $\gmat{\Lambda}_{x \mid 
 | You need whole maps, not only the mean | [8.2](#gp-pathwise), one solve per map |
 | You need error bars at many places | [8.3](#gp-caches) |
 | A grid with holes | [8.4](#gp-holes) |
-| So many readings that even one look at all pairs is too much | [8.5](#gp-sdd), or a simpler model, [chapter 9](#gp-ch9) |
+| So many readings that even one look at all pairs is too much | [8.5](#gp-sdd), or a simpler model, [chapter 9](#gp-lowrank) |
 | You have to stop early, and want to know what it costs you | [8.6](#gp-stopping) |
 | NUTS over the settings | not this score. It is too noisy unless $R$ is large |
 

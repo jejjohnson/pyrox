@@ -225,7 +225,7 @@ $$
 \tilde{k}(\vect{x}, \vect{x}') = \begin{cases} k(\vect{x}, \vect{x}') & \text{same window} \\ 0 & \text{else} \end{cases}
 $$ (gp-local-eq-blocks)
 
-It is a strange prior. It says that the ice in one window knows nothing about the ice in the next one. But it is a valid one, so we can measure how far it is from the prior that we meant, [as on the other pages](#gp-ch9). The table $\tilde{\mat{A}}$ has blocks on the diagonal and zeros elsewhere, and the {term}`Kullback–Leibler divergence <Kullback–Leibler divergence>` becomes very simple:
+It is a strange prior. It says that the ice in one window knows nothing about the ice in the next one. But it is a valid one, so we can measure how far it is from the prior that we meant, [as on the other pages](#gp-lowrank-step-6). The table $\tilde{\mat{A}}$ has blocks on the diagonal and zeros elsewhere, and the {term}`Kullback–Leibler divergence <Kullback–Leibler divergence>` becomes very simple:
 
 $$
 \mathrm{KL}(p \Vert \tilde{p}) = \frac{1}{2} \left( \sum_{j=1}^{J} \log \vert \mat{A}_{jj} \vert - \log \vert \mat{A} \vert \right)
@@ -793,7 +793,7 @@ The whole Arctic is with $h = 50$ km, where the fullest of the 293 windows has 4
 |:--|:--|:--|:--|
 | [A1](#gp-local-a1), the same ice in a window | the border of the old ice goes through it | large steps to all sides | smaller windows there |
 | [A2](#gp-local-a2), independent noise | errors that follow a track | stripes along the passes, and a reach that is too short | an error that the readings of a pass [share](#gp-local-shared) |
-| [A3](#gp-local-a3), the far ones add nothing | few or very noisy readings | steps that don't go away | borrow more, or first take out the broad part with [inducing points](#gp-ch9) and make only the rest local, which is the idea of [9.7](#gp-ch9) |
+| [A3](#gp-local-a3), the far ones add nothing | few or very noisy readings | steps that don't go away | borrow more, or first take out the broad part with [inducing points](#gp-lowrank) and make only the rest local, which is the idea of [9.7](#gp-ch9) |
 | [A4](#gp-local-a4), experts know different things | windows that borrow | bars that are too narrow | nested kriging, or fade |
 
 (gp-local-which)=

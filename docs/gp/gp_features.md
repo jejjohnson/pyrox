@@ -19,7 +19,7 @@ A stationary kernel is a mix of infinitely many waves. If we keep only some of t
 (gp-features-problem)=
 ## The problem
 
-This chapter replaces the prior by a simpler one and then solves it exactly. In [9.1](#gp-ch9) the simpler prior looks at the field through a few places, and in [9.3](#gp-ch9) each reading listens to a few neighbours. Here we simplify the **spectrum**. We met the basis already in the [spectral walkthrough](#gp-spectral-step-2), where a few hundred waves were enough for the sea level of the Pacific. The questions of this page are the ones that we skipped there: which waves, how many, and how would we know that they are not enough?
+This chapter replaces the prior by a simpler one and then solves it exactly. In [9.1](#gp-lowrank) the simpler prior looks at the field through a few places, and in [9.3](#gp-ch9) each reading listens to a few neighbours. Here we simplify the **spectrum**. We met the basis already in the [spectral walkthrough](#gp-spectral-step-2), where a few hundred waves were enough for the sea level of the Pacific. The questions of this page are the ones that we skipped there: which waves, how many, and how would we know that they are not enough?
 
 ### Running example: A stormy week, felt by 453 barometers
 
@@ -574,7 +574,7 @@ This is a surprise. **With three dimensions the fixed waves have lost their lead
 
 The rule promises a good *kernel*, and it keeps the promise: on average the 2,420 waves have 140.9 of the 144 hPa² that they should have. What is missing is 3.1 hPa², or 1.8 hPa. For most data nobody would notice. But our barometers are good to about 1 hPa, so they do see it. **How many waves we need depends on how exact the readings are**, and the rule doesn't ask for this.
 
-**What can we do?** Take more waves until the missing variance is well below $\sigma_\varepsilon^2$. Or keep the number, and give the missing variance back to the diagonal, which is what [9.1](#gp-ch9) does for its low rank.
+**What can we do?** Take more waves until the missing variance is well below $\sigma_\varepsilon^2$. Or keep the number, and give the missing variance back to the diagonal, which is what [9.1](#gp-lowrank) does for its low rank.
 
 :::{dropdown} Code: nats lost on a patch
 
@@ -803,7 +803,7 @@ Stationary
 | $m_d$ | fixed waves in direction $d$ | — | — |
 | $\sigma_f$, $\ell_s$, $\ell_t$, $\sigma_\varepsilon$ | settings | $\mathbb{R}$ | hPa, km, hours, hPa |
 
-In the list of tutorials $\mat{W}$ has the random waves $\vect{w}_j$ as its rows. The $\mat{W}$ of [9.1](#gp-ch9) is something else, the weights of an interpolation.
+In the list of tutorials $\mat{W}$ has the random waves $\vect{w}_j$ as its rows. The $\mat{W}$ of [9.1](#gp-lowrank) is something else, the weights of an interpolation.
 :::
 
 Random Fourier features are from @rahimi2007, @sutherland2015 compare the pairs with the random phase, and the waves at right angles are from @yu2016. The Hilbert-space method is from @solin2020, and the rules for the box and the number of waves from @riutortmayol2022. The data and the fits are in geobench, in [`reports/gp-made-of-waves/`](https://github.com/jejjohnson/geobench/tree/main/reports/gp-made-of-waves).

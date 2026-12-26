@@ -443,7 +443,7 @@ The kernel that comes out of this state agrees with [Eq. %s](#gp-harmonics-eq-cu
 
 Uses [A3](#gp-harmonics-a3).
 
-We know now how much variance is missing in the day, and how much there is too much in the slow part. Is this a lot? The kernel alone can't tell us, because it depends on what the readings can see. So, as in [9.1](#gp-ch9), we take a piece of the record that is short enough for the dense formula, and compute how far the two priors are from each other for exactly these readings:
+We know now how much variance is missing in the day, and how much there is too much in the slow part. Is this a lot? The kernel alone can't tell us, because it depends on what the readings can see. So, as in [9.1](#gp-lowrank), we take a piece of the record that is short enough for the dense formula, and compute how far the two priors are from each other for exactly these readings:
 
 $$
 \mathrm{KL}(p \Vert \tilde{p}) = \frac{1}{2} \left( \mathrm{tr}(\tilde{\mat{A}}^{-1} \mat{A}) - N + \log \frac{\det \tilde{\mat{A}}}{\det \mat{A}} \right)

@@ -42,6 +42,7 @@ WRITTEN = (
     "holes",
     "sdd",
     "stopping",
+    "lowrank",
     "spde",
     "features",
     "harmonics",
