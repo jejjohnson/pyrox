@@ -718,7 +718,7 @@ We fit the settings on all casts, and we do it on four meshes of the same water:
 
 **What do the other numbers say?** The factor of the noise is 1.00, so the scatter that we measured before the fit is the noise that the fit wants. If we use one noise for the whole sea instead, it becomes 1.8, the range drops to 116 km, and the score is lower by 60,000 nats. For the score, no other choice on this page comes close. The size of 3.2 looks small for a sea that goes from 0 to 35, but between two coasts the prior is looser than what we ask for ([Step 6](#gp-spde-step-6)).
 
-In bays where nobody has been, the map can go far below zero, down to −10 in the southwest of Finland, with an error bar of 3.5. The Gaussian does not know that there is no negative salt. The figure leaves such places white.
+In bays where nobody has been, the map can go far below zero, down to −10 on the coast of southeast Finland, with an error bar of 3.5. The Gaussian does not know that there is no negative salt. The figure leaves such places white.
 
 For the map we also average the casts of each cell and month, for a reason that comes now.
 
