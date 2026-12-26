@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.4](https://github.com/jejjohnson/pyrox/compare/pyrox-gauss-v0.1.3...pyrox-gauss-v0.1.4) (2026-12-26)
+
+
+### Features
+
+* **gp:** add a gp prior in which each reading has a few neighbours ([#706](https://github.com/jejjohnson/pyrox/issues/706)) ([5965b65](https://github.com/jejjohnson/pyrox/commit/5965b65199df37f1124b9978d3a1592897cb5318))
+* **gp:** add a gp prior with inducing points and neighbours, and tutorial 9.7 ([#713](https://github.com/jejjohnson/pyrox/issues/713)) ([684f50f](https://github.com/jejjohnson/pyrox/commit/684f50fe81776adf90b477efd0168db4b5290cac))
+* **gp:** let a stochastic solver read rows of a kernel operator ([#695](https://github.com/jejjohnson/pyrox/issues/695)) ([e446e9f](https://github.com/jejjohnson/pyrox/commit/e446e9f6ce8d75cddf92a74b761ee7ef879d8910))
+
 ## [0.1.3](https://github.com/jejjohnson/pyrox/compare/pyrox-gauss-v0.1.2...pyrox-gauss-v0.1.3) (2026-12-25)
 
 

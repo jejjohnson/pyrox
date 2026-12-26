@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.4.5](https://github.com/jejjohnson/pyrox/compare/pyrox-gp-v0.4.4...pyrox-gp-v0.4.5) (2026-12-26)
+
+
+### Features
+
+* **gp:** add a decoupled guide and inducing variables that are averages ([#717](https://github.com/jejjohnson/pyrox/issues/717)) ([0f0bce5](https://github.com/jejjohnson/pyrox/commit/0f0bce56b7e3fcc61f0cb845ffc1dc09cfc691ed))
+* **gp:** add a gp prior in which each reading has a few neighbours ([#706](https://github.com/jejjohnson/pyrox/issues/706)) ([5965b65](https://github.com/jejjohnson/pyrox/commit/5965b65199df37f1124b9978d3a1592897cb5318))
+* **gp:** add a gp prior with inducing points and neighbours, and tutorial 9.7 ([#713](https://github.com/jejjohnson/pyrox/issues/713)) ([684f50f](https://github.com/jejjohnson/pyrox/commit/684f50fe81776adf90b477efd0168db4b5290cac))
+* **gp:** add a kronecker gp for a grid with holes, and tutorial 8.4 ([#697](https://github.com/jejjohnson/pyrox/issues/697)) ([63f4fe2](https://github.com/jejjohnson/pyrox/commit/63f4fe2cc1f04b17d4bf97f0c96d7a5c1d97eccb))
+* **gp:** add local gps in windows, and tutorial 9.6 ([#712](https://github.com/jejjohnson/pyrox/issues/712)) ([8ab83c2](https://github.com/jejjohnson/pyrox/commit/8ab83c24ff54b1e3cd957132d795ecd275bb4530))
+* **gp:** add variational fourier features and products of inducing features ([#722](https://github.com/jejjohnson/pyrox/issues/722)) ([3a472ea](https://github.com/jejjohnson/pyrox/commit/3a472ea8772f6ba6381aa68f0123a6ec921f247b))
+* **gp:** let a stochastic solver read rows of a kernel operator ([#695](https://github.com/jejjohnson/pyrox/issues/695)) ([e446e9f](https://github.com/jejjohnson/pyrox/commit/e446e9f6ce8d75cddf92a74b761ee7ef879d8910))
+* **gp:** scale svgp_elbo and ConjugateVI for mini-batches ([#716](https://github.com/jejjohnson/pyrox/issues/716)) ([b0ba154](https://github.com/jejjohnson/pyrox/commit/b0ba154ab444f63f8eda850ab6facec7aa8fee3e))
+* **pyrox-gp:** report the evidence of expectation propagation itself ([#734](https://github.com/jejjohnson/pyrox/issues/734)) ([053069c](https://github.com/jejjohnson/pyrox/commit/053069c960168acbc6b5c1d08b54be1540fd43a7))
+
+
+### Bug Fixes
+
+* **gp:** evaluate pathwise draws at the training inputs one at a time ([#693](https://github.com/jejjohnson/pyrox/issues/693)) ([952545f](https://github.com/jejjohnson/pyrox/commit/952545f140cafd695ef91b93c42595e593fde78b))
+
 ## [0.4.4](https://github.com/jejjohnson/pyrox/compare/pyrox-gp-v0.4.3...pyrox-gp-v0.4.4) (2026-12-25)
 
 
