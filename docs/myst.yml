@@ -231,6 +231,8 @@ project:
               children:
                 - file: gp/gp_fitc_vfe.md
                   title: "10.1 FITC and VFE"
+                - file: gp/gp_whitened.md
+                  title: "10.4 SVGP as linear algebra"
                 - file: notebooks/ssm/sparse_markov_gp.ipynb
                   title: "10.6 Sparse Markov GPs"
                 - file: gp/gp_decoupled.md

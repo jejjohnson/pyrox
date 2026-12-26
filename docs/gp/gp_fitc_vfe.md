@@ -795,7 +795,7 @@ All the other pages go on with the bound. What changes is how the summary is wri
 | **10.1, this page** | what the lost part means |
 | [10.2](#gp-ch10) | the readings come in small batches |
 | [10.3](#gp-ch10) | the shape of $q(\vect{u})$, and what $\vect{u}$ is |
-| [10.4](#gp-ch10) | the same algebra as a small linear regression |
+| [10.4](#gp-whitened) | the same algebra as a small linear regression |
 | [10.5](#gp-ch10) | waves instead of places |
 | [10.6](#gp-ch10) | places in time, for long records |
 | [10.7](#gp-decoupled) | samples from the summary |
