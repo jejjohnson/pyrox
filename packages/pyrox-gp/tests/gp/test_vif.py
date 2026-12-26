@@ -28,6 +28,7 @@ def build(num_neighbors, Z=Z, kernel=None, **options):
     return refresh_neighbors(prior, num_neighbors=num_neighbors, noise_var=NOISE)
 
 
+@pytest.mark.slow
 def test_operators_are_the_ones_of_gaussx():
     prior = build(4)
     args = (prior.kernel.frozen(), X, Z, prior.neighbors)
@@ -41,6 +42,7 @@ def test_operators_are_the_ones_of_gaussx():
     assert jnp.allclose(prior.log_marginal(Y, NOISE), log_density, rtol=1e-6)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("places", [Z, Z[:0]], ids=["Z", "no Z"])
 def test_all_neighbors_give_the_exact_gp(places):
     prior = build(N - 1, places, mean_fn=lambda x: x[:, 0])
@@ -55,6 +57,7 @@ def test_all_neighbors_give_the_exact_gp(places):
         assert jnp.allclose(one, other, atol=1e-5)
 
 
+@pytest.mark.slow
 def test_a_kernel_with_priors_registers_each_site_once():
     kernel = RBF()
     kernel.set_prior("lengthscale", dist.LogNormal(0.0, 0.3))
@@ -95,6 +98,7 @@ def test_neighbors_change_with_the_kernel():
     assert not jnp.array_equal(wide, tall)
 
 
+@pytest.mark.slow
 def test_gradient_with_fixed_neighbors():
     near = build(4).neighbors
 
