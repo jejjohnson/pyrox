@@ -155,7 +155,7 @@ L3  ✓ adverb       setup      │   │       └── 8.6  Stopping early: t
                               │   ├── APPROXIMATE THE MODEL
 L2    noun                    │   │   └── 9  A simpler prior
 L3  ◐ noun         setup      │   │       ├── 9.1  Moment: low rank, from Woodbury to KISS-GP
-L3  ◐ noun         structure  │   │       ├── 9.2  Precision: SPDE on a mesh
+L3  ✓ noun         structure  │   │       ├── 9.2  Precision: SPDE on a mesh
 L3  ◐ noun                    │   │       ├── 9.3  Precision: Vecchia, few neighbours  ★ ⚒
 L3  ◐ noun         structure  │   │       ├── 9.4  Spectral: random features, Hilbert space
 L3  ✓ noun         structure  │   │       ├── 9.5  State space: truncated harmonics, RBF  ★
@@ -715,7 +715,7 @@ The result is a proper Gaussian process, just not the one you wrote down, so not
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 9.1 | Moment: low rank, from Woodbury to KISS-GP | noun | `low_rank_plus_diag` (setup) | kernels that are exactly low rank, Nyström, interpolation onto a grid | 4.2, 4.6, 7.9 | port, gaussx `woodbury_solve`, `structured_gp`; the explainer [averaging kernel vs KISS-GP](../explainers/averaging_kernel_kiss_gp.md) + new |
-| 9.2 | Precision: SPDE on a mesh | noun | `SPDE` (structure) | from Matérn parameters to $(\kappa, \tau, \alpha)$, finite elements, mesh size and boundary effects | 4.8 | exists, [MCMC with INLA](lgm_mcmc_inla.ipynb) (part) + new, on `SPDE`, `spde_precision` |
+| 9.2 | Precision: SPDE on a mesh | noun | `SPDE` (structure) | from Matérn parameters to $(\kappa, \tau, \alpha)$, finite elements, mesh size and boundary effects | 4.8 | exists, [the salt of the Baltic Sea](#gp-spde), [MCMC with INLA](lgm_mcmc_inla.ipynb) |
 | 9.3 ★ ⚒ | Precision: Vecchia, few neighbours | noun | — | ordering, conditioning sets, irregular points without a mesh | — | first look: [neighbours](#gp-approx-simpler) + new |
 | 9.4 | Spectral: random features, Hilbert space | noun | `HSGPFeatures` (structure) | random against fixed frequencies, error against the number of features, the boundary factor | 7.7–7.9, 7.12, 7.14 | exists, [random Fourier features](random_fourier_features.ipynb), [kernel approximation](kernel_approximation.ipynb) + new, on `HSGPFeatures` |
 | 9.5 ★ | State space: truncated harmonics, RBF | noun | `RBFSDE` (structure) | a periodic kernel as a few oscillators, an RBF spectrum made rational, how many nats a cut costs, what a stationary kernel can't know | 8.7 | exists, [only the Sun of today](#gp-harmonics), [SDE kernels](ssm/markov_gp_sde_kernels.ipynb) |
