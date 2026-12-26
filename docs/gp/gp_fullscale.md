@@ -4,26 +4,20 @@ subtitle: "Gaussian processes · a simpler prior"
 short_title: "9.7 Low rank plus neighbours"
 description: "The Saharan dust cloud of June 2020, seen by satellites with an empty strip between two passes: a few inducing places carry the plume across the strip, ten neighbours add the streaks, and together they are still one exact Gaussian process."
 label: "gp-fullscale"
-date: "2026-12-25"
+date: "2026-12-26"
 keywords: ["Gaussian processes", "full-scale approximation", "inducing points", "Vecchia", "FITC", "Woodbury", "Saharan dust", "aerosol optical depth", "AVHRR", "gaussx"]
 ---
 
 +++ {"part": "abstract"}
 
-A low rank keeps the broad patterns of a field and loses the small ones. A few neighbours keep the small ones, and lose the view of the whole. This page uses both: inducing places for the large scale first, and then neighbours for what is left over. The sum is still a proper Gaussian process, and we can compute with it exactly. We try it on a cloud of desert dust over the Atlantic, where the satellites leave an empty strip that is more than 1,000 km wide in the south. There the neighbours alone draw a seam down the middle of the ocean, and their score doesn't warn us.
+A low rank keeps the broad patterns of a field and loses the small ones. A few neighbours keep the small ones, and lose the view of the whole. This page uses both: inducing places for the large scale first, and then neighbours for what is left over. The sum is still a proper Gaussian process, and we can compute with it exactly. We try it on a cloud of desert dust over the Atlantic, where the satellites leave an empty strip that is more than 1,000 km wide in the south. There the neighbours alone draw a seam down the middle of the ocean, and their score doesn't warn us. When we hide strips as wide as the real one, on four days, both together have the smallest error.
 
 +++
-
-:::{admonition} This is a draft, to judge the format
-:class: warning
-
-The readings, the equations and the code are real. The figures and the tables with numbers are computed exactly, on a small part of the readings and with first guesses for the settings. Figures in a dashed frame marked **FILLER** show invented numbers, and ▢▢ stands for a result that we don't have yet. The library doesn't have this method either, see [what has to be built](#gp-fullscale-build).
-:::
 
 (gp-fullscale-problem)=
 ## The problem
 
-This chapter makes the prior simpler until it is cheap. In [9.1](#gp-lowrank) every place was described by a few patterns. In [9.3](#gp-vecchia) every reading listened only to a few others. The two fail in opposite ways, so it is natural to ask if we can have both.
+This chapter makes the prior simpler until it is cheap. In [9.1](#gp-ch9) every place was described by a few patterns. In [9.3](#gp-ch9) every reading listened only to a few others. The two fail in opposite ways, so it is natural to ask if we can have both.
 
 ### Running example: The dust cloud of June 2020
 
@@ -43,7 +37,7 @@ We take one day, 22 June, from NOAA's climate record of the AVHRR instruments, w
 }
 :::
 
-The real readings: blue is clear air and brown is thick dust. In the west you see both scales at once, a plume 1,500 km wide and in it streaks along the wind that are only some tens of kilometres wide.
+The real readings: blue is clear air and brown is thick dust. In the west you see both scales at once, a plume 1,500 km wide and in it streaks that are only some tens of kilometres wide.
 ::::
 
 | Quantity | Symbol | Value |
@@ -53,7 +47,7 @@ The real readings: blue is clear air and brown is thick dust. In the west you se
 | Readings in the patch (every third row and column) | $N$ | 3,068 |
 | Memory for all pairs, the whole day | $8 N^2$ bytes | 6.1 GB |
 
-The patch is there for a reason. Nothing in this chapter tells us by itself how wrong it is, so we need a case where we can still afford the true kernel ([9.1](#gp-lowrank-step-6)). The patch has the same strip and the same cloud, and it is small enough.
+The patch is there for a reason. Nothing in this chapter tells us by itself how wrong it is, so we need a case where we can still afford the true kernel ([9.1](#gp-ch9)). The patch has the same strip and the same cloud, and it is small enough.
 
 :::{dropdown} Code: download the dust
 
@@ -103,7 +97,7 @@ Let's look at the dotted line of the map, at 17° N. In this figure everything i
 :css: figures/start.css
 
 {
-  "figure": "line",
+  "figure": "cut",
   "alt": "Optical depth along 17° N with readings as dots, the exact answer in black and the simpler prior in orange. With only neighbours the orange line jumps in the middle of the gap. With only inducing places it is smooth and misses the readings. With both it lies on the black line"
 }
 :::
@@ -153,7 +147,7 @@ $$
 k(\vect{x}, \vect{x}') = k_\text{plume}(\vect{x}, \vect{x}') + k_\text{streak}(\vect{x}, \vect{x}')
 $$ (gp-fullscale-eq-kernel)
 
-Let's assume a smooth plume (Matérn 3/2, size $\sigma_1$, reach $\ell_1$) plus rough streaks (Matérn 1/2, size $\sigma_2$), whose reach $\gvect{\ell}_2$ is longer from east to west than from south to north.
+Let's assume a smooth plume (Matérn 3/2, size $\sigma_1$, reach $\ell_1$) plus rough streaks (Matérn 1/2, size $\sigma_2$), whose reach $\gvect{\ell}_2$ may differ between east to west and south to north.
 :::
 
 :::{aside}
@@ -190,14 +184,14 @@ Once we know $f$ at the $M$ inducing places, the rest of each reading depends on
 **A3 is not true**, and it is the only approximation of this page. We [measure it](#gp-fullscale-step-7) on the patch.
 :::
 
-The first guesses are $\sigma_1 = 0.65$, $\ell_1 = 800$ km, $\sigma_2 = 0.15$, $\gvect{\ell}_2 = (140, 60)$ km and $\sigma_\varepsilon = 0.09$, all sizes in log units. They come from a quick fit to 2,000 readings of the day before, rounded.
+The first guesses are $\sigma_1 = 0.65$, $\ell_1 = 800$ km, $\sigma_2 = 0.15$, $\gvect{\ell}_2 = (140, 60)$ km and $\sigma_\varepsilon = 0.09$, all sizes in log units. They are round numbers, set by hand after a quick try with 2,000 readings of the day before. All figures and tables up to [Step 7](#gp-fullscale-step-7) use them, and [after that](#gp-fullscale-result) we fit all readings.
 
 (gp-fullscale-step-1)=
 ### Step 1: Take out what the inducing places can explain
 
 Uses [A1](#gp-fullscale-a1).
 
-We put $M$ inducing places $\mat{Z}$ on an even grid over the box. [Nyström](#gp-lowrank-step-3) says how much of the covariance passes through them:
+We put $M$ inducing places $\mat{Z}$ on an even grid over the box. [Nyström](#gp-ch9) says how much of the covariance passes through them:
 
 $$
 \mat{Q}_{XX} = \mat{K}_{XZ} \mat{K}_{ZZ}^{-1} \mat{K}_{ZX} = \mat{U} \mat{U}^\top
@@ -205,7 +199,7 @@ $$ (gp-fullscale-eq-nystrom)
 
 where $\mat{U} = \mat{K}_{XZ} \mat{L}_Z^{-\top} \in \mathbb{R}^{N \times M}$ and $\mat{L}_Z$ is the Cholesky factor of $\mat{K}_{ZZ}$. Row $i$ of $\mat{U}$, which we write as $\vect{u}_i \in \mathbb{R}^{M}$, says how strongly place $i$ feels each of the $M$ patterns.
 
-In [9.1](#gp-lowrank-step-4) we saw what this forgets. There we gave it up, or kept only its diagonal. Here we keep it and give it a name, the {term}`remainder <Remainder>`:
+In [9.1](#gp-ch9) we saw what this forgets. There we gave it up, or kept only its diagonal. Here we keep it and give it a name, the {term}`remainder <Remainder>`:
 
 :::{important} The remainder
 $$
@@ -240,7 +234,7 @@ Two things happened. The remainder is small, and it is **short**. The kernel rea
 
 It is also not stationary any more. At an inducing place nothing is left, and in the middle between two of them there is the most.
 
-:::{dropdown} Code: the kernel and the patterns
+:::{dropdown} Code: the kernel and the inducing places
 
 ```python
 import jax
@@ -252,45 +246,25 @@ jax.config.update("jax_enable_x64", True)
 # Shapes: N = 3,068 readings; M = 96 inducing places; m = 10 neighbours
 
 x, y = jnp.asarray(x), jnp.asarray(y)
-# first guesses: sizes and noise in log units, reaches in km (the thin part is longer
-# from east to west)
-theta = {
-    "plume": 0.65,
-    "plume_reach": 800.0,
-    "streak": 0.15,
-    "streak_reach": jnp.array([140.0, 60.0]),
-    "noise": 0.09,
-}
 
 
 # user
 # k(x, x′) = k_plume(x, x′) + k_streak(x, x′)
-# (A, 2), (B, 2) → (A, B)
-def kernel(theta, a, b):
+def covariance(size_1, reach_1, size_2, east_2, north_2):
     # today (kernellib)
-    plume = kl.Matern(
-        nu=1.5, lengthscale=theta["plume_reach"], variance=theta["plume"] ** 2
-    )
-    streak = kl.Matern(
-        nu=0.5, lengthscale=theta["streak_reach"], variance=theta["streak"] ** 2
-    )
-    return plume(a, b) + streak(a, b)
+    plume = kl.Matern(reach_1, size_1**2, nu=1.5)
+    streak = kl.Matern(jnp.array([east_2, north_2]), size_2**2, nu=0.5)
+    return plume + streak
 
 
+# first guesses: log units, km | log units, km, km
+kernel = covariance(0.65, 800.0, 0.15, 140.0, 60.0)
+noise = 0.09
 # 12 × 8 inducing places on an even grid over the box
-# (M, 2)
 across = 105.6 * (jnp.arange(12) + 0.5) * 4 - 105.6 * 24
 up = 111.2 * (jnp.arange(8) + 0.5) * 27 / 8 - 111.2 * 13.5
+# (M, 2)
 Z = jnp.stack(jnp.meshgrid(across, up), axis=-1).reshape(-1, 2)
-
-
-# user
-# U = K_XZ L_Z⁻ᵀ with K_ZZ = L_Z L_Zᵀ, so that Q_XX = U Uᵀ
-# (A, 2) → (A, M)
-def patterns(theta, a):
-    K_ZZ = kernel(theta, Z, Z) + 1e-8 * jnp.eye(len(Z))
-    L_Z = jnp.linalg.cholesky(K_ZZ)
-    return jax.scipy.linalg.solve_triangular(L_Z, kernel(theta, Z, a), lower=True).T
 ```
 :::
 
@@ -305,7 +279,7 @@ $$
 \rho_{ij} = \frac{\vert r_{ij} \vert}{\sqrt{r_{ii} r_{jj}}}
 $$ (gp-fullscale-eq-choose)
 
-where $r_{ij} = [\mat{R}]_{ij}$, and $c(i)$ are the $m$ readings $j < i$ with the largest $\rho_{ij}$. "Before" refers to a random order, so that the earlier readings lie on all sides. [9.3](#gp-vecchia-step-4) has a better order, which works here as well.
+where $r_{ij} = [\mat{R}]_{ij}$, and $c(i)$ are the $m$ readings $j < i$ with the largest $\rho_{ij}$. "Before" refers to a random order, so that the earlier readings lie on all sides. [9.3](#gp-ch9) has a better order, which works here as well.
 
 ::::{figure}
 :label: fig-gp-fullscale-whom
@@ -329,7 +303,7 @@ Each comparison now needs the inner product $\vect{u}_i^\top \vect{u}_j$, so com
 
 Uses [A3](#gp-fullscale-a3).
 
-From here on it is [9.3](#gp-vecchia-step-2), with $\mat{R}$ in the place of $\mat{A}$. For each reading we solve a small system for the weights $\vect{b}_i \in \mathbb{R}^{m}$ of its neighbours, and get the variance $d_i$ that they leave:
+From here on it is [9.3](#gp-ch9), with $\mat{R}$ in the place of $\mat{A}$. For each reading we solve a small system for the weights $\vect{b}_i \in \mathbb{R}^{m}$ of its neighbours, and get the variance $d_i$ that they leave:
 
 $$
 \vect{b}_i = \mat{R}_{cc}^{-1} \vect{r}_{ci}
@@ -345,59 +319,18 @@ $$
 \tilde{\mat{R}}^{-1} = (\mat{I} - \mat{B})^\top \mat{D}^{-1} (\mat{I} - \mat{B})
 $$ (gp-fullscale-eq-sparse)
 
-:::{dropdown} Code: choose the neighbours and get their weights
+:::{dropdown} Code: choose the neighbours, and factor
 
 ```python
-m = 10
+import gaussx_linalg as gl
 
-
-# user
-# r(xᵢ, xᵢ) = σ_plume² + σ_streak² − ‖uᵢ‖²: the variance that the patterns leave
-# (A, M) → (A,)
-def left_over(theta, U):
-    return theta["plume"] ** 2 + theta["streak"] ** 2 - jnp.sum(U**2, axis=-1)
-
-
-# user
-# c(i): the m earlier readings with the largest correlation in the remainder
-# (N, 2) → (N, m), −1 where there are fewer than m
-def choose(theta, x):
-    U = patterns(theta, x)
-    # (N,)
-    own = left_over(theta, U) + theta["noise"] ** 2
-
-    def one(i):
-        # r(xᵢ, xⱼ) = k(xᵢ, xⱼ) − uᵢᵀ uⱼ
-        # → (N,)
-        r = kernel(theta, x[i][None], x)[0] - U @ U[i]
-        likeness = jnp.where(jnp.arange(len(x)) < i, jnp.abs(r) / jnp.sqrt(own), -1.0)
-        best, near = jax.lax.top_k(likeness, m)
-        return jnp.where(best >= 0, near, -1)
-
-    return jax.lax.map(one, jnp.arange(len(x)), batch_size=256)
-
-
-# user
-# bᵢ = R_cc⁻¹ r_ci and dᵢ = r_ii − bᵢᵀ r_ci, from the remainder
-# → (N, m), (N,)
-def listen(theta, x, U, near):
-    def one(i):
-        known = near[i] >= 0
-        c = jnp.where(known, near[i], 0)
-        both = known[:, None] * known[None, :]
-        R_cc = (kernel(theta, x[c], x[c]) - U[c] @ U[c].T) * both
-        R_cc = R_cc + jnp.diag(jnp.where(known, theta["noise"] ** 2, 1.0))
-        r_ci = (kernel(theta, x[c], x[i][None])[:, 0] - U[c] @ U[i]) * known
-        b = jnp.linalg.solve(R_cc, r_ci)
-        own = left_over(theta, U[i]) + theta["noise"] ** 2
-        return b, own - b @ r_ci
-
-    return jax.lax.map(one, jnp.arange(len(x)), batch_size=256)
-
-
-near = choose(theta, x)
-U = patterns(theta, x)
-b, d = listen(theta, x, U, near)
+# today (gaussx-linalg)
+# c(i): the 10 earlier readings with the largest ρᵢⱼ in the remainder
+# → (N, m), −1 where there are fewer
+near = gl.vif_neighbors(kernel, x, Z, num_neighbors=10, nugget=noise**2)
+# today (gaussx-linalg)
+# U, B, D and the Cholesky factor of C = I + Uᵀ R̃⁻¹ U
+factors = gl.vif_factors(kernel, x, Z, near, nugget=noise**2)
 ```
 :::
 
@@ -414,7 +347,7 @@ $$ (gp-fullscale-eq-both)
 The first part is dense and has a low rank. The second one is dense too, but its inverse is sparse.
 :::
 
-This is again a low rank plus something that is easy to invert, so [Woodbury](#gp-lowrank-step-2) does the rest. In 9.1 the easy part was a diagonal matrix, and here it is $\tilde{\mat{R}}$:
+This is again a low rank plus something that is easy to invert, so [Woodbury](#gp-ch9) does the rest. In 9.1 the easy part was a diagonal matrix, and here it is $\tilde{\mat{R}}$:
 
 $$
 \mat{C} = \mat{I} + \mat{U}^\top \tilde{\mat{R}}^{-1} \mat{U}
@@ -441,8 +374,8 @@ So $\mat{U} \hat{\vect{a}}$ is our forecast of the plume, and $\hat{\vect{e}} = 
 :::{admonition} Tip: the two ends of the dial
 :class: tip dropdown
 
-- **No inducing places** ($M = 0$): $\mat{U}$ is empty, the remainder is $\mat{A}$ itself, and we have [9.3](#gp-vecchia).
-- **No neighbours** ($m = 0$): $\tilde{\mat{R}}$ is only the diagonal of $\mat{R}$. This is FITC, the low rank that keeps the right variance at each reading ([9.1](#gp-lowrank-step-4)) [@snelson2006].
+- **No inducing places** ($M = 0$): $\mat{U}$ is empty, the remainder is $\mat{A}$ itself, and we have [9.3](#gp-ch9).
+- **No neighbours** ($m = 0$): $\tilde{\mat{R}}$ is only the diagonal of $\mat{R}$. This is FITC, the low rank that keeps the right variance at each reading ([9.1](#gp-ch9)) [@snelson2006].
 - **All neighbours** ($m = N - 1$): $\tilde{\mat{R}} = \mat{R}$, and we are back at $\mat{A}$, for **any** choice of inducing places.
 
 These are also the best tests for an implementation, because we know the right answer in all three.
@@ -450,29 +383,19 @@ These are also the best tests for an implementation, because we know the right a
 
 :::{dropdown} Code: the strengths of the patterns
 
-We never form $\tilde{\mat{R}}^{-1}$ either. It is enough to apply $\mat{D}^{-1/2} (\mat{I} - \mat{B})$, which is one look at the neighbours for each reading.
+`factors` never forms $\tilde{\mat{R}}^{-1}$ either. It only applies $\mat{D}^{-1/2} (\mat{I} - \mat{B})$, which is one look at the neighbours for each reading. The strengths have a second form that needs only the solve.
 
 ```python
-# user
-# D^(−1/2) (I − B) g: what the neighbours don't know, in units of its own error bar
-# (N, P) → (N, P)
-def surprise(b, d, near, g):
-    heard = jnp.where((near >= 0)[:, :, None], g[near], 0.0)
-    return (g - jnp.einsum("nm,nmp->np", b, heard)) / jnp.sqrt(d)[:, None]
-
-
-# user
-# C = I + Uᵀ R̃⁻¹ U and â = C⁻¹ Uᵀ R̃⁻¹ y
-# → (M, M), (M,)
-def strengths(b, d, near, U, y):
-    V = surprise(b, d, near, U)
-    z = surprise(b, d, near, y[:, None])[:, 0]
-    C = jnp.eye(U.shape[1]) + V.T @ V
-    L_C = jnp.linalg.cholesky(C)
-    return L_C, jax.scipy.linalg.cho_solve((L_C, True), V.T @ z)
-
-
-L_C, a_hat = strengths(b, d, near, U, y)
+# today (gaussx-linalg)
+# Ã⁻¹ y
+# → (N,)
+v = factors.solve(y)
+# â = C⁻¹ Uᵀ R̃⁻¹ y = Uᵀ Ã⁻¹ y
+# → (M,)
+strengths = factors.features.T @ v
+# log|Ã| = Σ log dᵢ + log|C|
+# → ()
+logdet = factors.logdet()
 ```
 :::
 
@@ -517,31 +440,19 @@ The whole box from the 3,068 readings of the patch. Press **Minus the exact map*
 :::{dropdown} Code: the map and its error bar
 
 ```python
-# user
-# μ_* = u_*ᵀ â + b_*ᵀ (y_c − U_c â)
-# v_* = r_** − b_*ᵀ r_c* + h_*ᵀ C⁻¹ h_*, with h_* = u_* − U_cᵀ b_*
-# (P, 2) → (P,), (P,)
-def predict(theta, there):
-    left = y - U @ a_hat
-    own = left_over(theta, U) + theta["noise"] ** 2
-
-    def one(place):
-        u = patterns(theta, place[None])[0]
-        r = kernel(theta, place[None], x)[0] - U @ u
-        _, c = jax.lax.top_k(jnp.abs(r) / jnp.sqrt(own), m)
-        R_cc = kernel(theta, x[c], x[c]) - U[c] @ U[c].T
-        b = jnp.linalg.solve(R_cc + theta["noise"] ** 2 * jnp.eye(m), r[c])
-        h = jax.scipy.linalg.solve_triangular(L_C, u - U[c].T @ b, lower=True)
-        return u @ a_hat + b @ left[c], left_over(theta, u) - b @ r[c] + h @ h
-
-    return jax.lax.map(one, there, batch_size=256)
-
+import pyrox_gp as px
 
 # half a degree in both directions
-# (P, 2)
 lon, lat = jnp.meshgrid(jnp.arange(-61.75, -14, 0.5), jnp.arange(5.25, 32, 0.5))
+# (P, 2)
 there = jnp.stack([105.6 * (lon + 38), 111.2 * (lat - 18.5)], axis=-1).reshape(-1, 2)
-best, var = predict(theta, there)
+# today (pyrox-gp)
+prior = px.VIFGPPrior(kernel, x, Z, near, jitter=0.0)
+posterior = prior.condition(y, noise**2)
+# today (pyrox-gp)
+# μ̃_* and ṽ_*; it chooses the neighbours of every new place itself
+# → (P,), (P,)
+best, var = posterior.predict(there)
 dust = jnp.exp(best + mean) - 0.3
 ```
 :::
@@ -567,21 +478,22 @@ Autodiff gives the slopes for all settings $\gvect{\theta}$. There is one thing 
 
 ```python
 # user
-# log p̃(y; θ) = −½ (‖z‖² − ‖L_C⁻¹ Vᵀ z‖² + Σ log dᵢ + log|C| + N log 2π)
-# → ()
-def score(theta, near):
-    U = patterns(theta, x)
-    b, d = listen(theta, x, U, near)
-    V = surprise(b, d, near, U)
-    z = surprise(b, d, near, y[:, None])[:, 0]
-    L_C = jnp.linalg.cholesky(jnp.eye(U.shape[1]) + V.T @ V)
-    seen = jax.scipy.linalg.solve_triangular(L_C, V.T @ z, lower=True)
-    logdet = jnp.sum(jnp.log(d)) + 2 * jnp.sum(jnp.log(jnp.diag(L_C)))
-    return -0.5 * (z @ z - seen @ seen + logdet + len(y) * jnp.log(2 * jnp.pi))
+# log p̃(y; θ) with θ = (σ₁, ℓ₁, σ₂, ℓ₂ east, ℓ₂ north, σ_ε)
+# (6,) → ()
+def score_of(settings, near):
+    *shape, noise = settings
+    # today (pyrox-gp)
+    prior = px.VIFGPPrior(covariance(*shape), x, Z, near, jitter=0.0)
+    return prior.log_marginal(y, noise**2)
 
 
+settings = jnp.array([0.65, 800.0, 0.15, 140.0, 60.0, 0.09])
 # the neighbours stay where they are while the settings move
-value, slopes = jax.value_and_grad(score)(theta, near)
+# → (), (6,)
+value, slopes = jax.value_and_grad(score_of)(settings, near)
+# today (pyrox-gp)
+# c(i) again, for the settings of now
+prior = px.refresh_neighbors(prior, noise_var=noise**2)
 ```
 :::
 
@@ -600,11 +512,11 @@ With neighbours alone the trace is exactly $N$ and drops out. With inducing plac
 
 | Inducing places $M$ | Neighbours $m$ | Multiplications per reading | KL, nats | Map error next to readings | Map error in the gaps |
 |--:|--:|--:|--:|--:|--:|
-| 96 | 0 | 9,216 | 805 | 0.130 | 0.173 |
+| 96 | 0 | 9,216 | 805 | 0.130 | 0.172 |
 | 400 | 0 | 160,000 | 346 | 0.075 | 0.052 |
-| 0 | 10 | 333 | 26 | 0.036 | 0.159 |
+| 0 | 10 | 333 | 26 | 0.036 | 0.160 |
 | 0 | 20 | 2,667 | 9.0 | 0.023 | 0.192 |
-| 0 | 40 | 21,333 | 2.5 | 0.017 | 0.158 |
+| 0 | 40 | 21,333 | 2.5 | 0.017 | 0.157 |
 | 24 | 10 | 3,309 | 18 | 0.024 | 0.058 |
 | 96 | 10 | 19,149 | 7.9 | 0.016 | 0.027 |
 
@@ -629,7 +541,9 @@ If we only look at the KL, then we would not write this page. Twenty neighbours 
 
 But the KL and the score only ask about the places **with** readings. A reading always has other readings around it, and so the neighbours look perfect. In the strip nobody checks, and there 40 neighbours are not better than 10. The inducing places bring the error down by a factor of 3 (24 of them) or 6 (96).
 
-So the question is not only "how good is the prior?" but also "where do I want to use it?". If you only fill small holes, take [9.3](#gp-vecchia). If the map has to cross a gap that is wide compared to the distance between the readings, a few inducing places are worth it, and a few is really enough.
+This doesn't hang on our first guesses. With the settings that [fit the whole day best](#gp-fullscale-result), 40 neighbours alone miss the exact map in the gaps by 0.092, and 96 inducing places with ten neighbours by 0.028.
+
+So the question is not only "how good is the prior?" but also "where do I want to use it?". If you only fill small holes, take [9.3](#gp-ch9). If the map has to cross a gap that is wide compared to the distance between the readings, a few inducing places are worth it, and a few is really enough.
 
 :::{admonition} Tip: a KL that is easier to compute
 :class: tip dropdown
@@ -646,19 +560,27 @@ For 96 inducing places and ten neighbours it gives 9.2 nats, and the true value 
 (gp-fullscale-result)=
 ## What we get
 
+Now all 27,505 readings of the day, with 96 inducing places and 10 neighbours. The optimizer needed 54 scores with their slopes, in three rounds with new neighbours in between.
+
 | Setting | Symbol | First guess | Best value, whole day | Unit |
 |:--|:--|--:|--:|:--|
-| Size of the plume | $\sigma_1$ | 0.65 | ▢▢ | log |
-| Reach of the plume | $\ell_1$ | 800 | ▢▢ | km |
-| Size of the streaks | $\sigma_2$ | 0.15 | ▢▢ | log |
-| Reach of the streaks, east and north | $\gvect{\ell}_2$ | 140, 60 | ▢▢, ▢▢ | km |
-| Noise | $\sigma_\varepsilon$ | 0.09 | ▢▢ | log |
-| Score | | | ▢▢ | nats |
+| Size of the plume | $\sigma_1$ | 0.65 | 0.60 | log |
+| Reach of the plume | $\ell_1$ | 800 | 534 | km |
+| Size of the streaks | $\sigma_2$ | 0.15 | 0.13 | log |
+| Reach of the streaks, east and north | $\gvect{\ell}_2$ | 140, 60 | 21, 17 | km |
+| Noise | $\sigma_\varepsilon$ | 0.09 | 0.075 | log |
+| Score | | | 16,594 | nats |
+
+The plume was a good guess, and the streaks were not. Their reach is only about 20 km, two cells of the satellite product, and nearly the same in both directions. So a stationary kernel spends its second part on small patches, and not on the long streaks that we see on the map. Our quick try had only 2,000 readings, which lie too far apart to see this.
+
+And here is the warning from [Step 7](#gp-fullscale-step-7) again, now with real numbers. If we fit 40 neighbours alone, which is about the same number of multiplications, the score is **higher**: 16,729. By the score we would throw the inducing places away.
 
 (gp-fullscale-test)=
 ### Running example: Hide a whole pass
 
 So far we have compared with the true kernel, and not with the true dust. For the second one we have to hide readings. And we should hide them like the satellite does: not single cells, but a strip from north to south, as wide as the real gap, through a part of the cloud that was seen. Then we predict it from the rest, and move the strip.
+
+We do this on four days, 19 to 22 June, with strips of 12 degrees (1,270 km) at six positions. We keep the 18 strips that were seen well enough inside and on both sides (on the three days after that there is none). The settings of each way are the ones that fit the day **before**, so the hidden readings had no part in them.
 
 ::::{figure}
 :label: fig-gp-fullscale-hidden
@@ -668,30 +590,38 @@ So far we have compared with the true kernel, and not with the true dust. For th
 
 {
   "figure": "hidden",
-  "alt": "Filler: the typical error in a hidden strip against the distance to the nearest reading that is left, for only neighbours, only inducing places and both"
+  "alt": "The typical error in the hidden strips against the distance to the nearest reading that is left. Both together start at 0.16 and reach 0.55, only neighbours reach 0.60, a straight line 0.68, and only inducing places 0.82, worse than the mean of the day"
 }
 :::
 
-**FILLER.** The error in a hidden strip, against the distance to the nearest reading that is left.
+The error in the hidden strips. Press one of the other buttons to see each strip as a dot.
 ::::
 
-| In the hidden strips, all 27,505 readings | Typical error, log | Inside two error bars |
+| In the 18 hidden strips, 116,867 hidden readings | Typical error, log | Inside two error bars |
 |:--|--:|--:|
-| The mean of the day | ▢▢ | — |
-| A straight line between the two edges | ▢▢ | — |
-| Only inducing places | ▢▢ | ▢▢ % |
-| Only neighbours, for the same work | ▢▢ | ▢▢ % |
-| Both | ▢▢ | ▢▢ % |
+| The mean of the day | 0.75 | — |
+| A straight line between the two edges | 0.53 | — |
+| Only 140 inducing places | 0.64 | 81 % |
+| Only 40 neighbours | 0.45 | 98 % |
+| 96 inducing places and 10 neighbours | **0.41** | 96 % |
+
+Both together are the best, and their error bars are right: 95 to 96 % at every distance. But let's be honest about the size of this. They beat the neighbours alone in 13 of the 18 strips, by 0.05 ± 0.02 on average, and the strips of one day overlap, so they are not 18 independent tests. In one strip they are also clearly worse, 0.58 against 0.38. What we can say is that the inducing places help on average, where the score said that they don't.
+
+The inducing places alone are worse than a straight line. They can't explain the small patches, so the fit calls them noise and makes the plume stiffer. Then the map is wrong and also too sure of itself.
+
+An error of 0.4 log units is still a factor of 1.5. A hole of 1,270 km in one day of dust can't be filled from its edges alone. For this you need the day before and the wind.
 
 (gp-fullscale-cost)=
 ## What it costs
 
-| For the whole day, $N = 27{,}505$ | True kernel | $m = 20$ | $M = 96$ | $M = 96$, $m = 10$ |
+| For the whole day, $N = 27{,}505$ | True kernel | $m = 40$ | $M = 140$ | $M = 96$, $m = 10$ |
 |:--|--:|--:|--:|--:|
-| Numbers to keep, per reading | 27,505 | 21 | 97 | 107 |
-| Memory | 6.1 GB | 5 MB | 21 MB | 24 MB |
-| Time to choose the neighbours | — | ▢▢ | — | ▢▢ |
-| Time for one score with its slopes | too large to run here | ▢▢ | ▢▢ | ▢▢ |
+| Numbers to keep, per reading | 27,505 | 41 | 141 | 107 |
+| Memory | 6.1 GB | 9 MB | 31 MB | 24 MB |
+| Time to choose the neighbours | — | 5.8 s | — | 6.1 s |
+| Time for one score with its slopes | about 25 minutes | 4.0 s | 0.4 s | 1.1 s |
+
+The times are measured on four cores, and only the one of the true kernel is an estimate, from 35 s for 8,000 readings. The three cheap ways need about the same number of multiplications, but not the same time: one product with a large block is much faster than thousands of small factorizations.
 
 The cost of a score is
 
@@ -709,55 +639,30 @@ and it grows like $N$. The search for the neighbours doesn't, if we compare all 
 
 {
   "figure": "clock",
-  "alt": "Filler: seconds for one score against the number of readings, for the true kernel, for only neighbours, and for both with and without a search tree"
+  "alt": "Seconds against the number of readings on logarithmic scales. One score of the true kernel takes 35 seconds for 8,000 readings. With 96 inducing places and 10 neighbours it takes 1.1 seconds for 27,505 and 4.9 for 100,000, but choosing the neighbours takes 83 seconds there"
 }
 :::
 
-**FILLER.** The time for one score. We want to see from which size on the search takes more time than everything else.
+Beyond 27,505 readings we put several days on top of each other, which only a clock is allowed to do. The search passes the score at about 3,000 readings.
 ::::
 
-(gp-fullscale-build)=
-## What has to be built
+A fit chooses the neighbours only a few times and computes the score about 50 times, so for our day the search is about a quarter of the work. For 100,000 readings it is more than half, and from there on the search tree of the paper is worth it. We don't have it.
 
-None of our libraries can do this today. Apart from the kernel, all of the code on this page is written by hand. The pieces are planned already, and they build on each other:
+(gp-fullscale-libraries)=
+## In our libraries
 
-| Piece | Where | Issue |
-|:--|:--|:--|
-| Choose neighbours by correlation, with or without inducing places ([Step 2](#gp-fullscale-step-2)) | gaussx | [gaussx#828](https://github.com/jejjohnson/gaussx/issues/828) |
-| Weights and variances of the neighbours, as a sparse precision (this is [9.3](#gp-vecchia)) | gaussx | [gaussx#829](https://github.com/jejjohnson/gaussx/issues/829) |
-| The same for the remainder, and the sum of the two parts with its solve and determinant ([Steps 3, 4 and 6](#gp-fullscale-step-3)) | gaussx | [gaussx#830](https://github.com/jejjohnson/gaussx/issues/830) |
-| The map and its error bar ([Step 5](#gp-fullscale-step-5)) | gaussx | no issue yet, #830 leaves it out |
-| A prior that takes a kernel, $\mat{Z}$ and the neighbours, and a function that chooses them again | pyrox-gp | [pyrox#354](https://github.com/jejjohnson/pyrox/issues/354) |
+All the code above calls two of them. gaussx has the algebra:
 
-gaussx already has the other half: `LowRankUpdate` and `woodbury_solve` for [Step 4](#gp-fullscale-step-4), and `SparseOperator` for $\tilde{\mat{R}}^{-1}$.
+| Piece | Name |
+|:--|:--|
+| Choose the neighbours in the remainder ([Step 2](#gp-fullscale-step-2)) | `vif_neighbors` |
+| $\mat{U}$, $\mat{B}$, $\mat{D}$ and the factor of $\mat{C}$, with a solve and the determinant ([Steps 3, 4 and 6](#gp-fullscale-step-3)) | `vif_factors` |
+| $\tilde{\mat{A}}$ and $\tilde{\mat{A}}^{-1}$ as operators, if another method needs them | `vif_covariance`, `vif_precision` |
+| The map and its error bar ([Step 5](#gp-fullscale-step-5)) | `vif_predict` |
 
-:::{dropdown} Sketch: how it could look
+pyrox-gp puts a model around it, [`VIFGPPrior`](xref:api#pyrox_gp.VIFGPPrior). It takes the place of a `GPPrior`, also inside a NumPyro model with `gp_factor`, so the settings can have priors. VIF is the name in the paper, for Vecchia with inducing points. With an empty `Z` it is [9.3](#gp-ch9), and with an empty list of neighbours FITC.
 
-The names are from the issues above, and `predict` is new. None of them exist yet.
-
-```python
-# Shapes: N = 3,068 readings; M = 96 inducing places; m = 10 neighbours
-
-# proposed (gaussx#828)
-# c(i): the m earlier readings with the largest ρᵢⱼ
-# → (N, m)
-near = gx.vecchia_neighbors(x, kernel, num_neighbors=10, Z=Z)
-# proposed (pyrox#354)
-# Ã = U Uᵀ + R̃
-prior = px.VIFGPPrior(kernel=kernel, X=x, Z=Z, neighbors=near)
-# proposed (gaussx#830)
-# log|Ã| = Σ log dᵢ + log|C|
-# → ()
-logdet = gx.vif_logdet(kernel, x, Z, near, nugget=noise_var)
-# proposed (no issue yet)
-# μ̃_*, ṽ_*
-# → (P,), (P,)
-best, var = prior.predict(there, y, noise_var)
-# proposed (pyrox#354)
-# c(i) again, for the settings of now
-prior = px.refresh_neighbors(prior, num_neighbors=10)
-```
-:::
+If you fit with NumPyro, then the settings live in its handlers and not in the kernel. So give them back when you choose the neighbours again: `with handlers.substitute(data=fitted): prior = px.refresh_neighbors(prior)`.
 
 (gp-fullscale-breaks)=
 ## When the assumptions break
@@ -768,7 +673,7 @@ prior = px.refresh_neighbors(prior, num_neighbors=10)
 | [A2](#gp-fullscale-a2), one noise | thin clouds, edges of a pass | a noise for each reading, on the diagonal of $\mat{R}$, at no cost |
 | [A2](#gp-fullscale-a2), Gaussian noise | counts, or yes and no | the same prior with a [Laplace approximation](#gp-approx-posterior), which is the second half of the paper |
 | [A2](#gp-fullscale-a2), the holes tell nothing | the thickest dust is taken for a cloud | say so on the map, or model the chance of a hole |
-| [A3](#gp-fullscale-a3), few patterns | the reach of the plume is short compared to the box | more inducing places, until they cost more than they bring. Then [a mesh](#gp-spde) |
+| [A3](#gp-fullscale-a3), few patterns | the reach of the plume is short compared to the box | more inducing places, until they cost more than they bring. Then [a mesh](#gp-ch9) |
 | [A3](#gp-fullscale-a3), few neighbours | many inputs, where no reading is close | more weight on the inducing places |
 
 (gp-fullscale-which)=
@@ -776,11 +681,11 @@ prior = px.refresh_neighbors(prior, num_neighbors=10)
 
 | Your problem | Use |
 |:--|:--|
-| A smooth field, much larger than the distance between readings | [low rank](#gp-lowrank) |
-| Two or three inputs, readings everywhere | [neighbours](#gp-vecchia) |
+| A smooth field, much larger than the distance between readings | [low rank](#gp-ch9) |
+| Two or three inputs, readings everywhere | [neighbours](#gp-ch9) |
 | Readings along tracks or passes, and the map has to cross the gaps | this page |
 | More than a few inputs, for example place, height and wind | this page |
-| You need whole maps that agree with the readings, or a lot of new places | [a mesh](#gp-spde) |
+| You need whole maps that agree with the readings, or a lot of new places | [a mesh](#gp-ch9) |
 | You can afford products with the true kernel | [conjugate gradients](#gp-cg), and nothing is approximated but the solver |
 
 (gp-fullscale-end)=
@@ -788,7 +693,7 @@ prior = px.refresh_neighbors(prior, num_neighbors=10)
 
 A low rank and a few neighbours forget opposite things, so we can use one to repair the other. The order is important: first the patterns, and then the neighbours on what is left. Then the remainder is short, and a few neighbours are enough for it.
 
-The second lesson is about checking. All priors of this chapter are wrong somewhere, and the score only looks where the readings are. So compare with the true kernel on a small patch, and do it at the places where you will use the map.
+The second lesson is about checking. All priors of this chapter are wrong somewhere, and the score only looks where the readings are. So compare with the true kernel on a small patch, and do it at the places where you will use the map. If there is no such patch, hide readings in the shape of the holes that you want to fill. This is what told us that the inducing places are worth it, and the score said the opposite.
 
 ::::{dropdown} Words and symbols on this page
 
@@ -821,4 +726,4 @@ Remainder
 | $\sigma_1$, $\ell_1$, $\sigma_2$, $\gvect{\ell}_2$, $\sigma_\varepsilon$, $\gvect{\theta}$ | size and reach of the plume and of the streaks, noise, and all of them | | log, km, log, km, log |
 ::::
 
-The method is from @gyger2026, with code in the GPBoost library. The readings are from the [NOAA climate data record of AVHRR aerosol optical thickness](https://doi.org/10.7289/V5BZ642P).
+The method is from @gyger2026, with code in the GPBoost library. The readings are from version 4 of the NOAA climate data record of AVHRR aerosol optical thickness [@zhao2022aerosol].

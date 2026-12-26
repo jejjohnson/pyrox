@@ -160,7 +160,7 @@ L3  ◐ noun                    │   │       ├── 9.3  Precision: Vecchi
 L3  ◐ noun         structure  │   │       ├── 9.4  Spectral: random features, Hilbert space
 L3  ◐ noun         structure  │   │       ├── 9.5  State space: truncated harmonics, RBF  ★ ⚒
 L3  ○ mixed                   │   │       ├── 9.6  Any form: local GPs, neighbourhoods and experts  ★ ⚒
-L3  ○ noun                    │   │       └── 9.7  Two at once: low rank plus neighbours  ★ ⚒
+L3  ✓ noun         model      │   │       └── 9.7  Two at once: low rank plus neighbours  ★
                               │   └── APPROXIMATE THE POSTERIOR
 L2    noun phrase             │       ├── 10 Because there is too much data
 L3  ✓ mixed                   │       │   ├── 10.1 Same inducing points, two meanings: FITC and VFE
@@ -720,7 +720,7 @@ The result is a proper Gaussian process, just not the one you wrote down, so not
 | 9.4 | Spectral: random features, Hilbert space | noun | `HSGPFeatures` (structure) | random against fixed frequencies, error against the number of features, the boundary factor | 7.7–7.9, 7.12, 7.14 | exists, [random Fourier features](random_fourier_features.ipynb), [kernel approximation](kernel_approximation.ipynb) + new, on `HSGPFeatures` |
 | 9.5 ★ ⚒ | State space: truncated harmonics, RBF | noun | `PeriodicSDE` (structure) | a periodic kernel as a few oscillators, an RBF spectrum made rational | 8.7 | exists for the periodic half, [SDE kernels](ssm/markov_gp_sde_kernels.ipynb) + new |
 | 9.6 ★ ⚒ | Any form: local GPs, neighbourhoods and experts | mixed | — | one GP per window, combining experts, seams, why there is no single consistent process | — | new |
-| 9.7 ★ ⚒ | Two at once: low rank plus neighbours | noun | — | inducing points for the large scale, Vecchia for what is left | — | new |
+| 9.7 ★ | Two at once: low rank plus neighbours | noun | `VIFGPPrior` (model) | inducing points for the large scale, Vecchia for what is left, hidden strips where the score sees nothing | — | exists, [a gap in the dust](#gp-fullscale) |
 
 **Reading.** 9.7 follows [Vecchia-inducing-points full-scale approximations](https://www.jmlr.org/papers/v27/25-1549.html) (Gyger, Furrer and Sigrist).
 
@@ -1294,7 +1294,6 @@ Each piece belongs to the library that owns its subject, and a row without an is
 | 9.3 | a Vecchia precision | gaussx | [gaussx#829](https://github.com/jejjohnson/gaussx/issues/829) |
 | 9.5 | an RBF kernel as a finite state | gaussx-infer | — |
 | 9.6 | local GPs and experts | pyrox-gp | — |
-| 9.7 | Vecchia with inducing points | gaussx, pyrox-gp | [gaussx#830](https://github.com/jejjohnson/gaussx/issues/830), [pyrox#354](https://github.com/jejjohnson/pyrox/issues/354) |
 | 12.1 | universal kriging | kernellib | [kernellib#288](https://github.com/jejjohnson/kernellib/issues/288) |
 | 15.2 | a coarse-to-fine kernel | pyrox-gp | — |
 | 15.3 | a GP prior on kernellib's vector kernels | pyrox-gp | — |
