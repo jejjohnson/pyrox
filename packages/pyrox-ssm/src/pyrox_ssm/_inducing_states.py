@@ -254,7 +254,11 @@ class InducingStatesPrior(eqx.Module):
         exact = self._pair_sites(projection, g - h * mean, -h)
         h = jnp.minimum(h, 0.0)
         safe = self._pair_sites(projection, g - h * mean, -h)
-        lowest = jnp.linalg.eigvalsh(exact.precision)[:, 0]
+        lowest = jax.vmap(
+            lambda block: jnp.min(
+                gaussx_linalg.eigvals(lx.MatrixLinearOperator(block, lx.symmetric_tag))
+            )
+        )(exact.precision)
         scale = jnp.trace(safe.precision, axis1=-2, axis2=-1)
         # a pair with fewer readings than numbers is singular: allow rounding
         keep = lowest >= -jnp.sqrt(jnp.finfo(scale.dtype).eps) * scale
