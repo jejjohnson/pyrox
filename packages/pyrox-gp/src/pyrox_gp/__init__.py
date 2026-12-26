@@ -36,6 +36,8 @@
   `DecoupledPathwiseSampler`, `gp_factor`,
   `gp_sample` — the NumPyro-aware shell on top of gaussx linear
   algebra.
+* One small GP per window of a map — `Windows`, `LocalGP` — with settings
+  of its own in each window, for more readings than one exact GP can take.
 
 *Scalable matrix construction* and *solver strategies* — numerically
 stable matrix assembly, implicit operators, batched matvec, Cholesky /
@@ -126,6 +128,7 @@ from pyrox_gp._likelihoods import (
     SoftmaxLikelihood,
     StudentTLikelihood,
 )
+from pyrox_gp._local import LocalGP, Windows
 from pyrox_gp._models import (
     ConditionedGP,
     GPPrior,
@@ -292,6 +295,7 @@ __all__ = [
     "LatentFactorGPPrior",
     "Likelihood",
     "Linear",
+    "LocalGP",
     "Matern",
     "MeanFieldGuide",
     "MultiOutputGPPrior",
@@ -320,6 +324,7 @@ __all__ = [
     "WarpedGaussianLikelihood",
     "White",
     "WhitenedGuide",
+    "Windows",
     "__version__",
     "bbmm_solver",
     "collapsed_lfr_log_prob",

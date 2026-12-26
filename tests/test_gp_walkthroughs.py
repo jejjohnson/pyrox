@@ -46,6 +46,7 @@ WRITTEN = (
     "spde",
     "features",
     "harmonics",
+    "local",
     "fullscale",
 )
 FORMS = sorted(
