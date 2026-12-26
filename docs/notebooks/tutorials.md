@@ -155,10 +155,10 @@ L3  ✓ adverb       setup      │   │       └── 8.6  Stopping early: t
                               │   ├── APPROXIMATE THE MODEL
 L2    noun                    │   │   └── 9  A simpler prior
 L3  ◐ noun         setup      │   │       ├── 9.1  Moment: low rank, from Woodbury to KISS-GP
-L3  ◐ noun         structure  │   │       ├── 9.2  Precision: SPDE on a mesh
+L3  ✓ noun         structure  │   │       ├── 9.2  Precision: SPDE on a mesh
 L3  ◐ noun                    │   │       ├── 9.3  Precision: Vecchia, few neighbours  ★ ⚒
-L3  ◐ noun         structure  │   │       ├── 9.4  Spectral: random features, Hilbert space
-L3  ◐ noun         structure  │   │       ├── 9.5  State space: truncated harmonics, RBF  ★ ⚒
+L3  ✓ noun         structure  │   │       ├── 9.4  Spectral: random features, Hilbert space
+L3  ✓ noun         structure  │   │       ├── 9.5  State space: truncated harmonics, RBF  ★
 L3  ✓ mixed        setup      │   │       ├── 9.6  Any form: local GPs, neighbourhoods and experts  ★
 L3  ○ noun                    │   │       └── 9.7  Two at once: low rank plus neighbours  ★ ⚒
                               │   └── APPROXIMATE THE POSTERIOR
@@ -531,7 +531,7 @@ Space is added by keeping one state per place, and several sites share informati
 **The essence.** If the future depends on the past only through a short state, exact inference is one pass forward and one pass back.
 
 **Objectives.** By the end of the chapter you can:
-- write Matérn kernels, cosines, and their sums and products as linear SDEs (a periodic kernel needs infinitely many cosines, so it waits for [9.5](#gp-ch9));
+- write Matérn kernels, cosines, and their sums and products as linear SDEs (a periodic kernel needs infinitely many cosines, so it waits for [9.5](#gp-harmonics));
 - filter, smooth and forecast irregularly timed data in linear time;
 - train hyperparameters by differentiating the filter;
 - extend a temporal model to several places, and to a record whose behaviour changes at an unknown time.
@@ -715,10 +715,10 @@ The result is a proper Gaussian process, just not the one you wrote down, so not
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 9.1 | Moment: low rank, from Woodbury to KISS-GP | noun | `low_rank_plus_diag` (setup) | kernels that are exactly low rank, Nyström, interpolation onto a grid | 4.2, 4.6, 7.9 | port, gaussx `woodbury_solve`, `structured_gp`; the explainer [averaging kernel vs KISS-GP](../explainers/averaging_kernel_kiss_gp.md) + new |
-| 9.2 | Precision: SPDE on a mesh | noun | `SPDE` (structure) | from Matérn parameters to $(\kappa, \tau, \alpha)$, finite elements, mesh size and boundary effects | 4.8 | exists, [MCMC with INLA](lgm_mcmc_inla.ipynb) (part) + new, on `SPDE`, `spde_precision` |
+| 9.2 | Precision: SPDE on a mesh | noun | `SPDE` (structure) | from Matérn parameters to $(\kappa, \tau, \alpha)$, finite elements, mesh size and boundary effects | 4.8 | exists, [the salt of the Baltic Sea](#gp-spde), [MCMC with INLA](lgm_mcmc_inla.ipynb) |
 | 9.3 ★ ⚒ | Precision: Vecchia, few neighbours | noun | — | ordering, conditioning sets, irregular points without a mesh | — | first look: [neighbours](#gp-approx-simpler) + new |
-| 9.4 | Spectral: random features, Hilbert space | noun | `HSGPFeatures` (structure) | random against fixed frequencies, error against the number of features, the boundary factor | 7.7–7.9, 7.12, 7.14 | exists, [random Fourier features](random_fourier_features.ipynb), [kernel approximation](kernel_approximation.ipynb) + new, on `HSGPFeatures` |
-| 9.5 ★ ⚒ | State space: truncated harmonics, RBF | noun | `PeriodicSDE` (structure) | a periodic kernel as a few oscillators, an RBF spectrum made rational | 8.7 | exists for the periodic half, [SDE kernels](ssm/markov_gp_sde_kernels.ipynb) + new |
+| 9.4 | Spectral: random features, Hilbert space | noun | `HSGPFeatures` (structure) | random against fixed waves, how many are enough, the boundary factor, pairs against random phases | 7.7–7.9, 7.12, 7.14 | exists, [a prior made of waves](#gp-features), [random Fourier features](random_fourier_features.ipynb) |
+| 9.5 ★ | State space: truncated harmonics, RBF | noun | `RBFSDE` (structure) | a periodic kernel as a few oscillators, an RBF spectrum made rational, how many nats a cut costs, what a stationary kernel can't know | 8.7 | exists, [only the Sun of today](#gp-harmonics), [SDE kernels](ssm/markov_gp_sde_kernels.ipynb) |
 | 9.6 ★ | Any form: local GPs, neighbourhoods and experts | mixed | `LocalGP` (setup) | one GP per window, combining experts, seams, own settings per window, why there is no single consistent process | — | exists, [how high the Arctic sea ice stands](#gp-local) |
 | 9.7 ★ ⚒ | Two at once: low rank plus neighbours | noun | — | inducing points for the large scale, Vecchia for what is left | — | new |
 
@@ -1285,14 +1285,13 @@ These subjects touch Gaussian processes and are taught elsewhere, or not at all,
 (gp-build-list)=
 ## What has to be built first
 
-Ten notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
+Nine notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
 Each piece belongs to the library that owns its subject, and a row without an issue has none filed.
 
 | For | What is missing | Where | Issue |
 | --- | --- | --- | --- |
 | 6.3 | a space × time state-space model | gaussx-infer | — |
 | 9.3 | a Vecchia precision | gaussx | [gaussx#829](https://github.com/jejjohnson/gaussx/issues/829) |
-| 9.5 | an RBF kernel as a finite state | gaussx-infer | — |
 | 9.7 | Vecchia with inducing points | gaussx, pyrox-gp | [gaussx#830](https://github.com/jejjohnson/gaussx/issues/830), [pyrox#354](https://github.com/jejjohnson/pyrox/issues/354) |
 | 12.1 | universal kriging | kernellib | [kernellib#288](https://github.com/jejjohnson/kernellib/issues/288) |
 | 15.2 | a coarse-to-fine kernel | pyrox-gp | — |

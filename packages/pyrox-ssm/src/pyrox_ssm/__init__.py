@@ -54,6 +54,7 @@ import warnings
 # State-space (SDE) kernels live in gaussx; re-export them so a Markov GP
 # needs one import.
 from gaussx_infer import (
+    RBFSDE,
     ConstantSDE,
     CosineSDE,
     IntegratedWienerSDE,
@@ -142,6 +143,7 @@ def __getattr__(name: str):
 
 
 __all__ = [
+    "RBFSDE",
     "ConditionedLinearGaussianSSM",
     "ConditionedMarkovGP",
     "ConditionedMarkovGPSites",

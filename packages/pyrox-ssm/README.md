@@ -115,15 +115,15 @@ We have not put pyrox-ssm on PyPI, and the name `pyrox` there belongs to an unre
 uv add "pyrox-ssm @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-ssm"
 ```
 
-gaussx is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`) and a thin `gaussx` that re-exports them, all pinned at the one tag `gaussx-linalg-v0.11.2`. pyrox-ssm declares the split packages, while the argminax release it installs (v0.0.11) still declares the one-package `gaussx` at an older tag, and uv refuses two refs of one package. The `ensemble` extra's filterax v0.0.10 pins geophysix v0.0.12 while its diagnostix pins v0.0.11, hence the geophysix line. So add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
+gaussx is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`) and a thin `gaussx` that re-exports them, all pinned at the one commit `be00e35c5033c88066f1e2bccbc2f2aefaef3b9b`. pyrox-ssm declares the split packages, while the argminax release it installs (v0.0.11) still declares the one-package `gaussx` at an older tag, and uv refuses two refs of one package. The `ensemble` extra's filterax v0.0.10 pins geophysix v0.0.12 while its diagnostix pins v0.0.11, hence the geophysix line. So add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
 
 ```toml
 [tool.uv]
 override-dependencies = [
-    "gaussx-sketch @ git+https://github.com/jejjohnson/gaussx.git@gaussx-linalg-v0.11.2#subdirectory=packages/gaussx-sketch",
-    "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx.git@gaussx-linalg-v0.11.2#subdirectory=packages/gaussx-linalg",
-    "gaussx-infer @ git+https://github.com/jejjohnson/gaussx.git@gaussx-linalg-v0.11.2#subdirectory=packages/gaussx-infer",
-    "gaussx @ git+https://github.com/jejjohnson/gaussx.git@gaussx-linalg-v0.11.2#subdirectory=packages/gaussx",
+    "gaussx-sketch @ git+https://github.com/jejjohnson/gaussx.git@be00e35c5033c88066f1e2bccbc2f2aefaef3b9b#subdirectory=packages/gaussx-sketch",
+    "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx.git@be00e35c5033c88066f1e2bccbc2f2aefaef3b9b#subdirectory=packages/gaussx-linalg",
+    "gaussx-infer @ git+https://github.com/jejjohnson/gaussx.git@be00e35c5033c88066f1e2bccbc2f2aefaef3b9b#subdirectory=packages/gaussx-infer",
+    "gaussx @ git+https://github.com/jejjohnson/gaussx.git@be00e35c5033c88066f1e2bccbc2f2aefaef3b9b#subdirectory=packages/gaussx",
     "integrix @ git+https://github.com/jejjohnson/integrix.git@v0.0.18",
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
@@ -326,7 +326,7 @@ Each public name sits on one rung of the GeoStack role ladder, by the job it doe
 
 | Area | Symbols | Notes |
 |---|---|---|
-| SDE kernels (from gaussx) | `MaternSDE`, `PeriodicSDE`, `QuasiPeriodicSDE`, `CosineSDE`, `ConstantSDE`, `IntegratedWienerSDE`, `SumSDE`, `ProductSDE`, `SDEKernel`, `SDEParams` | Kernels as linear SDEs, re-exported unchanged |
+| SDE kernels (from gaussx) | `MaternSDE`, `PeriodicSDE`, `QuasiPeriodicSDE`, `RBFSDE`, `CosineSDE`, `ConstantSDE`, `IntegratedWienerSDE`, `SumSDE`, `ProductSDE`, `SDEKernel`, `SDEParams` | Kernels as linear SDEs, re-exported unchanged |
 | Markov GP | `MarkovGPPrior`, `ConditionedMarkovGP`, `markov_gp_factor`, `markov_gp_sample`, `markov_gp_from_innovations`, `markov_gp_innovations_sample` | The filter's marginal likelihood, the smoothed posterior, and latent paths in linear time |
 | Linear-Gaussian SSM | `LinearGaussianSSMPrior`, `ConditionedLinearGaussianSSM`, `lgssm_factor` | A state-space model given by its matrices, with per-step or per-entry masks |
 | Nonlinear SSM | `NonlinearGaussianSSMPrior`, `ConditionedNonlinearGaussianSSM`, `nonlinear_ssm_factor` | The moment-matched filter and smoother of gaussx, as a prior with a conditioned form and as a factor |

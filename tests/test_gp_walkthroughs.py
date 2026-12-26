@@ -42,6 +42,9 @@ WRITTEN = (
     "holes",
     "sdd",
     "stopping",
+    "spde",
+    "features",
+    "harmonics",
     "local",
 )
 FORMS = sorted(
