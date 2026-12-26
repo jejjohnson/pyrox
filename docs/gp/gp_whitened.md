@@ -717,7 +717,7 @@ As a last check there is a satellite that sees in the dark. Sentinel-1 is a rada
 | You have to train $q$ with a gradient optimizer | whiten, always. It costs one triangular solve |
 | Single precision | whitened only |
 | A product kernel in few dimensions | places on a grid, [Step 5](#gp-whitened-step-5) |
-| Which shape should $\mat{S}_w$ have? | [10.3](#gp-ch10) |
+| Which shape should $\mat{S}_w$ have? | [10.3](#gp-guides) |
 
 (gp-whitened-reference)=
 ## Words and symbols

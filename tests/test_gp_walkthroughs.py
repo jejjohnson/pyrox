@@ -49,6 +49,7 @@ WRITTEN = (
     "local",
     "fullscale",
     "vecchia",
+    "guides",
     "fitc_vfe",
     "harmonic_features",
     "whitened",

@@ -794,7 +794,7 @@ All the other pages go on with the bound. What changes is how the summary is wri
 |:--|:--|
 | **10.1, this page** | what the lost part means |
 | [10.2](#gp-svgp) | the readings come in small batches |
-| [10.3](#gp-ch10) | the shape of $q(\vect{u})$, and what $\vect{u}$ is |
+| [10.3](#gp-guides) | the shape of $q(\vect{u})$, and what $\vect{u}$ is |
 | [10.4](#gp-whitened) | the same algebra as a small linear regression |
 | [10.5](#gp-harmonic-features) | waves instead of places |
 | [10.6](#gp-ch10) | places in time, for long records |

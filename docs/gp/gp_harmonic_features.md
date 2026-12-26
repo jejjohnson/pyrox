@@ -734,7 +734,7 @@ On four CPU cores the pass with 8,381 numbers took 92 s, and after that one scor
 (gp-harmonic-features-pyrox)=
 ## The same summary inside a larger model
 
-All these waves are inducing features of `SparseGPPrior`. So they also work with the bound for mini-batches ([10.2](#gp-svgp)), with every guide ([10.3](#gp-ch10)), and with other likelihoods. For example with a Student-t we don't have to remove the 85 strange profiles first:
+All these waves are inducing features of `SparseGPPrior`. So they also work with the bound for mini-batches ([10.2](#gp-svgp)), with every guide ([10.3](#gp-guides)), and with other likelihoods. For example with a Student-t we don't have to remove the 85 strange profiles first:
 
 ```python
 import jax.random as jr
