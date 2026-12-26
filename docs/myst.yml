@@ -245,6 +245,8 @@ project:
                   title: "10.7 Decoupled samples"
             - title: "11 · Because the likelihood isn't Gaussian"
               children:
+                - file: gp/gp_zoo.md
+                  title: "11.1 The zoo of likelihoods"
                 - file: notebooks/latent_gp_classification.ipynb
                   title: "11.1 Latent classification"
                 - file: notebooks/advanced_gp_laplace.ipynb

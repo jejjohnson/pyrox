@@ -717,7 +717,7 @@ The memory is counted for the matrix only, with 8 bytes per number. The times ar
 | [A1](#gp-matheron-a1), Gaussian | the depths have a long tail | transform the depths first, use the rule, and transform each sample back |
 | [A1](#gp-matheron-a1), Gaussian | the question is about long connected shapes, like our channels | a prior that knows them, for example one that was trained on other sea floors. This is what we have not solved here |
 | [A1](#gp-matheron-a1), known settings | six crossings say little about the reach | draw the settings too, and use the rule once for each of them, as in [part III](#gp-unknowns) |
-| [A2](#gp-matheron-a2), Gaussian noise | the readings are counts or yes and no | the rule needs a Gaussian. Replace the likelihood first, as in [chapter 11](#gp-ch11) |
+| [A2](#gp-matheron-a2), Gaussian noise | the readings are counts or yes and no | the rule needs a Gaussian. Replace the likelihood first, as in [chapter 11](#gp-zoo) |
 | [A3](#gp-matheron-a3), the same prior | all draws share the same few random waves | new waves for each draw, more of them, or an exact draw where you can |
 | $N$ is small, which we used in [Step 5](#gp-matheron-step-5) | there are 50,000 readings | conjugate gradients: one solve per sample, in [8.2](#gp-pathwise) |
 

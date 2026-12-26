@@ -724,7 +724,7 @@ The times are for one core. Each way also needs the covariances between the plac
 | [A1](#gp-caches-a1), one size everywhere | the tropics are quiet and the south is not | a kernel whose size changes with the place, or one model per region |
 | [A1](#gp-caches-a1), distance as the crow flies | two floats are close, but there is land between them | distances through the water, as in [7.1](#gp-graph) |
 | [A2](#gp-caches-a2), offsets around zero | nearly all drifts are too salty | take out the suspicious floats first, like here |
-| [A2](#gp-caches-a2), Gaussian noise | a sensor is broken and sends nonsense | a coarse check before, like ours, or a noise with long tails ([chapter 11](#gp-ch11)) |
+| [A2](#gp-caches-a2), Gaussian noise | a sensor is broken and sends nonsense | a coarse check before, like ours, or a noise with long tails ([11.1](#gp-zoo-step-6)) |
 | The settings stay the same | you fit them again every day | all caches are lost and have to be built again |
 | The readings stay the same | new profiles arrive every day | build again from the old $\vect{v}$ as the first guess, or use a filter if it is about time ([6.1](#gp-stream)) |
 
