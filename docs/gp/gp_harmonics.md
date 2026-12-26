@@ -166,7 +166,7 @@ We don't guess the settings. The filter gives us the score of all readings, JAX 
 | Setting | Symbol | Best value | Unit |
 |:--|:--|--:|:--|
 | Size and memory of the slow part | $\sigma_\text{s}$, $\ell_\text{s}$ | 1.56, 8.4 | °C, days |
-| Size of the day that is always the same | $\sigma_\text{a}$ | 0.21 | °C |
+| Size of the day that is always the same | $\sigma_\text{a}$ | 0.22 | °C |
 | Size of the day that changes, and how long it lasts | $\sigma_\text{d}$, $\ell_\text{c}$ | 0.24, 0.9 | °C, days |
 | Shape of both | $\ell_\text{d}$ | 2.2 | — |
 | Size and memory of the rest | $\sigma_\text{r}$, $\ell_\text{r}$ | 0.08, 0.08 | °C, days |
@@ -255,7 +255,7 @@ At $\tau = 0$ all cosines are one, so there the gap is largest, and it is never 
 Move $\ell_\text{d}$ to a small value, which allows sharp days, and see how many harmonics you need to get the kernel back.
 :::::
 
-The water at the buoy is soft. For its $\ell_\text{d} = 2.2$ we leave out 0.9 % of the variance with $J = 1$, and 0.03 % with $J = 2$. For $\ell_\text{d} = 1$ the same two numbers are 11 % and 1.9 %. For $\ell_\text{d} = 0.3$ even $J = 10$ leaves out 0.2 %. A simple rule is to start with $J \approx 3 / \ell_\text{d}$ and then look at the sum.
+The water at the buoy is soft. For its $\ell_\text{d} = 2.2$ we leave out 0.9 % of the variance with $J = 1$, and 0.03 % with $J = 2$. For $\ell_\text{d} = 1$ the same two numbers are 12 % and 1.9 %. For $\ell_\text{d} = 0.3$ even $J = 10$ leaves out 0.2 %. A simple rule is to start with $J \approx 3 / \ell_\text{d}$ and then look at the sum.
 
 These frequencies are fixed, and we did not have to draw them. This is the difference to random features. [9.4](#gp-ch9) compares the two in general, also for more than one dimension.
 
@@ -278,7 +278,7 @@ $$
 \mat{F}_\text{d} = \mat{F}_\text{c} \otimes \mat{I} + \mat{I} \otimes \mat{F}_\text{hands}
 $$ (gp-harmonics-eq-product)
 
-where $\mat{F}$ is the [drift matrix](#gp-state-space-eq-sde) of each part. This makes $4 (J + 1) = 20$ more numbers. Each of these hands can change its length and its angle, which means that the day can get warmer, or have its maximum later.
+where $\mat{F}_\text{c}$ is the [drift matrix](#gp-state-space-eq-sde) of the Matérn, and $\mat{F}_\text{hands}$ the one that turns all hands. This makes $4 (J + 1) = 20$ more numbers. Each of these hands can change its length and its angle, which means that the day can get warmer, or have its maximum later.
 
 (gp-harmonics-step-4)=
 ### Step 4: Make the RBF rational
@@ -305,7 +305,7 @@ $$
 All terms of the series are positive, so we divide by too little, and get too much variance at every frequency.
 :::
 
-It is important to cut the series of $e^{x}$ and not the one of $e^{-x}$. The second one has changing signs, and after some terms it gives us a negative variance.
+It is important to cut the series of $e^{x}$ and not the one of $e^{-x}$. The second one has changing signs. If we stop at an odd term, it gives us a negative variance, and if we stop at an even one, a variance that grows without end.
 
 :::::{figure}
 :label: fig-gp-harmonics-rational
@@ -332,7 +332,7 @@ $$
 E_P\left( \frac{\omega^2 \ell_\text{s}^2}{2} \right) = c \, | a(i \omega) |^2, \qquad a(s) = \prod_{p=1}^{P} (s - s_p)
 $$ (gp-harmonics-eq-factor)
 
-where $s = i \omega$, the constant $c$ collects what is left, and the $s_p$ are roots of the left side. If $s_p$ is a root then $-s_p$ is one too, and from each pair we take the one with a negative real part. This one is the system that calms down by itself, the other one explodes. The $P$ coefficients of $a(s)$ are the last row of $\mat{F}_\text{s}$, and the state is $f_\text{s}$ with its first $P - 1$ derivatives.
+where $s = i \omega$, the constant $c$ collects what is left, and the $s_p$ are roots of the left side. If $s_p$ is a root then $-s_p$ is one too, and from each pair we take the one with a negative real part. This one is the system that calms down by itself, the other one explodes. The $P$ lower coefficients of $a(s)$, with a minus sign, are the last row of $\mat{F}_\text{s}$, and the state is $f_\text{s}$ with its first $P - 1$ derivatives.
 
 If we measure time in units of $\ell_\text{s}$, then the roots depend only on $P$. So this has to be done once for every $P$, and never again while we fit the settings.
 
@@ -449,7 +449,7 @@ $$
 \mathrm{KL}(p \Vert \tilde{p}) = \frac{1}{2} \left( \mathrm{tr}(\tilde{\mat{A}}^{-1} \mat{A}) - N + \log \frac{\det \tilde{\mat{A}}}{\det \mat{A}} \right)
 $$ (gp-harmonics-eq-kl)
 
-where $\mat{A} = \mat{K}_{XX} + \sigma_\varepsilon^2 \mat{I}$ is the covariance of the readings under the kernel that we meant, and $\tilde{\mat{A}}$ the one under the simpler one. It is the number of {term}`nats <Nat>` that we lose on average if the first one is true and we use the second one. Below one nat nobody could tell the two apart from these readings.
+where $\mat{A} = \mat{K}_{XX} + \sigma_\varepsilon^2 \mat{I}$ is the covariance of the readings under the kernel that we meant ($\mat{K}_{XX}$ holds the kernel between all pairs of times), and $\tilde{\mat{A}}$ the one under the simpler one. It is the number of {term}`nats <Nat>` that we lose on average if the first one is true and we use the second one. Below one nat we can hardly tell the two apart from these readings.
 
 :::::{figure}
 :label: fig-gp-harmonics-nats
@@ -507,7 +507,7 @@ $$
 \mat{S}_{ab} = \mat{G}_a \mat{G}_{a+1} \cdots \mat{G}_{b-1} \mat{S}_b, \qquad \mat{G}_k = \mat{P}_k \mat{A}^\top \bar{\mat{P}}_{k+1}^{-1}
 $$ (gp-harmonics-eq-between)
 
-where $\mat{P}_k$ is the covariance of the filter after reading $k$, and $\bar{\mat{P}}_{k+1}$ the one that it expects for the next step.
+where $\mat{A}$ is now the matrix of one step of ten minutes, $\mat{P}_k$ is the covariance of the filter after reading $k$, and $\bar{\mat{P}}_{k+1}$ the one that it expects for the next step.
 
 :::{dropdown} Code: once forward and once back
 
@@ -585,7 +585,7 @@ print(warming[181:212].mean(), 1.96 * bars.mean())  # July: 0.35 °C, ± 0.16 °
 
 {
   "figure": "split",
-  "alt": "Three stacked curves for two weeks in June: the slow sea, which rises by about half a degree, the day, which goes up and down once a day and is strongest around the 11th and 12th, and the rest, which is irregular with a few short peaks. The readings are shown as thin dots behind the slow part"
+  "alt": "Three stacked curves for two weeks in June: the slow sea, which rises by about one degree, the day, which goes up and down once a day and is strongest around the 11th and 12th, and the rest, which is irregular with a few short peaks. The readings are shown as thin dots behind the slow part"
 }
 ::::
 
@@ -641,7 +641,7 @@ The state knows it. After half a year with all readings, the steady hands have t
 
 {
   "figure": "looks",
-  "alt": "Six days in August 2023. Dots mark two looks per day, a curve with a band goes through them, and a thin line shows the hidden readings, with sharp peaks of up to 0.8 degrees above the curve on three afternoons. Buttons switch to the same model without the first half, and to straight lines"
+  "alt": "Six days in August 2023. Dots mark two looks per day, a curve with a band goes through them, and a thin line shows the hidden readings, with sharp peaks of up to 0.9 degrees above the curve on three afternoons. Buttons switch to the same model without the first half, and to straight lines"
 }
 ::::
 
@@ -656,10 +656,10 @@ Real readings, hidden from the model. Switch to "Without the first half" and loo
 | One cosine, $J = 1$ | 17 | 0.136 | 0.138 | 0.229 | 95 % |
 | A Matérn-3/2 for the slow part | 33 | 0.135 | 0.138 | 0.232 | 95 % |
 | No steady day, one that forgets after 113 days | 25 | 0.133 | 0.122 | 0.208 | 95 % |
-| No day at all | 5 | 0.154 | 0.184 | 0.309 | 75 % |
+| No day at all | 5 | 0.154 | 0.184 | 0.309 | 74 % |
 | This page, but it never saw the first half | 35 | 0.152 | 0.174 | 0.288 | 89 % |
 
-These are typical errors (root mean square). The warming starts at 06:30, which is hidden too, and 16:30 is around the maximum. The last column is for this one. If the model never saw the first half, then the exact kernels with the dense formula give the same numbers, and the two curves are never more than 0.02 °C apart. So the small state is not the problem here.
+These are typical errors (root mean square). The warming starts at 06:30, which is hidden too, and 16:30 is around the maximum. The last column is for this one. Each model was fitted on the first half. The one in the last row has the settings of this page, but its state starts from nothing in July. For this last row, the exact kernels with the dense formula give the same numbers. The two curves are never more than 0.02 °C apart. So the small state is not the problem here.
 
 :::{dropdown} Code: hide everything but two looks a day
 
@@ -679,9 +679,9 @@ print(np.sqrt(np.mean(miss**2)))  # 0.135 °C
 What do we learn from this?
 
 - **The first half is worth more than anything else.** Without it, all our work on the kernel is hardly better than a straight line.
-- **The cut doesn't matter in this test.** We expected that one cosine would be worse, and it is not. Two looks half a day apart can't see the second harmonic anyway.
-- **The mean day is a strong rival.** It is nearly as good, with ten lines of code. What the GP adds is the error bar, and it is honest: $\pm 0.43$ °C, and 95 % of the days are inside.
-- **The model with the best score is not the best one here.** If the day has no steady part, the fit chooses a memory of 113 days. This version has 13 nats less on the first half, but its warming is better.
+- **One cosine is enough for this test.** We expected it to be worse, and it is not. Each model got its own fit, and with one cosine the settings move (the slow part now remembers 48 days). On the readings of the first half it is still 50 nats worse. Two looks half a day apart can't see the second harmonic anyway.
+- **The mean day is a strong rival.** It is nearly as good, with ten lines of code. What the GP adds is the error bar, and it is honest: $\pm 0.42$ °C, and 95 % of the days are inside.
+- **A better score doesn't mean a better warming.** If the day has no steady part, the fit chooses a memory of 113 days. This version has 13 nats less on the first half, but its warming is better.
 - **The calm days are the hard ones.** Below 3 m/s the water really warms by 0.45 °C until 16:30, and the page says 0.29 °C. Above 7 m/s there is no warming at all, and it says 0.17 °C. Two looks don't tell it which day it is, but the wind would.
 
 (gp-harmonics-cost)=
@@ -695,9 +695,9 @@ What do we learn from this?
 | To keep, one year at 10 minutes | 21.8 GB | 0.52 GB per covariance, and we keep three |
 | Time, one year, once forward and once back | not tried | 3.2 s |
 
-The time is from a small cloud machine without a GPU, after the first call. The fit of the settings needs a few hundred of these passes with their slopes, and it took some minutes per start. The price of a better prior is in $D^3$: ten harmonics instead of four make $D = 71$, and this is around 8 times as much work.
+The time is from a small cloud machine without a GPU, after the first call. For the fit of the settings we only go forward, but with the slope, and around 100 times per start. This took some minutes. The price of a better prior is in $D^3$: ten harmonics instead of four make $D = 71$, and this is around 8 times as much work.
 
-There is one number too many per part of the day. Hand 0 doesn't turn, so nobody ever sees its second number, but `PeriodicSDE` keeps it to have the same block for every hand.
+Three of our 35 numbers do nothing. Hand 0 doesn't turn, so nobody ever sees its second number, but `PeriodicSDE` keeps it to have the same block for every hand. This is one number in the steady day, and two in the day that changes.
 
 (gp-harmonics-breaks)=
 ## When the assumptions break
@@ -709,7 +709,7 @@ There is one number too many per part of the day. Hand 0 doesn't turn, so nobody
 | [A1](#gp-harmonics-a1), an RBF is right | the sea has fronts, which are not smooth at all | a Matérn, which has a short state without any change |
 | [A2](#gp-harmonics-a2), independent noise | very quiet nights, because of the rounding | a rounding likelihood, or a noise that is a bit larger |
 | [A1](#gp-harmonics-a1), the readings show the phase | they come at the same one or two hours every day | a stretch with all readings, or a mean day that you know |
-| [A3](#gp-harmonics-a3), simple but good enough | sharp shapes ($\ell_\text{d}$ below 0.3), long gaps | more harmonics, a larger $P$, and always [Step 5](#gp-harmonics-step-5) |
+| [A3](#gp-harmonics-a3), simple but good enough | sharp shapes ($\ell_\text{d}$ below 0.7 for $J = 4$), long gaps | more harmonics, a larger $P$, and always [Step 5](#gp-harmonics-step-5) |
 
 (gp-harmonics-which)=
 ## Which one to use
