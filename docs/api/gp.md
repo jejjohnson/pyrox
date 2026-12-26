@@ -55,6 +55,8 @@ The conditioned results (`ConditionedGP`, `ConditionedMultiOutputGP`, `Condition
 
 For readings on a grid with holes (satellite images under clouds, sensors that fail now and then), `KroneckerGPPrior(kernels, axes, mask, solver=...)` takes one kernel per axis and a mask. An iterative solver then multiplies with the small matrix of each axis and never writes out the covariance of the readings, and `condition(y, noise_var)` gives the exact posterior in every cell: `mean_on_grid()` and `sample_on_grid(key, n_samples)`.
 
+For more readings than one exact GP can take, or a field whose character changes over the map, `Windows.tile(places, width, margin=..., key=...)` cuts the map into squares and `LocalGP(kernel, X, windows, noise_var)` solves one small GP in each. The margin says how far a window borrows readings from its neighbours. `fit(y)` gives each window its own settings, `smooth_settings(reach)` averages them over the map, and `predict(y, X_star)` puts the windows together, faded at the borders or cut there (`fade=0`). The result is a mean and a variance at each place. The windows share no joint distribution, so `sample` raises. Tutorial [9.6](#gp-local) explains the choices.
+
 Swap the solver strategy at construction time:
 
 ```python
@@ -96,6 +98,8 @@ Which of these to pick for a given size and kernel, with the errors and times me
 ::: pyrox_gp.ConditionedGP
 ::: pyrox_gp.KroneckerGPPrior
 ::: pyrox_gp.ConditionedKroneckerGP
+::: pyrox_gp.Windows
+::: pyrox_gp.LocalGP
 ::: pyrox_gp.gp_factor
 ::: pyrox_gp.gp_laplace_factor
 ::: pyrox_gp.gp_sample
