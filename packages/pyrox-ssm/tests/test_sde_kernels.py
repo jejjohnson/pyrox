@@ -18,13 +18,13 @@ import jax.scipy.linalg as jsl
 import pytest
 from gaussx_infer import sde_autocovariance
 from pyrox_ssm import (
+    RBFSDE,
     ConstantSDE,
     CosineSDE,
     MaternSDE,
     PeriodicSDE,
     ProductSDE,
     QuasiPeriodicSDE,
-    RBFSDE,
     SumSDE,
 )
 from ssm_reference import matern_kernel

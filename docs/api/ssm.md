@@ -76,7 +76,6 @@ starts from the block-diagonal of its components' initial covariances.
 ::: pyrox_ssm.SumSDE
 ::: pyrox_ssm.ProductSDE
 ::: pyrox_ssm.QuasiPeriodicSDE
-
 ::: pyrox_ssm.RBFSDE
 
 ## Linear-Gaussian state-space models

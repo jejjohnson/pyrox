@@ -54,6 +54,7 @@ import warnings
 # State-space (SDE) kernels live in gaussx; re-export them so a Markov GP
 # needs one import.
 from gaussx_infer import (
+    RBFSDE,
     ConstantSDE,
     CosineSDE,
     IntegratedWienerSDE,
@@ -61,7 +62,6 @@ from gaussx_infer import (
     PeriodicSDE,
     ProductSDE,
     QuasiPeriodicSDE,
-    RBFSDE,
     SDEKernel,
     SDEParams,
     SumSDE,
@@ -143,6 +143,7 @@ def __getattr__(name: str):
 
 
 __all__ = [
+    "RBFSDE",
     "ConditionedLinearGaussianSSM",
     "ConditionedMarkovGP",
     "ConditionedMarkovGPSites",
@@ -166,7 +167,6 @@ __all__ = [
     "PosteriorLinearizationMarkov",
     "ProductSDE",
     "QuasiPeriodicSDE",
-    "RBFSDE",
     "SDEKernel",
     "SDEParams",
     "SharedPlusSiteMarkovGPPrior",
