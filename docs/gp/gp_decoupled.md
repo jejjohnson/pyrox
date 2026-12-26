@@ -337,6 +337,9 @@ Z = some[pivots]
 :::{dropdown} Code: the summary
 
 ```python
+import gaussx_infer as gi
+
+
 JITTER = 1e-6
 # K_ZZ = L Lᵀ and R = C Cᵀ
 L = jnp.linalg.cholesky(kernel(Z, Z) + JITTER * jnp.eye(len(Z)))
@@ -360,10 +363,9 @@ def add(sums, part):
 B, b = jnp.eye(len(Z)), jnp.zeros(len(Z))
 for i in range(0, len(place), 50):
     (B, b), _ = add((B, b), (jnp.asarray(place[i : i + 50]), y[i : i + 50]))
-# q(w) = 𝒩(B⁻¹ b, B⁻¹), with u = L w
-S = jnp.linalg.inv(B)
-mean = S @ b
-spread = jnp.linalg.cholesky(0.5 * (S + S.T))
+# today (gaussx-infer)
+# q(w) = 𝒩(B⁻¹ b, B⁻¹), with u = L w: the mean, and a factor of the covariance
+mean, spread = gi.natural_to_mean_chol(b, -0.5 * B)
 ```
 :::
 
