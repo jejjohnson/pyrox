@@ -741,7 +741,7 @@ Now all of July, August and September 2024, again with every third cell. These a
 | FITC, 1,200 places | 0.87 psu | 1,464 km | 57 days |
 | 3,000 random readings, three draws | 0.92 to 1.03 psu | 316 to 423 km | 53 to 70 days |
 
-**Everything is wrong here.** The reason is the same in all rows. An eddy or a piece of the plume is about 250 km wide and lives for a few days. In 92 days and a box of 2,600 by 1,700 km there are more than a thousand of them, and each one needs several places. We have 1,200 at most. So the places give up on the eddies and describe the season, and the eddies end up in the noise. The random readings have the same problem: with one reading in twelve, most eddies are seen only once, and what is seen only once looks like noise.
+**Every fit is wrong here**, and we think for the same reason. An eddy or a piece of the plume is about 250 km wide and lives for a few days. In 92 days and a box of 2,600 by 1,700 km there are more than a thousand of them, and each one needs several places. We have 1,200 at most. So the places give up on the eddies and describe the season, and the eddies end up in the noise. The random readings have the same problem: with one reading in twelve, most eddies are seen only once, and what is seen only once looks like noise.
 
 In the nine days of September, 400 places were not enough either. The season is ten times longer, so to be just as good (or as bad) it needs 4,000. The number of places grows with the size of the problem in lengthscales, not with the number of readings.
 
