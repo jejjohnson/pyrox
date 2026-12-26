@@ -157,6 +157,12 @@ class FourierInducingFeatures(eqx.Module):
     returned as a `lineax.DiagonalLinearOperator` to preserve the
     O(M) solve dispatch end-to-end.
 
+    The field is zero on the walls of the box, which the kernel does not know.
+    Keep the data about three lengthscales away from them: closer, the
+    features claim variance that the kernel does not have, and the bound of a
+    sparse GP is no longer a bound. In one dimension
+    `pyrox_gp.MaternFourierInducingFeatures` has no walls.
+
     Attributes:
         in_features: Input dimension $D$.
         num_basis_per_dim: Per-axis number of 1D eigenfunctions; total
