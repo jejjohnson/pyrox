@@ -186,7 +186,7 @@ $$
 \tilde{\mat{A}} = \mat{Q} + \op{diag}(\sigma^2 - Q_{nn}) + \sigma_\varepsilon^2 \mat{I}
 $$ (gp-approx-eq-fitc)
 
-This is FITC. Compare it with [the bound](#gp-approx-eq-bound): what was a fine there is a part of the covariance here. So FITC belongs in [Part 3](#gp-approx-simpler). It says that heights at different places are only related through the buoys, which is another sea, and then solves that sea exactly. The two share their buoys, their algebra and their cost, and in our box even their maps are close (with 400 buoys they are 2.4 and 2.7 cm away from the exact one). But their scores mean different things.
+This is FITC. Compare it with [the bound](#gp-approx-eq-bound): what was a fine there is a part of the covariance here. So FITC belongs in [Part 3](#gp-approx-simpler). It says that heights at different places are only related through the buoys, which is another sea, and then solves that sea exactly. The two share their buoys, their algebra and their cost, and in our box even their maps are close (with 400 buoys they are 2.4 and 2.7 cm away from the exact one). But their scores mean different things. [Tutorial 10.1](#gp-fitc-vfe) follows both on another sea, and shows what they do to the noise.
 
 ::::{figure}
 :label: fig-gp-approx-strip

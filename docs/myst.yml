@@ -229,6 +229,8 @@ project:
                   title: "9.7 Low rank plus neighbours"
             - title: "10 · Because there is too much data"
               children:
+                - file: gp/gp_fitc_vfe.md
+                  title: "10.1 FITC and VFE"
                 - file: notebooks/ssm/sparse_markov_gp.ipynb
                   title: "10.6 Sparse Markov GPs"
             - title: "11 · Because the likelihood isn't Gaussian"
