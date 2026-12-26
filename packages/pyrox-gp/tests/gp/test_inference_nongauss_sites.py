@@ -13,6 +13,7 @@ from __future__ import annotations
 import importlib.util
 import pathlib
 
+import gaussx_infer
 import gaussx_linalg
 import jax
 import jax.numpy as jnp
@@ -23,6 +24,7 @@ from pyrox_gp import (
     RBF,
     BernoulliLikelihood,
     ExpectationPropagation,
+    GaussianLikelihood,
     GPPrior,
     Matern,
     PosteriorLinearization,
@@ -248,3 +250,106 @@ def test_matrix_free_exact_variance_never_forms_n_by_n() -> None:
     assert not any(len(shape) >= 2 and shape[-2:] == (n, n) for shape in shapes)
     # the variance solves run 16 right-hand sides at a time
     assert any(shape[:1] == (16,) and n in shape for shape in shapes)
+
+
+# --- EP's own evidence -----------------------------------------------------
+
+
+def test_ep_evidence_is_the_marginal_likelihood_for_gaussian_noise():
+    """With Gaussian noise the sites are the readings, so EP is exact."""
+    X = jnp.linspace(-2.0, 2.0, 9)[:, None]
+    y = jnp.sin(X[:, 0]) + 0.3
+    prior = GPPrior(kernel=RBF(init_lengthscale=0.8, init_variance=1.3), X=X)
+    fit = ExpectationPropagation(evidence="ep", max_iter=100).fit(
+        prior, GaussianLikelihood(noise_var=0.2), y
+    )
+    K = prior.kernel(X, X) + (prior.jitter + 0.2) * jnp.eye(9)
+    expected = jax.scipy.stats.multivariate_normal.logpdf(y, jnp.zeros(9), K)
+    assert bool(fit.converged)
+    np.testing.assert_allclose(fit.log_marginal_approx, expected, rtol=1e-6)
+
+
+def test_ep_evidence_is_exact_for_one_reading():
+    """One reading: the cavity is the prior, so the evidence is one integral."""
+    prior = GPPrior(kernel=RBF(init_variance=4.0), X=jnp.zeros((1, 1)), jitter=0.0)
+    y = jnp.ones(1)
+    fits = {
+        kind: ExpectationPropagation(evidence=kind, max_iter=200, tol=1e-9).fit(
+            prior, BernoulliLikelihood(), y
+        )
+        for kind in ("laplace", "ep")
+    }
+    # by symmetry of the prior and the logistic function, log p(y = 1) = log ½
+    np.testing.assert_allclose(fits["ep"].log_marginal_approx, np.log(0.5), atol=1e-7)
+    assert abs(float(fits["laplace"].log_marginal_approx) - np.log(0.5)) > 1e-3
+    # only the reported number differs
+    np.testing.assert_array_equal(fits["ep"].q_mean, fits["laplace"].q_mean)
+
+
+def test_ep_evidence_is_closer_to_a_brute_force_integral():
+    """Two correlated labels, against a fine grid over both latents."""
+    X = jnp.array([[0.0], [0.6]])
+    prior = GPPrior(kernel=RBF(init_variance=9.0), X=X)
+    y = jnp.array([1.0, 0.0])
+    grid = jnp.linspace(-25.0, 25.0, 1001)
+    f = jnp.stack(jnp.meshgrid(grid, grid, indexing="ij"), -1).reshape(-1, 2)
+    K = prior.kernel(X, X) + prior.jitter * jnp.eye(2)
+    log_joint = jax.scipy.stats.multivariate_normal.logpdf(f, jnp.zeros(2), K)
+    log_joint += jax.nn.log_sigmoid(f[:, 0]) + jax.nn.log_sigmoid(-f[:, 1])
+    truth = jax.nn.logsumexp(log_joint) + 2 * jnp.log(grid[1] - grid[0])
+    error = {
+        kind: abs(
+            ExpectationPropagation(
+                evidence=kind,
+                max_iter=200,
+                integrator=gaussx_infer.GaussHermiteIntegrator(order=60),
+            )
+            .fit(prior, BernoulliLikelihood(), y)
+            .log_marginal_approx
+            - truth
+        )
+        for kind in ("laplace", "ep")
+    }
+    assert error["ep"] < 0.01
+    assert error["ep"] < 0.2 * error["laplace"]
+
+
+def test_ep_evidence_has_the_gradient_of_its_differences():
+    """The gradient in the kernel settings, through `jit`, against differences."""
+    X = jnp.linspace(-3.0, 3.0, 12)[:, None]
+    y = (jnp.sin(X[:, 0]) > 0.0).astype(jnp.float64)
+    strategy = ExpectationPropagation(evidence="ep", max_iter=300, tol=1e-10)
+
+    @jax.jit
+    def evidence(log_scale):
+        kernel = RBF(init_lengthscale=jnp.exp(log_scale), init_variance=2.0)
+        fit = strategy.fit(GPPrior(kernel=kernel, X=X), BernoulliLikelihood(), y)
+        return fit.log_marginal_approx
+
+    step = 1e-4
+    numeric = (evidence(0.2 + step) - evidence(0.2 - step)) / (2 * step)
+    np.testing.assert_allclose(jax.grad(evidence)(0.2), numeric, rtol=1e-4)
+
+
+def test_ep_evidence_through_an_iterative_solver():
+    """The same number from conjugate gradients on a matrix-free prior."""
+    prior, y = _classification()
+    strategy = ExpectationPropagation(evidence="ep", max_iter=100)
+    dense = strategy.fit(prior, BernoulliLikelihood(), y)
+    free = GPPrior(
+        kernel=prior.kernel,
+        X=prior.X,
+        matrix_free=True,
+        solver=gaussx_linalg.CGSolver(),
+    )
+    iterative = strategy.fit(free, BernoulliLikelihood(), y, key=jr.key(0))
+    np.testing.assert_allclose(iterative.q_mean, dense.q_mean, atol=1e-4)
+    # the log-determinant is a stochastic estimate
+    np.testing.assert_allclose(
+        iterative.log_marginal_approx, dense.log_marginal_approx, atol=0.5
+    )
+
+
+def test_ep_rejects_an_unknown_evidence():
+    with pytest.raises(ValueError, match="evidence must be"):
+        ExpectationPropagation(evidence="cavity")

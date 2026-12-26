@@ -242,7 +242,7 @@ $$
 \lambda_n \tilde{\mu}_n \leftarrow \frac{\hat{\mu}_n}{\hat{\sigma}_n^2} - \frac{m^c_n}{v^c_n}
 $$
 
-pyrox runs parallel EP (all sites at once, damped by $\rho = 0.5$) with Gauss–Hermite tilted moments. EP minimises a local forward KL, $\mathrm{KL}(\hat{p}_n \Vert q_n)$, so it covers mass rather than seeking a mode, and for classification its predictive probabilities are usually the best calibrated of the five. Two caveats: on a non-log-concave likelihood EP can cycle (with Student-t noise on the day with the misfiled reading it did settle, in 35 iterations), and `converged` is the only signal; and the `log_marginal_approx` pyrox reports for EP and posterior linearisation is the Laplace-type evidence at their mean, not the EP evidence with cavity normalisers.
+pyrox runs parallel EP (all sites at once, damped by $\rho = 0.5$) with Gauss–Hermite tilted moments. EP minimises a local forward KL, $\mathrm{KL}(\hat{p}_n \Vert q_n)$, so it covers mass rather than seeking a mode, and for classification its predictive probabilities are usually the best calibrated of the five. Two caveats: on a non-log-concave likelihood EP can cycle (with Student-t noise on the day with the misfiled reading it did settle, in 35 iterations), and `converged` is the only signal; and the `log_marginal_approx` pyrox reports for EP and posterior linearisation is by default the Laplace-type evidence at their mean; `ExpectationPropagation(evidence="ep")` reports EP's own evidence, with the cavity normalisers.
 ::::
 :::::
 

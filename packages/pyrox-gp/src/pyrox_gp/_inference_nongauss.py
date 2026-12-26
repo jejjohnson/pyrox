@@ -52,11 +52,13 @@ from argminax.solve import laplace_mode_covariance, site_fixed_point
 from gaussx_infer import (
     AbstractIntegrator,
     GaussHermiteIntegrator,
+    GaussianState,
     PredictionCache,
     SitePosterior,
     cavity_distribution,
     damped_natural_update,
     ep_tilted_moments,
+    moment_match,
     newton_update,
     predict_variance,
     site_log_evidence,
@@ -875,7 +877,9 @@ def _fit_cavity_sites(
     site at ``(0, precision_floor)``; every later one, inside
     `argminax.solve.site_fixed_point`, from the site posterior of the
     current sites (`gaussx_infer.site_posterior`). The evidence is
-    `gaussx_infer.site_log_evidence` at the posterior mean.
+    `gaussx_infer.site_log_evidence` at the posterior mean, of the
+    likelihood, or of the scaled EP sites for
+    ``ExpectationPropagation(evidence="ep")``.
 
     Stochastic marginal variances use one key for the whole fit, so the
     update is a fixed function of the sites and the stopping test can pass;
@@ -941,8 +945,14 @@ def _fit_cavity_sites(
     posterior = site_posterior(
         prior_mean, prior_cov, information, precision, solver=solver
     )
-    # ∑ₙ log p(yₙ ∣ mₙ) at the posterior mean
-    log_lik = _log_prob_per_point_factory(likelihood)(posterior.mean, site_data).sum()
+    if isinstance(strategy, ExpectationPropagation) and strategy.evidence == "ep":
+        variance = marginal_variance.cavity(posterior, prior_variance)
+        # ∑ₙ log c̃ₙ + bₙ mₙ − ½ λₙ mₙ², the scaled sites at the posterior mean
+        log_lik = strategy._scaled_sites(posterior, variance, likelihood, site_data)
+    else:
+        # ∑ₙ log p(yₙ ∣ mₙ) at the posterior mean
+        log_prob = _log_prob_per_point_factory(likelihood)
+        log_lik = log_prob(posterior.mean, site_data).sum()
     return ConditionedNonGaussGP(
         prior=prior,
         y=y,
@@ -1202,8 +1212,20 @@ class ExpectationPropagation(eqx.Module):
     cavities need the marginal variances at every iteration (one Cholesky
     with a dense solver, $N$ solves with an iterative one, ``num_probes``
     for the stochastic estimate), and
-    ``log_marginal_approx`` is the Laplace-type `gaussx_infer.site_log_evidence`
-    at the EP mean, not the EP evidence with the cavity normalisers.
+    ``log_marginal_approx`` is by default the Laplace-type
+    `gaussx_infer.site_log_evidence` at the EP mean. With ``evidence="ep"`` it
+    is EP's own evidence, from the cavity normalisers $\hat Z_n$:
+
+    $$
+    \log p(y) \approx \log \int p(f) \prod_n \tilde c_n
+        e^{b_n f_n - \frac12 \lambda_n f_n^2} df, \qquad
+    \tilde c_n = \frac{\hat Z_n}{\int \mathcal N(f; m^c_n, v^c_n)
+        e^{b_n f - \frac12 \lambda_n f^2} df}, \qquad
+    \hat Z_n = \int \mathcal N(f; m^c_n, v^c_n) p(y_n \mid f) df ,
+    $$
+
+    with $b = \lambda^{(1)}$ the site information. For a Gaussian likelihood it
+    is the exact evidence.
 
     Attributes:
         integrator: Cavity integrator. Default
@@ -1223,6 +1245,9 @@ class ExpectationPropagation(eqx.Module):
         adjoint: As in `PosteriorLinearization`.
         batch_size: As in `PosteriorLinearization`.
         estimator: As in `PosteriorLinearization`.
+        evidence: What ``log_marginal_approx`` reports: ``"laplace"`` (the
+            default), the Laplace-type evidence at the EP mean, or ``"ep"``,
+            EP's own evidence.
     """
 
     integrator: AbstractIntegrator = eqx.field(
@@ -1240,10 +1265,16 @@ class ExpectationPropagation(eqx.Module):
     adjoint: optx.AbstractAdjoint | None = None
     batch_size: int = eqx.field(static=True, default=32)
     estimator: _VarianceEstimator = eqx.field(static=True, default="auto")
+    evidence: Literal["laplace", "ep"] = eqx.field(static=True, default="laplace")
 
     def __check_init__(self) -> None:
         _require_gauss_hermite(self.integrator)
         _check_variance_options("ExpectationPropagation", self.variance, self.estimator)
+        if self.evidence not in ("laplace", "ep"):
+            raise ValueError(
+                "ExpectationPropagation: evidence must be 'laplace' or 'ep', got "
+                f"{self.evidence!r}."
+            )
 
     def _update(
         self,
@@ -1289,6 +1320,70 @@ class ExpectationPropagation(eqx.Module):
 
     def _step(self, sites: _SiteNaturals, args: PyTree) -> _SiteNaturals:
         return _cavity_step(self, sites, args)
+
+    def _scaled_sites(
+        self,
+        posterior: SitePosterior,
+        variance: Float[Array, " N"],
+        likelihood: Likelihood,
+        site_data: PyTree,
+    ) -> Float[Array, ""]:
+        r"""The log of the scaled sites at the posterior mean, summed over sites.
+
+        $$
+        \sum_n \log \tilde c_n + b_n m_n - \tfrac12 \lambda_n m_n^2, \qquad
+        \log \tilde c_n = \log \hat Z_n - \log \int \mathcal N(f; m^c_n, v^c_n)
+            e^{b_n f - \frac12 \lambda_n f^2} df
+        $$
+
+        The scaled sites are Gaussian in $f$, and `gaussx_infer.site_log_evidence`
+        is exact for such factors, so with this value in place of the
+        log-likelihood it returns the EP evidence, through any solver.
+
+        Args:
+            posterior: The `SitePosterior` of the fitted sites.
+            variance: Its marginal variances, as the cavities take them.
+            likelihood: The likelihood.
+            site_data: The per-site data of `_site_data`.
+
+        Returns:
+            The scalar sum.
+        """
+        information, precision = posterior.site_information, posterior.site_precision
+        log_prob_per_point = _log_prob_per_point_factory(likelihood)
+
+        def tilted_log_normaliser(
+            m_n: Float[Array, ""], v_n: Float[Array, ""], y_n: PyTree
+        ) -> Float[Array, ""]:
+            cavity = GaussianState(m_n[None], lx.DiagonalLinearOperator(v_n[None]))
+            return moment_match(
+                lambda f: log_prob_per_point(f, _one_site(y_n))[0],
+                cavity,
+                self.integrator,
+            ).log_Z
+
+        cav_mean, cav_var = cavity_distribution(
+            posterior.mean,
+            variance,
+            information,
+            precision,
+            precision_floor=self.precision_floor,
+        )
+        assert isinstance(cav_var, jax.Array)  # diagonal path in, diagonal out
+        # log Ẑₙ = log ∫ 𝒩(f; μ_cav,n, σ²_cav,n) p(yₙ ∣ f) df
+        log_tilted = jax.vmap(tilted_log_normaliser)(cav_mean, cav_var, site_data)
+        # log ∫ 𝒩(f; μ_cav,n, σ²_cav,n) exp(bₙ f − ½ λₙ f²) df, with r = b − λ μ_cav
+        residual = information - precision * cav_mean
+        shrink = 1.0 + precision * cav_var
+        log_site = (
+            0.5 * cav_var * residual**2 / shrink
+            - 0.5 * jnp.log(shrink)
+            + information * cav_mean
+            - 0.5 * precision * cav_mean**2
+        )
+        mean = posterior.mean
+        at_mean = information * mean - 0.5 * precision * mean**2
+        return jnp.sum(log_tilted - log_site + at_mean)
 
     def fit(
         self,
