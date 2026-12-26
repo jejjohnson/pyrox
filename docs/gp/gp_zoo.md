@@ -291,14 +291,14 @@ What does the GP do if we tell it that the scatter is 1 %? It believes it, and s
 
 {
   "figure": "coast",
-  "alt": "The cells per litre along 215 kilometres of beach on 13 August. With the Poisson likelihood the curve jumps between less than one and more than one hundred million from place to place. With the negative binomial and with the censored likelihood it is a smooth hill near one million from Naples to Sarasota that falls to less than one cell towards Clearwater, and the bottles scatter around it"
+  "alt": "The cells per litre along 215 kilometres of beach on 13 August. With the Poisson likelihood the curve jumps from bottle to bottle, and its error bars cover the entire chart, from one cell to more than one hundred million. With the negative binomial and with the censored likelihood it is a smooth hill near one million from Naples to Sarasota that falls to less than one cell towards Clearwater, and the bottles scatter around it"
 }
 :::
 
 Computed with the best settings of each likelihood. A slider moves through August.
 ::::
 
-The evidence chooses the largest size of the field that we allowed, a factor of $e^{403}$, and this map is worthless. We can repair it with one more line in the story. Let every bottle have its own patch, so its rate is $\mu_n \, u_n$, where $u_n$ is a random factor with the mean 1. For a gamma distribution with the variance $1 / \alpha$ we can do the integral over $u_n$, and the result is the {term}`negative binomial <Negative binomial>`:
+The Poisson likelihood doesn't allow bottles to scatter, so the field has to jump from one to the next. The evidence chooses a reach of 2 km along the coast, 3 km away from it and 3 days, and a few kilometres from a bottle this map knows nothing. We can repair it with one more line in the story. Let every bottle have its own patch, so its rate is $\mu_n \, u_n$, where $u_n$ is a random factor with the mean 1. For a gamma distribution with the variance $1 / \alpha$ we can do the integral over $u_n$, and the result is the {term}`negative binomial <Negative binomial>`:
 
 $$
 p(y_n \mid f_n) = \int p(y_n \mid \mu_n u) \, p(u) \, du = \frac{\Gamma(y_n + \alpha)}{\Gamma(\alpha) \, y_n!} \left( \frac{\alpha}{\alpha + \mu_n} \right)^{\alpha} \left( \frac{\mu_n}{\alpha + \mu_n} \right)^{y_n}
@@ -308,7 +308,7 @@ $$
 \mathbb{E}[y_n] = \mu_n, \qquad \mathrm{var}[y_n] = \mu_n + \frac{\mu_n^2}{\alpha}
 $$ (gp-zoo-eq-scatter)
 
-The first part of the variance is counting, the second part is patches. For large counts the second part wins, and the scatter is $1 / \sqrt{\alpha}$ times the mean, however long we count. Here the evidence finds $\alpha = 0.34$, so this is 170 % of the mean and not 1 %. The evidence is 698 nats higher than for Poisson. With 781 bottles this is as clear as it gets.
+The first part of the variance is counting, the second part is patches. For large counts the second part wins, and the scatter is $1 / \sqrt{\alpha}$ times the mean, however long we count. Here the evidence finds $\alpha = 0.34$, so this is 170 % of the mean and not 1 %. The evidence is 7,552 nats higher than for Poisson, and the field reaches 50 km again.
 
 :::{dropdown} Code: Poisson, and patches
 
@@ -744,7 +744,7 @@ Now we can answer the question from the beginning. We put a place on the beach e
 
 {
   "figure": "maps",
-  "alt": "Two maps of the chance that a bottle has at least 100,000 cells per litre, with a slider for the day. The left one from the counts has a dark orange band along the coast from Naples to Tampa Bay. The right one from the categories has the same band. From the yes or no it is similar, any cell at all reaches much further, and Poisson is orange nearly everywhere"
+  "alt": "Two maps of the chance that a bottle has at least 100,000 cells per litre, with a slider for the day. The left one from the counts has a dark orange band along the coast from Naples to Tampa Bay. The right one from the categories has the same band. From the yes or no it is similar, any cell at all reaches much further, and Poisson has only small orange spots around some of the bottles"
 }
 :::
 
@@ -775,7 +775,7 @@ All fits above have seen all bottles. So now we cut the coast into pieces of 40 
 
 {
   "figure": "hidden",
-  "alt": "On the left the score of nine methods on hidden pieces. The ordered category, the negative binomial, the logarithm of the count plus one, the censored likelihood and the softmax are close together near minus 1.2. The ten nearest bottles follow, then the nearest bottle and the base rate, and Poisson is far outside of the chart. On the right the chance that a method said against how often it came. Poisson says zero or one hundred percent, and both come true less than half of the time"
+  "alt": "On the left the score of nine methods on hidden pieces. The ordered category, the negative binomial, the logarithm of the count plus one, the censored likelihood and the softmax are close together near minus 1.2. The ten nearest bottles follow, then the nearest bottle and the base rate, and Poisson is far outside of the chart. On the right the chance that a method said against how often it came. Where Poisson says one hundred percent, it comes true less than half of the time"
 }
 :::
 
@@ -792,9 +792,9 @@ On the right, a good forecast lies on the dashed line. The lines on the left are
 | Only yes or no | — | 0.140 | **0.099** |
 | The ten nearest bottles, no GP | −1.26 | 0.156 | 0.119 |
 | Always the same chances | −1.55 | 0.247 | 0.224 |
-| Poisson | −18.79 | 0.449 | 0.484 |
+| Poisson | −6.87 | 0.310 | 0.243 |
 
-We expected that the full count would win, because it knows the most. It doesn't. The first five are the same within their errors, and even the plain yes or no is as good at its own question. The bottles are so patchy that the digits of the count don't help. **The one thing that matters is to allow for this scatter.** Poisson doesn't, and it is much worse than a forecast that always says the same.
+We expected that the full count would win, because it knows the most. It doesn't. The first five are the same within their errors, and even the plain yes or no is as good at its own question. The bottles are so patchy that the digits of the count don't help. **The one thing that matters is to allow for this scatter.** Poisson doesn't, and it is worse than a forecast that always says the same. When it says 80 % or more (99 % on average), it comes true 47 % of the time.
 
 The GP is better than the mean of the ten nearest bottles, but not by a lot. Hidden pieces are 40 km wide and the reach is about 50 km, so in the middle of a piece nobody knows much.
 
@@ -818,7 +818,7 @@ The likelihood itself costs nothing, it is $N$ small functions. What costs is th
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
 | [A1](#gp-zoo-a1), a smooth field | a current moves the bloom | hidden weeks are worse than hidden places | a kernel that moves with the water |
-| [A2](#gp-zoo-a2), the likelihood forgets a scatter | two readings from one place differ by more than the noise | the size of the field explodes, chances of 0 and 1 that don't come true | negative binomial, or an own error for every reading |
+| [A2](#gp-zoo-a2), the likelihood forgets a scatter | two readings from one place differ by more than the noise | the reach of the field shrinks to almost nothing, chances of 100 % that don't come true | negative binomial, or an own error for every reading |
 | [A2](#gp-zoo-a2), independent readings | the bottles of one boat share an error | error bars of totals that are too small | an offset for each boat or lab |
 | [A3](#gp-zoo-a3), places without a reason | people sample where fish die | a base rate that is too high | don't read the share of full bottles as a share of the sea. A model for where people go is outside of this page |
 | a limit that is the same for all | the lab changes its volume | a step in the map on that day | one limit or exposure per reading |
