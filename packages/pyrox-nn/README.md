@@ -313,7 +313,7 @@ features [0.07 1.03 0.13] [0.08 0.1  0.25]
  laplace [ 0.03  0.99 -1.44] [0.02 0.03 0.25]
 ```
 
-that is, for each route, the mean of $`f`$ at $`x = 0`$, 0.5 and 2 and its standard deviation. Inside the data all three come within 0.1 of $`\sin(0) = 0`$ and $`\sin(1.5) = 1.00`$. At $`x = 2`$ they part ways. The random-feature GP reverts towards its prior mean of zero, within two standard deviations of $`\sin(6) = -0.28`$. The Bayesian network and the Laplace posterior extrapolate the trend of the data to $`-0.83`$ and $`-1.44`$, and their standard deviations of 0.14 and 0.25 are far smaller than how far off they are, which is the known weakness of weight-space posteriors away from the data. The [kernel approximation](https://jejjohnson.github.io/pyrox/kernel-approximation/) and [random features as networks](https://jejjohnson.github.io/pyrox/rff-as-neural-networks/) tutorials go further with the feature layers.
+that is, for each route, the mean of $`f`$ at $`x = 0`$, 0.5 and 2 and its standard deviation. Inside the data all three come within 0.1 of $`\sin(0) = 0`$ and $`\sin(1.5) = 1.00`$. At $`x = 2`$ they part ways. The random-feature GP reverts towards its prior mean of zero, within two standard deviations of $`\sin(6) = -0.28`$. The Bayesian network and the Laplace posterior extrapolate the trend of the data to $`-0.83`$ and $`-1.44`$, and their standard deviations of 0.14 and 0.25 are far smaller than how far off they are, which is the known weakness of weight-space posteriors away from the data. The [priors made of waves](https://jejjohnson.github.io/pyrox/gp-features/) and [random features as networks](https://jejjohnson.github.io/pyrox/rff-as-neural-networks/) tutorials go further with the feature layers.
 
 ## 🗺️ A neural field in one call
 
@@ -378,7 +378,7 @@ The geonnax row lists 14 of the 31 deterministic names re-exported from geonnax;
 | # | Tutorial | What it shows |
 |---|---|---|
 | 1 | [SIREN](https://jejjohnson.github.io/pyrox/siren-inr/) | `SIREN` against a ReLU network in 1-D and 2-D, then `BayesianSIREN` with a calibrated prior and an ensemble of MAP fits |
-| 2 | [Kernel approximation](https://jejjohnson.github.io/pyrox/kernel-approximation/) | the random Fourier and cosine feature layers against their exact kernels |
+| 2 | [A prior made of waves](https://jejjohnson.github.io/pyrox/gp-features/) | random and fixed waves against the exact kernel, on a week of air pressure, and which layer draws which waves |
 | 3 | [Spectral kernel models](https://jejjohnson.github.io/pyrox/spectral-kernel-models/) | RBF, Matérn, Laplace and arc-cosine features as priors for Earth-system fields |
 | 4 | [Random features as neural networks](https://jejjohnson.github.io/pyrox/rff-as-neural-networks/) | random features fixed, learned and in an ensemble |
 | 5 | [Deep random feature expansions](https://jejjohnson.github.io/pyrox/deep-random-fourier-features/) | stacked spectral GPs with `DeepVSSGP` |
