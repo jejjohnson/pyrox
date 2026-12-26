@@ -221,6 +221,8 @@ project:
                   title: "9.4 RFF, SSGP and VSSGP"
                 - file: gp/gp_harmonics.md
                   title: "9.5 Truncated harmonics"
+                - file: gp/gp_local.md
+                  title: "9.6 Local GPs"
             - title: "10 · Because there is too much data"
               children:
                 - file: notebooks/ssm/sparse_markov_gp.ipynb

@@ -954,7 +954,7 @@ Each of the four forms has its own way to be simpler. What changes is the number
 | [9.3](#gp-ch9) | fewer neighbours | the neighbours $m$ |
 | [9.4](#gp-features) | fewer frequencies | the features $F$ or $J$ |
 | [9.5](#gp-harmonics) | a shorter memory | the harmonics $J$ |
-| [9.6](#gp-ch9) | many small maps instead of one | the size of a window |
+| [9.6](#gp-local) | many small maps instead of one | the size of a window |
 | [9.7](#gp-ch9) | few patterns, and few neighbours for the rest | $M$ and $m$ |
 
 (gp-lowrank-reference)=
