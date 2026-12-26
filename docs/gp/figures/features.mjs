@@ -65,7 +65,7 @@ const spaced = (box) => { const g = make("div", box, "group"); g.style.margin = 
 const choose = (box, entries, first, act) => { const g = spaced(box), all = entries.map(([k, w]) => [k, button(g, w, () => set(k))]); const set = (k) => { all.forEach(([q, b]) => b.setAttribute("aria-pressed", q === k)); act(k); }; return () => set(first); };
 // The figures of the page on priors made of waves. `DATA` is written by draw.py.
 // ---- the North Pacific, 180 to 120° W, 22 to 60° N; size, reach and noise are the first guesses
-const [WEST, EAST, SOUTH, NORTH] = [-180, -120, 22, 60], MEAN = DATA.mean, RAD = Math.PI / 180, SIZE = 12, REACH = 1100, NOISE = 1;
+const [WEST, EAST, SOUTH, NORTH] = [-180, -120, 22, 60], MEAN = DATA.mean, RAD = Math.PI / 180, REACH = 1100, NOISE = 1;
 const LAT = Float32Array.from(unpack(DATA.lat, Uint16Array), (v) => v / 1000 + 22), LON = Float32Array.from(unpack(DATA.lon, Uint16Array), (v) => v / 1000 - 180), HPA = Float32Array.from(unpack(DATA.p, Uint16Array), (v) => v / 10 + 900), WHEN = unpack(DATA.h, Uint8Array);
 const hex = (name) => { const h = ink(name).replace("#", ""); return [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16)); };
 const mix = (a, b, t) => a.map((v, k) => Math.round(v + (b[k] - v) * clamp(t, 0, 1)));
