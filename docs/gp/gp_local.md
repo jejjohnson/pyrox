@@ -14,12 +14,6 @@ If the table of all readings is too big, we can cut the map into windows and sol
 
 +++
 
-:::{admonition} This is a draft, to judge the format
-:class: warning
-
-The links to the other pages of chapter 9 don't work yet, because these are drafts too. The equations, the readings and the code that is marked "today" or "user" are real, and we ran it. The figures are computed from the real readings, with a first fit for the settings. The one figure in a dashed frame marked **FILLER** shows invented numbers, and ▢▢ stands for a result that we don't have yet. The last block of code uses a class that [has to be built first](#gp-local-build).
-:::
-
 (gp-local-problem)=
 ## The problem
 
@@ -124,7 +118,7 @@ $$ (gp-local-eq-reading)
 :::
 
 :::{aside}
-**A2 breaks** along a track. The height of the water between two cracks is interpolated, so readings next to each other share the same error.
+**A2 breaks** along a pass. The height of the water between two cracks is interpolated, so readings next to each other share the same error. We come back to this [at the end](#gp-local-shared).
 :::
 
 :::{prf:assumption} What is far away has nothing to add
@@ -231,7 +225,7 @@ $$
 \tilde{k}(\vect{x}, \vect{x}') = \begin{cases} k(\vect{x}, \vect{x}') & \text{same window} \\ 0 & \text{else} \end{cases}
 $$ (gp-local-eq-blocks)
 
-It is a strange prior. It says that the ice in one window knows nothing about the ice in the next one. But it is a valid one, so we can measure how far it is from the prior that we meant, [as on the other pages](#gp-lowrank-step-6). The table $\tilde{\mat{A}}$ has blocks on the diagonal and zeros elsewhere, and the {term}`Kullback–Leibler divergence <Kullback–Leibler divergence>` becomes very simple:
+It is a strange prior. It says that the ice in one window knows nothing about the ice in the next one. But it is a valid one, so we can measure how far it is from the prior that we meant, [as on the other pages](#gp-ch9). The table $\tilde{\mat{A}}$ has blocks on the diagonal and zeros elsewhere, and the {term}`Kullback–Leibler divergence <Kullback–Leibler divergence>` becomes very simple:
 
 $$
 \mathrm{KL}(p \Vert \tilde{p}) = \frac{1}{2} \left( \sum_{j=1}^{J} \log \vert \mat{A}_{jj} \vert - \log \vert \mat{A} \vert \right)
@@ -249,11 +243,11 @@ The windows are bad at the border because they can't see behind it. So let them.
 | Borrowed, $h$ | Readings per window | Off from the exact map | Step at the borders | Time for the patch |
 |--:|--:|--:|--:|--:|
 | 0 km | 1,447 | 0.56 cm | 1.94 cm | 4 s |
-| 25 km | 2,022 | 0.21 cm | 0.70 cm | 6 s |
-| 50 km | 2,683 | 0.18 cm | 0.48 cm | 9 s |
-| 100 km | 4,227 | 0.09 cm | 0.37 cm | 18 s |
-| 150 km | 6,141 | 0.03 cm | 0.31 cm | 35 s |
-| Everything | 13,027 | 0 | 0.30 cm | 18 s |
+| 25 km | 2,022 | 0.21 cm | 0.70 cm | 7 s |
+| 50 km | 2,683 | 0.18 cm | 0.48 cm | 11 s |
+| 100 km | 4,227 | 0.09 cm | 0.37 cm | 22 s |
+| 150 km | 6,141 | 0.03 cm | 0.31 cm | 44 s |
+| Everything | 13,027 | 0 | 0.30 cm | 19 s |
 
 The step in the last row is what we see between two pixels of the exact map anyway. The error bar of the exact map is 0.88 cm. So with $h = 50$ km, a quarter of the reach, we are off by a fifth of an error bar. This $h$ is the number that controls the error on this page.
 
@@ -406,7 +400,7 @@ $$
 \hat{\gvect{\theta}}_j = \operatorname*{arg\,max}_{\gvect{\theta}_j} \; \log \mathcal{N}(\vect{y}_j; \vect{0}, \mat{A}_{jj}(\gvect{\theta}_j)) + \log p(\gvect{\theta}_j)
 $$ (gp-local-eq-fit)
 
-We did this for the whole Arctic, with 293 windows of 200 km. For this draft each one only used 450 random readings for the fit, and a weak prior on the settings.
+We did this for the whole Arctic, with 293 windows of 200 km. Each one only used 450 random readings for the fit, and a weak prior on the settings.
 
 ::::{figure}
 :label: fig-gp-local-settings
@@ -455,7 +449,7 @@ Now we can make the whole map. Every window borrows 50 km:
 }
 :::
 
-The whole Arctic on 1 March 2019, with 293 windows. It took 47 seconds on four cores, together with the fits. In the view with the cut borders, look for the squares in the old ice.
+The whole Arctic on 1 March 2019, with 293 windows. It took one minute on four cores, together with the fits. In the view with the cut borders, look for the squares in the old ice.
 ::::
 
 At the borders between two windows the typical step is 1.0 cm, and everywhere else it is 0.5 cm between two pixels. This is fine. But one in twenty is larger than 5 cm, and the worst one is 13 cm. In the patch, where all windows had the same settings, 50 km were enough. **With different settings the windows can disagree even if they read the same data**, and no amount of borrowing repairs this.
@@ -551,20 +545,21 @@ Compare the last column with its last row. Nobody can know more than all the rea
 :::{dropdown} Code: the committees
 
 ```python
-# user
-# 1/ṽ = Σ_j β_j / v_j + (1 − Σ_j β_j) / σ_f²  and  μ̃ = ṽ Σ_j β_j μ_j / v_j
-# (J, G), (J, G), (J, G) → (G,), (G,)
-def committee(means, variances, beta):
-    prior = theta["size"] ** 2
-    total = (beta / variances).sum(axis=0) + (1 - beta.sum(axis=0)) / prior
-    return (beta * means / variances).sum(axis=0) / total, 1 / total
-
+import gaussx_infer as gi
 
 # every reading in one window only: `borrow = 0` above gives these means and variances
-one_vote = jnp.ones_like(variances)
-gained = 0.5 * jnp.log(theta["size"] ** 2 / variances)
-mean, var = committee(means, variances, one_vote)  # committee
-mean, var = committee(means, variances, gained)  # weighted committee
+prior = theta["size"] ** 2
+
+# today (gaussx-infer, from the release after 0.11.2)
+# 1/ṽ = Σ_j β_j / v_j + (1 − Σ_j β_j) / σ_f²  and  μ̃ = ṽ Σ_j β_j μ_j / v_j
+# (J, G), (J, G) → (G,), (G,)
+mean, var = gi.combine_experts(means, variances, prior, rule="committee")
+mean, var = gi.combine_experts(means, variances, prior, rule="robust_committee")
+
+# today (gaussx-infer, from the release after 0.11.2)
+# μ̃ = cᵀ M⁻¹ μ  and  ṽ = σ_f² − cᵀ M⁻¹ c
+# M = Cov[μ]: (G, J, J), c = Cov[μ, f]: (J, G)
+mean, var = gi.nested_experts(means, M, c, prior)
 ```
 :::
 
@@ -633,7 +628,7 @@ If you need totals or samples, there are models that stay close to the windows a
   $$ (gp-local-eq-sum)
 
   This is one kernel, and it is valid for all settings. But the windows are now connected through the readings where they overlap, so we can't solve them one by one any more. We get one large table with many zeros instead.
-- **Neighbours in one fixed order**, [9.3](#gp-vecchia). There each reading listens only to some of those before it. This order is what makes it consistent, and it is what a local GP doesn't have.
+- **Neighbours in one fixed order**, [9.3](#gp-ch9). There each reading listens only to some of those before it. This order is what makes it consistent, and it is what a local GP doesn't have.
 :::
 
 (gp-local-forms)=
@@ -650,54 +645,99 @@ Nothing here asked how a window is solved. A window is a small problem, so we ta
 
 In all four rows we compute a bit more than we need, and then we throw the edge away. The edge has to be about as wide as the reach. In the state-space form we can even avoid it, because the state at the border knows all we need from the other side. There the windows are only a way to use many cores, and the answer stays exact. It is the only form with this gift.
 
-(gp-local-build)=
-## What has to be built first
+(gp-local-library)=
+## The same with pyrox
 
-There is no local GP in pyrox-gp, and no experts in gaussx either. The code on this page is written out by hand, and it is short. What is missing is mostly the work around it:
+By now the code by hand is a page long, and most of it is about seats, masks and weights. `LocalGP` in pyrox-gp does this work, and it gives the same two maps as the code above, to seven digits. `Windows` says who reads what, and `LocalGP` holds the settings, one set for all or one per window:
 
-| Piece | Today | To build |
-|:--|:--|:--|
-| Where the windows are | `SpatialPatcher` in geotoolz cuts rasters into overlapping patches and puts them together | the same for scattered readings, or a thin adapter |
-| A GP in each window | `GPPrior` for one, and `jax.vmap` | windows of different sizes: empty seats, and a mask |
-| Own settings per window | — | fit all windows at once, with a prior that connects neighbours |
-| Cut and fade | — | the weights and [Eq. %s](#gp-local-eq-fade) |
-| Experts | — | [Eq. %s](#gp-local-eq-committee) and [Eq. %s](#gp-local-eq-nested), in gaussx-infer, since they only need Gaussians |
-| Joint samples | — | not offered, with an error that says why |
-
-:::{dropdown} Code: a sketch, this does not run yet
+:::{dropdown} Code: windows, both maps, and own settings
 
 ```python
-# Shapes: N readings, J windows, G places
+import jax.random as jr
+import pyrox_gp as px
 
-# today (geotoolz-patcher)
-# which windows there are, and how far each one borrows
-patcher = ...  # a SpatialPatcher that works on scattered readings, not only on rasters
+# Shapes: N = 13,027 readings, J = 9 windows, G = 3,600 places
 
-# proposed (pyrox-gp)
-# one GP for each window, with settings of its own
-local = pgp.LocalGP(kernel=pgp.Matern(nu=1.5), windows=patcher, seats=3_000)
+# today (pyrox-gp)
+# which readings each window sees: its square, and 50 km around it. `min_count`
+# leaves out the windows next to the patch, which only have the ones in their margin
+# index and known: (J, n), n = readings in the fullest window
+windows = px.Windows.tile(
+    X[:, :2], 200.0, margin=50.0, key=jr.key(0), origin=jnp.zeros(2), min_count=700
+)
 
-# proposed (pyrox-gp)
-# argmax_θj log p(y_j ∣ θ_j) for all j at once,
-# with a prior that ties θ_j to its neighbours
-# θ: (J, 4)
-fitted = local.fit(X, y, tie=0.5)
+# today (pyrox-gp)
+# μ_j and v_j for all windows, with one setting
+unscaled = kl.Matern(variance=theta["size"] ** 2, lengthscale=scales, nu=1.5)
+local = px.LocalGP(
+    unscaled, X, windows, noise_var=theta["noise"] ** 2, loc=height.mean()
+)
 
-# proposed (pyrox-gp)
-# μ̃(x) and ṽ(x), one place at a time
+# today (pyrox-gp)
+# μ̃(x) and ṽ(x), one place at a time, cut or faded
 # → (G,), (G,)
-mean, variance = fitted.predict(grid, combine="fade")
+cut, cut_var = local.predict(height, grid, fade=0.0)
+faded, faded_var = local.predict(height, grid)
 
-# proposed (pyrox-gp)
-# not offered, on purpose: there is no joint covariance to draw from
-fitted.sample(key)  # raises, and says why
+# today (pyrox-gp)
+# θ_j = argmax log p(y_j ∣ θ_j) + log p(θ_j), and then smooth over the map
+own = local.fit(height, max_readings=450).smooth_settings(reach=200.0)
+mean, variance = own.predict(height, grid)
 ```
 :::
 
-(gp-local-result)=
-## What we get
+| You want | You call |
+|:--|:--|
+| Which readings each window sees | [`Windows.tile`](xref:api#pyrox_gp.Windows) |
+| The map, cut (`fade=0`) or faded | [`LocalGP.predict`](xref:api#pyrox_gp.LocalGP) |
+| Own settings, with a prior that holds them together | `LocalGP.fit`, then `smooth_settings` |
+| What each window says about every place | `LocalGP.predict_windows` |
+| One answer from many experts | `combine_experts` and `nested_experts` in gaussx |
+| Joint samples | nothing: `LocalGP.sample` raises an error that says why ([Step 7](#gp-local-step-7)) |
 
-The question that is left is the real one. Does the freedom of the windows pay? In the patch we compared with the exact answer of **one** model, and there the windows can only lose. Against real readings they could win, because the one model is wrong too.
+The kernel is any kernel of pyrox-gp or kernellib. The solver of a window is dense, and you can pass another one, for example [conjugate gradients](#gp-cg) for very full windows.
+
+(gp-local-test)=
+## Can we trust it?
+
+In the patch we compared with the exact answer of **one** model, and there the windows can only lose. Against real readings they could win, because the one model is wrong too. So does the freedom of the windows pay?
+
+We hide one satellite, map the ice from the other two, and predict what the hidden one saw on the middle day. All settings are fitted without it. If we only hid single readings, then the ones next to them on the same pass would give the answer away. We do this for the three satellites in five periods of the winter, so we have 15 runs and 62,142 hidden readings. (Another 26,018 are too far from what the other two saw, most of them close to the pole, where only CryoSat-2 comes. We leave them out.) And we ask a simple rival too: the plain mean of all readings within 100 km, with their spread as the bar.
+
+A single reading is mostly noise, so all methods miss it by about 9.5 cm. We see more if we first average the hidden readings over squares of 50 km:
+
+| | Error, noise as in [A2](#gp-local-a2) | Error, with a shared part |
+|:--|--:|--:|
+| Plain mean within 100 km | 5.13 cm | 5.13 cm |
+| One setting, faded | 5.22 cm | 5.05 cm |
+| One setting, weighted committee | 5.25 cm | 5.05 cm |
+| Own settings, cut | 5.19 cm | 5.05 cm |
+| Own settings, faded | 5.16 cm | 5.03 cm |
+| Own settings, smoothed over the map, faded | 5.11 cm | **5.00 cm** |
+
+Look at the first column. After all this work, no Gaussian process on this page is clearly better than a plain mean. We didn't expect this, and there is a reason for it.
+
+(gp-local-shared)=
+### The readings of one pass are wrong together
+
+[A2](#gp-local-a2) says that each reading has a new error. But the satellite measures the ice **against the water**, and there is only water where the ice has a crack. Between two cracks the height of the water is a guess, and all readings there have the same wrong guess. So a whole piece of a pass is too high, and the pass next to it is not.
+
+What does the GP do with this? It has to explain it with something. The noise can't do it, because the noise has no memory. So it bends the ice: it finds a short reach of 95 km and a memory of only 7 days, and it draws bumps that belong to the satellite. The plain mean has no such idea, and it averages over many passes.
+
+We can tell the model about it. Let's add an error that the readings of the same satellite on the same day share, if they are close to each other:
+
+$$
+\op{Cov}[y_n, y_m] = k(\vect{x}_n, \vect{x}_m) + \sigma_\varepsilon^2 \, \delta_{nm} + \begin{cases} \sigma_c^2 \exp(-d_{nm} / \ell_c) & \text{same satellite, same day} \\ 0 & \text{else} \end{cases}
+$$ (gp-local-eq-shared)
+
+It goes into $\mat{A}_{jj}$ but not into $\vect{k}_{*j}$, since we don't want it in the map. This is the trick of [3.4](#gp-sums): a sum of parts, and then we only ask for one of them. The fit, for the whole Arctic with one setting (the middle of the 15 runs):
+
+| | Size $\sigma_f$ | Reach $\ell$ | Memory $\tau$ | Noise $\sigma_\varepsilon$ | Shared error $\sigma_c$, over $\ell_c$ |
+|:--|--:|--:|--:|--:|--:|
+| Noise as in A2 | 7.7 cm | 95 km | 7 days | 9.1 cm | — |
+| With a shared part | 7.6 cm | 260 km | 34 days | 7.2 cm | 6.8 cm, 10 km |
+
+The ice is now nearly three times as smooth, and it remembers for a month and not for a week. This makes more sense for ice in the middle of the winter. And in the second column of the first table every way is now ahead of the plain mean. The best one wins in 14 of the 15 runs. The others are just at the edge of what we can tell with five periods.
 
 ::::{figure}
 :label: fig-gp-local-trust
@@ -707,26 +747,29 @@ The question that is left is the real one. Does the freedom of the windows pay? 
 
 {
   "figure": "trust",
-  "alt": "Filler: typical error at hidden readings in five regions of the Arctic, for one setting everywhere, cut windows and faded windows"
+  "alt": "Five ways to map the ice, compared with a plain mean at the hidden satellite. With noise that is new in every reading, all five are within their error bars of the plain mean. With an error shared along a pass, all five are 0.09 to 0.15 cm better. In the score, one setting for all loses 0.09 nats per reading, and own settings are equal to the plain mean. By region, the windows are ahead in the thick ice, 6.7 against 7.4 cm"
 }
 :::
 
-**FILLER.** The error on hidden readings, region by region. We expect that the windows help most in the old ice.
+What we win over the plain mean. Go to "By region" to see where it comes from: it is nearly all in the thick ice. And in "Score" there is a large gap between one setting and own settings.
 ::::
 
-(gp-local-test)=
-### Can we trust it?
+But the win is small, 0.15 cm out of 5. Averaging a lot of noisy readings is most of the work, and a plain mean can do this too.
 
-We hide one satellite at a time and predict what it saw. If we only hide single readings, then the ones next to them on the same track give the answer away. We also look at the places close to a border on their own, because this is where a local GP should fail first.
+### What the own settings are good for
 
-| On hidden tracks | Typical error, cm | Inside the 95 % bar | Largest step at a border, cm |
-|:--|--:|--:|--:|
-| The mean of all readings within 100 km | ▢▢ | ▢▢ % | — |
-| One setting, windows faded | ▢▢ | ▢▢ % | ▢▢ |
-| Own settings, cut | ▢▢ | ▢▢ % | 13 |
-| Own settings, faded | ▢▢ | ▢▢ % | ▢▢ |
-| Own settings, smoothed over the map, faded | ▢▢ | ▢▢ % | ▢▢ |
-| Weighted committee | ▢▢ | ▢▢ % | — |
+They hardly change the map. One setting and own settings are 0.02 cm apart if both are faded. They change **the bar**:
+
+| Hidden readings inside the 95 % bar | One setting | Own settings |
+|:--|--:|--:|
+| Thick ice | 89 % | 95 % |
+| Within 150 km of the thick ice | 91 % | 95 % |
+| Thin ice | 97 % | 95 % |
+| Everywhere | 95 % | 95 % |
+
+This is with the shared error, faded. The last row looks perfect for both, and it hides the problem. One setting is too sure in the rough ice, and too careful in the flat one, and in the mean this cancels. In the score this is 0.09 nats for each reading, which is a lot more than all the rest on this page. So look at the bars region by region.
+
+And the seams? The hidden readings within 10 km of a border are not worse than the ones in the middle of a window. For the steps we compare what two neighbours say at their common border. With own settings, one in twenty is above 3.3 cm. If we smooth the settings over the map (200 km, [Step 5](#gp-local-step-5)), then this goes down to 2.3 cm, as with one setting for all, and the error is the lowest. We pay for it with bars that are a bit too small in the thick ice, 92 % and not 95. It is the cheapest repair of the seams that we found.
 
 (gp-local-cost)=
 ## What it costs
@@ -737,11 +780,11 @@ For $N$ readings, $J$ windows with $N_j$ readings each, and $G$ places:
 |:--|--:|--:|--:|
 | Solve | $N^3 / 3$ | $\sum_j N_j^3 / 3$ | $\sum_j N_j^3 / 3$ |
 | Mean and bar on the map | $N^2 G$ | $\sum_j N_j^2 G_j$ | $N^2 G$ |
-| To keep at one time | $N^2$ | $N_j^2$ | $N_j^2$ and more |
+| To keep at one time | $N^2$ | $N_j^2$ | $N_j^2$ and $N G$ |
 | Solve, whole Arctic | $1.8 \cdot 10^{15}$ | $7.6 \cdot 10^{11}$ | $7.6 \cdot 10^{11}$ or less |
-| To keep, whole Arctic | 246 GB | 0.17 GB | ▢▢ |
+| To keep, whole Arctic | 246 GB | 0.17 GB | 40 GB, or in pieces |
 
-The whole Arctic is with $h = 50$ km, where the fullest of the 293 windows has 4,618 readings. The solve is 2,350 times less work. For the map in this draft we stopped at 3,000 readings per window.
+The whole Arctic is with $h = 50$ km, where the fullest of the 293 windows has 4,618 readings. The solve is 2,350 times less work. The 40 GB are the weights of all experts for the 28,707 pixels of the map. For the map of Step 5 we stopped at 3,000 readings per window.
 
 (gp-local-breaks)=
 ## When the assumptions break
@@ -749,8 +792,8 @@ The whole Arctic is with $h = 50$ km, where the fullest of the 293 windows has 4
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
 | [A1](#gp-local-a1), the same ice in a window | the border of the old ice goes through it | large steps to all sides | smaller windows there |
-| [A2](#gp-local-a2), independent noise | errors that follow a track | stripes along the tracks, and a reach that is too short | an offset for each track, as in [3.4](#gp-sums) |
-| [A3](#gp-local-a3), the far ones add nothing | few or very noisy readings | steps that don't go away | borrow more, or first take out the broad part with [inducing points](#gp-lowrank) and make only the rest local, which is the idea of [9.7](#gp-fullscale) |
+| [A2](#gp-local-a2), independent noise | errors that follow a track | stripes along the passes, and a reach that is too short | an error that the readings of a pass [share](#gp-local-shared) |
+| [A3](#gp-local-a3), the far ones add nothing | few or very noisy readings | steps that don't go away | borrow more, or first take out the broad part with [inducing points](#gp-ch9) and make only the rest local, which is the idea of [9.7](#gp-ch9) |
 | [A4](#gp-local-a4), experts know different things | windows that borrow | bars that are too narrow | nested kriging, or fade |
 
 (gp-local-which)=
@@ -762,13 +805,13 @@ The whole Arctic is with $h = 50$ km, where the fullest of the 293 windows has 4
 | The field changes its character over the map | windows with their own settings (this page) |
 | You need a map with a bar for each pixel, very fast | windows, borrow a quarter to a half of the reach, then fade |
 | The readings are spread over many computers and can't move | experts, with the weighted committee, and check its bars |
-| You need totals, samples or a score | [9.3](#gp-vecchia), or another page of this chapter with one proper prior |
+| You need totals, samples or a score | [9.3](#gp-ch9), or another page of this chapter with one proper prior |
 | A long time series | [the state-space form](#gp-state-space), which is exact |
 
 (gp-local-end)=
 ## What to take away
 
-A local GP is the easiest way to get around a table that is too big. We make many small tables, and each one is a normal Gaussian process with nothing new in it. If the windows borrow some readings from their neighbours, then the map is close to the exact one. And the windows can have their own settings, which one stationary model can't do.
+A local GP is the easiest way to get around a table that is too big. We make many small tables, and each one is a normal Gaussian process with nothing new in it. If the windows borrow some readings from their neighbours, then the map is close to the exact one. And the windows can have their own settings, which one stationary model can't do. On our ice this didn't make the map much better, but it made the error bars honest in the thick ice and in the thin ice.
 
 What we lose is the whole. The map is a collection of answers, one for each place, and together they are not a probability for the Arctic. For a picture this doesn't matter. For the total amount of ice it does. So first ask what the map is for, and then decide if you may cut it.
 
@@ -800,5 +843,6 @@ Nested kriging
 | $w_j(\vect{x})$ | weight of window $j$ at a place, all add up to 1 | — |
 | $\beta_j$ | vote of expert $j$ | — |
 | $\gvect{\mu}$, $\mat{M}$, $\vect{c}$ | means of the experts, their covariance, their covariance with the ice at a place | $J$, $J \times J$, $J$ |
+| $\sigma_c$, $\ell_c$ | size and reach of the error that a pass shares | cm, km |
 | $\gvect{\theta}_j$ | settings of window $j$: size, reach, memory, noise | 4 |
 ::::
