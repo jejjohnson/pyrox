@@ -570,7 +570,7 @@ def error_bar(a):
 
 # → (365,)
 bars = error_bar(morning)
-print(warming[181:212].mean(), 1.96 * bars.mean())  # July: 0.36 °C, ± 0.16 °C
+print(warming[181:212].mean(), 1.96 * bars.mean())  # July: 0.35 °C, ± 0.16 °C
 ```
 :::
 
@@ -594,7 +594,7 @@ Two weeks from the run on the whole year. The three curves add up to the reading
 
 | Mean warming from 06:30 to 13:30 | Days | Day part, °C | Difference of the readings, °C |
 |:--|--:|--:|--:|
-| July | 31 | 0.36 | 0.39 |
+| July | 31 | 0.35 | 0.39 |
 | December | 31 | 0.05 | 0.01 |
 | Wind below 3 m/s | 81 | 0.33 | 0.35 |
 | 3 to 5 m/s | 88 | 0.25 | 0.28 |
@@ -693,7 +693,7 @@ What do we learn from this?
 | To keep, filter only | $N^2$ | $D^2$ |
 | To keep, for the way back | $N^2$ | $K D^2$ |
 | To keep, one year at 10 minutes | 21.8 GB | 0.52 GB per covariance, and we keep three |
-| Time, one year, once forward and once back | not tried | 3.1 s |
+| Time, one year, once forward and once back | not tried | 3.2 s |
 
 The time is from a small cloud machine without a GPU, after the first call. The fit of the settings needs a few hundred of these passes with their slopes, and it took some minutes per start. The price of a better prior is in $D^3$: ten harmonics instead of four make $D = 71$, and this is around 8 times as much work.
 
