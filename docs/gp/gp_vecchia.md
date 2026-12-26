@@ -503,7 +503,7 @@ These are the nats that we lose on our patch, computed with the spread out order
 |:--|:--|:--|
 | The score | $N$ small systems, done | a sparse factor, or CG and probes |
 | Neighbours you need | more | fewer |
-| Readings that are not Gaussian (counts, yes or no) | no | yes, with [Laplace](#gp-ch11) |
+| Readings that are not Gaussian (counts, yes or no) | no | yes, with [Laplace](#gp-laplace) |
 | Use it when | the noise is small, or $N$ is very large | the noise is large, or two dimensions |
 
 On this page we stay with the readings, because it is the simpler one, and we pay with a larger $m$.

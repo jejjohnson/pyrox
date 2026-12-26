@@ -760,7 +760,7 @@ The chance for one bottle, on every third day. "Any cell at all" is another ques
 
 **About half of the beach**, from Naples to the mouth of Tampa Bay, and the four likelihoods agree. Even the yes or no gives the same answer, as long as we ask it the question that it was made for.
 
-The first column is our judge. It takes the same settings and draws from the true posterior with {term}`elliptical slice sampling <Elliptical slice sampling>` [@murray2010elliptical], started at Laplace's Gaussian. Laplace is never more than 5 km off. For single places the chances differ by 0.005 to 0.02 on average, and by 0.14 in the worst case, for the negative binomial. [11.3](#gp-ch11) shows why.
+The first column is our judge. It takes the same settings and draws from the true posterior with {term}`elliptical slice sampling <Elliptical slice sampling>` [@murray2010elliptical], started at Laplace's Gaussian. Laplace is never more than 5 km off. For single places the chances differ by 0.005 to 0.02 on average, and by 0.14 in the worst case, for the negative binomial. [11.3](#gp-laplace-solved) shows why.
 
 (gp-zoo-test)=
 ### Running example: Hide pieces of the coast
@@ -854,7 +854,7 @@ All the other pages take a likelihood from this one and ask how to get the poste
 |:--|:--|
 | **11.1, this page** | which likelihood belongs to which reading |
 | [11.2](#gp-sites) | replaces each reading by a Gaussian one, a site, so that we can do regression again |
-| [11.3](#gp-ch11) | chooses the sites at the highest point of the posterior: Newton, Laplace and relatives |
+| [11.3](#gp-laplace) | chooses the sites at the highest point of the posterior: Newton, Laplace and relatives |
 | [11.4](#gp-ch11) | chooses them so that the mean and the variance of each reading are right: expectation propagation |
 | [11.5](#gp-ch11) | chooses them so that a bound is as high as possible: variational inference |
 | [11.6](#gp-ch11) | puts the sites into the fast forms, a sparse precision or a Kalman smoother |

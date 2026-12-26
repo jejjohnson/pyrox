@@ -26,7 +26,7 @@ $$
 p(\vect{f} \mid \vect{y}) \propto \mathcal{N}(\vect{f} \mid \gvect{\mu}, \mat{K}) \prod_{n=1}^{N} p(y_n \mid f_n)
 $$ (gp-sites-eq-posterior)
 
-If each factor were Gaussian in $f_n$, then the product would be Gaussian and we could solve it with one matrix. So this page has two questions. **What does it mean to replace a factor by a Gaussian one? And how do we compute the averages that we need for this?** How to choose the *best* replacement is the subject of [11.3 to 11.5](#gp-ch11). Here one simple recipe is enough.
+If each factor were Gaussian in $f_n$, then the product would be Gaussian and we could solve it with one matrix. So this page has two questions. **What does it mean to replace a factor by a Gaussian one? And how do we compute the averages that we need for this?** How to choose the *best* replacement is the subject of [11.3](#gp-laplace) to [11.5](#gp-ch11). Here one simple recipe is enough.
 
 ### Running example: How strong, but not where to
 
@@ -260,7 +260,7 @@ $$
 \lambda = \frac{1}{30.8} - \frac{1}{9} = -0.08
 $$ (gp-sites-eq-negative)
 
-**Numbers check.** On a thin ring with the radius $r$ each part has the variance $r^2 / 2$, and $8^2 / 2 = 32$ ✓. So a negative precision isn't a bug. It is the honest description of a surprise. But there is no made-up reading with a negative error bar, and many programs break if one appears, `site_posterior` too. For yes or no and for Poisson counts it can't happen, because their log likelihood bends down everywhere. For [Student-t noise](#gp-zoo-step-6) it does. [11.3 and 11.4](#gp-ch11) come back to this.
+**Numbers check.** On a thin ring with the radius $r$ each part has the variance $r^2 / 2$, and $8^2 / 2 = 32$ ✓. So a negative precision isn't a bug. It is the honest description of a surprise. But there is no made-up reading with a negative error bar, and many programs break if one appears, `site_posterior` too. For yes or no and for Poisson counts it can't happen, because their log likelihood bends down everywhere. For [Student-t noise](#gp-zoo-step-6) it does. [11.3](#gp-laplace-step-4) and [11.4](#gp-ch11) come back to this.
 
 (gp-sites-step-2)=
 ### Step 2: Regression on given sites
@@ -609,7 +609,7 @@ Uses [A3](#gp-sites-a3).
 
 Now we have everything. The buoys give the first Gaussian for each reading. From this we make $N$ sites, and we solve one regression.
 
-But after this we know more. The sites were made for the old Gaussians, and the new ones are narrower and in another place. So we make new sites and solve again. Like the sailor, whose entry gets better when we learn the direction. In later rounds we don't take the new lines as they are, because otherwise the speeds with two possible directions jump to and fro. We take the mean of the old and the new line, weighted with their precisions. (The usual damping takes the mean of the matrices $\gmat{\Lambda}_n$. Then a speed would no longer be one plain reading, but several.) If we do this until nothing changes, it is called iterated posterior linearisation, and [11.3](#gp-ch11) has it.
+But after this we know more. The sites were made for the old Gaussians, and the new ones are narrower and in another place. So we make new sites and solve again. Like the sailor, whose entry gets better when we learn the direction. In later rounds we don't take the new lines as they are, because otherwise the speeds with two possible directions jump to and fro. We take the mean of the old and the new line, weighted with their precisions. (The usual damping takes the mean of the matrices $\gmat{\Lambda}_n$. Then a speed would no longer be one plain reading, but several.) If we do this until nothing changes, it is called iterated posterior linearisation, and [11.3](#gp-laplace-step-6) has it.
 
 **How many rounds?** To find out, we need the truth. For three pieces of two days (186 to 211 speeds) we have drawn from the exact posterior, with a sampler that brings in the likelihood slowly, so that it can end on both sides of a ring. Four runs agree to about 0.07 m/s.
 
@@ -762,7 +762,7 @@ Making the sites is cheap, and it runs in parallel. The regression costs what it
 | [A2](#gp-sites-a2), the instrument | rain, currents | a shift against the buoys | an offset, or $\sigma$ from the data |
 | [A3](#gp-sites-a3), one hump | the mean is smaller than its error bar | the score falls below that of the prior, sites change from round to round | only one round, leave these readings out, or sample |
 | a smooth $h$ | corners and steps inside of the bump | the average changes with the order of the rule | do it in two dimensions with a fine grid, or by hand |
-| a positive precision | the reading is a surprise | $\lambda_n < 0$ | keep it above zero, or [11.3](#gp-ch11) and [11.4](#gp-ch11) |
+| a positive precision | the reading is a surprise | $\lambda_n < 0$ | keep it above zero, or [11.3](#gp-laplace-step-4) and [11.4](#gp-ch11) |
 | positive weights in the rule | fifth order for $D > 4$ | an extra variance below zero | cubature, or random draws |
 
 (gp-sites-which)=
@@ -792,7 +792,7 @@ All other pages use the same regression on sites. They differ in how they choose
 |:--|:--|:--|
 | [11.1](#gp-zoo) | nothing, it only has the likelihoods | the chance of a new reading, $\mathbb{E}[p(y_* \mid f_*)]$ |
 | **11.2, this page** | a straight line for the instrument | $\mathbb{E}[h]$, $\mathrm{Cov}[\vect{w}, h]$, $\mathrm{Var}[h]$ |
-| [11.3](#gp-ch11) | slope and bend of $\log p(y_n \mid f_n)$ at the highest point of the posterior | none for Laplace, the mean slope and bend for posterior linearisation |
+| [11.3](#gp-laplace) | slope and bend of $\log p(y_n \mid f_n)$ at the highest point of the posterior | none for Laplace, the mean slope and bend for posterior linearisation |
 | [11.4](#gp-ch11) | the right mean and variance for each reading | mean and variance of the Gaussian times $p(y_n \mid f_n)$ |
 | [11.5](#gp-ch11) | the best bound on the evidence | $\mathbb{E}[\log p(y_n \mid f_n)]$ and its slopes |
 | [11.6](#gp-ch11) | any of these | the same, inside of a Kalman smoother or a sparse precision |
