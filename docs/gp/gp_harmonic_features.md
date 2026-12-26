@@ -487,10 +487,11 @@ def sums(prior, X, y, block=4096):
 
 def predict(prior, X_new, L, G, b, noise):
     """Mean and standard deviation of the field at new places."""
-    B = jnp.linalg.cholesky(jnp.eye(len(b)) + G / noise**2)
+    B = jnp.eye(len(b)) + G / noise**2
+    half_B = cholesky(lx.MatrixLinearOperator(B, lx.positive_semidefinite_tag))
     U = solve_columns(L, prior.cross_covariance(X_new).T)
-    half = jax.scipy.linalg.solve_triangular(B, U, lower=True)
-    c = jax.scipy.linalg.solve_triangular(B, b, lower=True) / noise**2
+    half = solve_columns(half_B, U)
+    c = solve_columns(half_B, b[:, None])[:, 0] / noise**2
     unseen = prior.kernel_diag(X_new) - jnp.sum(U**2, axis=0)
     return half.T @ c, jnp.sqrt(unseen + jnp.sum(half**2, axis=0))
 
