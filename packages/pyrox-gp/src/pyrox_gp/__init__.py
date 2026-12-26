@@ -22,9 +22,10 @@
   so the likelihood costs `O(NQP)` in the output dimension instead of
   the dense vec-GP `O(P^3 N^3)`.
 * Abstract protocols (`Kernel`, `Guide`,
-  `Likelihood`) plus five concrete sparse
+  `Likelihood`) plus six concrete sparse
   variational guides — `FullRankGuide`, `MeanFieldGuide`,
-  `WhitenedGuide`, `NaturalGuide`, `DeltaGuide`.
+  `WhitenedGuide`, `NaturalGuide`, `DeltaGuide`,
+  `DecoupledGuide`.
   Natural-parameter conversion and damped-update primitives live in
   ``gaussx`` (`gaussx_infer.mean_cov_to_natural`,
   `gaussx_infer.natural_to_mean_cov`,
@@ -62,6 +63,7 @@ from pyrox_gp._derivative import (
 )
 from pyrox_gp._grid import ConditionedKroneckerGP, KroneckerGPPrior
 from pyrox_gp._guides import (
+    DecoupledGuide,
     DeltaGuide,
     FullRankGuide,
     MeanFieldGuide,
@@ -73,6 +75,7 @@ from pyrox_gp._inducing import (
     FourierInducingFeatures,
     InducingFeatures,
     LaplacianInducingFeatures,
+    ProjectedInducingFeatures,
     SlepianInducingFeatures,
     SphericalHarmonicInducingFeatures,
     funk_hecke_coefficients,
@@ -271,6 +274,7 @@ __all__ = [
     "ConjugateVI",
     "Constant",
     "Cosine",
+    "DecoupledGuide",
     "DecoupledInducingFeatures",
     "DecoupledPathwiseSampler",
     "DeltaGuide",
@@ -310,6 +314,7 @@ __all__ = [
     "PoissonLikelihood",
     "Polynomial",
     "PosteriorLinearization",
+    "ProjectedInducingFeatures",
     "QuasiNewtonInference",
     "RationalQuadratic",
     "SharedInducingPoints",

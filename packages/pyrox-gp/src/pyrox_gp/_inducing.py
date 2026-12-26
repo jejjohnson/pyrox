@@ -20,6 +20,8 @@ This module ships:
 - `SphericalHarmonicInducingFeatures` — VISH on the 2-sphere
   (Dutordoir et al. 2020)
 - `LaplacianInducingFeatures`   — Laplacian eigenfeatures on a graph
+- `ProjectedInducingFeatures`   — weighted sums of the function, such as its
+  mean over a box, for any kernel (Lázaro-Gredilla & Figueiras-Vidal 2009)
 - `DecoupledInducingFeatures`   — distinct mean / covariance bases
   (Cheng & Boots 2017)
 
@@ -42,9 +44,11 @@ from typing import Literal, Protocol, runtime_checkable
 
 import einx
 import equinox as eqx
+import jax
 import jax.numpy as jnp
 import kernellib as kl
 import lineax as lx
+import numpy as np
 from functax.basis.fourier import fourier_basis, fourier_eigenvalues
 from functax.basis.slepian import SlepianCapBasis, slepian_cap_basis
 from functax.basis.sphere import harmonic_degrees, real_spherical_harmonics
@@ -52,6 +56,7 @@ from jaxtyping import Array, Float, Int, PRNGKeyArray
 from pyrox._core import call_context, freeze
 
 from pyrox_gp._basis._spectral_density import _isotropic_spectral_density
+from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._kernels import RBF, Matern
 from pyrox_gp._protocols import Kernel
 
@@ -72,6 +77,7 @@ class InducingFeatures(Protocol):
     - `FourierInducingFeatures`: coordinates ``(N, D)``.
     - `SphericalHarmonicInducingFeatures`: unit vectors ``(N, 3)``.
     - `LaplacianInducingFeatures`: integer node indices ``(N,)``.
+    - `ProjectedInducingFeatures`: coordinates ``(N, D)``.
 
     Each implementation validates its own expected shape and dtype.
     """
@@ -573,6 +579,139 @@ class LaplacianInducingFeatures(eqx.Module):
 
 
 # ---------------------------------------------------------------------------
+# Projections of the function (Lázaro-Gredilla & Figueiras-Vidal 2009)
+# ---------------------------------------------------------------------------
+
+
+class ProjectedInducingFeatures(eqx.Module):
+    r"""Inducing variables that are weighted sums of the function.
+
+    Each inducing variable looks at the function at ``Q`` nodes,
+
+    $$
+    u_m = \sum_{q=1}^{Q} w_{mq}\, f(x_{mq})
+        \approx \int g_m(x)\, f(x)\, \mathrm{d}x,
+    $$
+
+    so that, for any kernel,
+
+    $$
+    \mathrm{cov}(f(x), u_m) = \sum_q w_{mq}\, k(x, x_{mq}), \qquad
+    \mathrm{cov}(u_m, u_n) = \sum_{q,r} w_{mq}\, w_{nr}\, k(x_{mq}, x_{nr}).
+    $$
+
+    One node with weight one is an inducing point. `box_average` gives the mean
+    over a box, and two nodes with opposite weights give a difference. The sum is
+    itself a linear functional of $f$, so the ELBO is a lower bound with any
+    number of nodes: more nodes change what $u_m$ is, not whether it is valid.
+
+    ``K_uu`` takes $(MQ)^2$ kernel evaluations and ``k_ux`` takes $NMQ$, held in
+    memory as ``(M, M)`` and ``(N, M)`` arrays. ``K_uu`` is dense.
+
+    Attributes:
+        nodes: Where each variable looks, shape ``(M, Q, D)``.
+        weights: How much each node counts, shape ``(M, Q)``.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from pyrox_gp import Matern, ProjectedInducingFeatures, SparseGPPrior
+        >>> centres = jnp.array([[0.5], [1.5], [2.5]])
+        >>> means = ProjectedInducingFeatures.box_average(centres, jnp.array([1.0]))
+        >>> prior = SparseGPPrior(Matern(nu=1.5), inducing=means)
+        >>> prior.cross_covariance(jnp.zeros((4, 1))).shape
+        (4, 3)
+    """
+
+    nodes: Float[Array, "M Q D"]
+    weights: Float[Array, "M Q"]
+
+    def __check_init__(self) -> None:
+        if self.nodes.ndim != 3 or self.weights.shape != self.nodes.shape[:2]:
+            raise ValueError(
+                "nodes must be (M, Q, D) and weights (M, Q); got "
+                f"{self.nodes.shape} and {self.weights.shape}."
+            )
+
+    @classmethod
+    def box_average(
+        cls,
+        centres: Float[Array, "M D"],
+        widths: Float[Array, " D"] | Float[Array, "M D"],
+        *,
+        nodes_per_dim: int = 2,
+    ) -> ProjectedInducingFeatures:
+        """The mean of the function over boxes, by Gauss–Legendre quadrature.
+
+        Args:
+            centres: The centres of the boxes, shape ``(M, D)``.
+            widths: Their full widths along each input, ``(D,)`` for equal boxes
+                or ``(M, D)``.
+            nodes_per_dim: Nodes along each input, so ``Q = nodes_per_dim**D``.
+        """
+        if nodes_per_dim < 1:
+            raise ValueError(f"nodes_per_dim must be >= 1; got {nodes_per_dim}.")
+        num, dim = centres.shape
+        # on [−1, 1], with ∑ w = 2
+        t, w = np.polynomial.legendre.leggauss(nodes_per_dim)
+        grid = np.stack(np.meshgrid(*[t] * dim, indexing="ij"), -1).reshape(-1, dim)
+        product = np.stack(np.meshgrid(*[w / 2] * dim, indexing="ij"), -1)
+        weights = jnp.asarray(product.reshape(-1, dim).prod(-1), centres.dtype)
+        half = 0.5 * jnp.broadcast_to(jnp.asarray(widths, centres.dtype), (num, dim))
+        # x_mq = c_m + ½ width_m ⊙ t_q
+        steps = einx.multiply("m d, q d -> m q d", half, jnp.asarray(grid, half.dtype))
+        return cls(
+            nodes=centres[:, None, :] + steps,
+            weights=jnp.broadcast_to(weights, (num, weights.shape[0])),
+        )
+
+    @property
+    def num_features(self) -> int:
+        return self.nodes.shape[0]
+
+    def K_uu(self, kernel: Kernel, *, jitter: float = 1e-6) -> lx.MatrixLinearOperator:
+        """Covariance between the weighted sums, dense, with diagonal jitter."""
+        with composite_call_context(kernel):
+            plain = freeze_kernel(kernel)
+
+        def add(total: Array, node: tuple[Array, Array]) -> tuple[Array, None]:
+            x, w = node
+            # ∑_r w_nr k(x_mq, x_nr), then the weight of node q
+            return total + w[:, None] * self._cross(x, plain), None
+
+        by_node = (jnp.swapaxes(self.nodes, 0, 1), self.weights.T)
+        K, _ = jax.lax.scan(add, self._empty(self.nodes[:, 0], plain), by_node)
+        # symmetric up to rounding
+        K = 0.5 * (K + K.T)
+        K = K.at[jnp.diag_indices_from(K)].add(jitter)
+        return lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag)
+
+    def k_ux(self, x: Float[Array, "N D"], kernel: Kernel) -> Float[Array, "N M"]:
+        r"""Cross-covariance $\sum_q w_{mq}\, k(x, x_{mq})$."""
+        if x.ndim != 2 or x.shape[-1] != self.nodes.shape[-1]:
+            raise ValueError(
+                f"x must be (N, {self.nodes.shape[-1]}); got shape {x.shape}."
+            )
+        with composite_call_context(kernel):
+            plain = freeze_kernel(kernel)
+        return self._cross(x, plain)
+
+    def _cross(self, x: Float[Array, "N D"], plain: Kernel) -> Float[Array, "N M"]:
+        """``k_ux`` for a kernel without sites, one node at a time."""
+
+        def add(total: Array, node: tuple[Array, Array]) -> tuple[Array, None]:
+            z, w = node
+            return total + plain(x, z) * w, None
+
+        by_node = (jnp.swapaxes(self.nodes, 0, 1), self.weights.T)
+        return jax.lax.scan(add, self._empty(x, plain), by_node)[0]
+
+    def _empty(self, x: Float[Array, "N D"], plain: Kernel) -> Float[Array, "N M"]:
+        """Zeros in the dtype that the kernel and the weights promote to."""
+        block = jax.eval_shape(lambda: plain(x, self.nodes[:, 0]) * self.weights[:, 0])
+        return jnp.zeros(block.shape, block.dtype)
+
+
+# ---------------------------------------------------------------------------
 # Decoupled inducing features (Cheng & Boots 2017)
 # ---------------------------------------------------------------------------
 
@@ -601,7 +740,9 @@ class DecoupledInducingFeatures(eqx.Module):
         ``DecoupledInducingFeatures`` itself does *not* implement
         `InducingFeatures` (no single ``K_uu`` makes sense for two
         bases). Consumers should access ``.mean_features`` and
-        ``.cov_features`` directly.
+        ``.cov_features`` directly. For one family of features, or points,
+        `pyrox_gp.DecoupledGuide` is the guide with a large basis for the mean
+        and a small one for the covariance.
     """
 
     mean_features: InducingFeatures
@@ -621,6 +762,7 @@ __all__ = [
     "FourierInducingFeatures",
     "InducingFeatures",
     "LaplacianInducingFeatures",
+    "ProjectedInducingFeatures",
     "SlepianInducingFeatures",
     "SphericalHarmonicInducingFeatures",
     "funk_hecke_coefficients",

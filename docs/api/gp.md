@@ -285,7 +285,9 @@ prior  = SparseGPPrior(kernel=kernel, Z=Z)
 Inter-domain inducing-feature families used to build scalable sparse GPs
 where the inducing-prior covariance ``K_uu`` becomes diagonal. Pass any
 of these to `SparseGPPrior` via the ``inducing=`` keyword in
-place of a raw point matrix ``Z``.
+place of a raw point matrix ``Z``. `ProjectedInducingFeatures` is the
+exception: weighted sums of the function (a box average, a difference) for
+any kernel, with a dense ``K_uu``.
 
 ```python
 from pyrox_gp import RBF, FourierInducingFeatures, SparseGPPrior
@@ -300,6 +302,7 @@ prior    = SparseGPPrior(kernel=kernel, inducing=features)   # K_uu is diagonal!
 ::: pyrox_gp.SphericalHarmonicInducingFeatures
 ::: pyrox_gp.SlepianInducingFeatures
 ::: pyrox_gp.LaplacianInducingFeatures
+::: pyrox_gp.ProjectedInducingFeatures
 ::: pyrox_gp.DecoupledInducingFeatures
 ::: pyrox_gp.funk_hecke_coefficients
 
@@ -313,13 +316,15 @@ After fitting a guide over the inducing values (`svgp_factor`, `svgp_elbo` or `C
 ## Variational guides
 
 Variational families `q(u)` over the inducing values of a
-`SparseGPPrior`. All five expose the same building-block interface —
+`SparseGPPrior`. All six expose the same building-block interface —
 `sample(key)`, `log_prob(u)`, `kl_divergence(prior_cov)`, and
 `predict(K_xz, K_zz_op, K_xx_diag)` — so they swap freely inside the
 SVGP ELBO. `WhitenedGuide` parameterizes in whitened coordinates
 `u = L_zz v` (the standard choice for stable optimization);
 `NaturalGuide` parameterizes in natural form for natural-gradient / CVI
 workflows; `DeltaGuide` is a point mass for MAP-style training.
+`DecoupledGuide` puts any of them on the first few inducing values and
+lets the others move the mean only.
 
 A guide's `solver` is the solver of every solve against $K_{ZZ}$ in `predict` and `kl_divergence` for `FullRankGuide`, `MeanFieldGuide` and `DeltaGuide` ([#560](https://github.com/jejjohnson/pyrox/issues/560)): `predict` forms $B = K_{ZZ}^{-1} K_{ZX}$ from one matrix right-hand side and needs no root, and the KL of the first two is `gaussx_infer.gaussian_kl(..., solver=)` (`DeltaGuide`'s $-\log p(\mathrm{loc})$ already went through `gaussx_infer.gaussian_log_prob` with it). With `solver=None` both keep the Cholesky route, and a diagonal $K_{ZZ}$ of inter-domain features stays $O(M)$; an explicit solver overrides that structure. An iterative solver's tolerance enters the ELBO, since a relative error $\delta$ in $B$ moves each predictive variance by about $\delta k_{nn}$, and its own log-determinant (stochastic Lanczos for CG and BBMM) moves the KL by half its error, so pass `logdet=gaussx_linalg.DenseLogdet()` through `gaussx_linalg.compose_solver` for an exact KL at moderate $M$. `WhitenedGuide` has nothing to choose there: $u = L_{ZZ} v$ needs the Cholesky factor, and its KL is against $\mathcal{N}(0, I)$. `ConjugateVI.step` solves against $K_{ZZ}$ with the prior's `solver` when it sets one.
 
@@ -328,6 +333,7 @@ A guide's `solver` is the solver of every solve against $K_{ZZ}$ in `predict` an
 ::: pyrox_gp.WhitenedGuide
 ::: pyrox_gp.NaturalGuide
 ::: pyrox_gp.DeltaGuide
+::: pyrox_gp.DecoupledGuide
 
 ## Likelihoods
 

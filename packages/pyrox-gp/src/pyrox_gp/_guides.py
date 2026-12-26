@@ -1,6 +1,6 @@
 """Sparse SVGP variational guide families — concrete `Guide` types.
 
-Five guides over the inducing values ``u`` of a `SparseGPPrior`:
+Six guides over the inducing values ``u`` of a `SparseGPPrior`:
 
 * `FullRankGuide` — $q(u) = \\mathcal{N}(m, L_S L_S^\\top)$,
   expressive but ``O(M^3)`` per ELBO call.
@@ -23,8 +23,10 @@ Five guides over the inducing values ``u`` of a `SparseGPPrior`:
   `DeltaGuide.kl_divergence` returns the loc-dependent
   $-\\log p(\\text{loc})$ so ``ELL - kl_divergence`` reduces to
   the joint log-density.
+* `DecoupledGuide` — any of the above on the first inducing values, and
+  further ones that only move the mean (Salimbeni et al., 2018).
 
-All five expose the same building-block interface:
+All six expose the same building-block interface:
 
 * `sample(key)` — raw draw from ``q(u)`` (or ``q(v)`` for the
   whitened guide; deterministic for `DeltaGuide`). Does not
@@ -88,6 +90,7 @@ from gaussx_linalg import (
     DenseSolver,
     cholesky,
     safe_cholesky,
+    solve,
     solve_matrix,
     symmetrize,
 )
@@ -819,3 +822,117 @@ class DeltaGuide(Guide):
         u_mean_white = lx.linear_solve(L_zz, self.loc).value
         zero_chol = jnp.zeros((m_size, m_size), dtype=self.loc.dtype)
         return whitened_svgp_predict(K_zz_op, K_xz, u_mean_white, zero_chol, K_xx_diag)
+
+
+class DecoupledGuide(Guide):
+    r"""Many inducing values for the mean, few of them for the covariance.
+
+    Splits the ``M`` inducing values of the prior into the first ``M_c``,
+    $u_c$, which ``base`` describes with a full distribution, and the other
+    ``M_e``, $u_e$, which only shift the mean. This is the orthogonally decoupled
+    guide of Salimbeni et al. (2018): given $u_c$, the prior leaves
+
+    $$
+    C = K_{ee} - K_{ec} K_{cc}^{-1} K_{ce}
+    $$
+
+    of the covariance of $u_e$, and the guide keeps it and moves the mean by $C a$,
+
+    $$
+    q(u_c, u_e) = q(u_c)\, \mathcal{N}\big(u_e;\,
+        K_{ec} K_{cc}^{-1} u_c + C a,\, C\big).
+    $$
+
+    The mean of $f$ gains $(k_{xe} - k_{xc} K_{cc}^{-1} K_{ce})\, a$, its variance is
+    that of ``base``, and
+
+    $$
+    \mathrm{KL}(q \,\|\, p) = \mathrm{KL}(q(u_c) \,\|\, p(u_c))
+        + \tfrac{1}{2} a^\top C a .
+    $$
+
+    Only $K_{cc}$ is factored, so a step costs $O(M_c^3 + M_c^2 (N + M_e) +
+    M_e (N + M_e))$ and not $O(M^3 + M^2 N)$. Use it with a `pyrox_gp.SparseGPPrior`
+    whose ``Z`` (or inducing features) lists the ``M_c`` first. Its ``K_zz`` is
+    built whole, ``(M, M)``.
+
+    `sample` and `log_prob` are those of ``base``, over $u_c$ alone: $u_e$ given
+    $u_c$ needs the prior, which a guide does not hold.
+
+    Attributes:
+        base: The guide over the first ``M_c`` inducing values, any guide with
+            ``predict`` and ``kl_divergence``.
+        weights: The weights $a$ of the other inducing values, shape ``(M_e,)``.
+        solver: Optional `gaussx_linalg.AbstractSolverStrategy` of the two solves
+            against $K_{cc}$ that the weights need, one in ``predict`` and one in
+            ``kl_divergence``; ``None`` keeps gaussx's structural dispatch.
+            ``base`` has its own.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from pyrox_gp import RBF, DecoupledGuide, SparseGPPrior, WhitenedGuide
+        >>> few, more = jnp.linspace(0, 1, 3), jnp.linspace(0, 1, 9)[1::2]
+        >>> prior = SparseGPPrior(RBF(), Z=jnp.concatenate([few, more])[:, None])
+        >>> guide = DecoupledGuide.init(WhitenedGuide.init(3), num_mean=4)
+        >>> mean, var = prior.condition(guide).predict(jnp.array([[0.3], [0.6]]))
+    """
+
+    base: Guide
+    weights: Float[Array, " E"]
+    solver: AbstractSolverStrategy | None = None
+
+    @classmethod
+    def init(
+        cls,
+        base: Guide,
+        num_mean: int,
+        *,
+        solver: AbstractSolverStrategy | None = None,
+    ) -> DecoupledGuide:
+        """Start from ``base``, with ``num_mean`` further values of weight zero."""
+        return cls(base=base, weights=jnp.zeros(num_mean), solver=solver)
+
+    def _split(
+        self, K_zz_op: lx.AbstractLinearOperator
+    ) -> tuple[lx.AbstractLinearOperator, Float[Array, "C E"], Float[Array, "E E"]]:
+        """``K_cc`` as an operator, ``K_ce`` and ``K_ee``."""
+        num_cov = K_zz_op.in_size() - self.weights.shape[0]
+        K = K_zz_op.as_matrix()
+        K_cc = _possemi_cov_operator(K[:num_cov, :num_cov])
+        return K_cc, K[:num_cov, num_cov:], K[num_cov:, num_cov:]
+
+    def sample(self, key: Array) -> Float[Array, " C"]:
+        """Draw the first ``M_c`` values from ``base``."""
+        return self.base.sample(key)
+
+    def log_prob(self, u: Float[Array, " ..."]) -> Float[Array, ""]:  # ty: ignore[invalid-method-override]
+        """Log-density of the first ``M_c`` values under ``base``."""
+        return self.base.log_prob(u)
+
+    def kl_divergence(self, prior_cov: lx.AbstractLinearOperator) -> Float[Array, ""]:
+        r"""$\mathrm{KL}(q(u_c) \| p(u_c)) + \tfrac{1}{2} a^\top C a$."""
+        K_cc, K_ce, K_ee = self._split(prior_cov)
+        a = self.weights
+        # K_ce a, and aᵀ C a = aᵀ K_ee a − (K_ce a)ᵀ K_cc⁻¹ (K_ce a)
+        shift = einx.dot("c e, e -> c", K_ce, a)
+        explained = shift @ solve(K_cc, shift, solver=self.solver)
+        # rounding can leave a C that is almost zero slightly negative
+        quad = jnp.maximum(a @ einx.dot("e k, k -> e", K_ee, a) - explained, 0.0)
+        return self.base.kl_divergence(K_cc) + 0.5 * quad  # ty: ignore[unresolved-attribute]
+
+    def predict(
+        self,
+        K_xz: Float[Array, "N M"],
+        K_zz_op: lx.AbstractLinearOperator,
+        K_xx_diag: Float[Array, " N"],
+    ) -> tuple[Float[Array, " N"], Float[Array, " N"]]:
+        """Predictive ``(mean, variance)``: ``base``'s, with the mean moved."""
+        K_cc, K_ce, _ = self._split(K_zz_op)
+        num_cov = K_cc.in_size()
+        K_xc, K_xe = K_xz[:, :num_cov], K_xz[:, num_cov:]
+        mean, variance = self.base.predict(K_xc, K_cc, K_xx_diag)  # ty: ignore[unresolved-attribute]
+        # (K_xe − K_xc K_cc⁻¹ K_ce) a, with one solve
+        shift = einx.dot("c e, e -> c", K_ce, self.weights)
+        back = solve(K_cc, shift, solver=self.solver)
+        moved = einx.dot("n e, e -> n", K_xe, self.weights)
+        return mean + moved - einx.dot("n c, c -> n", K_xc, back), variance
