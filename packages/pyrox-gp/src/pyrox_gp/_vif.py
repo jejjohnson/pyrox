@@ -25,8 +25,14 @@ from gaussx_linalg import (
 )
 from jaxtyping import Array, Float, Int
 
-from pyrox_gp._kernel_operator import freeze_kernel
+from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._protocols import Kernel
+
+
+def _plain(kernel: Kernel) -> Kernel:
+    """The kernel at its settings of now, one site each even if a leaf is used twice."""
+    with composite_call_context(kernel):
+        return freeze_kernel(kernel)
 
 
 class VIFGPPrior(eqx.Module):
@@ -58,7 +64,9 @@ class VIFGPPrior(eqx.Module):
         neighbors: Conditioning sets of shape ``(N, m)`` from
             `gaussx_linalg.vif_neighbors`; −1 marks an empty slot.
         mean_fn: Callable ``X -> (N,)`` or ``None`` for the zero mean.
-        jitter: Diagonal regularization added to the noise variance.
+        jitter: Diagonal regularization added to the noise variance. gaussx adds
+            100 machine epsilons of the largest prior variance on top, which counts
+            in single precision only.
         chunk_size: Rows solved at a time. It changes the memory, not the result.
 
     Examples:
@@ -101,7 +109,7 @@ class VIFGPPrior(eqx.Module):
     ) -> lx.AbstractLinearOperator:
         r"""$\tilde A$ as `gaussx_linalg.vif_covariance`, with the noise inside."""
         return vif_covariance(
-            freeze_kernel(self.kernel),
+            _plain(self.kernel),
             self.X,
             self.Z,
             self.neighbors,
@@ -114,7 +122,7 @@ class VIFGPPrior(eqx.Module):
     ) -> lx.AbstractLinearOperator:
         r"""$\tilde A^{-1}$ as `gaussx_linalg.vif_precision`."""
         return vif_precision(
-            freeze_kernel(self.kernel),
+            _plain(self.kernel),
             self.X,
             self.Z,
             self.neighbors,
@@ -148,7 +156,7 @@ class VIFGPPrior(eqx.Module):
         Returns:
             The scalar log marginal likelihood.
         """
-        factors = self._factors(freeze_kernel(self.kernel), noise_var)
+        factors = self._factors(_plain(self.kernel), noise_var)
         residual = y - self.mean(self.X)
         # (y − μ)ᵀ Ã⁻¹ (y − μ)
         quadratic = residual @ factors.solve(residual)
@@ -167,7 +175,7 @@ class VIFGPPrior(eqx.Module):
         Returns:
             The `ConditionedVIFGP`, which holds the factors for every prediction.
         """
-        kernel = freeze_kernel(self.kernel)
+        kernel = _plain(self.kernel)
         return ConditionedVIFGP(
             prior=self,
             y=y,
@@ -245,7 +253,9 @@ def refresh_neighbors(
     """Choose the conditioning sets again, at the kernel's current settings.
 
     For the outer loop of a fit: optimise with fixed neighbours, refresh, go on. The
-    score makes a small jump each time.
+    score makes a small jump each time. SVI and MCMC keep the fitted settings outside
+    the kernel, so put them back for the call, with the site names of the trace:
+    ``with numpyro.handlers.substitute(data=fitted): refresh_neighbors(prior)``.
 
     Args:
         prior: The prior whose neighbours are out of date.
@@ -267,7 +277,7 @@ def refresh_neighbors(
     if num_neighbors is None:
         num_neighbors = prior.neighbors.shape[1]
     neighbors = vif_neighbors(
-        freeze_kernel(prior.kernel),
+        _plain(prior.kernel),
         prior.X,
         prior.Z,
         num_neighbors=num_neighbors,

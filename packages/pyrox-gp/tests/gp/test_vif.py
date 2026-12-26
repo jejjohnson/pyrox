@@ -11,6 +11,9 @@ from numpyro import handlers
 from pyrox_gp import RBF, GPPrior, Matern, VIFGPPrior, gp_factor, refresh_neighbors
 
 
+# Limits that hold exactly are checked to 1e-5: the jitter on K_ZZ and the conditioning
+# of A (about 1e3) times the rounding of the dense reference. Slopes are checked against
+# central differences, good to 1e-4 at a step of 1e-5.
 N, NOISE = 40, 0.05
 X = jr.uniform(jr.key(0), (N, 2))
 Z = jr.uniform(jr.key(1), (6, 2))
@@ -66,6 +69,22 @@ def test_a_kernel_with_priors_registers_each_site_once():
     names = [name for name in trace if "lengthscale" in name]
     assert len(names) == 1
     assert jnp.isfinite(trace["y"]["fn"].log_prob(trace["y"]["value"]))
+
+
+def test_a_kernel_used_twice_is_drawn_once():
+    kernel = RBF()
+    kernel.set_prior("lengthscale", dist.LogNormal(0.0, 0.3))
+    prior = VIFGPPrior(kernel + kernel, X, Z, jnp.zeros((N, 0), dtype=int))
+    seeded = handlers.seed(lambda: prior.condition(Y, NOISE), 0)
+    assert "RBF.lengthscale" in handlers.trace(seeded).get_trace()
+
+
+def test_refresh_takes_the_settings_of_the_handlers():
+    prior = VIFGPPrior(RBF(), X, Z, jnp.zeros((N, 3), dtype=int))
+    with handlers.substitute(data={"RBF.lengthscale": jnp.asarray(0.05)}):
+        fitted = refresh_neighbors(prior, noise_var=NOISE)
+    expected = build(3, kernel=RBF(init_lengthscale=0.05))
+    assert jnp.array_equal(fitted.neighbors, expected.neighbors)
 
 
 def test_neighbors_change_with_the_kernel():
