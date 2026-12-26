@@ -19,7 +19,7 @@ A stationary kernel is a mix of infinitely many waves. If we keep only some of t
 (gp-features-problem)=
 ## The problem
 
-This chapter replaces the prior by a simpler one and then solves it exactly. In [9.1](#gp-lowrank) the simpler prior looks at the field through a few places, and in [9.3](#gp-ch9) each reading listens to a few neighbours. Here we simplify the **spectrum**. We met the basis already in the [spectral walkthrough](#gp-spectral-step-2), where a few hundred waves were enough for the sea level of the Pacific. The questions of this page are the ones that we skipped there: which waves, how many, and how would we know that they are not enough?
+This chapter replaces the prior by a simpler one and then solves it exactly. In [9.1](#gp-lowrank) the simpler prior looks at the field through a few places, and in [9.3](#gp-vecchia) each reading listens to a few neighbours. Here we simplify the **spectrum**. We met the basis already in the [spectral walkthrough](#gp-spectral-step-2), where a few hundred waves were enough for the sea level of the Pacific. The questions of this page are the ones that we skipped there: which waves, how many, and how would we know that they are not enough?
 
 ### Running example: A stormy week, felt by 453 barometers
 
@@ -743,7 +743,7 @@ For the squared exponential kernel there is also `OrthogonalRandomFeatures`. Its
 
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
-| [A1](#gp-features-a1), smooth | a rough field | many waves don't help ([figure](#fig-gp-features-errors)) | neighbours, [9.3](#gp-ch9), or waves for the long scales and neighbours for the rest, [9.7](#gp-fullscale) |
+| [A1](#gp-features-a1), smooth | a rough field | many waves don't help ([figure](#fig-gp-features-errors)) | neighbours, [9.3](#gp-vecchia), or waves for the long scales and neighbours for the rest, [9.7](#gp-fullscale) |
 | [A1](#gp-features-a1), stationary | the field is different from place to place | large misses in one region | [9.6](#gp-local), or a mesh, [9.2](#gp-spde) |
 | [A2](#gp-features-a2), independent errors | a barometer with an offset | one buoy that is always wrong | one more unknown per barometer ([tested above](#gp-features-test)) |
 | [A3](#gp-features-a3), enough waves | very exact instruments | the fitted noise falls when we add waves | more waves, until the missing variance is below $\sigma_\varepsilon^2$ |
@@ -763,7 +763,7 @@ For the squared exponential kernel there is also `OrthogonalRandomFeatures`. Its
 | You need many draws of the prior, and not the posterior | random waves, as in [8.2](#gp-pathwise) |
 | A regular grid without gaps | the FFT, [5.1](#gp-fft), which keeps all waves |
 | A long record in time | [chapter 6](#gp-ch6), or [9.5](#gp-harmonics) if it repeats |
-| A rough field, with detail close to each reading | neighbours, [9.3](#gp-ch9) |
+| A rough field, with detail close to each reading | neighbours, [9.3](#gp-vecchia) |
 | You want to keep the prior and shorten the answer | [chapter 10](#gp-ch10). The same sines also work there |
 
 (gp-features-reference)=

@@ -17,7 +17,7 @@ A low rank keeps the broad patterns of a field and loses the small ones. A few n
 (gp-fullscale-problem)=
 ## The problem
 
-This chapter makes the prior simpler until it is cheap. In [9.1](#gp-lowrank) every place was described by a few patterns. In [9.3](#gp-ch9) every reading listened only to a few others. The two fail in opposite ways, so it is natural to ask if we can have both.
+This chapter makes the prior simpler until it is cheap. In [9.1](#gp-lowrank) every place was described by a few patterns. In [9.3](#gp-vecchia) every reading listened only to a few others. The two fail in opposite ways, so it is natural to ask if we can have both.
 
 ### Running example: The dust cloud of June 2020
 
@@ -279,7 +279,7 @@ $$
 \rho_{ij} = \frac{\vert r_{ij} \vert}{\sqrt{r_{ii} r_{jj}}}
 $$ (gp-fullscale-eq-choose)
 
-where $r_{ij} = [\mat{R}]_{ij}$, and $c(i)$ are the $m$ readings $j < i$ with the largest $\rho_{ij}$. "Before" refers to a random order, so that the earlier readings lie on all sides. [9.3](#gp-ch9) has a better order, which works here as well.
+where $r_{ij} = [\mat{R}]_{ij}$, and $c(i)$ are the $m$ readings $j < i$ with the largest $\rho_{ij}$. "Before" refers to a random order, so that the earlier readings lie on all sides. [9.3](#gp-vecchia) has a better order, which works here as well.
 
 ::::{figure}
 :label: fig-gp-fullscale-whom
@@ -303,7 +303,7 @@ Each comparison now needs the inner product $\vect{u}_i^\top \vect{u}_j$, so com
 
 Uses [A3](#gp-fullscale-a3).
 
-From here on it is [9.3](#gp-ch9), with $\mat{R}$ in the place of $\mat{A}$. For each reading we solve a small system for the weights $\vect{b}_i \in \mathbb{R}^{m}$ of its neighbours, and get the variance $d_i$ that they leave:
+From here on it is [9.3](#gp-vecchia), with $\mat{R}$ in the place of $\mat{A}$. For each reading we solve a small system for the weights $\vect{b}_i \in \mathbb{R}^{m}$ of its neighbours, and get the variance $d_i$ that they leave:
 
 $$
 \vect{b}_i = \mat{R}_{cc}^{-1} \vect{r}_{ci}
@@ -374,7 +374,7 @@ So $\mat{U} \hat{\vect{a}}$ is our forecast of the plume, and $\hat{\vect{e}} = 
 :::{admonition} Tip: the two ends of the dial
 :class: tip dropdown
 
-- **No inducing places** ($M = 0$): $\mat{U}$ is empty, the remainder is $\mat{A}$ itself, and we have [9.3](#gp-ch9).
+- **No inducing places** ($M = 0$): $\mat{U}$ is empty, the remainder is $\mat{A}$ itself, and we have [9.3](#gp-vecchia).
 - **No neighbours** ($m = 0$): $\tilde{\mat{R}}$ is only the diagonal of $\mat{R}$. This is FITC, the low rank that keeps the right variance at each reading ([9.1](#gp-lowrank-step-4)) [@snelson2006].
 - **All neighbours** ($m = N - 1$): $\tilde{\mat{R}} = \mat{R}$, and we are back at $\mat{A}$, for **any** choice of inducing places.
 
@@ -543,7 +543,7 @@ But the KL and the score only ask about the places **with** readings. A reading 
 
 This doesn't hang on our first guesses. With the settings that [fit the whole day best](#gp-fullscale-result), 40 neighbours alone miss the exact map in the gaps by 0.092, and 96 inducing places with ten neighbours by 0.028.
 
-So the question is not only "how good is the prior?" but also "where do I want to use it?". If you only fill small holes, take [9.3](#gp-ch9). If the map has to cross a gap that is wide compared to the distance between the readings, a few inducing places are worth it, and a few is really enough.
+So the question is not only "how good is the prior?" but also "where do I want to use it?". If you only fill small holes, take [9.3](#gp-vecchia). If the map has to cross a gap that is wide compared to the distance between the readings, a few inducing places are worth it, and a few is really enough.
 
 :::{admonition} Tip: a KL that is easier to compute
 :class: tip dropdown
@@ -660,7 +660,7 @@ All the code above calls two of them. gaussx has the algebra:
 | $\tilde{\mat{A}}$ and $\tilde{\mat{A}}^{-1}$ as operators, if another method needs them | `vif_covariance`, `vif_precision` |
 | The map and its error bar ([Step 5](#gp-fullscale-step-5)) | `vif_predict` |
 
-pyrox-gp puts a model around it, [`VIFGPPrior`](xref:api#pyrox_gp.VIFGPPrior). It takes the place of a `GPPrior`, also inside a NumPyro model with `gp_factor`, so the settings can have priors. VIF is the name in the paper, for Vecchia with inducing points. With an empty `Z` it is [9.3](#gp-ch9), and with an empty list of neighbours FITC.
+pyrox-gp puts a model around it, [`VIFGPPrior`](xref:api#pyrox_gp.VIFGPPrior). It takes the place of a `GPPrior`, also inside a NumPyro model with `gp_factor`, so the settings can have priors. VIF is the name in the paper, for Vecchia with inducing points. With an empty `Z` it is [9.3](#gp-vecchia), and with an empty list of neighbours FITC.
 
 If you fit with NumPyro, then the settings live in its handlers and not in the kernel. So give them back when you choose the neighbours again: `with handlers.substitute(data=fitted): prior = px.refresh_neighbors(prior)`.
 
@@ -682,7 +682,7 @@ If you fit with NumPyro, then the settings live in its handlers and not in the k
 | Your problem | Use |
 |:--|:--|
 | A smooth field, much larger than the distance between readings | [low rank](#gp-lowrank) |
-| Two or three inputs, readings everywhere | [neighbours](#gp-ch9) |
+| Two or three inputs, readings everywhere | [neighbours](#gp-vecchia) |
 | Readings along tracks or passes, and the map has to cross the gaps | this page |
 | More than a few inputs, for example place, height and wind | this page |
 | You need whole maps that agree with the readings, or a lot of new places | [a mesh](#gp-spde) |

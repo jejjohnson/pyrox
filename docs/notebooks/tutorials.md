@@ -156,7 +156,7 @@ L3  ✓ adverb       setup      │   │       └── 8.6  Stopping early: t
 L2    noun                    │   │   └── 9  A simpler prior
 L3  ✓ noun         setup      │   │       ├── 9.1  Moment: low rank, from Woodbury to KISS-GP
 L3  ✓ noun         structure  │   │       ├── 9.2  Precision: SPDE on a mesh
-L3  ◐ noun                    │   │       ├── 9.3  Precision: Vecchia, few neighbours  ★ ⚒
+L3  ✓ noun         model      │   │       ├── 9.3  Precision: Vecchia, few neighbours  ★
 L3  ✓ noun         structure  │   │       ├── 9.4  Spectral: random features, Hilbert space
 L3  ✓ noun         structure  │   │       ├── 9.5  State space: truncated harmonics, RBF  ★
 L3  ✓ mixed        setup      │   │       ├── 9.6  Any form: local GPs, neighbourhoods and experts  ★
@@ -716,13 +716,14 @@ The result is a proper Gaussian process, just not the one you wrote down, so not
 | --- | --- | --- | --- | --- | --- | --- |
 | 9.1 | Moment: low rank, from Woodbury to KISS-GP | noun | `low_rank_plus_diag` (setup) | kernels that are exactly low rank, Nyström, interpolation onto a grid | 4.2, 4.6, 7.9 | exists, [the ozone hole](#gp-lowrank), [averaging kernel vs KISS-GP](../explainers/averaging_kernel_kiss_gp.md) |
 | 9.2 | Precision: SPDE on a mesh | noun | `SPDE` (structure) | from Matérn parameters to $(\kappa, \tau, \alpha)$, finite elements, mesh size and boundary effects | 4.8 | exists, [the salt of the Baltic Sea](#gp-spde), [MCMC with INLA](lgm_mcmc_inla.ipynb) |
-| 9.3 ★ ⚒ | Precision: Vecchia, few neighbours | noun | — | ordering, conditioning sets, irregular points without a mesh | — | first look: [neighbours](#gp-approx-simpler) + new |
+| 9.3 ★ | Precision: Vecchia, few neighbours | noun | `VecchiaGPPrior` (model) | ordering, conditioning sets, irregular points without a mesh | — | exists, [the water without oxygen](#gp-vecchia); first look: [neighbours](#gp-approx-simpler) |
 | 9.4 | Spectral: random features, Hilbert space | noun | `HSGPFeatures` (structure) | random against fixed waves, how many are enough, the boundary factor, pairs against random phases | 7.7–7.9, 7.12, 7.14 | exists, [a prior made of waves](#gp-features), [random Fourier features](random_fourier_features.ipynb) |
 | 9.5 ★ | State space: truncated harmonics, RBF | noun | `RBFSDE` (structure) | a periodic kernel as a few oscillators, an RBF spectrum made rational, how many nats a cut costs, what a stationary kernel can't know | 8.7 | exists, [only the Sun of today](#gp-harmonics), [SDE kernels](ssm/markov_gp_sde_kernels.ipynb) |
 | 9.6 ★ | Any form: local GPs, neighbourhoods and experts | mixed | `LocalGP` (setup) | one GP per window, combining experts, seams, own settings per window, why there is no single consistent process | — | exists, [how high the Arctic sea ice stands](#gp-local) |
 | 9.7 ★ | Two at once: low rank plus neighbours | noun | `VIFGPPrior` (model) | inducing points for the large scale, Vecchia for what is left, hidden strips where the score sees nothing | — | exists, [a gap in the dust](#gp-fullscale) |
 
-**Reading.** 9.7 follows [Vecchia-inducing-points full-scale approximations](https://www.jmlr.org/papers/v27/25-1549.html) (Gyger, Furrer and Sigrist).
+**Reading.** 9.3 follows the [general framework for Vecchia approximations](https://doi.org/10.1214/19-STS755) (Katzfuss and Guinness).
+9.7 follows [Vecchia-inducing-points full-scale approximations](https://www.jmlr.org/papers/v27/25-1549.html) (Gyger, Furrer and Sigrist).
 
 (gp-ch10)=
 ### 10 · Because there is too much data
@@ -1285,13 +1286,12 @@ These subjects touch Gaussian processes and are taught elsewhere, or not at all,
 (gp-build-list)=
 ## What has to be built first
 
-Nine notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
+Eight notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
 Each piece belongs to the library that owns its subject, and a row without an issue has none filed.
 
 | For | What is missing | Where | Issue |
 | --- | --- | --- | --- |
 | 6.3 | a space × time state-space model | gaussx-infer | — |
-| 9.3 | a Vecchia precision | gaussx | [gaussx#829](https://github.com/jejjohnson/gaussx/issues/829) |
 | 12.1 | universal kriging | kernellib | [kernellib#288](https://github.com/jejjohnson/kernellib/issues/288) |
 | 15.2 | a coarse-to-fine kernel | pyrox-gp | — |
 | 15.3 | a GP prior on kernellib's vector kernels | pyrox-gp | — |

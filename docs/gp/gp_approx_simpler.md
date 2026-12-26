@@ -165,7 +165,7 @@ for m in (3, 12, 30):
     print(f"{m:3d} neighbours: score {score:.1f}, {off(mean):.2f} cm off")
 ```
 
-This is written out by hand, because pyrox does not have a nearest-neighbour prior yet ([9.3 in the list](#gp-ch9)).
+This is written out by hand. In pyrox it is `VecchiaGPPrior`, and [tutorial 9.3](#gp-vecchia) is about it.
 :::
 
 (gp-approx-step-9)=
