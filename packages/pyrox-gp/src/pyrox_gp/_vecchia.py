@@ -35,6 +35,7 @@ from gaussx_linalg import (
     vecchia_unwhiten,
     vecchia_whiten,
 )
+from jax.core import Tracer
 from jaxtyping import Array, Float, Int
 
 from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
@@ -96,7 +97,7 @@ class VecchiaGPPrior(eqx.Module):
                 f"neighbors must have shape (N, m) with N = {jnp.shape(self.X)[0]} "
                 f"rows of X, got {shape}."
             )
-        if isinstance(self.neighbors, jax.core.Tracer):
+        if isinstance(self.neighbors, Tracer):
             return
         listed = np.asarray(self.neighbors)
         if np.any(listed < -1) or np.any(listed >= np.arange(shape[0])[:, None]):
