@@ -527,7 +527,7 @@ The draw $\vect{f}_0$ has the covariance $\mat{K}$, the same one that is in $\ma
 :::
 
 :::{aside}
-**A3 breaks** if the draws are approximate, for example with the same few random waves for every draw. With new waves each time the covariance is right, and only the shape is not Gaussian. Close to the data the correction hides the error, and far from the data nothing does. See [8.2](#gp-pathwise) and [10.7](#gp-ch10).
+**A3 breaks** if the draws are approximate, for example with the same few random waves for every draw. With new waves each time the covariance is right, and only the shape is not Gaussian. Close to the data the correction hides the error, and far from the data nothing does. See [8.2](#gp-pathwise) and [10.7](#gp-decoupled).
 :::
 
 This is the one condition for mixing forms. Our torus and our kernel agree to the last digit on the map. But a [Matérn on a lattice](#gp-spacetime) is only close to the kernel with the same name, so if you draw with one then also correct with it.
