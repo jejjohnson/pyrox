@@ -550,13 +550,13 @@ import gaussx_infer as gi
 # every reading in one window only: `borrow = 0` above gives these means and variances
 prior = theta["size"] ** 2
 
-# today (gaussx-infer, from the release after 0.11.2)
+# today (gaussx-infer)
 # 1/ṽ = Σ_j β_j / v_j + (1 − Σ_j β_j) / σ_f²  and  μ̃ = ṽ Σ_j β_j μ_j / v_j
 # (J, G), (J, G) → (G,), (G,)
 mean, var = gi.combine_experts(means, variances, prior, rule="committee")
 mean, var = gi.combine_experts(means, variances, prior, rule="robust_committee")
 
-# today (gaussx-infer, from the release after 0.11.2)
+# today (gaussx-infer)
 # μ̃ = cᵀ M⁻¹ μ  and  ṽ = σ_f² − cᵀ M⁻¹ c
 # M = Cov[μ]: (G, J, J), c = Cov[μ, f]: (J, G)
 mean, var = gi.nested_experts(means, M, c, prior)

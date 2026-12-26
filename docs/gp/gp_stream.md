@@ -736,7 +736,7 @@ def name_it(note, y_part):
     return jax.lax.scan(step, bank, y_part)[1]
 ```
 
-This needs `filter_bank_step`, which is newer than gaussx-infer 0.11.3. One reading takes about 20 ms on one core here (64 filters with 13 children each), and the next one comes after 15 seconds.
+This needs `filter_bank_step`, which is in gaussx-infer from 0.11.4 on. One reading takes about 20 ms on one core here (64 filters with 13 children each), and the next one comes after 15 seconds.
 :::
 
 (gp-stream-result)=
