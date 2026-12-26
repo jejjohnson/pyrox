@@ -853,9 +853,9 @@ The buoys are only six places. So we also cut holes into the data: twelve circle
 | Model | Error on 4,452 hidden squares | Inside two error bars |
 |:--|--:|--:|
 | Straight line in time, in each square | 0.20 °C | — |
-| Exact GP on 5,000 readings | 0.20 °C | 99 % |
+| Exact GP on 5,000 readings | 0.21 °C | 99 % |
 | Batches, every pixel its own error | 0.19 °C | 46 % |
-| Batches, shared errors | **0.18 °C** | 99.7 % |
+| Batches, shared errors | **0.18 °C** | 99.6 % |
 
 ::::{figure}
 :label: fig-gp-svgp-hidden
@@ -872,8 +872,8 @@ The buoys are only six places. So we also cut holes into the data: twelve circle
 The typical error in each of the holes.
 ::::
 
-- **More readings help, but not a lot.** Compared with the exact GP on 5,000 of them we gain 0.022 °C (0.005 to 0.038, if we draw the twelve holes again). Against the straight line in time it is only 0.012 °C (−0.018 to 0.049), so twelve holes don't settle this one.
-- **The two ways to count give almost the same map.** The difference between them is 0.008 °C (−0.004 to 0.023), and this can be luck.
+- **More readings help, but not a lot.** Compared with the exact GP on 5,000 of them we gain 0.029 °C (0.018 to 0.042, if we draw the twelve holes again). Against the straight line in time it is only 0.008 °C (−0.021 to 0.045), so twelve holes don't settle this one.
+- **The two ways to count give almost the same map.** The difference between them is 0.007 °C (−0.005 to 0.017), and this can be luck.
 - **They don't give the same error bar.** If every pixel has its own error, then only 46 % of the squares are inside two error bars, where it should be 95 %. The model believes 59 million opinions, and is far too sure.
 - **With shared errors the bars are too wide,** ±0.28 °C for a typical error of 0.18 °C. The mean of a square is less noisy than a single reading in it, and our model with one error per square doesn't know this. This is the better mistake of the two.
 
