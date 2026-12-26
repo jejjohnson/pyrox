@@ -146,9 +146,9 @@ L3  ✓ verb         algorithm  │           └── 7.2  Matheron's rule: co
                               ├── II · One posterior, three approximations (26): what do you give up when no form is cheap?
                               │   ├── APPROXIMATE THE SOLVER
 L2    adverb                  │   │   └── 8  Products instead of factors
-L3  ◐ verb         strategy   │   │       ├── 8.1  Preconditioned CG: mean and evidence
+L3  ✓ verb         strategy   │   │       ├── 8.1  Preconditioned CG: mean and evidence
 L3  ✓ verb         model      │   │       ├── 8.2  Pathwise samples: one solve per draw
-L3  ◐ verb         setup      │   │       ├── 8.3  Predicting: caches and stochastic variances
+L3  ✓ verb         setup      │   │       ├── 8.3  Predicting: caches and stochastic variances
 L3  ✓ noun         model      │   │       ├── 8.4  A grid with holes: latent Kronecker  ★
 L3  ✓ adverb       strategy   │   │       ├── 8.5  Beyond CG: stochastic dual descent  ★
 L3  ✓ adverb       setup      │   │       └── 8.6  Stopping early: the solver's error as uncertainty  ★
@@ -664,9 +664,9 @@ The chapter covers the mean, the evidence, samples and variances in that order, 
 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 8.1 | Preconditioned CG: mean and evidence | verb | `PreconditionedCGSolver` (strategy) | one case per form, preconditioners, stochastic log-determinants; *numerics:* differentiating an iterative solve | 5.15, 3.11 | exists, [choosing the solver](gp_solver_choices.ipynb) + new, on `PreconditionedCGSolver`, `SLQLogdet` |
+| 8.1 | Preconditioned CG: mean and evidence | verb | `PreconditionedCGSolver` (strategy) | one case per form, preconditioners, stochastic log-determinants; *numerics:* differentiating an iterative solve | 5.15, 3.11 | exists, [twenty years of CO₂ from ships](#gp-cg), [choosing the solver](gp_solver_choices.ipynb) |
 | 8.2 | Pathwise samples: one solve per draw | verb | `PathwiseSampler` (model) | Matheron's rule at scale, a random-feature prior draw, a function you can evaluate anywhere | 9.1, 9.2 | exists, [a lost buoy](#gp-pathwise), [optima and inducing points](gp_pathwise.ipynb) |
-| 8.3 | Predicting: caches and stochastic variances | verb | `build_prediction_cache` (setup) | solve once and reuse it, LOVE and its error bound, variances by probes | 3.4 | port, gaussx `love_crossval` + new, on `build_prediction_cache`, `predictive_variance_spv` |
+| 8.3 | Predicting: caches and stochastic variances | verb | `build_prediction_cache` (setup) | solve once and reuse it, LOVE and its error bound, variances by probes | 3.4 | exists, [prediction caches](#gp-caches) |
 | 8.4 ★ | A grid with holes: latent Kronecker | noun | `KroneckerGPPrior` (model) | a full grid in the prior and gaps in the data, products through the mask, the gap fraction where it stops paying | — | exists, [a grid with holes](#gp-holes) |
 | 8.5 ★ | Beyond CG: stochastic dual descent | adverb | `StochasticDualDescentSolver` (strategy) | random rows, a step length from a few batches, momentum and averaging, a good mean long before convergence | 5.16 | exists, [stochastic dual descent](#gp-sdd) |
 | 8.6 ★ | Stopping early: the solver's error as uncertainty | adverb | `partial_inverse` (setup) | a variance that counts the solver's error, choosing a budget, and why fewer readings can beat an early stop | — | exists, [stopping early](#gp-stopping) |

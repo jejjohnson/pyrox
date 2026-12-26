@@ -759,7 +759,7 @@ print(slope, precision**-0.5)
 | One product and white noise | $\mat{K}_\text{fast} = \mat{I}$ and $\mat{S}_\text{fast} = \sigma_\varepsilon^2 \mat{I}$, so $\mat{W}$ only rotates | [3.3](#gp-grid) |
 | Many parts, two different maps (or two memories) | [Step 2](#gp-sums-step-2) still works | this page |
 | A part with a single pattern (a line, one known index) | one more solve | [Step 8](#gp-sums-step-8) |
-| A third map | no closed form, but products with $\mat{A}$ stay cheap | conjugate gradients, [8.1](#gp-ch8) |
+| A third map | no closed form, but products with $\mat{A}$ stay cheap | conjugate gradients, [8.1](#gp-cg) |
 | A few months are missing somewhere | the grid has a hole and the products are gone | [3.3](#gp-grid) for a few holes, or [Part II](#gp-approx) |
 | Thousands of months, few places | $N_t^3$ is now the expensive one | a filter with one state per part, [Chapter 6](#gp-ch6) |
 

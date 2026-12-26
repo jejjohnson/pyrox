@@ -19,7 +19,7 @@ Conjugate gradients solve a Gaussian process with products only, but each produc
 (gp-sdd-problem)=
 ## The problem
 
-In [8.1](#gp-ch8) we replaced the factor of the covariance by products with it. The weights $\vect{v}$ that make the map are the solution of $\mat{A} \vect{v} = \vect{y}$, and conjugate gradients find them by guessing, checking and correcting. The memory problem was gone. But one thing stayed: each check still looks at all pairs of readings.
+In [8.1](#gp-cg) we replaced the factor of the covariance by products with it. The weights $\vect{v}$ that make the map are the solution of $\mat{A} \vect{v} = \vect{y}$, and conjugate gradients find them by guessing, checking and correcting. The memory problem was gone. But one thing stayed: each check still looks at all pairs of readings.
 
 For 4,000 readings this is nothing. For 138,770 it is 19 billion covariances **per step**, and we need many steps. So the question of this page is: do we have to look at everything before we are allowed to correct something?
 
@@ -218,7 +218,7 @@ Uses [Eq. %s](#gp-sdd-eq-weights).
 
 The matrix $\mat{A}$ would take 154 GB, so we can't store it. We can compute its entries when we need them and forget them again, and this is what we did in 8.1. But then **every** step of conjugate gradients computes all of them again, to get one product with $\mat{A}$. On a machine with 4 cores this takes about 9 seconds.
 
-How many steps do we need? The {term}`condition number <Condition number>` of our $\mat{A}$ is about 1,148 (this is scaled up from 10,000 of the readings). With the rate [from 8.1](#gp-ch8) each step then only promises to remove 6 % of the error. A preconditioner can help a lot, and we will compare with one. But still, nothing comes out before we have looked at everything.
+How many steps do we need? The {term}`condition number <Condition number>` of our $\mat{A}$ is about 1,148 (this is scaled up from 10,000 of the readings). With the rate [from 8.1](#gp-cg-step-2) each step then only promises to remove 6 % of the error. A preconditioner can help a lot, and we will compare with one. But still, nothing comes out before we have looked at everything.
 
 We will count the work in **passes**. One pass is $N^2$ covariances, so it is one step of conjugate gradients. A step which only looks at $B$ rows is $B / N$ of a pass:
 
@@ -455,7 +455,7 @@ So where the weights are the most wrong, the factor is almost zero. The weights 
 The patterns of the strip, for plain descent. After 10 passes nearly all of the fine weights are missing (top), and the curve hardly cares (bottom).
 ::::
 
-This is also why the method is honest about what it doesn't know. Where there are a lot of pixels, the map is done early. Where there are few, for example under clouds that stayed for the whole month, the map is still close to the mean $m$, as if we had not looked yet [@lin2023sampling]. This is a harmless way to be wrong, as long as we know about it. How to put it into the error bar is the subject of [8.6](#gp-ch8).
+This is also why the method is honest about what it doesn't know. Where there are a lot of pixels, the map is done early. Where there are few, for example under clouds that stayed for the whole month, the map is still close to the mean $m$, as if we had not looked yet [@lin2023sampling]. This is a harmless way to be wrong, as long as we know about it. How to put it into the error bar is the subject of [8.6](#gp-stopping).
 
 :::{admonition} Then when do we stop?
 :class: tip dropdown
@@ -522,9 +522,9 @@ $$
 \vect{f} = \vect{f}_0 + \mat{K}_{*X} \mat{A}^{-1} (\vect{y} - \vect{y}_0)
 $$ (gp-sdd-eq-sample)
 
-where $\vect{y}_0$ are the pretend readings of this draw, with their own noise. This is one more solve with the **same** matrix. The expensive part of a step is to compute the rows of $\mat{A}$, and they don't depend on the right side. So we solve for the map and for 64 samples at once: we compute the rows once and multiply them with 65 columns instead of one. How to get $f_0$ at 138,770 places is shown in [8.2](#gp-ch8).
+where $\vect{y}_0$ are the pretend readings of this draw, with their own noise. This is one more solve with the **same** matrix. The expensive part of a step is to compute the rows of $\mat{A}$, and they don't depend on the right side. So we solve for the map and for 64 samples at once: we compute the rows once and multiply them with 65 columns instead of one. How to get $f_0$ at 138,770 places is shown in [8.2](#gp-pathwise).
 
-And the score? Here we have to be careful. Its first part $\vect{y}^\top \mat{A}^{-1} \vect{y}$ comes with the weights, but the second part $\log \vert \mat{A} \vert$ doesn't. Conjugate gradients give it as a by-product, from the numbers that they compute on the way ([8.1](#gp-ch8)). Random rows don't. What they can give are the **slopes** of the score, because these need only solves with random probes ([8.1](#gp-ch8), and @lin2024improving compare the solvers for this). For our lane, we do something simpler: we fit the three settings on 10,000 random pixels, where the exact score takes seconds, and then keep them.
+And the score? Here we have to be careful. Its first part $\vect{y}^\top \mat{A}^{-1} \vect{y}$ comes with the weights, but the second part $\log \vert \mat{A} \vert$ doesn't. Conjugate gradients give it as a by-product, from the numbers that they compute on the way ([8.1](#gp-cg-step-5)). Random rows don't. What they can give are the **slopes** of the score, because these need only solves with random probes ([8.1](#gp-cg-step-6), and @lin2024improving compare the solvers for this). For our lane, we do something simpler: we fit the three settings on 10,000 random pixels, where the exact score takes seconds, and then keep them.
 
 (gp-sdd-result)=
 ## What we get
@@ -691,7 +691,7 @@ The time of a pass is measured, on all pixels, with one field and for one right 
 :::{admonition} A relative without a step length: ADASAP
 :class: tip dropdown
 
-In [Step 4](#gp-sdd-step-4) we moved along the slope of the chosen rows. We could also solve their small system $\mat{A}_{\mathcal{I} \mathcal{I}}$ and make these rows right at once, given all the others. This is a {term}`block solve <Block solve>`, and there is no step length to choose. For large blocks it is too expensive, so @rathore2025 replace the block by a cheap approximation (the Nyström one of [8.1](#gp-ch8)), add momentum, and share the work between several GPUs. They call it ADASAP, and report a data set with more than 300 million readings. They can also show that the map converges fast along the broad patterns, whatever the condition number is, and this fits to what we saw in [Step 6](#gp-sdd-step-6).
+In [Step 4](#gp-sdd-step-4) we moved along the slope of the chosen rows. We could also solve their small system $\mat{A}_{\mathcal{I} \mathcal{I}}$ and make these rows right at once, given all the others. This is a {term}`block solve <Block solve>`, and there is no step length to choose. For large blocks it is too expensive, so @rathore2025 replace the block by a cheap approximation (the Nyström one of [8.1](#gp-cg-step-4)), add momentum, and share the work between several GPUs. They call it ADASAP, and report a data set with more than 300 million readings. They can also show that the map converges fast along the broad patterns, whatever the condition number is, and this fits to what we saw in [Step 6](#gp-sdd-step-6).
 :::
 
 (gp-sdd-which)=
@@ -701,8 +701,8 @@ In [Step 4](#gp-sdd-step-4) we moved along the slope of the chosen rows. We coul
 |:--|:--|
 | Less than about 10,000 readings | a factor. It is exact, and gives the score |
 | A grid, a chain or a sparse precision | one of [the four forms](#gp-start). No solver can beat them |
-| A product that is fast by itself, for example with an FFT or [a grid with holes](#gp-holes) | [conjugate gradients](#gp-ch8). A few rows would not be cheaper than all of them |
-| Scattered readings of one smooth field | [prepared conjugate gradients](#gp-ch8), with a few hundred readings to prepare |
+| A product that is fast by itself, for example with an FFT or [a grid with holes](#gp-holes) | [conjugate gradients](#gp-cg). A few rows would not be cheaper than all of them |
+| Scattered readings of one smooth field | [prepared conjugate gradients](#gp-cg-step-4), with a few hundred readings to prepare |
 | Scattered noisy readings with small features, or many fields in a sum, and time for a few passes only | random rows, this page |
 | You don't know which of the two you have | random rows. There is nothing to prepare, and they come close in both cases after a few passes |
 | You need the score to compare models | conjugate gradients with probes |
@@ -758,7 +758,7 @@ samples = level + sampler.sample_paths(jax.random.key(1), n_paths=64)(places)
 
 An iterative solver doesn't need the whole table at each step. A few random rows are enough to know in which direction to go, and since every row agrees at the solution, the randomness disappears by itself. Three choices make it work: the dual bowl and not the primal one, a step that is as long as the batch allows, and momentum with an average at the end. It is not always the fastest method. For one smooth field, a good preconditioner is better. But when the model got a field for each day, it was the descent that had a good map after one pass, and the preconditioner had to be four times larger to catch up.
 
-But the more important lesson is about the map. We don't want the weights, we want the map, and the map only uses the broad patterns. Descent finds them first. So you can stop long before the equations are solved, as long as you remember where the map has not been filled in yet. In [the next tutorial](#gp-ch8) we put this into the error bar.
+But the more important lesson is about the map. We don't want the weights, we want the map, and the map only uses the broad patterns. Descent finds them first. So you can stop long before the equations are solved, as long as you remember where the map has not been filled in yet. In [the next tutorial](#gp-stopping) we put this into the error bar.
 
 ::::{dropdown} Words and symbols on this page
 

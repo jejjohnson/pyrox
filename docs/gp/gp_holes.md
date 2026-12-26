@@ -316,7 +316,7 @@ print(jnp.allclose(K_XX.mv(y), product(y)))
 
 Uses [Eq. %s](#gp-holes-eq-product).
 
-Now we are where [8.1](#gp-ch8) begins. We want the weights $\vect{v} = \mat{A}^{-1} \vect{y}$, and we have a fast product with $\mat{A}$. Conjugate gradients take a guess $\vect{v}_j$, look at what is left, and correct it ([8.1](#gp-ch8)):
+Now we are where [8.1](#gp-cg) begins. We want the weights $\vect{v} = \mat{A}^{-1} \vect{y}$, and we have a fast product with $\mat{A}$. Conjugate gradients take a guess $\vect{v}_j$, look at what is left, and correct it ([8.1](#gp-cg-step-2)):
 
 $$
 \vect{r}_j = \vect{y} - \mat{K}_{XX} \vect{v}_j - \sigma_\varepsilon^2 \vect{v}_j
@@ -324,7 +324,7 @@ $$ (gp-holes-eq-residual)
 
 We stop when $\lVert \vect{r}_j \rVert \leq \delta \lVert \vect{y} \rVert$. Nothing in the solver knows that there is a grid or a cloud.
 
-It also helps to prepare. The preconditioner $\mat{P} = \mat{L}_R \mat{L}_R^\top + \sigma_\varepsilon^2 \mat{I}$ from [8.1](#gp-ch8) needs $R$ columns of $\mat{K}_{XX}$, and a column of a product is a column of $\mat{K}_t$ times a column of $\mat{K}_s$. So we never build the large matrix for this either. We only store $\mat{L}_R \in \mathbb{R}^{N \times R}$, which for $R = 300$ is 131 MB.
+It also helps to prepare. The preconditioner $\mat{P} = \mat{L}_R \mat{L}_R^\top + \sigma_\varepsilon^2 \mat{I}$ from [8.1](#gp-cg-step-4) needs $R$ columns of $\mat{K}_{XX}$, and a column of a product is a column of $\mat{K}_t$ times a column of $\mat{K}_s$. So we never build the large matrix for this either. We only store $\mat{L}_R \in \mathbb{R}^{N \times R}$, which for $R = 300$ is 131 MB.
 
 ::::{figure}
 :label: fig-gp-holes-steps
@@ -454,7 +454,7 @@ $$ (gp-holes-eq-matheron)
 The same line through the bay. Start with what the satellite saw, then look at the best guess, and then draw a few possible springs. Move the pink line to another place.
 ::::
 
-With $S$ draws, the error bar itself is uncertain by about $1 / \sqrt{2 S}$. So 64 draws give it to 9 %, which is enough for a map. The draws also answer questions that an error bar can't, for example on which day the bloom had its peak. The next step with this is in [8.2](#gp-pathwise), and variances without draws are in [8.3](#gp-ch8).
+With $S$ draws, the error bar itself is uncertain by about $1 / \sqrt{2 S}$. So 64 draws give it to 9 %, which is enough for a map. The draws also answer questions that an error bar can't, for example on which day the bloom had its peak. The next step with this is in [8.2](#gp-pathwise), and variances without draws are in [8.3](#gp-caches).
 
 :::{dropdown} Code: 64 possible springs
 
@@ -482,9 +482,9 @@ $$
 \log p(\vect{y}; \gvect{\theta}) = -\frac{1}{2} \left( \vect{y}^\top \vect{v} + \log |\mat{A}| + N \log 2 \pi \right)
 $$ (gp-holes-eq-score)
 
-The first term is done. For the determinant, the full grid doesn't help: the eigenvalues of a part of a matrix are not a part of its eigenvalues. So we estimate it with random probes, as in [8.1](#gp-ch8), and each probe again needs only products with $\mat{A}$.
+The first term is done. For the determinant, the full grid doesn't help: the eigenvalues of a part of a matrix are not a part of its eigenvalues. So we estimate it with random probes, as in [8.1](#gp-cg-step-5), and each probe again needs only products with $\mat{A}$.
 
-The [slopes](#gp-ch8) are products as well. If we change the memory $\tau$, then only one of the two small matrices moves:
+The [slopes](#gp-cg-step-6) are products as well. If we change the memory $\tau$, then only one of the two small matrices moves:
 
 $$
 \partial_\tau \mat{A} = \mat{H} (\partial_\tau \mat{K}_t \otimes \mat{K}_s) \mat{H}^\top
@@ -606,7 +606,7 @@ So the three regimes are: patch if there are few **holes**, take the pairs if th
 
 The memory is short. After 1.68 days, 37 % of what we knew about a place is left, and after a week nearly nothing. This is the weather of the bloom and not the season: wind mixes the water, and the next sunny days bring the plankton back. The reach is long, about a third of the width of the bay.
 
-The noise is at the smallest value that we allow. An exponential kernel is very rough at short distances, so it can also explain the noise of single cells, and if we let it, then the noise goes to zero. We stop it at 0.01, which is 2 % of the chlorophyll. This makes the solver work harder: the smaller the noise, the more steps ([8.1](#gp-ch8)).
+The noise is at the smallest value that we allow. An exponential kernel is very rough at short distances, so it can also explain the noise of single cells, and if we let it, then the noise goes to zero. We stop it at 0.01, which is 2 % of the chlorophyll. This makes the solver work harder: the smaller the noise, the more steps ([8.1](#gp-cg-step-2)).
 
 (gp-holes-test)=
 ### Running example: Borrow the clouds of another day
@@ -699,7 +699,7 @@ The clock instead of the count: the time for the weights on a smaller table (60 
 | [A1](#gp-holes-a1), separable | the bloom travels | a kernel that knows the speed, without the grid |
 | [A1](#gp-holes-a1), distance as the crow flies | two places are close, but with land between them | [distances through the water](#gp-graph) for $\mat{K}_s$. It can be any matrix |
 | [A2](#gp-holes-a2), the holes tell nothing | clouds go with wind and less light | say so, or model both together |
-| [A2](#gp-holes-a2), a table | readings at scattered times and places, like floats | [8.1](#gp-ch8) without the grid |
+| [A2](#gp-holes-a2), a table | readings at scattered times and places, like floats | [8.1](#gp-cg) without the grid |
 | [A3](#gp-holes-a3), one noise | edges of clouds, haze | [a noise for each reading](#gp-holes-tip-noise), at no cost |
 | A long side | tens of thousands of days or places | a product with more sides, or a [Kalman filter](#gp-coast) along the days, which skips a hole by itself |
 
@@ -712,7 +712,7 @@ The clock instead of the count: the time for the weights on a smaller table (60 
 | A complete table | [two eigendecompositions](#gp-grid) |
 | A table with a few hundred holes | the same, with [the patch](#gp-grid-step-6) |
 | A table with a lot of holes, below [the border](#gp-holes-eq-even) | this page |
-| A table that is nearly empty, or no table at all | [conjugate gradients](#gp-ch8) on the readings |
+| A table that is nearly empty, or no table at all | [conjugate gradients](#gp-cg) on the readings |
 | A few places and a very long record | a [Kalman filter](#gp-coast) |
 
 (gp-holes-end)=
