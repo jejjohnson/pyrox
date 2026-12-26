@@ -93,7 +93,7 @@ const halves = (box, words) => { const two = make("div", box, "row"); return wor
 function data(box, alt) {
   let whole = true; const tools = make("div", box, "tools"), o = slider(tools, "Orbit", 1, 14, 1, 1, (v) => `${v} of 14`), m = polar(make("div", box), alt, (g, P, s) => cells(g, P, s, (i) => (CELL[i] === 255 || !(whole || seen(o.value - 1, i)) ? null : hole(toDU(CELL[i])))), { wide: 480 });
   holeScale(box); const go = choose(box, [["day", "The whole day"], ["one", "One orbit"]], "day", (k) => { whole = k === "day"; draw(); }), out = make("div", box, "say"); out.style.minHeight = "2.8em";
-  const draw = () => { tools.style.display = whole ? "none" : ""; m.redraw(); if (whole) say(out, [count(DATA.N)], " readings in 24 hours, averaged here in cells of 100 km."); else say(out, `Orbit ${o.value}: `, [count(DATA.norb[o.value - 1])], " readings in one strip, 2,600 km wide. The next one starts 100 minutes later and 25° further west."); };
+  const draw = () => { tools.style.display = whole ? "none" : ""; m.redraw(); if (whole) say(out, [count(DATA.N)], " readings in 24 hours, averaged here in cells of 100 km."); else say(out, `Orbit ${o.value}: `, [count(DATA.norb[o.value - 1])], " readings in one strip, 2,600 km wide. The next one starts 100 minutes later and 25° further west. The colours are the average of the whole day."); };
   o.input.oninput = () => { o.put(); draw(); }; go();
 }
 
