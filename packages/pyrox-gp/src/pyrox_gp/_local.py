@@ -41,10 +41,11 @@ from gaussx_infer import (
     predict_mean,
     predict_variance,
 )
-from gaussx_linalg import AbstractSolverStrategy, DenseSolver
+from gaussx_linalg import AbstractSolverStrategy, masked_obs_covariance
 from jax.flatten_util import ravel_pytree
 from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 
+from pyrox_gp._guides import _resolve_solver
 from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._protocols import Kernel
 
@@ -118,8 +119,9 @@ class Windows(eqx.Module):
                 "'min_count' and 'max_count' must be at least 1, got "
                 f"{min_count} and {max_count}"
             )
-        places_ = np.asarray(places)
-        corner = places_.min(axis=0) if origin is None else np.asarray(origin)
+        dtype = jnp.result_type(places, jnp.float32)
+        places_ = np.asarray(places, dtype=float)
+        corner = places_.min(axis=0) if origin is None else np.asarray(origin, float)
         # squares whose margin can hold a reading, one more on every side
         extra = int(np.ceil(margin / width))
         first = np.floor((places_.min(axis=0) - corner) / width).astype(int) - extra
@@ -130,9 +132,14 @@ class Windows(eqx.Module):
 
         order = np.asarray(jr.permutation(key, places_.shape[0]))
         shuffled = places_[order]
+        # the own square by its number, so that a reading on a border has one
+        home = np.floor((shuffled - corner) / width).astype(int)
         kept, members = [], []
-        for centre in centres:
-            inside = _distance(shuffled, centre) <= width / 2 + margin
+        for cell, centre in zip(cells.reshape(-1, corner.size), centres, strict=True):
+            inside = (home == cell).all(axis=1)
+            if margin > 0:
+                away = np.abs(shuffled - centre).max(axis=1)
+                inside |= away <= width / 2 + margin
             rows = order[inside]
             if rows.size >= min_count:
                 kept.append(centre)
@@ -143,7 +150,7 @@ class Windows(eqx.Module):
         index = np.stack([np.pad(rows, (0, seats - rows.size)) for rows in members])
         known = np.stack([np.arange(seats) < rows.size for rows in members])
         return cls(
-            centres=jnp.asarray(np.stack(kept), dtype=places_.dtype),
+            centres=jnp.asarray(np.stack(kept), dtype=dtype),
             index=jnp.asarray(index),
             known=jnp.asarray(known),
             width=float(width),
@@ -160,8 +167,8 @@ class Windows(eqx.Module):
     ) -> Float[np.ndarray, "J Nt"]:
         r"""Weight of each window at each place, adding up to 1.
 
-        Inside its square a window has weight 1, and across the border it
-        falls smoothly to 0,
+        Further than ``fade`` inside its square a window has weight 1. From
+        there it falls smoothly to 0 at ``fade`` behind the border,
 
         $$
         w_j(x) \propto \prod_s \left( 1 - 3 u_s^2 + 2 u_s^3 \right), \qquad
@@ -204,11 +211,6 @@ class Windows(eqx.Module):
         return weights / np.where(total > 0, total, 1)
 
 
-def _distance(places: np.ndarray, centre: np.ndarray) -> np.ndarray:
-    """Largest coordinate difference to a centre: at most b/2 inside its square."""
-    return np.abs(places - centre).max(axis=1)
-
-
 class LocalGP(eqx.Module):
     r"""One GP per window, for a map that is too large or too varied for one GP.
 
@@ -234,7 +236,11 @@ class LocalGP(eqx.Module):
             (``stacked=True``).
         X: Readings' inputs, shape ``(N, D)``. The first ``S`` columns are the
             place, as given to `Windows.tile`; the others are, say, the time.
-        windows: The `Windows`.
+            In float32, count them from the middle of the map: distances
+            between large coordinates lose their digits.
+        windows: The `Windows`, with concrete arrays: `predict` works out on
+            the host which window answers where, so close over the `LocalGP`
+            under ``jit`` instead of passing it as an argument.
         noise_var: Noise variance of a reading, one for all or one per window.
         loc: Prior mean, one for all or one per window (`Windows.mean`).
         solver: Any ``gaussx_linalg.AbstractSolverStrategy`` for the windows'
@@ -272,20 +278,18 @@ class LocalGP(eqx.Module):
     stacked: bool = eqx.field(static=True, default=False)
     jitter: float = 1e-6
 
-    def _resolved_solver(self) -> AbstractSolverStrategy:
-        return DenseSolver() if self.solver is None else self.solver
-
     def _settings(self) -> tuple[Any, Any, Float[Array, " J"], Float[Array, " J"]]:
         """The kernel's arrays per window, its static part, the noise and mean."""
         count = self.windows.centres.shape[0]
         with composite_call_context(self.kernel):
             kernel = freeze_kernel(self.kernel)
-        arrays, static = eqx.partition(kernel, eqx.is_array)
+        arrays, static = eqx.partition(kernel, eqx.is_inexact_array)
+        dtype = self.X.dtype
+        arrays = jax.tree.map(lambda leaf: leaf.astype(dtype), arrays)
         if not self.stacked:
             arrays = jax.tree.map(
                 lambda leaf: jnp.broadcast_to(leaf, (count, *leaf.shape)), arrays
             )
-        dtype = self.X.dtype
         noise = jnp.broadcast_to(jnp.asarray(self.noise_var, dtype), (count,))
         loc = jnp.broadcast_to(jnp.asarray(self.loc, dtype), (count,))
         return arrays, static, noise, loc
@@ -299,11 +303,10 @@ class LocalGP(eqx.Module):
     ) -> lx.AbstractLinearOperator:
         """A_jj, where an empty seat is a row of the identity."""
         X = self.X[rows]
-        taken = known.astype(X.dtype)
-        pairs = einx.multiply("a, b -> a b", taken, taken)
-        diagonal = jnp.where(known, noise + self.jitter, 1.0)
-        return lx.MatrixLinearOperator(
-            kernel(X, X) * pairs + jnp.diag(diagonal), lx.positive_semidefinite_tag
+        identity = jnp.eye(X.shape[0], dtype=X.dtype)
+        covariance = kernel(X, X) + (noise + self.jitter) * identity
+        return masked_obs_covariance(
+            lx.MatrixLinearOperator(covariance, lx.positive_semidefinite_tag), known
         )
 
     def _log_marginal(
@@ -321,7 +324,7 @@ class LocalGP(eqx.Module):
             jnp.zeros_like(residual),
             self._system(kernel, noise, rows, known),
             residual,
-            solver=self._resolved_solver(),
+            solver=_resolve_solver(self.solver),
         )
         # an empty seat is a standard normal at 0
         empty = jnp.sum(~known).astype(residual.dtype)
@@ -371,6 +374,9 @@ class LocalGP(eqx.Module):
                part of its readings.
             2. Minimise from $\log \theta_0$ with optimistix's BFGS, all
                windows independently.
+
+        Call it outside ``jit``: it checks the settings on the host and
+        compiles the rest itself.
 
         Args:
             y: Readings, shape ``(N,)``.
@@ -492,10 +498,12 @@ class LocalGP(eqx.Module):
         y: Float[Array, " N"],
         X_star: Float[Array, "Nt D"],
         places: Int[np.ndarray, "J g"],
+        *,
+        include_noise: bool = False,
     ) -> tuple[Float[Array, "J g"], Float[Array, "J g"]]:
         """Each window's mean and variance at its own rows of ``X_star``."""
         arrays, static, noise, loc = self._settings()
-        solver = self._resolved_solver()
+        solver = _resolve_solver(self.solver)
 
         def one(job: Any) -> tuple[Float[Array, " g"], Float[Array, " g"]]:
             arrays_j, noise_j, loc_j, rows, known, here = job
@@ -509,7 +517,8 @@ class LocalGP(eqx.Module):
             )
             prior = kernel.diag(X_star[here])
             mean = loc_j + predict_mean(cache, cross)
-            return mean, predict_variance(cache, cross, prior, solver=solver)
+            variance = predict_variance(cache, cross, prior, solver=solver)
+            return mean, variance + noise_j if include_noise else variance
 
         windows = self.windows
         return jax.lax.map(
@@ -569,11 +578,9 @@ class LocalGP(eqx.Module):
         seats = max(1, *(job.size for job in jobs))
         here = np.stack([np.pad(job, (0, seats - job.size)) for job in jobs])
         taken = np.stack([np.arange(seats) < job.size for job in jobs])
-        means, variances = self._predict_jobs(y, X_star, here)
-        if include_noise:
-            noise = self._settings()[2]
-            variances = einx.add("j g, j -> j g", variances, noise)
-
+        means, variances = self._predict_jobs(
+            y, X_star, here, include_noise=include_noise
+        )
         shares = jnp.asarray(
             np.take_along_axis(weights, here, axis=1) * taken, dtype=means.dtype
         )

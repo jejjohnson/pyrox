@@ -5,8 +5,10 @@ import jax.numpy as jnp
 import jax.random as jr
 import kernellib as kl
 import numpy as np
+import numpyro.distributions as dist
 import pyrox_gp as px
 import pytest
+from numpyro import handlers
 from scipy import stats
 
 
@@ -73,6 +75,39 @@ def test_tile_without_a_margin_uses_every_reading_once():
     windows = px.Windows.tile(X[:, :2], 3.0, margin=0.0, key=jr.key(0))
     rows = np.asarray(windows.index)[np.asarray(windows.known)]
     np.testing.assert_array_equal(np.sort(rows), np.arange(len(X)))
+
+
+@pytest.mark.parametrize("dtype", [jnp.int32, jnp.float32, jnp.float64])
+def test_tile_gives_a_reading_on_a_border_one_window(dtype):
+    """A regular grid of readings, a part of them exactly on the borders."""
+    step, offset = (1, 0) if dtype == jnp.int32 else (0.1, 10.0)
+    axis = jnp.arange(7) * step + offset
+    X = jnp.stack(jnp.meshgrid(axis, axis), axis=-1).reshape(-1, 2).astype(dtype)
+    windows = px.Windows.tile(X, 3 * step, margin=0.0, key=jr.key(0))
+    rows = np.asarray(windows.index)[np.asarray(windows.known)]
+    np.testing.assert_array_equal(np.sort(rows), np.arange(49))
+    np.testing.assert_allclose(windows.centres[0], offset + 1.5 * step, rtol=1e-6)
+
+
+def test_priors_are_drawn_once():
+    X, y = _ice(60)
+    kernel = px.RBF()
+    kernel.set_prior("variance", dist.LogNormal(0.0, 1.0))
+    local = px.LocalGP(kernel, X, _local(X).windows, NOISE)
+
+    def model():
+        return local.predict(y, _places(3), include_noise=True)
+
+    sites = handlers.trace(handlers.seed(model, 0)).get_trace()
+    assert [n for n, s in sites.items() if s["type"] == "sample"] == ["RBF.variance"]
+
+
+def test_float32_stays_float32():
+    X, y = (leaf.astype(jnp.float32) for leaf in _ice(60))
+    local = _local(X).fit(y, max_steps=3).smooth_settings(3.0)
+    mean, variance = local.predict(y, _places(3).astype(jnp.float32))
+    assert mean.dtype == variance.dtype == jnp.float32
+    assert jnp.all(jnp.isfinite(mean)) and jnp.all(variance > 0)
 
 
 def test_tile_counts():
