@@ -105,15 +105,15 @@ We have not put pyrox-nn on PyPI, and the name `pyrox` there belongs to an unrel
 uv add "pyrox-nn @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-nn"
 ```
 
-gaussx is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`) and a thin `gaussx` that re-exports them, all pinned at the one commit `be00e35c5033c88066f1e2bccbc2f2aefaef3b9b`. pyrox-nn declares the split packages, while the releases of argminax (v0.0.11) and filterax (v0.0.8) that it installs still declare the one-package `gaussx` at older tags, and uv refuses two refs of one package. So add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
+gaussx is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`) and a thin `gaussx` that re-exports them, all pinned at the one commit `4f46f276fbbf0b3a31184dcd33d48b87f16512a1`. pyrox-nn declares the split packages, while the releases of argminax (v0.0.11) and filterax (v0.0.8) that it installs still declare the one-package `gaussx` at older tags, and uv refuses two refs of one package. So add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
 
 ```toml
 [tool.uv]
 override-dependencies = [
-    "gaussx-sketch @ git+https://github.com/jejjohnson/gaussx.git@be00e35c5033c88066f1e2bccbc2f2aefaef3b9b#subdirectory=packages/gaussx-sketch",
-    "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx.git@be00e35c5033c88066f1e2bccbc2f2aefaef3b9b#subdirectory=packages/gaussx-linalg",
-    "gaussx-infer @ git+https://github.com/jejjohnson/gaussx.git@be00e35c5033c88066f1e2bccbc2f2aefaef3b9b#subdirectory=packages/gaussx-infer",
-    "gaussx @ git+https://github.com/jejjohnson/gaussx.git@be00e35c5033c88066f1e2bccbc2f2aefaef3b9b#subdirectory=packages/gaussx",
+    "gaussx-sketch @ git+https://github.com/jejjohnson/gaussx.git@4f46f276fbbf0b3a31184dcd33d48b87f16512a1#subdirectory=packages/gaussx-sketch",
+    "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx.git@4f46f276fbbf0b3a31184dcd33d48b87f16512a1#subdirectory=packages/gaussx-linalg",
+    "gaussx-infer @ git+https://github.com/jejjohnson/gaussx.git@4f46f276fbbf0b3a31184dcd33d48b87f16512a1#subdirectory=packages/gaussx-infer",
+    "gaussx @ git+https://github.com/jejjohnson/gaussx.git@4f46f276fbbf0b3a31184dcd33d48b87f16512a1#subdirectory=packages/gaussx",
     "integrix @ git+https://github.com/jejjohnson/integrix.git@v0.0.18",
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
