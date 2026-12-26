@@ -609,7 +609,7 @@ Uses [A3](#gp-sites-a3).
 
 Now we have everything. The buoys give the first Gaussian for each reading. From this we make $N$ sites, and we solve one regression.
 
-But after this we know more. The sites were made for the old Gaussians, and the new ones are narrower and in another place. So we make new sites and solve again. Like the sailor, whose entry gets better when we learn the direction. In later rounds we go only half of the way to the new sites, measured in the precision, because otherwise the speeds with two possible directions jump to and fro. If we do this until nothing changes, it is called iterated posterior linearisation, and [11.3](#gp-ch11) has it.
+But after this we know more. The sites were made for the old Gaussians, and the new ones are narrower and in another place. So we make new sites and solve again. Like the sailor, whose entry gets better when we learn the direction. In later rounds we don't take the new lines as they are, because otherwise the speeds with two possible directions jump to and fro. We take the mean of the old and the new line, weighted with their precisions. (The usual damping takes the mean of the matrices $\gmat{\Lambda}_n$. Then a speed would no longer be one plain reading, but several.) If we do this until nothing changes, it is called iterated posterior linearisation, and [11.3](#gp-ch11) has it.
 
 **How many rounds?** To find out, we need the truth. For three pieces of two days (186 to 211 speeds) we have drawn from the exact posterior, with a sampler that brings in the likelihood slowly, so that it can end on both sides of a ring. Four runs agree to about 0.07 m/s.
 
@@ -659,7 +659,7 @@ mean1, cov1 = solve(a, b, var)
 
 
 def mix(old, new):
-    """Half of the way, in the precision."""
+    """The mean of two lines, weighted with their precisions."""
     half, other = 0.5 / old[2], 0.5 / new[2]
     blend = lambda u, v: ((u.T * half + v.T * other) / (half + other)).T
     return blend(old[0], new[0]), blend(old[1], new[1]), 1 / (half + other)
