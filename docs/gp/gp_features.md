@@ -764,7 +764,7 @@ For the squared exponential kernel there is also `OrthogonalRandomFeatures`. Its
 | A regular grid without gaps | the FFT, [5.1](#gp-fft), which keeps all waves |
 | A long record in time | [chapter 6](#gp-ch6), or [9.5](#gp-harmonics) if it repeats |
 | A rough field, with detail close to each reading | neighbours, [9.3](#gp-vecchia) |
-| You want to keep the prior and shorten the answer | [chapter 10](#gp-ch10). The same sines also work there |
+| You want to keep the prior and shorten the answer | [chapter 10](#gp-ch10). The same sines also work there, and [10.5](#gp-harmonic-features) compares the two ways |
 
 (gp-features-reference)=
 ## Words and symbols
