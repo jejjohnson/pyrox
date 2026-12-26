@@ -499,6 +499,7 @@ The plain average is 421 nats below the best summary after 20 batches, and 77 af
 `ConjugateVI` is this step for any likelihood. Here the noise is Gaussian, so we can also write the average down directly, and we do, since it is three lines and makes the next steps cheaper.
 
 ```python
+import gaussx_linalg as gl
 from jax.scipy.linalg import solve_triangular
 
 
@@ -508,8 +509,8 @@ from jax.scipy.linalg import solve_triangular
 def patterns(theta, places, x):
     # today (pyrox-gp)
     K_ZZ, K_XZ, _ = prior_of(theta, places).predictive_blocks(x)
-    L_ZZ = jnp.linalg.cholesky(K_ZZ.as_matrix())
-    return solve_triangular(L_ZZ, K_XZ.T, lower=True).T
+    # today (gaussx)
+    return gl.solve_columns(gl.cholesky(K_ZZ), K_XZ.T).T
 
 
 # user
@@ -751,7 +752,7 @@ We use the run with 1,000 places and shared errors.
 | Time | $\ell_t$ | 9 | 11.5 | 6.9 | days |
 | Noise, with the small detail | $\sigma_\varepsilon$ | 0.25 | 0.27 | 0.24 | °C |
 
-For the size of the wake we draw 200 possible seas from the summary, for 7 September and for each of the other nights together, and count the area.
+For the size of the wake we draw 200 possible seas from $q$, for 7 September and for each of the other nights together, and count the area. A possible sea has two parts: what the places know, and a random part for what they can't see ($v_*^\perp$). We need both. Without the second part the seas are too smooth, and too much alike.
 
 ::::{figure}
 :label: fig-gp-svgp-result
@@ -768,9 +769,9 @@ For the size of the wake we draw 200 possible seas from the summary, for 7 Septe
 The sea without clouds. The curve below is the area within 400 km of the track that is more than one degree colder than on 7 September, the last night before the hurricane came into the box, with 95 % of the possible maps.
 ::::
 
-**What do these numbers say?** On 15 September, 0.61 million km² were more than one degree colder than before the hurricane, with 95 % of the possible maps between 0.59 and 0.63. This is a bit more than the area of France. The place that lost the most went from 29.6 to 27.0 °C in eight days. It lies about 80 km to the right of the way of the hurricane, and this is where the wake of a hurricane should be on the northern hemisphere: on this side the wind turns together with the current that it pushes, so it stirs the water more [@price1981]. We never told this to the GP. A week later, half of the area had warmed up again. The rest stayed cold until the end of our data, and a part of this may have nothing to do with Lee, because Hurricane Nigel passed the north-eastern corner of the box on 19 and 20 September.
+**What do these numbers say?** On 15 September, 0.61 million km² were more than one degree colder than before the hurricane, with 95 % of the possible maps between 0.57 and 0.65. This is a bit more than the area of France. The place that lost the most went from 29.6 to 27.0 °C in eight days. It lies about 80 km to the right of the way of the hurricane, and this is where the wake of a hurricane should be on the northern hemisphere: on this side the wind turns together with the current that it pushes, so it stirs the water more [@price1981]. We never told this to the GP. A week later, half of the area had warmed up again. The rest stayed cold until the end of our data, and a part of this may have nothing to do with Lee, because Hurricane Nigel passed the north-eastern corner of the box on 19 and 20 September.
 
-If every pixel has its own error, then the same night has 0.614 million km², between 0.613 and 0.616. So the best guess is the same and the interval is twelve times narrower. Two nights earlier the two don't even agree: 0.58 against 0.53 million km², with intervals that don't touch.
+If every pixel has its own error, then the same night has 0.62 million km², between 0.60 and 0.63. So the best guess is almost the same, and the interval is less than half as wide. On the 13th the two are further apart: 0.58 (0.55 to 0.60) against 0.53 million km² (0.48 to 0.58).
 
 :::{dropdown} Code: the map of one night, and the area of the wake
 
@@ -792,15 +793,17 @@ sea = prior_of(theta, Z).condition(guide_of(summary))
 mean, var = sea.predict(night_of(14))
 print(f"{mean.min() + level:.1f} °C at the coldest place")
 
-# 200 possible seas: the same draw of w for both nights
-L_B = jnp.linalg.cholesky(summary[1])
-noise = jax.random.normal(jax.random.key(1), (PLACES, 200))
-# w = B⁻¹ b + L_B⁻ᵀ ε
-w = jax.scipy.linalg.cho_solve((L_B, True), summary[0])[:, None]
-w = w + solve_triangular(L_B, noise, lower=True, trans=1)
-# f = U w, for 7 and 15 September
-before = patterns(theta, Z, night_of(6)) @ w
-after = patterns(theta, Z, night_of(14)) @ w
+# 200 possible seas, on 7 and 15 September together: (2P, 3)
+both = jnp.concatenate([night_of(6), night_of(14)])
+q = guide_of(summary)
+U = patterns(theta, Z, both)
+known = U @ q.scale_tril
+# V = U S_w Uᵀ, and K − U Uᵀ for what the places can't see: (2P, 2P)
+V = known @ known.T + prior_of(theta, Z).kernel(both, both) - U @ U.T
+root = jnp.linalg.cholesky(V + 1e-6 * jnp.eye(len(both)))
+# f = U m_w + V^½ ε, (2P, 200)
+noise = jax.random.normal(jax.random.key(1), (len(both), 200))
+before, after = jnp.split((U @ q.mean)[:, None] + root @ noise, 2)
 # in million km², here for the whole box
 area = (before - after > 1.0).sum(0) * 40**2 / 1e6
 print(np.percentile(area, [2.5, 50, 97.5]))
