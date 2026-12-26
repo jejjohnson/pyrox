@@ -127,7 +127,7 @@ override-dependencies = [
     "integrix @ git+https://github.com/jejjohnson/integrix.git@v0.0.18",
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
-    "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.24",
+    "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.26",
     "geophysix @ git+https://github.com/jejjohnson/geophysix.git@v0.0.12",
 ]
 ```
@@ -326,7 +326,7 @@ Each public name sits on one rung of the GeoStack role ladder, by the job it doe
 
 | Area | Symbols | Notes |
 |---|---|---|
-| SDE kernels (from gaussx) | `MaternSDE`, `PeriodicSDE`, `QuasiPeriodicSDE`, `CosineSDE`, `ConstantSDE`, `IntegratedWienerSDE`, `SumSDE`, `ProductSDE`, `SDEKernel`, `SDEParams` | Kernels as linear SDEs, re-exported unchanged |
+| SDE kernels (from gaussx) | `MaternSDE`, `PeriodicSDE`, `QuasiPeriodicSDE`, `RBFSDE`, `CosineSDE`, `ConstantSDE`, `IntegratedWienerSDE`, `SumSDE`, `ProductSDE`, `SDEKernel`, `SDEParams` | Kernels as linear SDEs, re-exported unchanged |
 | Markov GP | `MarkovGPPrior`, `ConditionedMarkovGP`, `markov_gp_factor`, `markov_gp_sample`, `markov_gp_from_innovations`, `markov_gp_innovations_sample` | The filter's marginal likelihood, the smoothed posterior, and latent paths in linear time |
 | Linear-Gaussian SSM | `LinearGaussianSSMPrior`, `ConditionedLinearGaussianSSM`, `lgssm_factor` | A state-space model given by its matrices, with per-step or per-entry masks |
 | Nonlinear SSM | `NonlinearGaussianSSMPrior`, `ConditionedNonlinearGaussianSSM`, `nonlinear_ssm_factor` | The moment-matched filter and smoother of gaussx, as a prior with a conditioned form and as a factor |

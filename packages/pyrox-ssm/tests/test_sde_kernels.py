@@ -16,6 +16,7 @@ import jax
 import jax.numpy as jnp
 import jax.scipy.linalg as jsl
 import pytest
+from gaussx_infer import sde_autocovariance
 from pyrox_ssm import (
     ConstantSDE,
     CosineSDE,
@@ -23,6 +24,7 @@ from pyrox_ssm import (
     PeriodicSDE,
     ProductSDE,
     QuasiPeriodicSDE,
+    RBFSDE,
     SumSDE,
 )
 from ssm_reference import matern_kernel
@@ -366,6 +368,22 @@ def test_quasi_periodic_is_product() -> None:
         PeriodicSDE(variance=1.0, lengthscale=1.0, period=1.0, n_harmonics=4),
     )
     assert isinstance(qp, ProductSDE)
+
+
+# --- RBFSDE --------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("order", "excess"), [(2, 0.141), (4, 0.017)])
+def test_rbf_sde_is_an_rbf_with_a_little_too_much_variance(
+    order: int, excess: float
+) -> None:
+    """The rational spectrum lies above the RBF's, so the kernel does at lag 0."""
+    sde = RBFSDE(variance=jnp.asarray(0.7), lengthscale=jnp.asarray(0.4), order=order)
+    taus = jnp.linspace(0.0, 1.5, 16)
+    K_sde = sde_autocovariance(sde, taus)
+    K_rbf = 0.7 * jnp.exp(-0.5 * (taus / 0.4) ** 2)
+    assert jnp.allclose(K_sde[0] / 0.7 - 1.0, excess, atol=1e-3)
+    assert jnp.all(jnp.abs(K_sde - K_rbf) <= 0.7 * excess * 1.01)
 
 
 # --- PeriodicSDE ---------------------------------------------------------

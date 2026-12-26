@@ -14,7 +14,7 @@ for downstream Kalman / RTS use.
 import jax.numpy as jnp
 from pyrox_ssm import (
     ConstantSDE, CosineSDE, MaternSDE, PeriodicSDE,
-    ProductSDE, QuasiPeriodicSDE, SumSDE,
+    ProductSDE, QuasiPeriodicSDE, RBFSDE, SumSDE,
 )
 
 # Primitive kernels
@@ -22,6 +22,7 @@ matern = MaternSDE(variance=1.0, lengthscale=0.5, order=1)  # nu = 3/2
 cos    = CosineSDE(variance=1.0, frequency=2.0)
 const  = ConstantSDE(variance=0.3)
 per    = PeriodicSDE(variance=1.0, lengthscale=1.0, period=2.0, n_harmonics=7)
+rbf    = RBFSDE(variance=1.0, lengthscale=0.5, order=4)     # variance 1.7 % too large
 
 # Composition: trend + offset
 trend = SumSDE((matern, const))                   # state dim = 2 + 1 = 3
@@ -75,6 +76,8 @@ starts from the block-diagonal of its components' initial covariances.
 ::: pyrox_ssm.SumSDE
 ::: pyrox_ssm.ProductSDE
 ::: pyrox_ssm.QuasiPeriodicSDE
+
+::: pyrox_ssm.RBFSDE
 
 ## Linear-Gaussian state-space models
 
