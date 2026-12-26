@@ -628,7 +628,7 @@ If you need totals or samples, there are models that stay close to the windows a
   $$ (gp-local-eq-sum)
 
   This is one kernel, and it is valid for all settings. But the windows are now connected through the readings where they overlap, so we can't solve them one by one any more. We get one large table with many zeros instead.
-- **Neighbours in one fixed order**, [9.3](#gp-ch9). There each reading listens only to some of those before it. This order is what makes it consistent, and it is what a local GP doesn't have.
+- **Neighbours in one fixed order**, [9.3](#gp-vecchia). There each reading listens only to some of those before it. This order is what makes it consistent, and it is what a local GP doesn't have.
 :::
 
 (gp-local-forms)=
@@ -805,7 +805,7 @@ The whole Arctic is with $h = 50$ km, where the fullest of the 293 windows has 4
 | The field changes its character over the map | windows with their own settings (this page) |
 | You need a map with a bar for each pixel, very fast | windows, borrow a quarter to a half of the reach, then fade |
 | The readings are spread over many computers and can't move | experts, with the weighted committee, and check its bars |
-| You need totals, samples or a score | [9.3](#gp-ch9), or another page of this chapter with one proper prior |
+| You need totals, samples or a score | [9.3](#gp-vecchia), or another page of this chapter with one proper prior |
 | A long time series | [the state-space form](#gp-state-space), which is exact |
 
 (gp-local-end)=

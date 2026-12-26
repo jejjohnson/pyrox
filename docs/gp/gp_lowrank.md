@@ -938,7 +938,7 @@ This is the code of this page on four cores, and it includes the time to compile
 | A smooth field, with $10 \, S / \ell^2$ below a few thousand | **Nyström**, [Step 3](#gp-lowrank-step-3) |
 | The same, with millions of readings in one or two dimensions, and a stationary kernel | **KISS-GP** added up on the grid, [Step 5](#gp-lowrank-step-5) |
 | More detail, so that the grid has many thousand points | KISS-GP with a solver, and a good preconditioner from [8.1](#gp-cg) |
-| Short and rough: eddies, fronts, filaments | [neighbours](#gp-ch9) or a [mesh](#gp-spde) |
+| Short and rough: eddies, fronts, filaments | [neighbours](#gp-vecchia) or a [mesh](#gp-spde) |
 | Both at once, broad and rough | [9.7](#gp-fullscale) |
 | You want to keep the prior, and a bound that tells you how good it is | [chapter 10](#gp-ch10) |
 
@@ -951,7 +951,7 @@ Each of the four forms has its own way to be simpler. What changes is the number
 |:--|:--|:--|
 | **9.1, this page** | fewer patterns | the places $M$, or the grid $G$ |
 | [9.2](#gp-spde) | a mesh instead of a continuous sea | the size of the triangles |
-| [9.3](#gp-ch9) | fewer neighbours | the neighbours $m$ |
+| [9.3](#gp-vecchia) | fewer neighbours | the neighbours $m$ |
 | [9.4](#gp-features) | fewer frequencies | the features $F$ or $J$ |
 | [9.5](#gp-harmonics) | a shorter memory | the harmonics $J$ |
 | [9.6](#gp-local) | many small maps instead of one | the size of a window |

@@ -215,6 +215,8 @@ project:
                   title: "9.1 Averaging kernel vs KISS-GP"
                 - file: gp/gp_spde.md
                   title: "9.2 SPDE on a mesh"
+                - file: gp/gp_vecchia.md
+                  title: "9.3 A few neighbours"
                 - file: gp/gp_features.md
                   title: "9.4 A prior made of waves"
                 - file: notebooks/random_fourier_features.ipynb
