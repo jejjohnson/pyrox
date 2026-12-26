@@ -42,6 +42,8 @@ WRITTEN = (
     "holes",
     "sdd",
     "stopping",
+    "spde",
+    "features",
     "fullscale",
 )
 FORMS = sorted(

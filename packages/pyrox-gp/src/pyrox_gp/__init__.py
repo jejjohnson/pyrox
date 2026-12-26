@@ -176,6 +176,7 @@ from pyrox_gp._uncertain import (
     uncertain_svgp_predict,
     uncertain_vgp_predict,
 )
+from pyrox_gp._vecchia import ConditionedVecchiaGP, VecchiaGPPrior
 from pyrox_gp._vif import ConditionedVIFGP, VIFGPPrior, refresh_neighbors
 from pyrox_gp._warped import (
     WarpedGaussianLikelihood,
@@ -263,6 +264,7 @@ __all__ = [
     "ConditionedOILMMGP",
     "ConditionedSparseGP",
     "ConditionedVIFGP",
+    "ConditionedVecchiaGP",
     "ConjugateVI",
     "Constant",
     "Cosine",
@@ -314,6 +316,7 @@ __all__ = [
     "StudentTLikelihood",
     "SurrogateGP",
     "VIFGPPrior",
+    "VecchiaGPPrior",
     "WarpedGaussianLikelihood",
     "White",
     "WhitenedGuide",

@@ -673,7 +673,7 @@ If you fit with NumPyro, then the settings live in its handlers and not in the k
 | [A2](#gp-fullscale-a2), one noise | thin clouds, edges of a pass | a noise for each reading, on the diagonal of $\mat{R}$, at no cost |
 | [A2](#gp-fullscale-a2), Gaussian noise | counts, or yes and no | the same prior with a [Laplace approximation](#gp-approx-posterior), which is the second half of the paper |
 | [A2](#gp-fullscale-a2), the holes tell nothing | the thickest dust is taken for a cloud | say so on the map, or model the chance of a hole |
-| [A3](#gp-fullscale-a3), few patterns | the reach of the plume is short compared to the box | more inducing places, until they cost more than they bring. Then [a mesh](#gp-ch9) |
+| [A3](#gp-fullscale-a3), few patterns | the reach of the plume is short compared to the box | more inducing places, until they cost more than they bring. Then [a mesh](#gp-spde) |
 | [A3](#gp-fullscale-a3), few neighbours | many inputs, where no reading is close | more weight on the inducing places |
 
 (gp-fullscale-which)=
@@ -685,7 +685,7 @@ If you fit with NumPyro, then the settings live in its handlers and not in the k
 | Two or three inputs, readings everywhere | [neighbours](#gp-ch9) |
 | Readings along tracks or passes, and the map has to cross the gaps | this page |
 | More than a few inputs, for example place, height and wind | this page |
-| You need whole maps that agree with the readings, or a lot of new places | [a mesh](#gp-ch9) |
+| You need whole maps that agree with the readings, or a lot of new places | [a mesh](#gp-spde) |
 | You can afford products with the true kernel | [conjugate gradients](#gp-cg), and nothing is approximated but the solver |
 
 (gp-fullscale-end)=
