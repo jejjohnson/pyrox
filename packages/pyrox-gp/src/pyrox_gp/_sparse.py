@@ -10,12 +10,12 @@ diagonal ``K_xx`` as building blocks. A sparse variational guide
 `WhitenedGuide`) consumes these matrices to produce a predictive
 distribution at any test set.
 
-When the prior is built from inducing features, ``K_zz`` is returned as a
-`lineax.DiagonalLinearOperator` and jitter is folded *into the
-diagonal vector* — never added as ``jnp.eye``. This preserves the
-diagonal-dispatch short-circuit in `gaussx_linalg.solve` /
-`gaussx_linalg.cholesky` end-to-end, which is the entire point of the
-inducing-feature reduction.
+When the prior is built from inducing features, ``K_zz`` is the operator
+that the features return. For orthogonal ones that is a
+`lineax.DiagonalLinearOperator`, with the jitter folded *into the diagonal
+vector* — never added as ``jnp.eye``. This preserves the diagonal-dispatch
+short-circuit in `gaussx_linalg.solve` / `gaussx_linalg.cholesky` end-to-end,
+which is the entire point of the inducing-feature reduction.
 
 This wave intentionally stops at building blocks: the sparse ELBO entry
 point — analogous to `gp_factor` for the collapsed Gaussian path
@@ -41,10 +41,10 @@ from gaussx_linalg import (
     AbstractSolverStrategy,
 )
 from jaxtyping import Array, Float
-from pyrox._core import call_context
 from pyrox_gauss import MultivariateNormal
 
 from pyrox_gp._inducing import InducingFeatures
+from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._protocols import Guide, Kernel
 from pyrox_gp._solvers import compose_solver_fields
 
@@ -153,10 +153,10 @@ class SparseGPPrior(eqx.Module):
         sites once instead of resampling per call.
         """
         if self.inducing is not None:
-            with call_context(self.kernel):
+            with composite_call_context(self.kernel):
                 return self.inducing.K_uu(self.kernel, jitter=self.jitter)
         assert self.Z is not None
-        with call_context(self.kernel):
+        with composite_call_context(self.kernel):
             K = self.kernel(self.Z, self.Z)
         K = K.at[jnp.diag_indices_from(K)].add(self.jitter)
         return _psd_operator(K)
@@ -175,10 +175,10 @@ class SparseGPPrior(eqx.Module):
         helper to use when assembling several SVGP blocks together.
         """
         if self.inducing is not None:
-            with call_context(self.kernel):
+            with composite_call_context(self.kernel):
                 return self.inducing.k_ux(X, self.kernel)
         assert self.Z is not None
-        with call_context(self.kernel):
+        with composite_call_context(self.kernel):
             return self.kernel(X, self.Z)
 
     def kernel_diag(self, X: Float[Array, "N D"]) -> Float[Array, " N"]:
@@ -187,7 +187,7 @@ class SparseGPPrior(eqx.Module):
         See `predictive_blocks` for the shared-context batch
         helper to use when assembling several SVGP blocks together.
         """
-        with call_context(self.kernel):
+        with composite_call_context(self.kernel):
             return self.kernel.diag(X)
 
     def predictive_blocks(
@@ -213,12 +213,14 @@ class SparseGPPrior(eqx.Module):
         this is equivalent to calling `inducing_operator`,
         `cross_covariance`, and `kernel_diag` independently.
 
-        For inducing-feature priors, ``K_zz_op`` is a
-        `lineax.DiagonalLinearOperator` (jitter folded into the
-        diagonal vector — never ``+ jnp.eye``) so the downstream solve
-        stays O(M).
+        For inducing-feature priors, ``K_zz_op`` is whatever the features
+        return: a `lineax.DiagonalLinearOperator` for orthogonal ones
+        (jitter folded into the diagonal vector — never ``+ jnp.eye``), so
+        the downstream solve stays O(M), and a structured or dense
+        operator for the others. A product of two sets puts the jitter
+        on each factor.
         """
-        with call_context(self.kernel):
+        with composite_call_context(self.kernel):
             if self.inducing is not None:
                 K_zz_op = self.inducing.K_uu(self.kernel, jitter=self.jitter)
                 K_xz = self.inducing.k_ux(X, self.kernel)

@@ -188,6 +188,7 @@ true slope of 2, and the GP's guide holds `RBF.lengthscale`,
 | `-0.5 yᵀ (K + σ²I)⁻¹ y − ½ log|K + σ²I| − …` as a `numpyro.factor` | `pyrox_gp.gp_factor(name, GPPrior(kernel, X), y, noise_var)` |
 | GP predictive mean / variance by hand | `GPPrior(kernel, X).condition(y, noise_var).predict(X_star)` |
 | An SVGP ELBO, whitening, inducing-point KL | `SparseGPPrior` + a guide + `svgp_factor` / `svgp_elbo` |
+| Inducing features by hand (waves instead of places) | `SparseGPPrior(kernel, inducing=…)`: `SphericalHarmonicInducingFeatures` on the globe, `MaternFourierInducingFeatures` for one input with a `Matern` kernel (ν = 1/2, 3/2, 5/2), whose interval must reach about three lengthscales past the data. For space × time with a product kernel, `KroneckerInducingFeatures(space, time, space_dims)` |
 | A Kalman filter for a temporal GP | `pyrox_ssm.MarkovGPPrior` + `markov_gp_factor` |
 | Laplace / EP for a classification GP | `LaplaceInference`, `ExpectationPropagation` with a `pyrox_gp` likelihood |
 | A Bayesian dense layer, Flipout, SIREN, random-feature GP | `pyrox_nn.DenseReparameterization`, `DenseFlipout`, `BayesianSIREN`, `RandomFeatureGaussianProcess` |
