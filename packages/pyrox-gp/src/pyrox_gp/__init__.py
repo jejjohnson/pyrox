@@ -81,6 +81,10 @@ from pyrox_gp._inducing import (
     funk_hecke_coefficients,
 )
 from pyrox_gp._inducing_init import init_inducing
+from pyrox_gp._inducing_waves import (
+    KroneckerInducingFeatures,
+    MaternFourierInducingFeatures,
+)
 from pyrox_gp._inference import (
     ConjugateVI,
     svgp_elbo,
@@ -293,6 +297,7 @@ __all__ = [
     "InducingFeatures",
     "Kernel",
     "KroneckerGPPrior",
+    "KroneckerInducingFeatures",
     "LMCKernel",
     "LaplaceInference",
     "LaplacianInducingFeatures",
@@ -301,6 +306,7 @@ __all__ = [
     "Linear",
     "LocalGP",
     "Matern",
+    "MaternFourierInducingFeatures",
     "MeanFieldGuide",
     "MultiOutputGPPrior",
     "MultiOutputInducingVariables",

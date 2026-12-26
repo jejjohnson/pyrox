@@ -23,7 +23,7 @@ private `_*.py` modules, grouped by concept in `docs/capabilities.md`):
 | Likelihoods | `_likelihoods.py`, `_warped.py` | `PoissonLikelihood`, `StudentTLikelihood`, `WarpedGaussianLikelihood` |
 | SVGP inference | `_inference.py` (`svgp_elbo`, `svgp_factor`, `ConjugateVI`) | — |
 | Non-Gaussian inference | `_inference_nongauss.py` | `LaplaceInference` |
-| Sparse / inducing | `_sparse.py`, `_inducing.py`, `_inducing_init.py`, `_preconditioned.py` | `FourierInducingFeatures` |
+| Sparse / inducing | `_sparse.py`, `_inducing.py`, `_inducing_waves.py`, `_inducing_init.py`, `_preconditioned.py` | `FourierInducingFeatures` |
 | Multi-output | `_multi_output.py`, `_multi_output_models.py` | `ICMKernel`, `MultiOutputGPPrior` |
 | Latent factor | `_latent_factor.py`, `_latent_factor_models.py`, `_latent_init.py` | — |
 | Pathwise | `_pathwise.py` | `PathwiseSampler` |
@@ -71,7 +71,7 @@ The Markov / state-space track (`MarkovGPPrior`, the SDE kernels, the Markov non
   (`num_features`, `K_uu(kernel, *, jitter)`, `k_ux(x, kernel)`); `K_uu`
   is an `lx.DiagonalLinearOperator` when the features are orthogonal
   (Fourier, spherical-harmonic, Laplacian), with the jitter folded in by
-  `_diagonal_with_jitter`, and otherwise a PSD-tagged operator (Slepian);
+  `_diagonal_with_jitter`, and otherwise a PSD-tagged operator (Slepian, `LowRankUpdate` for the waves on an interval, `Kronecker` for a product);
   never `+ jnp.eye` on a diagonal one.
 - **Inference strategies** are `eqx.Module`s with static configuration that
   satisfy `_NonGaussStrategy.fit(prior, likelihood, y)` (plus a keyword

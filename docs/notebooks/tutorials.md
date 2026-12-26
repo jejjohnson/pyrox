@@ -167,7 +167,7 @@ L3  ✓ mixed                   │       │   ├── 10.1 Same inducing poi
 L3  ✓ verb         model      │       │   ├── 10.2 SVGP and mini-batches
 L3  ○ noun phrase             │       │   ├── 10.3 Guide families and inter-domain features
 L3  ✓ verb         algorithm  │       │   ├── 10.4 SVGP as linear algebra
-L3  ◐ noun         structure  │       │   ├── 10.5 Variational Fourier and spherical harmonics
+L3  ✓ noun         structure  │       │   ├── 10.5 Variational Fourier and spherical harmonics
 L3  ✓ noun phrase  model      │       │   ├── 10.6 Sparse Markov GPs
 L3  ✓ verb         model      │       │   └── 10.7 Decoupled samples: Matheron with inducing points
 L2    noun phrase             │       └── 11 Because the likelihood isn't Gaussian
@@ -380,7 +380,7 @@ The kernel series teaches the parts, and each one comes back in this series wher
 | one kernel for many outputs | [2.6](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [15.2](#gp-ch15) |
 | a check that a kernel is valid | [3.1](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch3) | every notebook |
 | a length that changes, moving fields | [12.2, 12.3](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch12) | [5.3](#gp-ch5) |
-| spheres | [chapter 13](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch13) | [10.5](#gp-ch10) |
+| spheres | [chapter 13](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch13) | [10.5](#gp-harmonic-features) |
 | graphs, meshes, rivers | [chapter 14](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch14) | [7.1](#gp-ch7), [9.2](#gp-ch9) |
 | currents and winds | [chapter 15](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch15) | [15.3](#gp-ch15) |
 | values and slopes together | [11.1](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch11) | [3.2](#gp-ch3) |
@@ -767,7 +767,7 @@ It then makes the bound work on mini-batches, changes what the inducing variable
 | 10.2 | SVGP and mini-batches | verb | `SparseGPPrior` (model) | an uncollapsed bound, $N/B$ scaling, collapsed against uncollapsed | 5.5, 5.9, 5.19 | exists: [the wake of a hurricane](#gp-svgp) |
 | 10.3 | Guide families and inter-domain features | noun phrase | — | full-rank, mean-field, whitened, natural and decoupled guides; inducing variables as projections | 5.10, 5.14, 6.14 | new |
 | 10.4 | SVGP as linear algebra | verb | `whitened_svgp_predict` (algorithm) | whitening, the link to Bayesian linear regression, the bound as a few structured solves | 5.6, 5.7 | exists, [the speed of a glacier](#gp-whitened) |
-| 10.5 | Variational Fourier and spherical harmonics | noun | `FourierInducingFeatures` (structure) | features that need no inducing locations, a nearly diagonal $\mat{K}_{ZZ}$, regional bases on the sphere | 7.15, 7.18, 7.19 | port, research notebook `03_svgp_spherical_harmonics` + new, on `FourierInducingFeatures` |
+| 10.5 | Variational Fourier and spherical harmonics | noun | `SphericalHarmonicInducingFeatures` (structure) | features that need no inducing locations, a nearly diagonal $\mat{K}_{ZZ}$, room at the ends of an interval, the same waves as a prior or as a summary, regional bases on the sphere | 7.15, 7.18, 7.19 | exists, [the day the polar vortex broke](#gp-harmonic-features) |
 | 10.6 | Sparse Markov GPs | noun phrase | `SparseMarkovGPPrior` (model) | inducing states in time, long records at a fixed cost | 8.12 | exists, [sparse variational](ssm/sparse_markov_gp.ipynb) |
 | 10.7 | Decoupled samples: Matheron with inducing points | verb | `DecoupledPathwiseSampler` (model) | a prior draw by features and an update from the inducing points, where pure random features starve | 9.3 | exists, [the warm layer under the Arctic ice](#gp-decoupled) |
 

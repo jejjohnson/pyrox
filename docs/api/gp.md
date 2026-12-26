@@ -299,10 +299,12 @@ prior    = SparseGPPrior(kernel=kernel, inducing=features)   # K_uu is diagonal!
 
 ::: pyrox_gp.InducingFeatures
 ::: pyrox_gp.FourierInducingFeatures
+::: pyrox_gp.MaternFourierInducingFeatures
 ::: pyrox_gp.SphericalHarmonicInducingFeatures
 ::: pyrox_gp.SlepianInducingFeatures
 ::: pyrox_gp.LaplacianInducingFeatures
 ::: pyrox_gp.ProjectedInducingFeatures
+::: pyrox_gp.KroneckerInducingFeatures
 ::: pyrox_gp.DecoupledInducingFeatures
 ::: pyrox_gp.funk_hecke_coefficients
 
