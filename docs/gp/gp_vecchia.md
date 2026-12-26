@@ -714,7 +714,7 @@ For our bottles and $m = 30$, one score is about $3 \times 10^9$ operations. The
 | [A1](#gp-vecchia-a1), an ocean that doesn't change | the layer grows over the decades | old and new cruises disagree | time as a fourth input, or a trend |
 | [A2](#gp-vecchia-a2), independent errors | a whole cruise lies in one eddy | a cruise that is wrong as a whole | a term "same cruise", or neighbours from several cruises |
 | [A3](#gp-vecchia-a3), few neighbours | a smooth field under a lot of noise | the loss falls slowly with $m$ | listen to the ocean ([Step 7](#gp-vecchia-step-7)), or add inducing places ([9.7](#gp-fullscale)) |
-| [A3](#gp-vecchia-a3), few neighbours | many inputs, say more than 5 | nobody is close to anybody | [9.7](#gp-fullscale), or inducing places ([10.1](#gp-ch10)) |
+| [A3](#gp-vecchia-a3), few neighbours | many inputs, say more than 5 | nobody is close to anybody | [9.7](#gp-fullscale), or inducing places ([10.1](#gp-fitc-vfe)) |
 
 (gp-vecchia-which)=
 ## Which one to use
