@@ -593,7 +593,7 @@ Uses [Eq. %s](#gp-ep-eq-site).
 
 Can $\lambda_n$ be negative? [Eq. %s](#gp-ep-eq-site) says yes, if $h > 0$, so if the tilted distribution is *wider* than the cavity. The reading was a surprise, and now we know less than before. For our reports this can't happen, but for readings that can be wrong it does. So we go back to the 372 ships of [11.3](#gp-laplace-step-4), which measured the sea temperature with Student-t noise. Some of them are far away from the map, one by 68 °C.
 
-Many programs don't allow this. They keep $\lambda_n$ above a tiny positive floor, because they take its square root. What does the floor do to such a ship? Its site is now empty, so its reading is gone.
+Many programs don't allow this. They keep $\lambda_n$ above a tiny positive floor, because they take its square root. The information $\lambda_n \tilde{y}_n$ stays as it is. pyrox does this too. It sounds harmless, because $\lambda_n$ was almost zero anyway. Is it?
 
 ::::{figure}
 :label: fig-gp-ep-signed
@@ -603,7 +603,7 @@ Many programs don't allow this. They keep $\lambda_n$ above a tiny positive floo
 
 {
   "figure": "signed",
-  "alt": "On the left the precision of 372 sites against the reading minus the map. It is highest at zero. With a floor, all ships that are more than about 4 degrees away have a precision of zero. When negative precisions are allowed, they lie a bit below zero. On the right how far the map is from the exact one at each ship: up to 1.9 degrees with the floor, and almost nothing without it"
+  "alt": "On the left the precision of 372 sites against the reading minus the map. It is highest at zero. When cut off at zero, all ships that are more than about 4 degrees away have a precision of zero. When negative precisions are allowed, they lie a bit below zero. On the right how far the map is from the exact one at each ship: up to 1.2 degrees too cold when cut off, and almost nothing with negative precisions"
 }
 :::
 
@@ -612,11 +612,16 @@ Computed, against exact draws. Change to "negative precisions allowed" and look 
 
 | 372 ships with Student-t noise | Sites at the floor, or negative | Map off by | At worst | Error bar, exact is 1 | Evidence |
 |:--|--:|--:|--:|:--|--:|
-| EP with a floor | 37 | 0.36 °C | 1.86 °C | 0.92 to 1.08 | −870.8 |
+| EP with a floor, as in pyrox | 36 | 0.24 °C | 1.24 °C | 0.93 to 1.05 | −869.2 |
+| EP, a ship at the floor loses its reading | 37 | 0.36 °C | 1.86 °C | 0.92 to 1.08 | −870.8 |
 | Laplace, true curvature | 37 | 0.025 °C | 0.11 °C | 0.95 to 1.03 | −868.2 |
 | **EP, negative allowed** | 33 | **0.006 °C** | **0.02 °C** | 0.98 to 1.02 | **−867.7** |
 
-**With negative precisions EP is almost exact, and with a floor it is much worse than Laplace.** And the floor doesn't tell you: it settles nicely, after the same number of rounds. The error is largest around the ships that are 4 to 8 °C off, 0.7 °C on average, because these are not so wrong that one can ignore them. Student-t noise says "I half believe you", and an empty site can't say this. And the other ships nearby are pulled along.
+**With negative precisions EP is almost exact, and with a floor it is much worse than Laplace.** And the floor doesn't tell you: it settles nicely, after the same number of rounds.
+
+Look at the right side of the figure again. With the floor the map is too *cold*, almost everywhere. Why? At the place $f$, a site pulls with $\lambda_n \tilde{y}_n - \lambda_n f$. If we change $\lambda_n$ by $\delta$ and leave the information as it is, then the pull changes by $-\delta f$. So the error is proportional to $f$ itself, which is about 7 °C here. But 7 °C is only a number on a scale. **In kelvin, the same ships with the same model give a map that is 84 °C off,** and `converged` is false. If we subtract the mean first, the error is 0.24 °C at most. So if your program has a floor, subtract the mean of the prior from your readings.
+
+To drop the reading instead is no solution. The error is then largest around the ships that are 4 to 8 °C off, because these are not so wrong that one can ignore them. Student-t noise says "I half believe you", and an empty site can't say this.
 
 We need two changes. The regression may not take a root of $\gmat{\Lambda}$. With $\mat{B} = \mat{I} + \mat{L}^\top \gmat{\Lambda} \mat{L}$ from the code of Step 3 it is
 
@@ -626,7 +631,7 @@ $$ (gp-ep-eq-signed)
 
 and $\mat{B}$ is positive exactly if the whole Gaussian is a proper one, whatever the sign of single $\lambda_n$. And a step can now go too far. So we check after each round that $\mat{B}$ has a Cholesky factor and that all cavities are positive, and halve the step if not. For the ships this was never needed. With outliers that agree with each other it can be, and then EP may not settle at all [@jylanki2011].
 
-pyrox has the floor. The option to switch it off is [an issue](https://github.com/jejjohnson/pyrox/issues/736), so until then take Laplace for Student-t noise, or the code below.
+The option to switch the floor off in pyrox is [an issue](https://github.com/jejjohnson/pyrox/issues/736), so until then take Laplace for Student-t noise, or the code below.
 
 :::{dropdown} Code: EP with negative precisions
 
@@ -682,9 +687,7 @@ def signed_round(nat, lam, least, rate=0.5):
     mc, vc = cavity(m, jnp.diag(S), nat, lam)
     mean, var = ship(mc, vc)
     new_lam, new_nat = 1 / var - 1 / vc, mean / var - mc / vc
-    # below the least precision, a ship loses its reading
-    fine = new_lam > least
-    new_nat, new_lam = jnp.where(fine, new_nat, 0), jnp.where(fine, new_lam, least)
+    new_lam = jnp.maximum(new_lam, least)
     return nat + rate * (new_nat - nat), lam + rate * (new_lam - lam)
 
 
@@ -695,7 +698,28 @@ for least in (1e-6, -jnp.inf):
         sites = signed_round(*sites, least)
     maps[least] = regress(L_sea, sea, *sites)[0]
 negative = (sites[1] < 0).sum()  # 33
-between_them = abs(maps[1e-6] - maps[-jnp.inf]).max()  # 1.9 °C
+between_them = abs(maps[1e-6] - maps[-jnp.inf]).max()  # 1.2 °C
+
+# today (pyrox-gp): the one with the floor
+warm_prior = pg.GPPrior(
+    warm, scaled, mean_fn=lambda x: LEVEL * jnp.ones(len(x)), jitter=1e-4
+)
+rule = pg.ExpectationPropagation(
+    integrator=gi.GaussHermiteIntegrator(order=60), max_iter=200
+)
+ships = pg.StudentTLikelihood(df=NU, scale=SCALE_T)
+floored = warm_prior.condition_nongauss(ships, sst, strategy=rule)
+assert abs(floored.q_mean - maps[1e-6]).max() < 0.05
+
+# the same ships in kelvin: the floor now does much more harm
+kelvin = pg.GPPrior(
+    warm, scaled, mean_fn=lambda x: (LEVEL + 273.15) * jnp.ones(len(x)), jitter=1e-4
+)
+in_kelvin = kelvin.condition_nongauss(ships, sst + 273.15, strategy=rule)
+far_off = abs(in_kelvin.q_mean - 273.15 - maps[-jnp.inf]).max()  # 84 °C
+centred = pg.GPPrior(warm, scaled, jitter=1e-4)
+at_zero = centred.condition_nongauss(ships, sst - LEVEL, strategy=rule)
+less_off = abs(at_zero.q_mean + LEVEL - maps[-jnp.inf]).max()  # 0.24 °C
 ```
 :::
 
