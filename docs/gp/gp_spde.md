@@ -2,7 +2,7 @@
 title: "9.2 · SPDE on a mesh: triangles instead of a table"
 subtitle: "Gaussian processes · a simpler prior"
 short_title: "9.2 SPDE on a mesh"
-description: "DRAFT. The salinity of the Baltic Sea from 67,654 ship casts. How a Matérn kernel turns into an equation, the equation into triangles, and the triangles into a sparse precision; how small the triangles have to be, and what goes wrong at the edge and between two coasts."
+description: "The salinity of the Baltic Sea from 67,852 ship casts. How a Matérn kernel turns into an equation, the equation into triangles, and the triangles into a sparse precision; how small the triangles have to be, what goes wrong at the edge, and whether the coast is worth it."
 label: "gp-spde"
 date: "2026-12-25"
 keywords: ["Gaussian processes", "SPDE", "finite elements", "mesh", "Matérn", "precision matrix", "Baltic Sea", "salinity", "gaussx", "pyrox-lgm"]
@@ -13,15 +13,9 @@ abbreviations:
 
 +++ {"part": "abstract"}
 
-A Matérn field is the answer to an equation. This sounds like a detail, but it is one of the most useful facts in this series. We know how to solve equations on a coast full of islands: cover the water with triangles, and solve for the corners. The result is a sparse precision whose size depends on the number of triangles and not on the number of readings. We use it for the salinity of the Baltic Sea, where 67,654 ship casts would need a table of 37 GB, and the factor of the mesh fits into 0.9 MB. The price is a slightly different prior. So a large part of this page is about how to see the difference: triangles that are too large, a mesh that ends too early, and a sea that is narrower than its own range.
+A Matérn field is the answer to an equation. This sounds like a detail, but it is one of the most useful facts in this series. We know how to solve equations on a coast full of islands: cover the water with triangles, and solve for the corners. The result is a sparse precision whose size depends on the number of triangles and not on the number of readings. We use it for the salinity of the Baltic Sea, where 67,852 ship casts would need a table of 37 GB, and the factor of the mesh fits into 1 MB. The price is a slightly different prior. So a large part of this page is about how to see the difference: triangles that are too large, a mesh that ends too early, and a sea that is narrower than its own range. And at the end we ask whether the coast was worth the work. In this sea it was not.
 
 +++
-
-:::{admonition} This is a draft, to judge the format
-:class: warning
-
-The equations, the readings, the meshes and the code are real. The figures that explain the steps are computed exactly, but with first guesses for the settings. The figure in a dashed frame marked **FILLER** shows invented maps, and ▢▢ stands for a result that we don't have yet. Nothing has been fitted.
-:::
 
 (gp-spde-problem)=
 ## The problem
@@ -53,11 +47,11 @@ On the left the real readings, averaged in cells of 8 km. On the right three rea
 
 | Quantity | Symbol | Value | Unit |
 |:--|:--|--:|:--|
-| Casts, 2004 to 2019 | $N$ | 67,654 | — |
-| Different places (to 100 m) |  | 20,761 | — |
+| Casts, 2004 to 2019 | $N$ | 67,852 | — |
+| Different places (to 100 m) |  | 20,766 | — |
 | Lowest and highest salinity |  | 0.02 to 35.4 | — |
 | Mean and standard deviation of the casts |  | 10.0 and 6.4 | — |
-| Nodes and triangles, edges up to 20 km | $N_x$, $N_\triangle$ | 3,141 and 5,132 | — |
+| Nodes and triangles, edges up to 20 km | $N_x$, $N_\triangle$ | 3,409 and 5,558 | — |
 | Table $\mat{A}$ in double precision | $8 N^2$ | 37 | GB |
 
 Salinity has no unit. It is close to grams of salt per kilogram of water.
@@ -117,14 +111,13 @@ The hailstones are white noise, the cloth is the equation, and the hills are the
 :::{prf:algorithm} A GP on triangles
 :label: gp-spde-alg
 
-**Input:** readings $\vect{y}$ at places in the water, a coastline, a range $r$, a size $\sigma_f$ and the noise $\sigma_\varepsilon$.
+**Input:** readings $\vect{y}$ at places in the water, their noise, a coastline, a range $r$ and a size $\sigma_f$.
 
 1. Turn the range and the size into the two numbers of the equation, $\kappa$ and $\tau$ ([Step 1](#gp-spde-step-1)).
 2. Cover the water with triangles, much shorter than $r$, and add extra water where the map ends in open sea ([Step 4](#gp-spde-step-4), [Step 5](#gp-spde-step-5)).
 3. Compute the area and the slopes of each triangle, and build the sparse precision $\gmat{\Lambda}_x$ ([Step 2](#gp-spde-step-2)).
-4. Even out the variance between the coasts ([Step 6](#gp-spde-step-6)).
-5. Add what the readings know, three nodes at a time ([Step 3](#gp-spde-step-3)).
-6. Factor once, and read the map, the error bars and the score ([Step 7](#gp-spde-step-7)).
+4. Add what the readings know, three nodes at a time ([Step 3](#gp-spde-step-3)).
+5. Factor once, and read the map, the error bars and the score ([Step 7](#gp-spde-step-7)).
 
 **Output:** the exact posterior of a slightly different prior.
 :::
@@ -135,9 +128,9 @@ The hailstones are white noise, the cloth is the equation, and the hills are the
 |:--|:--|:--|
 | [4.3, space × time](#gp-spacetime) | a lattice | the equation, with finite differences |
 | [7.1, one graph two ways](#gp-graph) | a lattice without the land | a list of links |
-| [9.1, low rank](#gp-lowrank) | a few chosen places | it has none, it stores a thin table |
+| [9.1, low rank](#gp-ch9) | a few chosen places | it has none, it stores a thin table |
 | **9.2, this page** | corners of triangles of any size | **the equation, triangle by triangle** |
-| [9.3, few neighbours](#gp-vecchia) | the readings themselves | a small regression for each reading |
+| [9.3, few neighbours](#gp-ch9) | the readings themselves | a small regression for each reading |
 
 (gp-spde-model)=
 ## The model
@@ -193,17 +186,27 @@ y_n = \tilde{f}(\vect{s}_n) + \varepsilon_n
 $$
 
 $$
-\varepsilon_n \sim \mathcal{N}(0, \sigma_\varepsilon^2)
+\varepsilon_n \sim \mathcal{N}(0, \sigma_n^2)
 $$
 
-independent of all others, with $\sigma_\varepsilon = 1$ as a first guess.
+$$
+\sigma_n = \sigma_\varepsilon \, \rho_n
+$$ (gp-spde-eq-noise)
+
+independent of all others. Here $\rho_n$ is how much the casts in the region of $\vect{s}_n$ differ from each other, and $\sigma_\varepsilon$ is one factor for the whole sea, with $\sigma_\varepsilon = 1$ as a first guess.
 :::
 
 :::{aside}
-**A3 breaks** in our example. The casts of a region scatter by 0.3 around Gotland and by 4 in the Kattegat, where the front moves back and forth.
+**A3 breaks** if casts share their weather. Ten casts in the same week are not ten opinions on the mean of 16 years. [We test this too](#gp-spde-test).
 :::
 
-[A2](#gp-spde-a2) is the only place where we leave the kernel that we meant. As on [the page before](#gp-lowrank), a tilde marks everything that belongs to the simpler prior.
+We measure $\rho_n$ before the fit. In cells of 8 km we take the scatter of the casts around their own mean, and pool it over the nearest cells until 100 differences have come together. It is 0.2 around Gotland, and above 3 in the Kattegat, where the front moves back and forth. A single noise for the whole sea can't be right for both.
+
+$$
+\mat{R} = \mathrm{diag}(\sigma_1^2, \dots, \sigma_N^2)
+$$ (gp-spde-eq-r)
+
+[A2](#gp-spde-a2) is the only place where we leave the kernel that we meant. A tilde marks everything that belongs to the simpler prior.
 
 (gp-spde-step-1)=
 ### Step 1: A kernel that is the answer to an equation
@@ -325,7 +328,7 @@ This is all the geometry that there is. No distances between readings, and no Be
 One node in the open sea, and who has a say in it. The dots on the left are correlations, and on the right the weights when all other nodes are known.
 ::::
 
-$\mat{G}$ ties a node to the ring around it, and $\mat{G} \mat{C}^{-1} \mat{G}$ ties it to a second ring. So a row has about 17 entries, no matter how long the range is. Our 20 km mesh has 51,903 entries, and the covariance of the same nodes has 9.9 million.
+$\mat{G}$ ties a node to the ring around it, and $\mat{G} \mat{C}^{-1} \mat{G}$ ties it to a second ring. So a row has about 16 entries, no matter how long the range is. On our 20 km mesh these are 56,061 entries, and the covariance of the same nodes has 11.6 million.
 
 And on a lattice? If we cut every square of side $h$ into two triangles, then $\mat{C} = h^2 \mat{I}$ and $\mat{G}$ becomes the five-point Laplacian. This is the formula of the precision form that we took on trust.
 
@@ -386,6 +389,17 @@ def precision(reach, size):
     # today (gaussx-linalg): κ = √8 / r,  τ = 1 / (√(4π) κ σ_f),  α = 2
     kappa, tau, alpha = gl.matern_spde_params(reach, size, nu=1.0, d=2)
     return gl.spde_precision(areas, slopes, kappa, tau, alpha)
+
+
+# one exact sparse factor. Without it, gaussx picks an iterative solver here
+exact = gl.SparseCholeskySolver()
+
+
+# today (gaussx-infer)
+# x ~ 𝒩(0, Λ_x⁻¹)
+def field(reach, size):
+    zero = jnp.zeros(len(nodes))
+    return gi.GaussianMRF(zero, precision(reach, size), solver=exact)
 ```
 
 In a model with `inla()` you don't write this yourself. The component `SPDE(mesh=(nodes, triangles))` of pyrox-lgm builds the same matrix, and the notebook on [MCMC with INLA](../notebooks/lgm_mcmc_inla.ipynb) uses it on a grid.
@@ -416,14 +430,14 @@ The weights are shares of area: the closer the reading is to a corner, the more 
 Now everything is as in [4.3](#gp-spacetime-step-3), where we add what the readings know to what the prior knows:
 
 $$
-\gmat{\Lambda}_{x \mid y} = \gmat{\Lambda}_x + \frac{1}{\sigma_\varepsilon^2} \mat{H}^\top \mat{H}
+\gmat{\Lambda}_{x \mid y} = \gmat{\Lambda}_x + \mat{H}^\top \mat{R}^{-1} \mat{H}
 $$ (gp-spde-eq-add)
 
 $$
-\gmat{\Lambda}_{x \mid y} \, \gvect{\mu}_{x \mid y} = \frac{1}{\sigma_\varepsilon^2} \mat{H}^\top \vect{y}
+\gmat{\Lambda}_{x \mid y} \, \gvect{\mu}_{x \mid y} = \mat{H}^\top \mat{R}^{-1} \vect{y}
 $$
 
-The three corners of a triangle were neighbours already. So the readings change the numbers in the matrix, but they don't add a single entry. Our 67,654 casts fall into 2,555 of the 5,132 triangles, and a second cast in the same triangle costs nothing in the solve. If the database doubles, the matrix stays the same.
+The three corners of a triangle were neighbours already. So the readings change the numbers in the matrix, but they don't add a single entry. Our 67,852 casts fall into 2,520 of the 5,558 triangles, and a second cast in the same triangle costs nothing in the solve. If the database doubles, the matrix stays the same.
 
 **Which kernel is this?** From [Eq. %s](#gp-spde-eq-hat), the covariance of the simpler field between two places is
 
@@ -435,7 +449,7 @@ where $\gvect{\psi}(\vect{s}) \in \mathbb{R}^{N_x}$ has the three weights of the
 
 :::{dropdown} Code: from the readings to a map
 
-`prior` comes from [Step 6](#gp-spde-step-6).
+`rho` holds $\rho_n$, one number per cast.
 
 ```python
 # today (kernellib)
@@ -443,8 +457,9 @@ where $\gvect{\psi}(\vect{s}) \in \mathbb{R}^{N_x}$ has the three weights of the
 # → (N, N_x) sparse
 H = kl.mesh_fem_projector(jnp.asarray(nodes), jnp.asarray(triangles), places)
 # today (gaussx-infer)
-# Λ_x∣y = Λ_x + Hᵀ H / σ_ε²
-posterior = prior.condition_on_observations(H, 1.0 / noise**2, readings)
+# Λ_x∣y = Λ_x + Hᵀ R⁻¹ H,  R = diag((σ_ε ρ_n)²)
+weight = 1.0 / (noise * rho) ** 2
+posterior = field(reach, size).condition_on_observations(H, weight, readings)
 # μ_x∣y and diag(Λ_x∣y⁻¹)
 # → (N_x,), (N_x,)
 mean, var = posterior.mean, posterior.marginal_variances()
@@ -456,13 +471,13 @@ mean, var = posterior.mean, posterior.marginal_variances()
 
 Tests [A2](#gp-spde-a2).
 
-Nothing in the fit will tell us that the triangles are too large. There is no residual as in [8.1](#gp-cg-step-3) and no bound as in [chapter 10](#gp-ch10). So we compare $\tilde{k}$ with $k$ ourselves, on a patch that is small enough for the true kernel. We take 504 readings of the year 2014 in the south of the Baltic proper, ignore the land, and measure three things:
+Nothing in the fit will tell us that the triangles are too large. There is no residual as in [8.1](#gp-cg-step-3) and no bound as in [chapter 10](#gp-ch10). So we compare $\tilde{k}$ with $k$ ourselves, on a patch that is small enough for the true kernel. We take 493 readings of the year 2014 in the south of the Baltic proper, ignore the land, and measure three things:
 
 - the kernel itself, against the distance;
 - the {term}`Kullback–Leibler divergence <Kullback–Leibler divergence>` between the two models of the readings;
 - the two maps, and their error bars.
 
-With $\mat{A} = \mat{K}_{XX} + \sigma_\varepsilon^2 \mat{I}$ for the true kernel and $\tilde{\mat{A}} = \mat{H} \gmat{\Lambda}_x^{-1} \mat{H}^\top + \sigma_\varepsilon^2 \mat{I}$ for the mesh, the divergence is
+With $\mat{A} = \mat{K}_{XX} + \mat{R}$ for the true kernel and $\tilde{\mat{A}} = \mat{H} \gmat{\Lambda}_x^{-1} \mat{H}^\top + \mat{R}$ for the mesh, the divergence is
 
 $$
 \begin{aligned}
@@ -479,21 +494,21 @@ $$ (gp-spde-eq-kl)
 
 {
   "figure": "size",
-  "alt": "On the left the true Matérn and the kernel of the mesh against distance. With large triangles the mesh kernel is too low at short distances. On the right the loss in nats against the edge of a triangle, which falls from 300 nats at 120 km to below one nat at 12 km"
+  "alt": "On the left the true Matérn and the kernel of the mesh against distance. With large triangles the mesh kernel is too low at short distances. On the right the loss in nats against the edge of a triangle, which falls from 300 nats at 130 km to below one nat at 13 km"
 }
 :::
 
-Computed for a calm patch: range 300 km, size 2, noise 0.4. The edge is the median edge of the mesh, and each point is the mean of up to six meshes that are shifted a little.
+Computed for a calm patch: range 300 km, size 2, and the same noise 0.4 for every reading. The edge is the median edge of the mesh, and each point is the mean of up to six meshes that are shifted a little.
 ::::
 
 | Edge, km | Range / edge | KL, nats | Map off by | Error bar off by |
 |--:|--:|--:|--:|--:|
-| 122 | 2.5 | 299 | 0.28 | 0.31 |
-| 60 | 5 | 92 | 0.19 | 0.16 |
-| 32 | 9 | 15 | 0.08 | 0.07 |
-| 24 | 12 | 6 | 0.06 | 0.04 |
-| 16 | 19 | 1.7 | 0.04 | 0.02 |
-| 12 | 25 | 0.6 | 0.02 | 0.02 |
+| 128 | 2.3 | 298 | 0.18 | 0.32 |
+| 62 | 5 | 80 | 0.14 | 0.16 |
+| 33 | 9 | 15 | 0.07 | 0.07 |
+| 25 | 12 | 7 | 0.05 | 0.04 |
+| 17 | 18 | 1.5 | 0.03 | 0.02 |
+| 13 | 24 | 0.5 | 0.02 | 0.02 |
 
 The error bars of the exact map are 0.43 on average, so this is what the last two columns have to be small against.
 
@@ -501,12 +516,12 @@ The error bars of the exact map are 0.43 on average, so this is what the last tw
 - **A good rule is ten edges per range.** Then the map is off by less than a fifth of its error bar. For a score that you want to compare to a few nats, take twenty.
 - **Halving the edge costs four times the nodes.** So don't take small triangles out of caution. Start with a coarse mesh, halve the edge once, and see if your answer moves.
 
-On our mesh the median edge is 15 km, so we have 20 edges per range. The coast asks for more than the kernel does: in the straits the edges go down to 4 km, because there is no room for larger ones.
+In the open part of our 20 km mesh the edges are 16 km long, so we have 19 edges per range. The coast asks for more than the kernel does: in the straits the edges go down to 4 km, because there is no room for larger ones.
 
 :::{admonition} Tip: the range moves during a fit
 :class: tip dropdown
 
-The mesh is built once, but the optimizer tries many ranges. If it wants a range of 50 km on a 15 km mesh, then you are at three edges per range, and the score is not to be trusted any more. After a fit, always compare the fitted range with the edge. A prior that keeps the range away from very small values also helps (`PCMatern` in pyrox-lgm).
+The mesh is built once, but the optimizer tries many ranges. If it wants a range of 50 km on a 16 km mesh, then you are at three edges per range, and the score is not to be trusted any more. After a fit, always compare the fitted range with the edge, and fit once more on a finer mesh. For us [this made a difference](#gp-spde-solved). A prior that keeps the range away from very small values also helps (`PCMatern` in pyrox-lgm).
 :::
 
 :::{dropdown} Code: how many nats do we lose?
@@ -552,9 +567,9 @@ Computed on a square of 900 km. Move your map away from the end of the mesh.
 
 The cure is simple: let the mesh continue for a while, and throw this part away at the end. After half a range the standard deviation is still 8 % too large, and after a whole range it is right. In the extra water the triangles may be large, so it costs very little.
 
-Is this bad for our map? In the patch of [Step 4](#gp-spde-step-4) without any extra water, the KL hardly changes (8 instead of 6 nats), but the error bars are off by 0.13 instead of 0.04. Where there are readings, they overrule the prior. The edge shows up where there are none, so exactly where you need the prior.
+Is this bad for our map? In the patch of [Step 4](#gp-spde-step-4) without any extra water, the KL hardly changes (8 instead of 7 nats), but the error bars are off by 0.13 instead of 0.04. Where there are readings, they overrule the prior. The edge shows up where there are none, so exactly where you need the prior.
 
-In the Baltic there is only one open end, in the north of the Kattegat. We let the mesh continue 50 to 100 km into the Skagerrak, which you can see in [the first figure](#fig-gp-spde-data). By the rule above this is too short, and we will make it longer for the real fit.
+In the Baltic there is only one open end, in the north of the Kattegat. There we let the mesh continue for 300 km, through the Skagerrak into the North Sea. This is one range, and it costs a few hundred nodes.
 
 (gp-spde-step-6)=
 ### Step 6: A coast is an edge too
@@ -575,7 +590,7 @@ All other edges of our mesh are coasts. Here the mirror is not an accident of th
 }
 :::
 
-Pick a place and see who it listens to. Kattegat and Kalmar are 304 km apart over land, but the water has to go all the way around the south of Sweden, and through a strait.
+Pick a place and see who it listens to. Kattegat and Kalmar are 307 km apart over land, but the water has to go all the way around the south of Sweden, and through a strait.
 ::::
 
 So here we leave [A1](#gp-spde-a1) on purpose. In the open sea we want to be close to the Matérn, and across land we don't.
@@ -609,15 +624,11 @@ $$
 
 A diagonal matrix doesn't move any entry, so $\gmat{\Lambda}_x$ is as sparse as before. We need the diagonal of an inverse, but this comes out of the sparse factor without the rest of the inverse. The idea to scale a sparse prior by its own variances is from @sorbye2014, who do it with one number for the whole field.
 
-**Is this better?** We don't know yet. On [the graph of 7.1](#gp-graph) the same effect was our explanation for why the graph lost against two maps cut by hand. Here we can test it: [the last table](#gp-spde-test) has a row for each version. The other cure is a mesh that also covers the land, with a very short range there [@bakka2019].
+**Is this better?** We expected so, because on [the graph of 7.1](#gp-graph) the same effect was our explanation for why the graph lost against two maps cut by hand. But here it is not. The evened prior has a lower score, by 41 nats, and its fitted range runs away to 5,000 km, which is the longest that we allowed. At such a range the prior says that the whole sea has one unknown level, plus details, and then there is nothing left to even out. In [the test with hidden casts](#gp-spde-test) the two can't be told apart. So the rest of this page uses the prior straight from the equation. Another cure, which we did not try, is a mesh that also covers the land, with a very short range there [@bakka2019].
 
 :::{dropdown} Code: the evened prior
 
 ```python
-# one exact sparse factor. Without it, gaussx picks an iterative solver here
-exact = gl.SparseCholeskySolver()
-
-
 # user
 # Λ_x ← D Λ_x D,  D = diag(sd_i / σ_f): every node varies by σ_f
 # → (N_x, N_x) sparse
@@ -628,16 +639,6 @@ def even_precision(reach, size):
     scale = jnp.sqrt(variance) / size
     i, j = raw.pattern.rows, raw.pattern.cols
     return gl.SparseOperator(raw.values * scale[i] * scale[j], raw.pattern)
-
-
-# today (gaussx-infer)
-# x ~ 𝒩(0, Λ_x⁻¹)
-def field(reach, size):
-    zero = jnp.zeros(len(nodes))
-    return gi.GaussianMRF(zero, even_precision(reach, size), solver=exact)
-
-
-prior = field(reach, size)
 ```
 :::
 
@@ -646,10 +647,10 @@ prior = field(reach, size)
 
 Uses [Eq. %s](#gp-spde-eq-add).
 
-To fit $r$, $\sigma_f$ and $\sigma_\varepsilon$ we need the score, and we never want to see an $N \times N$ matrix. The two factors that we have are enough:
+To fit $r$, $\sigma_f$ and the factor $\sigma_\varepsilon$ we need the score, and we never want to see an $N \times N$ matrix. The two factors that we have are enough:
 
 $$
-\log p(\vect{y}; \gvect{\theta}) = -\frac{1}{2 \sigma_\varepsilon^2} \vect{y}^\top \left( \vect{y} - \mat{H} \gvect{\mu}_{x \mid y} \right) - \frac{1}{2} \log \frac{\vert \gmat{\Lambda}_{x \mid y} \vert}{\vert \gmat{\Lambda}_x \vert} - \frac{N}{2} \log 2 \pi \sigma_\varepsilon^2
+\log p(\vect{y}; \gvect{\theta}) = -\frac{1}{2} \vect{y}^\top \mat{R}^{-1} \left( \vect{y} - \mat{H} \gvect{\mu}_{x \mid y} \right) - \frac{1}{2} \log \frac{\vert \gmat{\Lambda}_{x \mid y} \vert}{\vert \gmat{\Lambda}_x \vert} - \frac{1}{2} \log \vert 2 \pi \mat{R} \vert
 $$ (gp-spde-eq-score)
 
 The first term is the misfit that is left. The second one is how much the readings have narrowed down the field, and it pulls against settings that can explain everything. This is the exact score of $\tilde{p}$. The same input always gives the same number, so an optimizer and a sampler can use it like any other score.
@@ -662,19 +663,22 @@ The first term is the misfit that is left. The second one is how much the readin
 # → ()
 def score(reach, size, noise):
     before = field(reach, size)
-    # Λ_x∣y = Λ_x + Hᵀ H / σ_ε²
-    after = before.condition_on_observations(H, 1.0 / noise**2, readings)
-    # yᵀ y / σ_ε² − yᵀ H μ_x∣y / σ_ε²
-    fit = readings @ (readings - H.mv(after.mean)) / noise**2
+    # Λ_x∣y = Λ_x + Hᵀ R⁻¹ H
+    weight = 1.0 / (noise * rho) ** 2
+    after = before.condition_on_observations(H, weight, readings)
+    # yᵀ R⁻¹ (y − H μ_x∣y)
+    fit = (weight * readings) @ (readings - H.mv(after.mean))
     # log|Λ_x∣y| − log|Λ_x|
     volume = exact.logdet(after.precision) - exact.logdet(before.precision)
-    return -0.5 * (fit + volume + len(readings) * jnp.log(2 * jnp.pi * noise**2))
+    # log|2π R|
+    spread = jnp.sum(jnp.log(2 * jnp.pi / weight))
+    return -0.5 * (fit + volume + spread)
 
 
 value, steps = jax.value_and_grad(score, argnums=(0, 1, 2))(reach, size, noise)
 ```
 
-We compared this code with an independent SciPy version on all 67,654 readings and the 20 km mesh, with the first guesses as settings. The map, the error bars and the score agree to ten digits, and the slope for $r$ agrees with a finite difference.
+We compared this code with an independent SciPy version on all 67,852 readings and the 20 km mesh, with the first guesses as settings. The map, the error bars and the score agree to ten digits, and the slope for $r$ agrees with a finite difference.
 :::
 
 :::{admonition} Tip: say which factor you want
@@ -694,37 +698,72 @@ Without `solver=exact`, gaussx solves a sparse system of this size with conjugat
 
 {
   "figure": "result",
-  "alt": "FILLER. Two invented maps of the Baltic Sea, one for the surface salinity and one for its error bar"
+  "alt": "Two maps of the Baltic Sea. On the left the surface salinity, dark and salty in the Kattegat and pale towards the north and the east. On the right its error bar, small where many casts are and large in the Skagerrak"
 }
 :::
 
-The surface salinity of the Baltic Sea and its error bar, mean state of 2004 to 2019.
+The surface salinity of the Baltic Sea and its error bar, mean state of 2004 to 2019, on the mesh with 12 km edges. Move the ring to read both.
 ::::
 
-| Setting | Symbol | First guess | Fitted | Unit |
-|:--|:--|--:|--:|:--|
-| Range | $r$ | 300 | ▢▢ | km |
-| Size | $\sigma_f$ | 6 | ▢▢ | — |
-| Noise | $\sigma_\varepsilon$ | 1 | ▢▢ | — |
-| Edges per range, after the fit |  | 20 | ▢▢ | — |
+We fit the settings on all casts, and we do it on four meshes of the same water:
 
-**What do these numbers say?** ▢▢
+| Longest edge, km | Range $r$, km | Edges per range | Size $\sigma_f$ | Factor $\sigma_\varepsilon$ |
+|--:|--:|--:|--:|--:|
+| 40 | 157 | 6 | 3.3 | 1.01 |
+| 20 | 230 | 14 | 3.2 | 1.01 |
+| 12 | 284 | 29 | 3.3 | 1.01 |
+| 6 | 297 | 60 | 3.2 | 1.00 |
+
+**The fitted range follows the triangles.** On the 40 km mesh it is only half of what the finest mesh finds. We think that this comes from the straits, where a large triangle can only make one flat step, and a shorter range has to make up for it. On the 20 km mesh we had 14 edges per range, so the rule of [Step 4](#gp-spde-step-4) was kept, and still the range was a quarter too short. The rule comes from a calm patch without a coast. What tells us that we can stop is that the settings don't move much any more, and here this happens between 12 and 6 km. The score itself is no help. The 40 km mesh has the highest one of the four, and [the test below](#gp-spde-test) shows that it predicts worst of the three that we tried there.
+
+**What do the other numbers say?** The factor of the noise is 1.00, so the scatter that we measured before the fit is the noise that the fit wants. If we use one noise for the whole sea instead, it becomes 1.8, the range drops to 116 km, and the score is lower by 60,000 nats. For the score, no other choice on this page comes close. The size of 3.2 looks small for a sea that goes from 0 to 35, but between two coasts the prior is looser than what we ask for ([Step 6](#gp-spde-step-6)).
+
+In bays where nobody has been, the map can go far below zero, down to −10 in the southwest of Finland, with an error bar of 3.5. The Gaussian does not know that there is no negative salt. The figure leaves such places white.
+
+For the map we also average the casts of each cell and month, for a reason that comes now.
 
 (gp-spde-test)=
 ### Running example: Hide whole regions
 
-If we hide single casts, then the cast of the week before at the same station gives the answer away. So we hide all casts inside circles of 50 km, at places all over the sea, and predict them.
+If we hide single casts, then the cast of the week before at the same station gives the answer away. So we hide all casts inside circles of 50 km, at 47 places all over the sea, a fifth of the circles at a time. We fit everything again without them, the noise of the regions too, and predict the mean of the casts in each hidden cell of 8 km. The error is the root mean square over the cells.
 
-| Model | Error in the open sea | Error in the straits and gulfs | Inside two error bars |
+| Model | Kattegat and straits | Gulfs of Finland and Riga | Open sea |
 |:--|--:|--:|--:|
-| Mean of the nearest 20 casts | ▢▢ | ▢▢ | — |
-| Matérn by straight distance, on a mesh that ignores the land | ▢▢ | ▢▢ | ▢▢ |
-| Mesh of the water, straight from the equation | ▢▢ | ▢▢ | ▢▢ |
-| Mesh of the water, evened out | ▢▢ | ▢▢ | ▢▢ |
-| The same, 40 km edges | ▢▢ | ▢▢ | ▢▢ |
-| The same, 12 km edges | ▢▢ | ▢▢ | ▢▢ |
+| Mean of the nearest 20 casts | 2.63 | 0.65 | 0.53 |
+| Straight distance, on a mesh that ignores the land | 2.45 | 0.65 | 0.49 |
+| Mesh of the water, straight from the equation | 2.90 | 0.91 | 0.55 |
+| Mesh of the water, evened out | 2.76 | 0.91 | 0.56 |
+| Mesh of the water, one noise for all | 3.76 | 1.02 | 0.53 |
+| Mesh of the water, 40 km edges | 3.29 | 1.00 | 0.57 |
+| Mesh of the water, 12 km edges | 2.83 | 0.83 | 0.51 |
+| The same, one mean per cell and month | 2.55 | 0.73 | 0.48 |
+| Straight distance, one mean per cell and month | 2.25 | 0.57 | 0.45 |
 
-The first row is the one to beat. Rows two to four say what the coast is worth, and the last two whether we chose the edge well.
+Because casts of one region share their fate, we draw whole circles again, 10,000 times, to see which differences are real:
+
+- **The coast did not pay off.** In the straits the straight distance is better than the mesh of the water, by 0.15 to 0.74 (95 % of the draws). In the gulfs and in the open sea we can't tell them apart.
+- **Evening out changes nothing** that we can measure.
+- **One mean per month is better than single casts,** everywhere. Casts of the same week share their weather, so ten of them count too much ([A3](#gp-spde-a3)). In the straits this gains 0.04 to 0.65.
+- **The mean of the nearest 20 casts is hard to beat.** Only the straight distance with monthly means is clearly better, and only in the straits.
+
+::::{figure}
+:label: fig-gp-spde-hidden
+
+:::{anywidget} figures/spde.mjs
+:css: figures/start.css
+
+{
+  "figure": "hidden",
+  "alt": "A map with 47 circles, coloured by which model is closer. In most of the open sea it is a tie, and in the straits the straight distance wins more often. Beside it the typical error of three models in the chosen circle"
+}
+:::
+
+Every circle was hidden once. Single casts, 20 km triangles.
+::::
+
+**Why does the coast not help?** The score does like it: on all casts, the mesh of the water is 313 nats better than the straight distance. But we have just seen that differences of this size say little here, because the score takes casts of the same week as independent. When we hide a fifth of the single cells instead of whole circles, the two predict equally well, to within 0.05. Our reading, which we have not proven: a coast only matters if the water on its two sides is different, and here the salinity falls slowly along both sides of the Danish islands. If a whole piece of a strait is hidden, then the mesh can only listen to its two ends, while the straight distance also listens to the strait next door. The one place with really different water across land, the Kattegat and the Baltic behind the south of Sweden, is wider than a circle.
+
+**And the error bars?** Two of them hold 96 to 99 % of the hidden cells in the gulfs and in the open sea, so there they are a bit too wide. In the straits they hold only 81 to 85 %, so there they are too narrow. The front moves over weeks, and a noise that is new for every cast does not know this.
 
 (gp-spde-cost)=
 ## What it costs
@@ -732,7 +771,7 @@ The first row is the one to beat. Rows two to four say what the coast is worth, 
 | | Memory | Work |
 |:--|:--|:--|
 | Exact GP | $N^2$ | $N^3 / 3$ |
-| Build $\gmat{\Lambda}_x$ | about $17 N_x$ | about $N_x$ |
+| Build $\gmat{\Lambda}_x$ | about $16 N_x$ | about $N_x$ |
 | Read $N$ places | $3 N$ | $N$, once |
 | Factor, in two dimensions | about $N_x \log N_x$ | about $N_x^{3/2}$ |
 | The map | the factor | one solve |
@@ -751,17 +790,19 @@ The first row is the one to beat. Rows two to four say what the coast is worth, 
 }
 :::
 
-Counted for our three meshes and a fourth one with 6 km edges. The factor needs 12 bytes per entry.
+Counted for the meshes with edges of 20, 12 and 6 km. The factor needs 12 bytes per entry.
 ::::
 
-| Longest edge, km | Nodes | Entries in $\gmat{\Lambda}_x$ | Entries in the factor | One score |
-|--:|--:|--:|--:|--:|
-| 40 | 1,918 | 28,804 | 29,219 | ▢▢ |
-| 20 | 3,141 | 51,903 | 76,878 | ▢▢ |
-| 12 | 7,019 | 123,557 | 258,412 | ▢▢ |
-| 6 | 24,641 | 456,811 | 1,423,832 | ▢▢ |
+| Longest edge, km | Nodes | Entries in $\gmat{\Lambda}_x$ | Entries in the factor | One score | Evening out |
+|--:|--:|--:|--:|--:|--:|
+| 40 | 2,092 | 31,284 | 30,647 | 12 ms | 179 ms |
+| 20 | 3,409 | 56,061 | 83,330 | 22 ms | 584 ms |
+| 12 | 7,615 | 134,081 | 272,639 | 67 ms | 4.0 s |
+| 6 | 26,855 | 498,025 | 1,573,737 | 360 ms | 111 s |
 
-The readings only appear in one row of the first table, and there they appear once. Even the finest mesh needs 17 MB. Our sea also helps: it is long and narrow, so a good order of the nodes fills in very little.
+Measured with SciPy on one core. Adding up all casts takes 26 ms on the 20 km mesh, and is needed once. The last column solves for every node, which is slower than it has to be.
+
+The readings only appear in one row of the first table, and there they appear once. Even the finest mesh needs 19 MB. Our sea also helps: it is long and narrow, so a good order of the nodes fills in very little.
 
 This changes in **three dimensions**. If we add the depth, or [the time](#gp-spacetime-step-5), then the factor needs about $N_x^{4/3}$ entries and $N_x^2$ work, and we are soon back at the solvers of [chapter 8](#gp-ch8).
 
@@ -770,8 +811,8 @@ This changes in **three dimensions**. If we add the depth, or [the time](#gp-spa
 
 - **What stays:** exact arithmetic. One factor gives the mean, the error bars and the score of the same prior.
 - **What we gave up:** the kernel at distances below the size of a triangle, and the free choice of the kernel. This works for Matérn fields with an integer $\alpha$ and what we can build from them. It doesn't work for a periodic or a squared exponential kernel.
-- **What we gained:** a coast. This is the one simpler prior of this chapter that can be better than the kernel we started with.
-- **Who tells us that we are wrong:** nobody. The number to watch is the edge of a triangle against the range, and the test is a patch with the true kernel.
+- **What we gained:** a field that knows the coast. This can be better than the kernel we started with, but here it was not. The mesh is also useful without a coast, because it is fast and exact.
+- **Who tells us that we are wrong:** nobody. The number to watch is the edge of a triangle against the range, and the tests are a patch with the true kernel, and a second fit on a finer mesh.
 
 (gp-spde-breaks)=
 ## When the assumptions break
@@ -779,10 +820,10 @@ This changes in **three dimensions**. If we add the depth, or [the time](#gp-spa
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
 | [A1](#gp-spde-a1), one range everywhere | there is a front, as in the Danish straits | a map that swings below zero next to the front | let $\kappa$ and $\tau$ change from place to place, one value per node [@lindgren2011spde] |
-| [A1](#gp-spde-a1), a Gaussian field | the salinity comes close to zero | negative salinity in the river mouths | map the logarithm |
-| [A2](#gp-spde-a2), small triangles | the fitted range is only a few edges | the score changes when you refine | refine, or keep the range away from small values |
+| [A1](#gp-spde-a1), a Gaussian field | the salinity comes close to zero | negative salinity in bays without casts | map the logarithm |
+| [A2](#gp-spde-a2), small triangles | the fitted range is only a few edges | the fitted range moves when you refine | refine until it stops, or keep the range away from small values |
 | [A2](#gp-spde-a2), the mesh ends far away | open water ends at the mesh | error bars that grow towards the end | up to one range of extra water |
-| [A3](#gp-spde-a3), one noise | some regions are restless | error bars too small in the Kattegat, too large around Gotland | one noise per reading, $\mat{H}^\top \mat{H} / \sigma_\varepsilon^2$ becomes $\mat{H}^\top \mat{R}^{-1} \mat{H}$ with $\mat{R}$ diagonal |
+| [A3](#gp-spde-a3), the noise is measured well | a region has few casts, or none twice at the same place | error bars that follow one odd cast | pool over more cells, or give the noise its own field |
 | [A3](#gp-spde-a3), independent noise | many casts in the same week | error bars that are too small | one average per station and month, or time as a third dimension ([4.3](#gp-spacetime)) |
 
 (gp-spde-which)=
@@ -792,10 +833,10 @@ This changes in **three dimensions**. If we add the depth, or [the time](#gp-spa
 |:--|:--|
 | Up to about 10,000 readings, and no coast | the dense solve, [chapter 3](#gp-ch3) |
 | A full box of open water | a lattice, [4.3](#gp-spacetime). No mesh to build |
-| Many readings on a map with a coast, islands, or uneven detail | **this page** |
+| Many readings on a map with a coast, islands, or uneven detail | **this page**, and test it against the straight distance |
 | The same, with yes or no, or counts | this mesh with `inla()` in pyrox-lgm |
-| A very smooth, wide field | [9.1](#gp-lowrank), a few hundred inducing places are enough |
-| Another kernel, or more than two dimensions | [9.3](#gp-vecchia), which needs no mesh |
+| A very smooth, wide field | [9.1](#gp-ch9), a few hundred inducing places are enough |
+| Another kernel, or more than two dimensions | [9.3](#gp-ch9), which needs no mesh |
 | Links that are no surface, like rivers | [7.1](#gp-graph) |
 
 (gp-spde-reference)=
@@ -824,7 +865,9 @@ Lumping
 | $\mat{H}$ | weights of the readings, three per row | $\mathbb{R}^{N \times N_x}$ | — |
 | $\mat{C}$, $\mat{G}$ | area of the nodes (diagonal), and slopes | $\mathbb{R}^{N_x \times N_x}$ | km², — |
 | $\kappa$, $\tau$, $\alpha$ | settings of the equation | $\mathbb{R}$ | 1/km, km, — |
-| $r$, $\sigma_f$, $\sigma_\varepsilon$ | range, size, noise: the settings $\gvect{\theta}$ | $\mathbb{R}$ | km, —, — |
+| $r$, $\sigma_f$, $\sigma_\varepsilon$ | range, size, factor of the noise: the settings $\gvect{\theta}$ | $\mathbb{R}$ | km, —, — |
+| $\rho_n$, $\sigma_n$ | scatter of the region of a reading, and its noise | $\mathbb{R}$ | — |
+| $\mat{R}$ | noise of all readings, a diagonal | $\mathbb{R}^{N \times N}$ | — |
 | $\gmat{\Lambda}_x$, $\gmat{\Lambda}_{x \mid y}$ | precision before and after the readings | $\mathbb{R}^{N_x \times N_x}$ | — |
 | $\mat{D}$, $\tilde{\sigma}_i$ | scales that even out the prior | $\mathbb{R}^{N_x \times N_x}$, $\mathbb{R}$ | — |
 | $k$, $\tilde{k}$ | the kernel we meant, and the one of the mesh | $\mathbb{R}$ | — |
