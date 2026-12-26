@@ -340,7 +340,7 @@ There are three repairs:
 
 1. **A fixed shorter step**, $\vect{f} + \rho \, (\vect{f}^\text{new} - \vect{f})$ with $\rho = 0.5$ or $0.2$. This is called damping. Close to the summit it is slow, because each step only removes a part of the distance. With $\rho = 0.5$ we need 25 steps and with $0.2$ we need 67. But which $\rho$ is small enough? We only know after we have tried.
 2. **Halve it only when needed.** We compute $\Psi$ after the step, and as long as it isn't higher than before, we take half of the step. Newton's direction always goes uphill if all $\lambda_n$ are positive, so some length must work. Close to the summit full steps are fine again, and we need **11 steps** together. A trial is almost free. We know $\mat{K} \vect{a}$ and $\mat{K} \vect{a}^\text{new}$ already, and what is between them is a weighted mean, so a trial is one sum over $N$ readings and no new matrix.
-3. **Another curvature.** If we average $\lambda_n$ over all counts that this $f$ could give, we get the [Fisher information](#gp-zoo-eq-information) $\alpha \mu / (\alpha + \mu)$. This one doesn't vanish for a high $f$. Full steps arrive with it, but they need 37 steps, because it is not the curvature of our hill.
+3. **Another curvature.** If we average $\lambda_n$ over all counts that this $f$ could give, we get the [Fisher information](#gp-zoo-eq-information) $\alpha \mu / (\alpha + \mu)$. This one doesn't vanish for a high $f$. For this cruise full steps arrive with it, but they need 37 of them, because it is not the curvature of our hill.
 
 **Is this a rare accident?** To find out we took all surveys of this program with at least 100 transects and birds on at least 40 of them. A survey is one kind of bird on one cruise. This gives 268 surveys from 92 cruises, with eight kinds of birds.
 
@@ -488,7 +488,7 @@ The slopes are 0.3, −14.7, 16.7, −0.6 and 4.4 nats per unit. With half of th
 
 Uses [Eq. %s](#gp-laplace-eq-site).
 
-For counts, $\lambda_n$ is never negative. For which readings is it? For those that can be *wrong*. We don't have such readings in our counts, so we take a second record from the same waters and the same month: 372 sea temperatures that ships reported by radio (ICOADS) [@freeman2017]. The sea has about 5 °C, and there are reports of 77.8 °C and of −7.7 °C. These are typing errors or bad thermometers. The [Student-t likelihood](#gp-zoo-step-6) can ignore them. With $r_n = y_n - f_n$, $\nu = 4$ and a scale of $\sigma = 1.56$ °C we get
+For counts, $\lambda_n$ is never negative. For which readings is it? For those that can be *wrong*. We don't have such readings in our counts, so we take a second record from the same waters and the same month: 372 sea temperatures that ships reported by radio (ICOADS) [@freeman2017]. The sea had about 4 to 8 °C, and there are reports of 77.8 °C and of −7.7 °C. These are typing errors or bad thermometers. The [Student-t likelihood](#gp-zoo-step-6) can ignore them. With $r_n = y_n - f_n$, $\nu = 4$ and a scale of $\sigma = 1.56$ °C we get
 
 $$
 g_n = \frac{(\nu + 1) \, r_n}{\nu \sigma^2 + r_n^2}, \qquad \lambda_n = \frac{(\nu + 1)(\nu \sigma^2 - r_n^2)}{(\nu \sigma^2 + r_n^2)^2}
