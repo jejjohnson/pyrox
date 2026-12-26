@@ -24,6 +24,7 @@ from pyrox_gp import (
     NaturalGuide,
     PoissonLikelihood,
     SparseGPPrior,
+    WhitenedGuide,
     svgp_elbo,
     svgp_factor,
 )
@@ -328,3 +329,54 @@ def test_ell_numerical_gives_an_old_signature_no_third_argument():
     got = _ell_numerical(_OldSignature(), y, jnp.zeros(2), jnp.ones(2), integrator, X)
     # E[-(y - f)²] = -(y² + 1) for f ~ N(0, 1)
     assert jnp.allclose(got, -(y**2 + 1.0).sum(), rtol=1e-12, atol=0.0)
+
+
+# --- batches: num_data ------------------------------------------------------
+
+
+def _batches_problem(num_data=12, batch=4):
+    X = jnp.linspace(-1.0, 1.0, num_data)[:, None]
+    y = jnp.sin(3.0 * X[:, 0])
+    prior = SparseGPPrior(RBF(), Z=jnp.linspace(-1.0, 1.0, 5)[:, None])
+    order = jr.permutation(jr.key(3), num_data).reshape(-1, batch)
+    return prior, X, y, order
+
+
+@pytest.mark.parametrize("likelihood", ["gaussian", "bernoulli"])
+def test_svgp_elbo_batches_average_to_the_whole_bound(likelihood):
+    prior, X, y, order = _batches_problem()
+    guide = WhitenedGuide.init(5, scale=0.7)
+    if likelihood == "gaussian":
+        lik, integrator = GaussianLikelihood(0.1), None
+    else:
+        y = (y > 0).astype(float)
+        lik = DistLikelihood(lambda f: nd.Bernoulli(logits=f))
+        integrator = GaussHermiteIntegrator(order=20)
+    whole = svgp_elbo(prior, guide, lik, X, y, integrator=integrator)
+    parts = [
+        svgp_elbo(prior, guide, lik, X[b], y[b], integrator=integrator, num_data=12)
+        for b in order
+    ]
+    assert jnp.allclose(jnp.mean(jnp.stack(parts)), whole, rtol=1e-12)
+
+
+def test_svgp_factor_passes_num_data_on():
+    prior, X, y, order = _batches_problem()
+    guide, lik, b = WhitenedGuide.init(5), GaussianLikelihood(0.1), order[0]
+    tr = handlers.trace(svgp_factor).get_trace(
+        "elbo", prior, guide, lik, X[b], y[b], num_data=12
+    )
+    expected = svgp_elbo(prior, guide, lik, X[b], y[b], num_data=12)
+    assert jnp.allclose(tr["elbo"]["fn"].log_factor, expected)
+
+
+def test_cvi_batches_average_to_the_whole_step():
+    prior, X, y, order = _batches_problem()
+    lik, cvi = GaussianLikelihood(0.1), ConjugateVI(damping=0.4)
+    guide = NaturalGuide.init(num_inducing=5)
+    whole = cvi.step(prior, guide, lik, X, y)
+    parts = [cvi.step(prior, guide, lik, X[b], y[b], num_data=12) for b in order]
+    nat1 = jnp.mean(jnp.stack([g.nat1 for g in parts]), axis=0)
+    nat2 = jnp.mean(jnp.stack([g.nat2 for g in parts]), axis=0)
+    assert jnp.allclose(nat1, whole.nat1, rtol=1e-8, atol=1e-8)
+    assert jnp.allclose(nat2, whole.nat2, rtol=1e-8, atol=1e-8)

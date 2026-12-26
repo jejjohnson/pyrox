@@ -161,6 +161,11 @@ def _ell_numerical(
     return expectations.sum()
 
 
+def _batch_scale(num_data: int | None, batch: int) -> float:
+    """How many readings each one of the batch stands for, $N / B$."""
+    return 1.0 if num_data is None else num_data / batch
+
+
 def svgp_elbo(
     prior: SparseGPPrior,
     guide: Guide,
@@ -169,6 +174,7 @@ def svgp_elbo(
     y: Float[Array, " N"],
     *,
     integrator: GaussxIntegrator | None = None,
+    num_data: int | None = None,
 ) -> Float[Array, ""]:
     r"""Structured SVGP ELBO as a differentiable scalar.
 
@@ -177,6 +183,15 @@ def svgp_elbo(
                   [\log p(y_n \mid f_n)]
                 - \mathrm{KL}[q(u) \| p(u)]
     $$
+
+    The sum runs over the data, so a random batch of $B$ out of $N$
+    observations, scaled by $N / B$, gives an unbiased estimate of
+    $\mathcal{L}$ and of its gradient (Hensman et al., 2013). Pass the batch as
+    ``X``, ``y`` and $N$ as ``num_data``; the KL term is not scaled:
+
+    ```python
+    loss = -svgp_elbo(prior, guide, lik, X[batch], y[batch], num_data=len(y))
+    ```
 
     For `GaussianLikelihood` the expected log-likelihood has a
     closed form and no integrator is needed:
@@ -206,6 +221,8 @@ def svgp_elbo(
         integrator: gaussx integrator for the per-point ELL. Required
             for non-conjugate likelihoods; ignored for
             `GaussianLikelihood`.
+        num_data: Size $N$ of the whole data set when ``X``, ``y`` are a
+            random batch of it. ``None`` when they are all of it.
 
     Returns:
         Scalar ELBO value (higher is better).
@@ -221,15 +238,19 @@ def svgp_elbo(
     f_loc = f_loc + prior.mean(X)
 
     kl = guide.kl_divergence(K_zz_op)  # ty: ignore[unresolved-attribute]
+    # N / B
+    scale = _batch_scale(num_data, y.shape[0])
 
     if isinstance(likelihood, GaussianLikelihood):
-        return variational_elbo_gaussian(
+        # ∑ₙ 𝔼[log 𝒩(yₙ; fₙ, σ²)] over the batch: the bound without its KL
+        ell = variational_elbo_gaussian(
             y,
             f_loc,
             f_var,
             likelihood.noise_var,  # ty: ignore[invalid-argument-type]
-            kl,
+            jnp.zeros_like(kl),
         )
+        return scale * ell - kl
 
     if integrator is None:
         raise ValueError(
@@ -238,7 +259,7 @@ def svgp_elbo(
             "Pass integrator=GaussHermiteIntegrator(order=20)."
         )
     ell = _ell_numerical(likelihood, y, f_loc, f_var, integrator, X)
-    return ell - kl
+    return scale * ell - kl
 
 
 def svgp_factor(
@@ -250,6 +271,7 @@ def svgp_factor(
     y: Float[Array, " N"],
     *,
     integrator: GaussxIntegrator | None = None,
+    num_data: int | None = None,
 ) -> None:
     """Register the structured SVGP ELBO as a NumPyro factor site.
 
@@ -264,10 +286,16 @@ def svgp_factor(
 
     svi = SVI(model, lambda X, y: None, Adam(1e-3), Trace_ELBO())
     ```
+
+    For a random batch, pass the size of the whole data set as ``num_data``
+    (see `svgp_elbo`), and don't put the factor inside a subsampling plate,
+    which would scale it, KL term included, a second time.
     """
     numpyro.factor(
         name,
-        svgp_elbo(prior, guide, likelihood, X, y, integrator=integrator),
+        svgp_elbo(
+            prior, guide, likelihood, X, y, integrator=integrator, num_data=num_data
+        ),
     )
 
 
@@ -330,6 +358,8 @@ class ConjugateVI:
         likelihood: Likelihood,
         X: Float[Array, "N D"],
         y: Float[Array, " N"],
+        *,
+        num_data: int | None = None,
     ) -> NaturalGuide:
         r"""One CVI step: compute sites, project, update.
 
@@ -350,12 +380,19 @@ class ConjugateVI:
 
         4. Damped update via `NaturalGuide.natural_update`.
 
+        Both projections are sums over the data. On a random batch of $B$ out
+        of $N$ observations they are scaled by $N / B$, which makes the step
+        a stochastic natural gradient (Hoffman et al., 2013); it then needs a
+        ``damping`` well below one.
+
         Args:
             prior: Sparse GP prior.
             guide: Current natural-parameter guide.
             likelihood: Observation model.
             X: Training inputs, shape ``(N, D)``.
             y: Training targets, shape ``(N,)``.
+            num_data: Size $N$ of the whole data set when ``X``, ``y`` are a
+                random batch of it. ``None`` when they are all of it.
 
         Returns:
             Updated `NaturalGuide`.
@@ -392,12 +429,14 @@ class ConjugateVI:
         # omitting the g_loc correction makes the update depend on the
         # current guide mean instead of being a fixed-point update. The
         # site is on g, so the prior mean stays out of it (pyrox#219).
-        site_lambda1 = grad1 - g_loc * grad2
+        # Each reading of a batch stands for N / B of them.
+        scale = _batch_scale(num_data, y.shape[0])
+        site_lambda1 = scale * (grad1 - g_loc * grad2)
         # η̂₁ = η₁ᵖʳⁱᵒʳ + B λ⁽¹⁾,  with B: (M, N), λ⁽¹⁾: (N,) → (M,).
         nat1_hat = nat1_prior + einx.dot("m n, n -> m", B, site_lambda1)
         # η̂₂ = η₂ᵖʳⁱᵒʳ + B diag(½ grad2) Bᵀ. Fold the per-point scale into
         # B then contract the shared n axis: (M, N)·(K, N) → (M, K).
-        scaled_B = einx.multiply("n, m n -> m n", 0.5 * grad2, B)
+        scaled_B = einx.multiply("n, m n -> m n", 0.5 * scale * grad2, B)
         nat2_hat = nat2_prior + einx.dot("m n, k n -> m k", scaled_B, B)
 
         return guide.natural_update(nat1_hat, nat2_hat, rho=self.damping)
