@@ -27,7 +27,7 @@ dependencies = [
     "gaussx-infer>=0.11.3",
     "gaussx-linalg>=0.11.2",
     "pyrox-gauss",
-    "kernellib>=0.0.24",
+    "kernellib>=0.0.26",
     "matfree>=0.6.0",
     "numpyro>=0.21",
     "argminax>=0.0.11",
@@ -50,7 +50,7 @@ Repository = "https://github.com/jejjohnson/pyrox"
 # One tag for every gaussx package: they import each other from the same commit.
 gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-linalg-v0.11.2", subdirectory = "packages/gaussx-infer" }
 gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-linalg-v0.11.2", subdirectory = "packages/gaussx-linalg" }
-kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.24" }
+kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.26" }
 # The inner Newton loop of `inla()` (`argminax.solve.laplace_mode`), at the
 # v0.1.2 release, in step with pyrox-gp's, pyrox-nn's and pyrox-ssm's
 # sources.

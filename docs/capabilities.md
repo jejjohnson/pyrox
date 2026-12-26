@@ -1306,7 +1306,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 <!-- upstream -->
 
-Listed at gaussx-linalg 0.11.2, gaussx-infer 0.11.3, kernellib 0.0.24, geonnax 0.2.0, functax 0.0.17.
+Listed at gaussx-linalg 0.11.2, gaussx-infer 0.11.3, kernellib 0.0.26, geonnax 0.2.0, functax 0.0.17.
 
 ## Upstream: `gaussx-linalg`
 

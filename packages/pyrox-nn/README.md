@@ -117,7 +117,7 @@ override-dependencies = [
     "integrix @ git+https://github.com/jejjohnson/integrix.git@v0.0.18",
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
-    "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.24",
+    "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.26",
 ]
 ```
 
