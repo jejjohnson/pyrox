@@ -514,7 +514,7 @@ $$
 \tilde{\mat{A}} = \mat{Q}_{XX} + \op{diag}(\mat{K}_{XX} - \mat{Q}_{XX}) + \sigma_\varepsilon^2 \mat{I}
 $$ (gp-lowrank-eq-fitc)
 
-It costs nothing more, since [Step 2](#gp-lowrank-step-2) also works if every reading has its own noise. We only replace $\sigma_\varepsilon^2 \mat{I}$ by this diagonal. A related method uses the same places and keeps the prior as it is, and there the forgotten part becomes a penalty. The two are easy to confuse, and [10.1](#gp-approx-step-12) puts them next to each other.
+It costs nothing more, since [Step 2](#gp-lowrank-step-2) also works if every reading has its own noise. We only replace $\sigma_\varepsilon^2 \mat{I}$ by this diagonal. A related method uses the same places and keeps the prior as it is, and there the forgotten part becomes a penalty. The two are easy to confuse, and [10.1](#gp-fitc-vfe) puts them next to each other.
 
 What neither of the two brings back is the **covariance** of the forgotten part: that two neighbours are wrong in the same direction. For this we need neighbours, and this is [9.7](#gp-fullscale).
 
