@@ -56,6 +56,7 @@ WRITTEN = (
     "decoupled",
     "zoo",
     "sites",
+    "laplace",
     "svgp",
     "inducing_states",
 )
