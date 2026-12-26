@@ -128,7 +128,7 @@ The hailstones are white noise, the cloth is the equation, and the hills are the
 |:--|:--|:--|
 | [4.3, space × time](#gp-spacetime) | a lattice | the equation, with finite differences |
 | [7.1, one graph two ways](#gp-graph) | a lattice without the land | a list of links |
-| [9.1, low rank](#gp-ch9) | a few chosen places | it has none, it stores a thin table |
+| [9.1, low rank](#gp-lowrank) | a few chosen places | it has none, it stores a thin table |
 | **9.2, this page** | corners of triangles of any size | **the equation, triangle by triangle** |
 | [9.3, few neighbours](#gp-ch9) | the readings themselves | a small regression for each reading |
 
@@ -835,7 +835,7 @@ This changes in **three dimensions**. If we add the depth, or [the time](#gp-spa
 | A full box of open water | a lattice, [4.3](#gp-spacetime). No mesh to build |
 | Many readings on a map with a coast, islands, or uneven detail | **this page**, and test it against the straight distance |
 | The same, with yes or no, or counts | this mesh with `inla()` in pyrox-lgm |
-| A very smooth, wide field | [9.1](#gp-ch9), a few hundred inducing places are enough |
+| A very smooth, wide field | [9.1](#gp-lowrank), a few hundred inducing places are enough |
 | Another kernel, or more than two dimensions | [9.3](#gp-ch9), which needs no mesh |
 | Links that are no surface, like rivers | [7.1](#gp-graph) |
 

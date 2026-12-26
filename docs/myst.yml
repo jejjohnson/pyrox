@@ -209,6 +209,8 @@ project:
                   title: "8.6 Stopping early"
             - title: "9 · A simpler prior"
               children:
+                - file: gp/gp_lowrank.md
+                  title: "9.1 Low rank"
                 - file: explainers/averaging_kernel_kiss_gp.md
                   title: "9.1 Averaging kernel vs KISS-GP"
                 - file: gp/gp_spde.md
@@ -217,6 +219,8 @@ project:
                   title: "9.4 A prior made of waves"
                 - file: notebooks/random_fourier_features.ipynb
                   title: "9.4 RFF, SSGP and VSSGP"
+                - file: gp/gp_harmonics.md
+                  title: "9.5 Truncated harmonics"
                 - file: gp/gp_fullscale.md
                   title: "9.7 Low rank plus neighbours"
             - title: "10 · Because there is too much data"

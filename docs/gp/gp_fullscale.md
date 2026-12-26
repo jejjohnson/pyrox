@@ -17,7 +17,7 @@ A low rank keeps the broad patterns of a field and loses the small ones. A few n
 (gp-fullscale-problem)=
 ## The problem
 
-This chapter makes the prior simpler until it is cheap. In [9.1](#gp-ch9) every place was described by a few patterns. In [9.3](#gp-ch9) every reading listened only to a few others. The two fail in opposite ways, so it is natural to ask if we can have both.
+This chapter makes the prior simpler until it is cheap. In [9.1](#gp-lowrank) every place was described by a few patterns. In [9.3](#gp-ch9) every reading listened only to a few others. The two fail in opposite ways, so it is natural to ask if we can have both.
 
 ### Running example: The dust cloud of June 2020
 
@@ -47,7 +47,7 @@ The real readings: blue is clear air and brown is thick dust. In the west you se
 | Readings in the patch (every third row and column) | $N$ | 3,068 |
 | Memory for all pairs, the whole day | $8 N^2$ bytes | 6.1 GB |
 
-The patch is there for a reason. Nothing in this chapter tells us by itself how wrong it is, so we need a case where we can still afford the true kernel ([9.1](#gp-ch9)). The patch has the same strip and the same cloud, and it is small enough.
+The patch is there for a reason. Nothing in this chapter tells us by itself how wrong it is, so we need a case where we can still afford the true kernel ([9.1](#gp-lowrank-step-6)). The patch has the same strip and the same cloud, and it is small enough.
 
 :::{dropdown} Code: download the dust
 
@@ -191,7 +191,7 @@ The first guesses are $\sigma_1 = 0.65$, $\ell_1 = 800$ km, $\sigma_2 = 0.15$, $
 
 Uses [A1](#gp-fullscale-a1).
 
-We put $M$ inducing places $\mat{Z}$ on an even grid over the box. [Nyström](#gp-ch9) says how much of the covariance passes through them:
+We put $M$ inducing places $\mat{Z}$ on an even grid over the box. [Nyström](#gp-lowrank-step-3) says how much of the covariance passes through them:
 
 $$
 \mat{Q}_{XX} = \mat{K}_{XZ} \mat{K}_{ZZ}^{-1} \mat{K}_{ZX} = \mat{U} \mat{U}^\top
@@ -199,7 +199,7 @@ $$ (gp-fullscale-eq-nystrom)
 
 where $\mat{U} = \mat{K}_{XZ} \mat{L}_Z^{-\top} \in \mathbb{R}^{N \times M}$ and $\mat{L}_Z$ is the Cholesky factor of $\mat{K}_{ZZ}$. Row $i$ of $\mat{U}$, which we write as $\vect{u}_i \in \mathbb{R}^{M}$, says how strongly place $i$ feels each of the $M$ patterns.
 
-In [9.1](#gp-ch9) we saw what this forgets. There we gave it up, or kept only its diagonal. Here we keep it and give it a name, the {term}`remainder <Remainder>`:
+In [9.1](#gp-lowrank-step-4) we saw what this forgets. There we gave it up, or kept only its diagonal. Here we keep it and give it a name, the {term}`remainder <Remainder>`:
 
 :::{important} The remainder
 $$
@@ -347,7 +347,7 @@ $$ (gp-fullscale-eq-both)
 The first part is dense and has a low rank. The second one is dense too, but its inverse is sparse.
 :::
 
-This is again a low rank plus something that is easy to invert, so [Woodbury](#gp-ch9) does the rest. In 9.1 the easy part was a diagonal matrix, and here it is $\tilde{\mat{R}}$:
+This is again a low rank plus something that is easy to invert, so [Woodbury](#gp-lowrank-step-2) does the rest. In 9.1 the easy part was a diagonal matrix, and here it is $\tilde{\mat{R}}$:
 
 $$
 \mat{C} = \mat{I} + \mat{U}^\top \tilde{\mat{R}}^{-1} \mat{U}
@@ -375,7 +375,7 @@ So $\mat{U} \hat{\vect{a}}$ is our forecast of the plume, and $\hat{\vect{e}} = 
 :class: tip dropdown
 
 - **No inducing places** ($M = 0$): $\mat{U}$ is empty, the remainder is $\mat{A}$ itself, and we have [9.3](#gp-ch9).
-- **No neighbours** ($m = 0$): $\tilde{\mat{R}}$ is only the diagonal of $\mat{R}$. This is FITC, the low rank that keeps the right variance at each reading ([9.1](#gp-ch9)) [@snelson2006].
+- **No neighbours** ($m = 0$): $\tilde{\mat{R}}$ is only the diagonal of $\mat{R}$. This is FITC, the low rank that keeps the right variance at each reading ([9.1](#gp-lowrank-step-4)) [@snelson2006].
 - **All neighbours** ($m = N - 1$): $\tilde{\mat{R}} = \mat{R}$, and we are back at $\mat{A}$, for **any** choice of inducing places.
 
 These are also the best tests for an implementation, because we know the right answer in all three.
@@ -681,7 +681,7 @@ If you fit with NumPyro, then the settings live in its handlers and not in the k
 
 | Your problem | Use |
 |:--|:--|
-| A smooth field, much larger than the distance between readings | [low rank](#gp-ch9) |
+| A smooth field, much larger than the distance between readings | [low rank](#gp-lowrank) |
 | Two or three inputs, readings everywhere | [neighbours](#gp-ch9) |
 | Readings along tracks or passes, and the map has to cross the gaps | this page |
 | More than a few inputs, for example place, height and wind | this page |
