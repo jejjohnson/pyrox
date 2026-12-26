@@ -50,6 +50,7 @@ WRITTEN = (
     "fullscale",
     "vecchia",
     "fitc_vfe",
+    "harmonic_features",
     "whitened",
     "decoupled",
 )
