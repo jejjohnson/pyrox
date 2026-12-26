@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.7](https://github.com/jejjohnson/pyrox/compare/pyrox-ssm-v0.2.6...pyrox-ssm-v0.2.7) (2026-12-26)
+
+
+### Features
+
+* **gp:** add a gp prior in which each reading has a few neighbours ([#706](https://github.com/jejjohnson/pyrox/issues/706)) ([5965b65](https://github.com/jejjohnson/pyrox/commit/5965b65199df37f1124b9978d3a1592897cb5318))
+* **gp:** add a gp prior with inducing points and neighbours, and tutorial 9.7 ([#713](https://github.com/jejjohnson/pyrox/issues/713)) ([684f50f](https://github.com/jejjohnson/pyrox/commit/684f50fe81776adf90b477efd0168db4b5290cac))
+* **gp:** let a stochastic solver read rows of a kernel operator ([#695](https://github.com/jejjohnson/pyrox/issues/695)) ([e446e9f](https://github.com/jejjohnson/pyrox/commit/e446e9f6ce8d75cddf92a74b761ee7ef879d8910))
+* **ssm:** add a markov gp with inducing states, linear in the record and in the states ([#720](https://github.com/jejjohnson/pyrox/issues/720)) ([1ac654b](https://github.com/jejjohnson/pyrox/commit/1ac654bc29cde23fd02695888f0170ca3b4a1d3c))
+* **ssm:** export the rational rbf, and add tutorial 9.5 ([#709](https://github.com/jejjohnson/pyrox/issues/709)) ([ca88a83](https://github.com/jejjohnson/pyrox/commit/ca88a83bd8cf4dcba9f9aa1da99019df3f86895a))
+
 ## [0.2.6](https://github.com/jejjohnson/pyrox/compare/pyrox-ssm-v0.2.5...pyrox-ssm-v0.2.6) (2026-12-25)
 
 
