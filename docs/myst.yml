@@ -209,6 +209,8 @@ project:
                   title: "8.6 Stopping early"
             - title: "9 · A simpler prior"
               children:
+                - file: gp/gp_lowrank.md
+                  title: "9.1 Low rank"
                 - file: explainers/averaging_kernel_kiss_gp.md
                   title: "9.1 Averaging kernel vs KISS-GP"
                 - file: gp/gp_spde.md
