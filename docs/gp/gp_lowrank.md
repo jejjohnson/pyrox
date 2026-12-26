@@ -516,7 +516,7 @@ $$ (gp-lowrank-eq-fitc)
 
 It costs nothing more, since [Step 2](#gp-lowrank-step-2) also works if every reading has its own noise. We only replace $\sigma_\varepsilon^2 \mat{I}$ by this diagonal. A related method uses the same places and keeps the prior as it is, and there the forgotten part becomes a penalty. The two are easy to confuse, and [10.1](#gp-approx-step-12) puts them next to each other.
 
-What neither of the two brings back is the **covariance** of the forgotten part: that two neighbours are wrong in the same direction. For this we need neighbours, and this is [9.7](#gp-ch9).
+What neither of the two brings back is the **covariance** of the forgotten part: that two neighbours are wrong in the same direction. For this we need neighbours, and this is [9.7](#gp-fullscale).
 
 (gp-lowrank-step-5)=
 ### Step 5: KISS-GP, or many places on a grid
@@ -924,7 +924,7 @@ This is the code of this page on four cores, and it includes the time to compile
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
 | [A1](#gp-lowrank-a1), one kernel everywhere | the edge of the hole is sharper than the rest | misses along the edge | a second, shorter kernel |
-| [A2](#gp-lowrank-a2), independent errors | neighbours share the small detail | error bars that are far too small, and a map that is pulled around by single orbits | let a group count as one reading ([Step 7](#gp-lowrank-step-7)), or model the detail ([9.7](#gp-ch9)) |
+| [A2](#gp-lowrank-a2), independent errors | neighbours share the small detail | error bars that are far too small, and a map that is pulled around by single orbits | let a group count as one reading ([Step 7](#gp-lowrank-step-7)), or model the detail ([9.7](#gp-fullscale)) |
 | [A4](#gp-lowrank-a4), one error per group | the shared error has no sharp edges, and the last orbit comes 22 hours after the first | bars that depend on the size of the group | a field in space and time ([4.3](#gp-spacetime)) |
 | [A3](#gp-lowrank-a3), the places know everything | the places are too far apart | a map that is too smooth **and** too certain | more places, a grid, or [Eq. %s](#gp-lowrank-eq-back) for the error bars |
 
@@ -939,7 +939,7 @@ This is the code of this page on four cores, and it includes the time to compile
 | The same, with millions of readings in one or two dimensions, and a stationary kernel | **KISS-GP** added up on the grid, [Step 5](#gp-lowrank-step-5) |
 | More detail, so that the grid has many thousand points | KISS-GP with a solver, and a good preconditioner from [8.1](#gp-cg) |
 | Short and rough: eddies, fronts, filaments | [neighbours](#gp-ch9) or a [mesh](#gp-spde) |
-| Both at once, broad and rough | [9.7](#gp-ch9) |
+| Both at once, broad and rough | [9.7](#gp-fullscale) |
 | You want to keep the prior, and a bound that tells you how good it is | [chapter 10](#gp-ch10) |
 
 (gp-lowrank-chapter)=
@@ -955,7 +955,7 @@ Each of the four forms has its own way to be simpler. What changes is the number
 | [9.4](#gp-features) | fewer frequencies | the features $F$ or $J$ |
 | [9.5](#gp-harmonics) | a shorter memory | the harmonics $J$ |
 | [9.6](#gp-local) | many small maps instead of one | the size of a window |
-| [9.7](#gp-ch9) | few patterns, and few neighbours for the rest | $M$ and $m$ |
+| [9.7](#gp-fullscale) | few patterns, and few neighbours for the rest | $M$ and $m$ |
 
 (gp-lowrank-reference)=
 ## Words and symbols

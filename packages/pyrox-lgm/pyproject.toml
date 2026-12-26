@@ -48,8 +48,8 @@ Repository = "https://github.com/jejjohnson/pyrox"
 # Neither is on PyPI yet; resolve the release tags from GitHub, in step with
 # pyrox-gp's sources (one version per package across the workspace).
 # One tag for every gaussx package: they import each other from the same commit.
-gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", rev = "be00e35c5033c88066f1e2bccbc2f2aefaef3b9b", subdirectory = "packages/gaussx-infer" }
-gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", rev = "be00e35c5033c88066f1e2bccbc2f2aefaef3b9b", subdirectory = "packages/gaussx-linalg" }
+gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", rev = "4f46f276fbbf0b3a31184dcd33d48b87f16512a1", subdirectory = "packages/gaussx-infer" }
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", rev = "4f46f276fbbf0b3a31184dcd33d48b87f16512a1", subdirectory = "packages/gaussx-linalg" }
 kernellib = { git = "https://github.com/jejjohnson/kernellib.git", tag = "v0.0.26" }
 # The inner Newton loop of `inla()` (`argminax.solve.laplace_mode`), at the
 # v0.1.2 release, in step with pyrox-gp's, pyrox-nn's and pyrox-ssm's

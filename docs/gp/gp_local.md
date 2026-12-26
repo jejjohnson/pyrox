@@ -793,7 +793,7 @@ The whole Arctic is with $h = 50$ km, where the fullest of the 293 windows has 4
 |:--|:--|:--|:--|
 | [A1](#gp-local-a1), the same ice in a window | the border of the old ice goes through it | large steps to all sides | smaller windows there |
 | [A2](#gp-local-a2), independent noise | errors that follow a track | stripes along the passes, and a reach that is too short | an error that the readings of a pass [share](#gp-local-shared) |
-| [A3](#gp-local-a3), the far ones add nothing | few or very noisy readings | steps that don't go away | borrow more, or first take out the broad part with [inducing points](#gp-lowrank) and make only the rest local, which is the idea of [9.7](#gp-ch9) |
+| [A3](#gp-local-a3), the far ones add nothing | few or very noisy readings | steps that don't go away | borrow more, or first take out the broad part with [inducing points](#gp-lowrank) and make only the rest local, which is the idea of [9.7](#gp-fullscale) |
 | [A4](#gp-local-a4), experts know different things | windows that borrow | bars that are too narrow | nested kriging, or fade |
 
 (gp-local-which)=

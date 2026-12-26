@@ -160,7 +160,7 @@ L3  ◐ noun                    │   │       ├── 9.3  Precision: Vecchi
 L3  ✓ noun         structure  │   │       ├── 9.4  Spectral: random features, Hilbert space
 L3  ✓ noun         structure  │   │       ├── 9.5  State space: truncated harmonics, RBF  ★
 L3  ✓ mixed        setup      │   │       ├── 9.6  Any form: local GPs, neighbourhoods and experts  ★
-L3  ○ noun                    │   │       └── 9.7  Two at once: low rank plus neighbours  ★ ⚒
+L3  ✓ noun         model      │   │       └── 9.7  Two at once: low rank plus neighbours  ★
                               │   └── APPROXIMATE THE POSTERIOR
 L2    noun phrase             │       ├── 10 Because there is too much data
 L3  ✓ mixed                   │       │   ├── 10.1 Same inducing points, two meanings: FITC and VFE
@@ -720,7 +720,7 @@ The result is a proper Gaussian process, just not the one you wrote down, so not
 | 9.4 | Spectral: random features, Hilbert space | noun | `HSGPFeatures` (structure) | random against fixed waves, how many are enough, the boundary factor, pairs against random phases | 7.7–7.9, 7.12, 7.14 | exists, [a prior made of waves](#gp-features), [random Fourier features](random_fourier_features.ipynb) |
 | 9.5 ★ | State space: truncated harmonics, RBF | noun | `RBFSDE` (structure) | a periodic kernel as a few oscillators, an RBF spectrum made rational, how many nats a cut costs, what a stationary kernel can't know | 8.7 | exists, [only the Sun of today](#gp-harmonics), [SDE kernels](ssm/markov_gp_sde_kernels.ipynb) |
 | 9.6 ★ | Any form: local GPs, neighbourhoods and experts | mixed | `LocalGP` (setup) | one GP per window, combining experts, seams, own settings per window, why there is no single consistent process | — | exists, [how high the Arctic sea ice stands](#gp-local) |
-| 9.7 ★ ⚒ | Two at once: low rank plus neighbours | noun | — | inducing points for the large scale, Vecchia for what is left | — | new |
+| 9.7 ★ | Two at once: low rank plus neighbours | noun | `VIFGPPrior` (model) | inducing points for the large scale, Vecchia for what is left, hidden strips where the score sees nothing | — | exists, [a gap in the dust](#gp-fullscale) |
 
 **Reading.** 9.7 follows [Vecchia-inducing-points full-scale approximations](https://www.jmlr.org/papers/v27/25-1549.html) (Gyger, Furrer and Sigrist).
 
@@ -1292,7 +1292,6 @@ Each piece belongs to the library that owns its subject, and a row without an is
 | --- | --- | --- | --- |
 | 6.3 | a space × time state-space model | gaussx-infer | — |
 | 9.3 | a Vecchia precision | gaussx | [gaussx#829](https://github.com/jejjohnson/gaussx/issues/829) |
-| 9.7 | Vecchia with inducing points | gaussx, pyrox-gp | [gaussx#830](https://github.com/jejjohnson/gaussx/issues/830), [pyrox#354](https://github.com/jejjohnson/pyrox/issues/354) |
 | 12.1 | universal kriging | kernellib | [kernellib#288](https://github.com/jejjohnson/kernellib/issues/288) |
 | 15.2 | a coarse-to-fine kernel | pyrox-gp | — |
 | 15.3 | a GP prior on kernellib's vector kernels | pyrox-gp | — |

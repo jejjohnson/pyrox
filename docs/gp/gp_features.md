@@ -743,7 +743,7 @@ For the squared exponential kernel there is also `OrthogonalRandomFeatures`. Its
 
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
-| [A1](#gp-features-a1), smooth | a rough field | many waves don't help ([figure](#fig-gp-features-errors)) | neighbours, [9.3](#gp-ch9), or waves for the long scales and neighbours for the rest, [9.7](#gp-ch9) |
+| [A1](#gp-features-a1), smooth | a rough field | many waves don't help ([figure](#fig-gp-features-errors)) | neighbours, [9.3](#gp-ch9), or waves for the long scales and neighbours for the rest, [9.7](#gp-fullscale) |
 | [A1](#gp-features-a1), stationary | the field is different from place to place | large misses in one region | [9.6](#gp-local), or a mesh, [9.2](#gp-spde) |
 | [A2](#gp-features-a2), independent errors | a barometer with an offset | one buoy that is always wrong | one more unknown per barometer ([tested above](#gp-features-test)) |
 | [A3](#gp-features-a3), enough waves | very exact instruments | the fitted noise falls when we add waves | more waves, until the missing variance is below $\sigma_\varepsilon^2$ |

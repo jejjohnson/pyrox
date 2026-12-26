@@ -58,6 +58,7 @@ if TYPE_CHECKING:
     from pyrox_gp._grid import KroneckerGPPrior
     from pyrox_gp._inference_nongauss import ConditionedNonGaussGP
     from pyrox_gp._vecchia import VecchiaGPPrior
+    from pyrox_gp._vif import VIFGPPrior
 
 
 class _NonGaussStrategy(Protocol):
@@ -1009,7 +1010,7 @@ class ConditionedGP(eqx.Module):
 
 def gp_factor(
     name: str,
-    prior: GPPrior | KroneckerGPPrior | VecchiaGPPrior,
+    prior: GPPrior | KroneckerGPPrior | VecchiaGPPrior | VIFGPPrior,
     y: Float[Array, " N"],
     noise_var: Float[Array, ""] | Float[Array, " N"],
 ) -> None:
@@ -1023,8 +1024,9 @@ def gp_factor(
     this inside a NumPyro model when the likelihood is Gaussian and you
     want the latent function marginalized analytically. The value is
     `GPPrior.log_marginal`, `pyrox_gp.KroneckerGPPrior.log_marginal` for
-    the readings of a grid with holes, or `pyrox_gp.VecchiaGPPrior.log_marginal`
-    for readings with a few neighbours each.
+    the readings of a grid with holes, `pyrox_gp.VecchiaGPPrior.log_marginal`
+    for readings with a few neighbours each, or
+    `pyrox_gp.VIFGPPrior.log_marginal` for inducing points plus neighbours.
     """
     numpyro.factor(name, prior.log_marginal(y, noise_var))
 
