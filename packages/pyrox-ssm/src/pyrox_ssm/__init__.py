@@ -15,7 +15,9 @@ the package whose inference recurses in time. ``pyrox_ssm`` never imports
   `ConditionedWindowedMarkovGP`, `windowed_markov_gp_factor`; a Markov GP
   observed through daily means, composites and other window averages.
 * Sparse Markov GPs: `SparseMarkovGPPrior`, `ConditionedSparseMarkovGP`,
-  `sparse_markov_elbo`, `sparse_markov_factor`.
+  `sparse_markov_elbo`, `sparse_markov_factor`, on the values at a few times;
+  `InducingStatesPrior`, `ConditionedInducingStates`, `inducing_states_factor`,
+  on the whole states there, at a cost linear in the record and in the states.
 * Non-Gaussian likelihoods on a Markov GP: `LaplaceMarkovInference`,
   `GaussNewtonMarkovInference`, `PosteriorLinearizationMarkov`,
   `ExpectationPropagationMarkov`, all returning `ConditionedNonGaussMarkovGP`,
@@ -71,6 +73,11 @@ from pyrox_ssm._hierarchical import (
     ConditionedSharedPlusSiteMarkovGP,
     SharedPlusSiteMarkovGPPrior,
     shared_plus_site_factor,
+)
+from pyrox_ssm._inducing_states import (
+    ConditionedInducingStates,
+    InducingStatesPrior,
+    inducing_states_factor,
 )
 from pyrox_ssm._inference_nongauss_markov import (
     ConditionedNonGaussMarkovGP,
@@ -144,6 +151,7 @@ def __getattr__(name: str):
 
 __all__ = [
     "RBFSDE",
+    "ConditionedInducingStates",
     "ConditionedLinearGaussianSSM",
     "ConditionedMarkovGP",
     "ConditionedMarkovGPSites",
@@ -156,6 +164,7 @@ __all__ = [
     "CosineSDE",
     "ExpectationPropagationMarkov",
     "GaussNewtonMarkovInference",
+    "InducingStatesPrior",
     "IntegratedWienerSDE",
     "LaplaceMarkovInference",
     "LinearGaussianSSMPrior",
@@ -174,6 +183,7 @@ __all__ = [
     "SumSDE",
     "WindowedMarkovGPPrior",
     "__version__",
+    "inducing_states_factor",
     "lgssm_factor",
     "markov_gp_factor",
     "markov_gp_from_innovations",

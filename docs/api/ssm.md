@@ -461,3 +461,11 @@ Fit a guide over the inducing values with `sparse_markov_factor` or `sparse_mark
 ::: pyrox_ssm.ConditionedSparseMarkovGP
 ::: pyrox_ssm.sparse_markov_elbo
 ::: pyrox_ssm.sparse_markov_factor
+
+### Inducing states
+
+`SparseMarkovGPPrior` keeps the *values* at the inducing times, so its cost grows like the cube of their number. `InducingStatesPrior` keeps the whole state there. A reading then depends only on the two states around it, and the cost is linear in the readings and in the states. It needs no guide: [`prior.condition(likelihood, times, y)`][pyrox_ssm.InducingStatesPrior.condition] finds the best Gaussian over the states, in one pass for Gaussian noise and by natural-gradient steps for any other likelihood.
+
+::: pyrox_ssm.InducingStatesPrior
+::: pyrox_ssm.ConditionedInducingStates
+::: pyrox_ssm.inducing_states_factor
