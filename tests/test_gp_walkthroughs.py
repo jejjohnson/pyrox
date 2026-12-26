@@ -36,6 +36,12 @@ WRITTEN = (
     "coast",
     "graph",
     "matheron",
+    "cg",
+    "samples",
+    "caches",
+    "holes",
+    "sdd",
+    "stopping",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN
