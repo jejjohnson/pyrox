@@ -356,7 +356,7 @@ The Markov GPs moved here from pyrox-gp with every name and signature unchanged;
 | 9 | [Kalman filtering and RTS smoothing](https://jejjohnson.github.io/pyrox/markov-gp-kalman/) | the Markov GP step by step, against a dense GP |
 | 10 | [Non-Gaussian Markov GP inference](https://jejjohnson.github.io/pyrox/markov-gp-nongauss/) | Laplace, Gauss-Newton, posterior linearisation and EP side by side |
 | 11 | [Training a Markov GP](https://jejjohnson.github.io/pyrox/markov-gp-training/) | maximum likelihood, NUTS, variational inference and identifiability |
-| 12 | [Sparse variational Markov GP](https://jejjohnson.github.io/pyrox/sparse-markov-gp/) | inducing times, non-Gaussian likelihoods and NumPyro |
+| 12 | [Sparse Markov GPs](https://jejjohnson.github.io/pyrox/gp-inducing-states/) | inducing states and inducing values, on a year of ground hum |
 
 ## 📖 Documentation
 
