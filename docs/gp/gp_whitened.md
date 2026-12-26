@@ -414,7 +414,7 @@ $\mat{B}$ is the same small matrix as in [9.1](#gp-lowrank-eq-small), where it w
 One place of the glacier, computed in your browser from real readings. Every weight starts in the grey band. Those with many readings get a small error bar, and those in a polar night stay almost as they were. Drag the number of places until the nats are gone.
 ::::
 
-The view as a regression is useful beyond this page. Anything else that is linear, for example an offset between two satellites or a trend, is just another column in $\mat{U}$ with its own weight. And if the noise is not Gaussian, then we go back to this regression again and again, with new pseudo-readings each time ([chapter 11](#gp-ch11)).
+The view as a regression is useful beyond this page. Anything else that is linear, for example an offset between two satellites or a trend, is just another column in $\mat{U}$ with its own weight. And if the noise is not Gaussian, then we go back to this regression again and again, with new pseudo-readings each time ([11.2](#gp-sites-step-6)).
 
 ```python
 # B = I + Uᵀ D⁻¹ U, b = Uᵀ D⁻¹ y and Σ v_n^⊥ / σ_n², added up block by block

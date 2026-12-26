@@ -55,6 +55,7 @@ WRITTEN = (
     "whitened",
     "decoupled",
     "zoo",
+    "sites",
     "svgp",
     "inducing_states",
 )

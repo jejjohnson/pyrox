@@ -453,7 +453,7 @@ Natural steps win by a lot. The first one alone gets as far as 100 steps with th
 
 The step size matters as much as the coordinates. With larger steps the values need only 150 to 275 steps to come below 1,000 nats, but later they jump back, once to a million. The whitened values diverge if we make their steps three times larger. So if your readings are dense compared with the inducing variables, try both, and more than one step size.
 
-If the likelihood is not Gaussian, the sum has no closed form, but the same step works with one Gaussian approximation per reading. This is [chapter 11](#gp-ch11).
+If the likelihood is not Gaussian, the sum has no closed form, but the same step works with one Gaussian approximation per reading. This is [11.2](#gp-sites).
 
 :::{dropdown} Code: three guides, three ways to walk
 
@@ -501,7 +501,7 @@ Uses [A3](#gp-guides-a3).
 
 A full table with $M$ inducing variables needs $M^3$ operations per step, and this ends at a few thousand. But not everything needs all of them. The error bar is usually a smooth thing. It is large between the passes and small below them. The **mean** has all the detail: the edge of the river, the eddies in it. So let's give them different numbers of inducing variables [@cheng2017].
 
-There is a wrong way to do this, where the mean and the covariance no longer belong to one Gaussian over $\vect{u}$. The clean way [@salimbeni2018] splits $\vect{u}$ into a few, $\vect{u}_c$, and many more, $\vect{u}_e$. The few get any guide from above. For the others, we keep what the prior says once $\vect{u}_c$ is known, and only move the mean, with one weight each, $\vect{a} \in \mathbb{R}^{M_e}$:
+There is a wrong way to do this, where the mean and the covariance no longer belong to one Gaussian over $\vect{u}$. The clean way [@salimbeni2018decoupled] splits $\vect{u}$ into a few, $\vect{u}_c$, and many more, $\vect{u}_e$. The few get any guide from above. For the others, we keep what the prior says once $\vect{u}_c$ is known, and only move the mean, with one weight each, $\vect{a} \in \mathbb{R}^{M_e}$:
 
 $$
 \mu_* = \underbrace{\vect{k}_{*c} \mat{K}_{cc}^{-1} \vect{m}_c}_{\text{from the few}} + \underbrace{\left( \vect{k}_{*e} - \vect{k}_{*c} \mat{K}_{cc}^{-1} \mat{K}_{ce} \right) \vect{a}}_{\text{detail that the few can't see}}

@@ -853,7 +853,7 @@ All the other pages take a likelihood from this one and ask how to get the poste
 | Page | What it does |
 |:--|:--|
 | **11.1, this page** | which likelihood belongs to which reading |
-| [11.2](#gp-ch11) | replaces each reading by a Gaussian one, a site, so that we can do regression again |
+| [11.2](#gp-sites) | replaces each reading by a Gaussian one, a site, so that we can do regression again |
 | [11.3](#gp-ch11) | chooses the sites at the highest point of the posterior: Newton, Laplace and relatives |
 | [11.4](#gp-ch11) | chooses them so that the mean and the variance of each reading are right: expectation propagation |
 | [11.5](#gp-ch11) | chooses them so that a bound is as high as possible: variational inference |
