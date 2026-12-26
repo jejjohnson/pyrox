@@ -760,7 +760,7 @@ For the squared exponential kernel there is also `OrthogonalRandomFeatures`. Its
 | Four or more dimensions | **random waves** |
 | You need many draws of the prior, and not the posterior | random waves, as in [8.2](#gp-pathwise) |
 | A regular grid without gaps | the FFT, [5.1](#gp-fft), which keeps all waves |
-| A long record in time | [chapter 6](#gp-ch6), or [9.5](#gp-ch9) if it repeats |
+| A long record in time | [chapter 6](#gp-ch6), or [9.5](#gp-harmonics) if it repeats |
 | A rough field, with detail close to each reading | neighbours, [9.3](#gp-ch9) |
 | You want to keep the prior and shorten the answer | [chapter 10](#gp-ch10). The same sines also work there |
 
