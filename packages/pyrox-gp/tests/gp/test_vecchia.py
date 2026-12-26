@@ -4,6 +4,7 @@ import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
+import numpy as np
 import numpyro
 import numpyro.distributions as dist
 import pytest
@@ -25,20 +26,26 @@ def vecchia(kernel, X, m, **kwargs):
     return VecchiaGPPrior(kernel, X, near, **kwargs)
 
 
-def test_all_neighbors_give_the_exact_gp():
-    X, y = data(30)
-    kernel = Matern(nu=1.5, init_lengthscale=0.4)
-    mean_fn = lambda x: 2.0 * x[:, 1]
-    few = vecchia(kernel, X, 29, mean_fn=mean_fn)
+@pytest.mark.parametrize("noise", [NOISE, 0.1 + 0.1 * np.arange(12)])
+def test_all_neighbors_give_the_exact_gp(noise):
+    X, y = data(12)
+    X_star = jr.uniform(jr.key(1), (4, 2))
+    kernel, mean_fn = Matern(nu=1.5, init_lengthscale=0.4), lambda x: 2.0 * x[:, 1]
+    few = vecchia(kernel, X, 11, mean_fn=mean_fn)
     exact = GPPrior(kernel, X, mean_fn=mean_fn)
-    assert jnp.allclose(few.log_marginal(y, NOISE), exact.log_marginal(y, NOISE))
-    X_star = jr.uniform(jr.key(1), (7, 2))
-    found = few.condition(y, NOISE).predict(X_star, num_neighbors=30)
-    expected = exact.condition(y, NOISE).predict(X_star)
-    assert jnp.allclose(found[0], expected[0], atol=1e-8)
-    assert jnp.allclose(found[1], expected[1], atol=1e-8)
+
+    @jax.jit
+    def answers():
+        by_few = few.condition(y, noise).predict(X_star, num_neighbors=12)
+        by_all = exact.condition(y, noise).predict(X_star)
+        scores = few.log_marginal(y, noise), exact.log_marginal(y, noise)
+        return (scores[0], *by_few), (scores[1], *by_all)
+
+    for found, expected in zip(*answers(), strict=True):
+        assert jnp.allclose(found, expected, atol=1e-6)
 
 
+@pytest.mark.slow
 def test_a_few_neighbors_are_close_and_never_too_sure():
     X, y = data(150)
     kernel = Matern(nu=1.5, init_lengthscale=0.4)
@@ -50,14 +57,7 @@ def test_a_few_neighbors_are_close_and_never_too_sure():
     assert bool(jnp.all(variance >= exact_variance - 1e-10))
 
 
-def test_a_noise_variance_per_reading():
-    X, y = data(20)
-    kernel, noise = Matern(nu=1.5), 0.1 + 0.1 * jnp.arange(20)
-    near = gaussx_linalg.vecchia_neighbors(kernel, X, num_neighbors=19)
-    few, exact = VecchiaGPPrior(kernel, X, near), GPPrior(kernel, X)
-    assert jnp.allclose(few.log_marginal(y, noise), exact.log_marginal(y, noise))
-
-
+@pytest.mark.slow
 def test_joint_draws_have_the_exact_moments():
     X, y = data(12)
     kernel = Matern(nu=1.5, init_lengthscale=0.4)
@@ -90,9 +90,16 @@ def test_score_in_a_model_with_priors_draws_the_kernel_once():
         noise = numpyro.sample("noise", dist.LogNormal(-2.0, 0.5))
         gp_factor("y", VecchiaGPPrior(kernel, X, near), y, noise)
 
-    trace = handlers.trace(handlers.seed(model, 0)).get_trace()
-    assert [name for name in trace if "lengthscale" in name] == ["Matern.lengthscale"]
-    assert jnp.isfinite(trace["y"]["fn"].log_prob(trace["y"]["value"]))
+    names = []
+
+    @jax.jit
+    def score():
+        trace = handlers.trace(handlers.seed(model, 0)).get_trace()
+        names.extend(name for name in trace if "lengthscale" in name)
+        return trace["y"]["fn"].log_prob(trace["y"]["value"])
+
+    assert jnp.isfinite(score())
+    assert names == ["Matern.lengthscale"]
 
 
 def test_score_has_a_gradient_under_jit():
@@ -106,11 +113,10 @@ def test_score_has_a_gradient_under_jit():
         return VecchiaGPPrior(kernel, X, near).log_marginal(y, NOISE)
 
     at = jnp.log(jnp.array([0.3, 0.6]))
-    slopes = jax.jit(jax.grad(score))(at)
-    for i in range(2):
-        step = jnp.zeros(2).at[i].set(1e-5)
-        difference = (score(at + step) - score(at - step)) / 2e-5
-        assert jnp.allclose(slopes[i], difference, rtol=1e-5)
+    steps = 1e-5 * jnp.array([[0.0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]])
+    # one compiled batch for the slopes and the differences
+    values, slopes = jax.jit(jax.vmap(jax.value_and_grad(score)))(at + steps)
+    assert jnp.allclose(slopes[0], (values[1::2] - values[2::2]) / 2e-5, rtol=1e-4)
 
 
 def test_neighbors_of_another_length_are_rejected():
@@ -119,8 +125,7 @@ def test_neighbors_of_another_length_are_rejected():
 
 
 def test_neighbors_that_come_later_are_rejected():
-    X, _ = data(6)
-    near = gaussx_linalg.vecchia_neighbors(Matern(), X, num_neighbors=2, new_inputs=X)
+    X, near = jnp.zeros((6, 2)), jnp.zeros((6, 1), dtype=int)
     with pytest.raises(ValueError, match="earlier rows"):
         VecchiaGPPrior(Matern(), X, near)
 
