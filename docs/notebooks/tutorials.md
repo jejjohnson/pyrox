@@ -164,7 +164,7 @@ L3  ✓ noun         model      │   │       └── 9.7  Two at once: low 
                               │   └── APPROXIMATE THE POSTERIOR
 L2    noun phrase             │       ├── 10 Because there is too much data
 L3  ✓ mixed                   │       │   ├── 10.1 Same inducing points, two meanings: FITC and VFE
-L3  ◐ verb         model      │       │   ├── 10.2 SVGP and mini-batches
+L3  ✓ verb         model      │       │   ├── 10.2 SVGP and mini-batches
 L3  ○ noun phrase             │       │   ├── 10.3 Guide families and inter-domain features
 L3  ✓ verb         algorithm  │       │   ├── 10.4 SVGP as linear algebra
 L3  ✓ noun         structure  │       │   ├── 10.5 Variational Fourier and spherical harmonics
@@ -764,7 +764,7 @@ It then makes the bound work on mini-batches, changes what the inducing variable
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 10.1 | Same inducing points, two meanings: FITC and VFE | mixed | — | a changed model against a bound, what each does to the noise as inducing points are added | 5.4, 5.8 | exists, [the Amazon plume](#gp-fitc-vfe) and, shorter, [the same buoys](#gp-approx-step-12) |
-| 10.2 | SVGP and mini-batches | verb | `SparseGPPrior` (model) | an uncollapsed bound, $N/B$ scaling, collapsed against uncollapsed | 5.5, 5.9, 5.19 | port, research notebook `01_svgp_standard`, `02_svgp_batched` + new, on `SparseGPPrior` |
+| 10.2 | SVGP and mini-batches | verb | `SparseGPPrior` (model) | an uncollapsed bound, $N/B$ scaling, collapsed against uncollapsed | 5.5, 5.9, 5.19 | exists: [the wake of a hurricane](#gp-svgp) |
 | 10.3 | Guide families and inter-domain features | noun phrase | — | full-rank, mean-field, whitened, natural and decoupled guides; inducing variables as projections | 5.10, 5.14, 6.14 | new |
 | 10.4 | SVGP as linear algebra | verb | `whitened_svgp_predict` (algorithm) | whitening, the link to Bayesian linear regression, the bound as a few structured solves | 5.6, 5.7 | exists, [the speed of a glacier](#gp-whitened) |
 | 10.5 | Variational Fourier and spherical harmonics | noun | `SphericalHarmonicInducingFeatures` (structure) | features that need no inducing locations, a nearly diagonal $\mat{K}_{ZZ}$, room at the ends of an interval, the same waves as a prior or as a summary, regional bases on the sphere | 7.15, 7.18, 7.19 | exists, [the day the polar vortex broke](#gp-harmonic-features) |

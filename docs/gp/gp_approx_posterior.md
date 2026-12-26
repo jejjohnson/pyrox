@@ -169,7 +169,7 @@ for count in (100, 400, 1600):
 ```
 :::
 
-When there are millions of readings, even step 2 of the algorithm can be done on a random part of them at a time. The bound then becomes a noisy one that we climb with small steps [@hensman2013], and this is what `px.svgp_elbo` is for.
+When there are millions of readings, even step 2 of the algorithm can be done on a random part of them at a time. The bound then becomes a noisy one that we climb with small steps [@hensman2013], and this is what `px.svgp_elbo` is for. [Tutorial 10.2](#gp-svgp) does it with 59 million of them.
 
 (gp-approx-step-12)=
 ### Step 12: The same buoys, with another meaning

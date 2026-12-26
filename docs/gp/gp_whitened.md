@@ -522,7 +522,7 @@ $$
 \mat{S}_w^{-1} \vect{m}_w \leftarrow (1 - \gamma) \, \mat{S}_w^{-1} \vect{m}_w + \gamma \, \vect{b}
 $$ (gp-whitened-eq-natural)
 
-With $\gamma = 1$ we land on [Eq. %s](#gp-whitened-eq-best) in one step, no matter where we start. When the readings come in small batches, then $\mat{B}$ and $\vect{b}$ are only estimates, and we take a smaller $\gamma$ to average over them. This is the bridge to the training in [10.2](#gp-ch10) [@hensman2013; @salimbeni2018].
+With $\gamma = 1$ we land on [Eq. %s](#gp-whitened-eq-best) in one step, no matter where we start. When the readings come in small batches, then $\mat{B}$ and $\vect{b}$ are only estimates, and we take a smaller $\gamma$ to average over them. This is the bridge to the training in [10.2](#gp-svgp) [@hensman2013; @salimbeni2018].
 
 ```python
 # today (gaussx-infer)
@@ -712,7 +712,7 @@ As a last check there is a satellite that sees in the dark. Sentinel-1 is a rada
 | Your problem | Use |
 |:--|:--|
 | Gaussian noise, and one pass over the data takes seconds or minutes | **one solve**, [Step 3](#gp-whitened-step-3), and an optimizer only for the settings |
-| Gaussian noise, and even one pass is too long | natural steps on small batches, [Eq. %s](#gp-whitened-eq-natural) and [10.2](#gp-ch10) |
+| Gaussian noise, and even one pass is too long | natural steps on small batches, [Eq. %s](#gp-whitened-eq-natural) and [10.2](#gp-svgp) |
 | Another likelihood | whitened weights, natural steps for $q$, and a gradient optimizer for the settings |
 | You have to train $q$ with a gradient optimizer | whiten, always. It costs one triangular solve |
 | Single precision | whitened only |

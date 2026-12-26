@@ -781,7 +781,7 @@ For the season, one look at the score with its slopes takes 1.6 s with 400 place
 | You want the **map**, and you have the settings | VFE or FITC, they are the same. Take VFE and look at the bound |
 | Everything at once, with places that you move | **VFE**, or the tighter bound. Never FITC |
 | Everything at once, with places that stay | FITC is often closer. Do VFE too, and add places until both agree |
-| Millions of readings | [10.2](#gp-ch10), mini-batches. They need a bound, so it is VFE |
+| Millions of readings | [10.2](#gp-svgp), mini-batches. They need a bound, so it is VFE |
 | The noise really depends on the place | write it into the model, don't let the places do it |
 | A rough field, where even 1,000s of places lose a lot | [neighbours](#gp-vecchia) or a [mesh](#gp-spde) |
 
@@ -793,7 +793,7 @@ All the other pages go on with the bound. What changes is how the summary is wri
 | Page | What it changes |
 |:--|:--|
 | **10.1, this page** | what the lost part means |
-| [10.2](#gp-ch10) | the readings come in small batches |
+| [10.2](#gp-svgp) | the readings come in small batches |
 | [10.3](#gp-ch10) | the shape of $q(\vect{u})$, and what $\vect{u}$ is |
 | [10.4](#gp-whitened) | the same algebra as a small linear regression |
 | [10.5](#gp-harmonic-features) | waves instead of places |
