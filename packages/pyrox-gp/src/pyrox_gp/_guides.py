@@ -863,6 +863,10 @@ class DecoupledGuide(Guide):
         base: The guide over the first ``M_c`` inducing values, any guide with
             ``predict`` and ``kl_divergence``.
         weights: The weights $a$ of the other inducing values, shape ``(M_e,)``.
+        solver: Optional `gaussx_linalg.AbstractSolverStrategy` of the two solves
+            against $K_{cc}$ that the weights need, one in ``predict`` and one in
+            ``kl_divergence``; ``None`` keeps gaussx's structural dispatch.
+            ``base`` has its own.
 
     Examples:
         >>> import jax.numpy as jnp
@@ -875,11 +879,18 @@ class DecoupledGuide(Guide):
 
     base: Guide
     weights: Float[Array, " E"]
+    solver: AbstractSolverStrategy | None = None
 
     @classmethod
-    def init(cls, base: Guide, num_mean: int) -> DecoupledGuide:
+    def init(
+        cls,
+        base: Guide,
+        num_mean: int,
+        *,
+        solver: AbstractSolverStrategy | None = None,
+    ) -> DecoupledGuide:
         """Start from ``base``, with ``num_mean`` further values of weight zero."""
-        return cls(base=base, weights=jnp.zeros(num_mean))
+        return cls(base=base, weights=jnp.zeros(num_mean), solver=solver)
 
     def _split(
         self, K_zz_op: lx.AbstractLinearOperator
@@ -904,7 +915,7 @@ class DecoupledGuide(Guide):
         a = self.weights
         # K_ce a, and aᵀ C a = aᵀ K_ee a − (K_ce a)ᵀ K_cc⁻¹ (K_ce a)
         shift = einx.dot("c e, e -> c", K_ce, a)
-        explained = shift @ solve(K_cc, shift)
+        explained = shift @ solve(K_cc, shift, solver=self.solver)
         # rounding can leave a C that is almost zero slightly negative
         quad = jnp.maximum(a @ einx.dot("e k, k -> e", K_ee, a) - explained, 0.0)
         return self.base.kl_divergence(K_cc) + 0.5 * quad  # ty: ignore[unresolved-attribute]
@@ -921,6 +932,7 @@ class DecoupledGuide(Guide):
         K_xc, K_xe = K_xz[:, :num_cov], K_xz[:, num_cov:]
         mean, variance = self.base.predict(K_xc, K_cc, K_xx_diag)  # ty: ignore[unresolved-attribute]
         # (K_xe − K_xc K_cc⁻¹ K_ce) a, with one solve
-        back = solve(K_cc, einx.dot("c e, e -> c", K_ce, self.weights))
+        shift = einx.dot("c e, e -> c", K_ce, self.weights)
+        back = solve(K_cc, shift, solver=self.solver)
         moved = einx.dot("n e, e -> n", K_xe, self.weights)
         return mean + moved - einx.dot("n c, c -> n", K_xc, back), variance

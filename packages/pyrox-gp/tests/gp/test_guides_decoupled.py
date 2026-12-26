@@ -6,6 +6,7 @@ import jax.numpy as jnp
 import jax.random as jr
 import numpy as np
 import pytest
+from gaussx_linalg import CGSolver
 from pyrox_gp import (
     DecoupledGuide,
     FullRankGuide,
@@ -88,3 +89,20 @@ def test_without_weights_it_is_its_base():
     u = guide.sample(jr.key(3))
     assert u.shape == (FEW,)
     np.testing.assert_allclose(guide.log_prob(u), base.log_prob(u))
+
+
+def test_the_correction_uses_the_solver():
+    prior, weights = _prior(), jr.normal(jr.key(2), (MORE,))
+    K_zz, K_xz, k_xx = prior.predictive_blocks(jnp.linspace(-0.5, 3.5, 11)[:, None])
+    base = _base(FullRankGuide)
+    direct = DecoupledGuide(base, weights)
+    # one step can't solve four equations, so a solver that is ignored would show
+    for steps, same in ((50, True), (1, False)):
+        solver = CGSolver(rtol=1e-12, atol=1e-12, max_steps=steps, throw=False)
+        guide = DecoupledGuide(base, weights, solver)
+        close = np.allclose(
+            guide.predict(K_xz, K_zz, k_xx)[0],
+            direct.predict(K_xz, K_zz, k_xx)[0],
+            atol=1e-8,
+        )
+        assert close == same

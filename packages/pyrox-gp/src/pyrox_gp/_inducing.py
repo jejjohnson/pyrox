@@ -678,9 +678,8 @@ class ProjectedInducingFeatures(eqx.Module):
             # ∑_r w_nr k(x_mq, x_nr), then the weight of node q
             return total + w[:, None] * self._cross(x, plain), None
 
-        shape = (self.num_features, self.num_features)
         by_node = (jnp.swapaxes(self.nodes, 0, 1), self.weights.T)
-        K, _ = jax.lax.scan(add, jnp.zeros(shape, self.nodes.dtype), by_node)
+        K, _ = jax.lax.scan(add, self._empty(self.nodes[:, 0], plain), by_node)
         # symmetric up to rounding
         K = 0.5 * (K + K.T)
         K = K.at[jnp.diag_indices_from(K)].add(jitter)
@@ -704,8 +703,12 @@ class ProjectedInducingFeatures(eqx.Module):
             return total + plain(x, z) * w, None
 
         by_node = (jnp.swapaxes(self.nodes, 0, 1), self.weights.T)
-        empty = jnp.zeros((x.shape[0], self.num_features), self.nodes.dtype)
-        return jax.lax.scan(add, empty, by_node)[0]
+        return jax.lax.scan(add, self._empty(x, plain), by_node)[0]
+
+    def _empty(self, x: Float[Array, "N D"], plain: Kernel) -> Float[Array, "N M"]:
+        """Zeros in the dtype that the kernel and the weights promote to."""
+        block = jax.eval_shape(lambda: plain(x, self.nodes[:, 0]) * self.weights[:, 0])
+        return jnp.zeros(block.shape, block.dtype)
 
 
 # ---------------------------------------------------------------------------

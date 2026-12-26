@@ -65,6 +65,19 @@ def test_box_average_integrates_the_kernel():
     np.testing.assert_allclose(ours, exact, atol=1e-12)
 
 
+def test_projected_mixes_dtypes():
+    """float32 nodes with float64 inputs and settings promote, as a point does."""
+    box = ProjectedInducingFeatures.box_average(
+        jnp.zeros((2, 1), jnp.float32), jnp.array([1.0], jnp.float32)
+    )
+    points = SparseGPPrior(RBF(), Z=jnp.zeros((2, 1), jnp.float32))
+    boxes = SparseGPPrior(RBF(), inducing=box)
+    X = jnp.zeros((3, 1), jnp.float64)
+    assert boxes.cross_covariance(X).dtype == points.cross_covariance(X).dtype
+    ours, theirs = (p.inducing_operator().as_matrix().dtype for p in (boxes, points))
+    assert ours == theirs
+
+
 def test_projected_draws_the_kernel_settings_once():
     kernel = RBF()
     kernel.set_prior("lengthscale", dist.LogNormal(0.0, 1.0))
