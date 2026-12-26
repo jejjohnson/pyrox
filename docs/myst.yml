@@ -233,6 +233,8 @@ project:
                   title: "10.1 FITC and VFE"
                 - file: notebooks/ssm/sparse_markov_gp.ipynb
                   title: "10.6 Sparse Markov GPs"
+                - file: gp/gp_decoupled.md
+                  title: "10.7 Decoupled samples"
             - title: "11 · Because the likelihood isn't Gaussian"
               children:
                 - file: notebooks/latent_gp_classification.ipynb

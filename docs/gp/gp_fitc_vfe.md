@@ -798,7 +798,7 @@ All the other pages go on with the bound. What changes is how the summary is wri
 | [10.4](#gp-ch10) | the same algebra as a small linear regression |
 | [10.5](#gp-ch10) | waves instead of places |
 | [10.6](#gp-ch10) | places in time, for long records |
-| [10.7](#gp-ch10) | samples from the summary |
+| [10.7](#gp-decoupled) | samples from the summary |
 
 (gp-fitc-vfe-reference)=
 ## Words and symbols
