@@ -159,6 +159,7 @@ class Windows(eqx.Module):
 
     def mean(self, y: Float[Array, " N"]) -> Float[Array, " J"]:
         """Mean of the readings of each window, for `LocalGP`'s ``loc``."""
+        y = jnp.asarray(y)
         taken = self.known.astype(y.dtype)
         return einx.sum("j [n]", y[self.index] * taken) / einx.sum("j [n]", taken)
 
@@ -270,7 +271,7 @@ class LocalGP(eqx.Module):
     """
 
     kernel: Kernel
-    X: Float[Array, "N D"]
+    X: Float[Array, "N D"] = eqx.field(converter=jnp.asarray)
     windows: Windows
     noise_var: Float[Array, " J"] | Float[Array, ""] | float
     loc: Float[Array, " J"] | Float[Array, ""] | float = 0.0
@@ -337,6 +338,7 @@ class LocalGP(eqx.Module):
         is a composite likelihood, good for a fit and not for comparing two
         models.
         """
+        y = jnp.asarray(y)
         arrays, static, noise, loc = self._settings()
 
         def one(job: Any) -> Float[Array, ""]:
@@ -398,6 +400,7 @@ class LocalGP(eqx.Module):
         """
         if not spread > 0:
             raise ValueError(f"'spread' must be positive, got {spread}")
+        y = jnp.asarray(y)
         arrays, static, noise, loc = self._settings()
         start = jax.tree.map(jnp.asarray, (arrays, noise))
         if any(np.any(np.asarray(leaf) <= 0) for leaf in jax.tree.leaves(start)):
@@ -502,6 +505,7 @@ class LocalGP(eqx.Module):
         include_noise: bool = False,
     ) -> tuple[Float[Array, "J g"], Float[Array, "J g"]]:
         """Each window's mean and variance at its own rows of ``X_star``."""
+        y, X_star = jnp.asarray(y), jnp.asarray(X_star)
         arrays, static, noise, loc = self._settings()
         solver = _resolve_solver(self.solver)
 

@@ -84,7 +84,7 @@ Swapping one of the four forms for another is exact, whereas the solvers of chap
 MAP in [13.3](#gp-ch13) is the exception: it keeps one value of the hyperparameters, so it drops the average over them.
 
 Three entries are marked **mixed**, because one role would hide what they teach.
-[Chapter 7](#gp-ch7) collects what the forms share, [9.6](#gp-ch9) combines many small posteriors that come from no single prior, and [10.1](#gp-ch10) compares a changed noun (FITC) with a changed noun phrase (VFE).
+[Chapter 7](#gp-ch7) collects what the forms share, [9.6](#gp-local) combines many small posteriors that come from no single prior, and [10.1](#gp-ch10) compares a changed noun (FITC) with a changed noun phrase (VFE).
 
 **What you call is the main object you import, and its rung on the same ladder.**
 The two can differ because a role looks up at the chapter above it, whereas a rung stays with the object wherever it is used.
@@ -159,7 +159,7 @@ L3  ◐ noun         structure  │   │       ├── 9.2  Precision: SPDE o
 L3  ◐ noun                    │   │       ├── 9.3  Precision: Vecchia, few neighbours  ★ ⚒
 L3  ◐ noun         structure  │   │       ├── 9.4  Spectral: random features, Hilbert space
 L3  ◐ noun         structure  │   │       ├── 9.5  State space: truncated harmonics, RBF  ★ ⚒
-L3  ○ mixed                   │   │       ├── 9.6  Any form: local GPs, neighbourhoods and experts  ★ ⚒
+L3  ✓ mixed        setup      │   │       ├── 9.6  Any form: local GPs, neighbourhoods and experts  ★
 L3  ○ noun                    │   │       └── 9.7  Two at once: low rank plus neighbours  ★ ⚒
                               │   └── APPROXIMATE THE POSTERIOR
 L2    noun phrase             │       ├── 10 Because there is too much data
@@ -719,7 +719,7 @@ The result is a proper Gaussian process, just not the one you wrote down, so not
 | 9.3 ★ ⚒ | Precision: Vecchia, few neighbours | noun | — | ordering, conditioning sets, irregular points without a mesh | — | first look: [neighbours](#gp-approx-simpler) + new |
 | 9.4 | Spectral: random features, Hilbert space | noun | `HSGPFeatures` (structure) | random against fixed frequencies, error against the number of features, the boundary factor | 7.7–7.9, 7.12, 7.14 | exists, [random Fourier features](random_fourier_features.ipynb), [kernel approximation](kernel_approximation.ipynb) + new, on `HSGPFeatures` |
 | 9.5 ★ ⚒ | State space: truncated harmonics, RBF | noun | `PeriodicSDE` (structure) | a periodic kernel as a few oscillators, an RBF spectrum made rational | 8.7 | exists for the periodic half, [SDE kernels](ssm/markov_gp_sde_kernels.ipynb) + new |
-| 9.6 ★ ⚒ | Any form: local GPs, neighbourhoods and experts | mixed | — | one GP per window, combining experts, seams, why there is no single consistent process | — | new |
+| 9.6 ★ | Any form: local GPs, neighbourhoods and experts | mixed | `LocalGP` (setup) | one GP per window, combining experts, seams, own settings per window, why there is no single consistent process | — | exists, [how high the Arctic sea ice stands](#gp-local) |
 | 9.7 ★ ⚒ | Two at once: low rank plus neighbours | noun | — | inducing points for the large scale, Vecchia for what is left | — | new |
 
 **Reading.** 9.7 follows [Vecchia-inducing-points full-scale approximations](https://www.jmlr.org/papers/v27/25-1549.html) (Gyger, Furrer and Sigrist).
@@ -1285,7 +1285,7 @@ These subjects touch Gaussian processes and are taught elsewhere, or not at all,
 (gp-build-list)=
 ## What has to be built first
 
-Eleven notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
+Ten notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
 Each piece belongs to the library that owns its subject, and a row without an issue has none filed.
 
 | For | What is missing | Where | Issue |
@@ -1293,7 +1293,6 @@ Each piece belongs to the library that owns its subject, and a row without an is
 | 6.3 | a space × time state-space model | gaussx-infer | — |
 | 9.3 | a Vecchia precision | gaussx | [gaussx#829](https://github.com/jejjohnson/gaussx/issues/829) |
 | 9.5 | an RBF kernel as a finite state | gaussx-infer | — |
-| 9.6 | local GPs and experts | pyrox-gp | — |
 | 9.7 | Vecchia with inducing points | gaussx, pyrox-gp | [gaussx#830](https://github.com/jejjohnson/gaussx/issues/830), [pyrox#354](https://github.com/jejjohnson/pyrox/issues/354) |
 | 12.1 | universal kriging | kernellib | [kernellib#288](https://github.com/jejjohnson/kernellib/issues/288) |
 | 15.2 | a coarse-to-fine kernel | pyrox-gp | — |

@@ -215,6 +215,8 @@ project:
                   title: "9.4 RFF, SSGP and VSSGP"
                 - file: notebooks/kernel_approximation.ipynb
                   title: "9.4 Kernel approximation with random features"
+                - file: gp/gp_local.md
+                  title: "9.6 Local GPs"
             - title: "10 · Because there is too much data"
               children:
                 - file: notebooks/ssm/sparse_markov_gp.ipynb

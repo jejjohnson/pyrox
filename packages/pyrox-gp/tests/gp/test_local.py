@@ -296,6 +296,23 @@ def test_kernel_with_its_own_parameters_and_jit():
     np.testing.assert_allclose(slope(NOISE), (up - down) / (2 * step), rtol=1e-5)
 
 
+def test_numpy_readings_give_the_same_answers():
+    """Readings from a file are NumPy arrays, also inside the compiled loops."""
+    X, y = _ice(60)
+    local, places = _local(X), _places(5)
+    plain = _local(np.asarray(X))
+    for got, wanted in (
+        (plain.windows.mean(np.asarray(y)), local.windows.mean(y)),
+        (plain.log_marginals(np.asarray(y)), local.log_marginals(y)),
+        (plain.predict(np.asarray(y), np.asarray(places)), local.predict(y, places)),
+        (
+            plain.fit(np.asarray(y), max_steps=2).noise_var,
+            local.fit(y, max_steps=2).noise_var,
+        ),
+    ):
+        np.testing.assert_allclose(got, wanted)
+
+
 def test_rejections():
     X, y = _ice(60)
     local = _local(X)
