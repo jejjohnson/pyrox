@@ -55,6 +55,8 @@ The conditioned results (`ConditionedGP`, `ConditionedMultiOutputGP`, `Condition
 
 For readings on a grid with holes (satellite images under clouds, sensors that fail now and then), `KroneckerGPPrior(kernels, axes, mask, solver=...)` takes one kernel per axis and a mask. An iterative solver then multiplies with the small matrix of each axis and never writes out the covariance of the readings, and `condition(y, noise_var)` gives the exact posterior in every cell: `mean_on_grid()` and `sample_on_grid(key, n_samples)`.
 
+For many scattered readings, `VIFGPPrior(kernel, X, Z, neighbors)` uses inducing points `Z` for the large scale and a few neighbours of each reading for what they miss, noise included. No neighbours gives FITC, no inducing points gives the Vecchia approximation. `log_marginal`, `condition` and `gp_factor` work as for `GPPrior`. The neighbours stay fixed while you fit; `refresh_neighbors(prior, noise_var=...)` chooses them again at the current settings.
+
 Swap the solver strategy at construction time:
 
 ```python
@@ -96,6 +98,9 @@ Which of these to pick for a given size and kernel, with the errors and times me
 ::: pyrox_gp.ConditionedGP
 ::: pyrox_gp.KroneckerGPPrior
 ::: pyrox_gp.ConditionedKroneckerGP
+::: pyrox_gp.VIFGPPrior
+::: pyrox_gp.ConditionedVIFGP
+::: pyrox_gp.refresh_neighbors
 ::: pyrox_gp.gp_factor
 ::: pyrox_gp.gp_laplace_factor
 ::: pyrox_gp.gp_sample
