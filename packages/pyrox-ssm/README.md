@@ -67,6 +67,7 @@ pyrox-ssm is one package of the pyrox workspace; the [workspace README](../../RE
 - 🧮 **Any linear-Gaussian model**: `LinearGaussianSSMPrior` takes the transition, observation and noise matrices directly, and `NonlinearGaussianSSMPrior` filters, smooths and scores a nonlinear model (its factor `nonlinear_ssm_factor`) by an extended, unscented, cubature, Gauss-Hermite or Monte Carlo Kalman filter.
 - 🎲 **Non-Gaussian likelihoods**: Laplace, Gauss-Newton, posterior linearisation and expectation propagation behind `condition_nongauss`, each iteration one Kalman pass, and `markov_laplace_factor` puts the approximate evidence in a NumPyro model for NUTS over the hyperparameters.
 - 🪶 **Sparse Markov GPs**: `SparseMarkovGPPrior` with inducing times and `sparse_markov_elbo`, taking any guide with the pyrox `Guide` protocol.
+- 🧷 **Inducing states**: `InducingStatesPrior` keeps the whole state at a few times, so a long record with any likelihood costs $O(N d^2 + M d^3)$, without a guide.
 - 🗺️ **Many sites**: `pad_sites` pads ragged per-site series to one shape with the mask that skips the padding, `markov_gp_sites_factor` scores them as one factor, and `SharedPlusSiteMarkovGPPrior` fits a shared GP plus one GP per site as one state-space model.
 - 🌊 **Beyond Gaussian states**: `pyrox_ssm.flows` warps the observations with a normalizing flow over a Gaussian state (the `flows` extra), and `pyrox_ssm.ensemble.ensemble_factor` adds the ensemble Kalman log likelihood of a filterax run (the `ensemble` extra).
 
@@ -82,6 +83,7 @@ Every model in the package is a Kalman recursion over some state, and they diffe
 | Nonlinear SSM | `NonlinearGaussianSSMPrior`, `nonlinear_ssm_factor`, `.condition()` | dynamics $`f`$ and observation $`h`$, moment-matched | nonlinear dynamics, at the cost of a surrogate likelihood |
 | Non-Gaussian | `.condition_nongauss()`, `markov_laplace_factor` | an SDE kernel's state; a Gaussian site per observation | counts, labels or heavy tails |
 | Sparse | `SparseMarkovGPPrior`, `sparse_markov_elbo` | inducing times; any likelihood, through a guide | a variational fit with fewer inducing times than steps |
+| Sparse, on states | `InducingStatesPrior`, `inducing_states_factor` | inducing times; any likelihood | many readings per lengthscale, or a likelihood that is not Gaussian |
 | Many sites | `pad_sites`, `MarkovGPSitesPrior`, `markov_gp_sites_factor`, `SharedPlusSiteMarkovGPPrior` | one state per site, or a shared state plus one per site | a network of stations |
 
 <p align="center">
@@ -332,6 +334,7 @@ Each public name sits on one rung of the GeoStack role ladder, by the job it doe
 | Nonlinear SSM | `NonlinearGaussianSSMPrior`, `ConditionedNonlinearGaussianSSM`, `nonlinear_ssm_factor` | The moment-matched filter and smoother of gaussx, as a prior with a conditioned form and as a factor |
 | Non-Gaussian likelihoods | `LaplaceMarkovInference`, `GaussNewtonMarkovInference`, `PosteriorLinearizationMarkov`, `ExpectationPropagationMarkov`, `ConditionedNonGaussMarkovGP`, `markov_laplace_factor`, `markov_implicit_adjoint` | Strategies for `condition_nongauss`, the approximate evidence as a factor, and the adjoint that makes its gradient safe inside NUTS |
 | Sparse Markov GP | `SparseMarkovGPPrior`, `ConditionedSparseMarkovGP`, `sparse_markov_elbo`, `sparse_markov_factor` | Inducing times and a variational guide |
+| Inducing states | `InducingStatesPrior`, `ConditionedInducingStates`, `inducing_states_factor` | The whole state at the inducing times, linear in their number |
 | Many sites | `pad_sites`, `MarkovGPSitesPrior`, `ConditionedMarkovGPSites`, `markov_gp_sites_factor`, `noncentred_log_normal`, `SharedPlusSiteMarkovGPPrior`, `ConditionedSharedPlusSiteMarkovGP`, `shared_plus_site_factor` | Ragged series on one grid, pooled hyperparameters, and a shared GP plus one per site |
 | `pyrox_ssm.flows` | `NormalizingKalmanPrior`, `ConditionedNormalizingKalman`, `normalizing_kalman_factor` | The normalizing Kalman filter (the `flows` extra) |
 | `pyrox_ssm.ensemble` | `ensemble_factor` | The ensemble Kalman log likelihood of a filterax run (the `ensemble` extra) |

@@ -138,6 +138,7 @@ class MaternFourierInducingFeatures(eqx.Module):
         variance, lengthscale = matern.variance, jnp.reshape(matern.lengthscale, ())
         order = int(matern.nu - 0.5)
         P_inf = MaternSDE(variance, lengthscale, order).sde_params().P_inf
+        assert P_inf is not None  # a Matern process is stationary
         w = self._frequencies(P_inf.dtype)
         # d₀ = T / S(0),  d_j = T / (2 S(ω_j)),  T = b − a
         S = matern.spectral_density(
