@@ -612,7 +612,7 @@ Averages lose about a quarter less variance, and the gap is 13 to 31 % smaller. 
 
 It is not free either. Each entry of $\mat{K}_{XZ}$ now needs eight evaluations of the kernel instead of one, and each entry of $\mat{K}_{ZZ}$ needs 64. If the kernel is cheap compared with the $N M^2$ of the algebra, as here, then we don't notice it.
 
-**Other projections.** Averages are only one choice. Waves on a box or on a sphere make $\mat{K}_{ZZ}$ diagonal, and then we don't need its factor at all: this is [10.5](#gp-harmonic-features). In time, one can remember the whole state of a Kalman filter: this is [10.6](#gp-ch10).
+**Other projections.** Averages are only one choice. Waves on a box or on a sphere make $\mat{K}_{ZZ}$ diagonal, and then we don't need its factor at all: this is [10.5](#gp-harmonic-features). In time, one can remember the whole state of a Kalman filter: this is [10.6](#gp-inducing-states).
 
 :::{dropdown} Code: boxes instead of places
 
