@@ -579,15 +579,17 @@ The rule promises a good *kernel*, and it keeps the promise: on average the 2,42
 :::{dropdown} Code: nats lost on a patch
 
 ```python
+import gaussx_infer as gi
+import lineax as lx
+
+
 def nats_lost(features, X_patch):
     """KL(p ‖ p̃) of the readings of a patch: the kernel you meant against the waves."""
-    eye = noise**2 * jnp.eye(len(X_patch))
+    zero, eye = jnp.zeros(len(X_patch)), noise**2 * jnp.eye(len(X_patch))
     U = features(X_patch)
-    A, A_waves = kernel(X_patch, X_patch) + eye, U @ U.T + eye
-    L, L_waves = jnp.linalg.cholesky(A), jnp.linalg.cholesky(A_waves)
-    ratio = solve_triangular(L_waves, L, lower=True)
-    logs = jnp.log(jnp.diag(L_waves)) - jnp.log(jnp.diag(L))
-    return 0.5 * (jnp.sum(ratio**2) - len(X_patch)) + jnp.sum(logs)
+    A = lx.MatrixLinearOperator(kernel(X_patch, X_patch) + eye, lx.positive_semidefinite_tag)
+    A_waves = lx.MatrixLinearOperator(U @ U.T + eye, lx.positive_semidefinite_tag)
+    return gi.gaussian_kl(zero, A, zero, A_waves)
 
 
 patch = hour == 54  # one hour: small enough for the kernel you meant
