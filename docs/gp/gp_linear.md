@@ -582,7 +582,7 @@ So fill it in blocks, or use the distances if your antenna is round.
 | An average, a total, a difference, a slope, a wave of a Fourier series | yes | this page |
 | A product with a known number, such as a calibration factor | yes | put the number into the weights |
 | A product with an **unknown** number, such as an unknown calibration factor | no, but it is once you fix the number | treat it as one more setting ([Chapter 13](#gp-ch13)) |
-| The brightness that a sensor sees, as a curved function of the temperature | no | linearise it, or use [another likelihood](#gp-ch11) |
+| The brightness that a sensor sees, as a curved function of the temperature | no | linearise it, or use [another likelihood](#gp-zoo) |
 | The strongest slope, a maximum, a length | no | draw from the posterior, and compute it for each draw |
 
 (gp-linear-end)=

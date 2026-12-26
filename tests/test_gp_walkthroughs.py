@@ -54,6 +54,7 @@ WRITTEN = (
     "harmonic_features",
     "whitened",
     "decoupled",
+    "zoo",
     "svgp",
     "inducing_states",
 )

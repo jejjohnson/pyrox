@@ -831,7 +831,7 @@ So for our 14,729 readings the factor is six times faster, and if you have the 1
 | [A1](#gp-pathwise-a1), one kernel everywhere | the jet at the coast is not an eddy | the long-term mean height as $m(\vect{x})$. It is added to every sea, and its slope adds the mean current |
 | [A1](#gp-pathwise-a1), known settings | you have few readings and many possible settings | draw the settings too, and a few seas for each of them, see below |
 | [A1](#gp-pathwise-a1), a stationary kernel | the waves of [Step 2](#gp-pathwise-step-2) don't exist | another draw from the prior: an [FFT](#gp-matheron-step-4), or a [sparse factor](#gp-spacetime) |
-| [A2](#gp-pathwise-a2), Gaussian noise | the readings are counts, or some are very wrong | Matheron's rule needs a Gaussian, so [replace the likelihood](#gp-ch11) first |
+| [A2](#gp-pathwise-a2), Gaussian noise | the readings are counts, or some are very wrong | Matheron's rule needs a Gaussian, so [replace the likelihood](#gp-zoo) first |
 | [A3](#gp-pathwise-a3), only the slope moves the buoy | wind, tides, small eddies: always, as we saw | a second random current for the rest, as in [the test](#gp-pathwise-test) and in [Step 9 of the Kuroshio](#gp-many-physics) |
 | $\mat{A}$ is easy enough for the solver | the noise is tiny, or the readings are very dense | a [better preconditioner](#gp-cg-step-4), or [inducing points](#gp-ch10) |
 

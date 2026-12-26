@@ -171,7 +171,7 @@ L3  ✓ noun         structure  │       │   ├── 10.5 Variational Fouri
 L3  ✓ noun phrase  model      │       │   ├── 10.6 Sparse Markov GPs
 L3  ✓ verb         model      │       │   └── 10.7 Decoupled samples: Matheron with inducing points
 L2    noun phrase             │       └── 11 Because the likelihood isn't Gaussian
-L3  ◐ noun         structure  │           ├── 11.1 The zoo: classes, counts, limits, monotone, positive
+L3  ✓ noun         structure  │           ├── 11.1 The zoo: classes, counts, limits, monotone, positive
 L3  ○ noun phrase  model      │           ├── 11.2 Gaussian sites, and expectations under a Gaussian
 L3  ✓ adverb       strategy   │           ├── 11.3 From Newton to Laplace, and its relatives
 L3  ✓ adverb       strategy   │           ├── 11.4 Expectation propagation
@@ -809,7 +809,7 @@ The posterior is then a regression, so any of the four forms can solve it, and t
 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.1 | The zoo: classes, counts, limits, monotone, positive | noun | `DistLikelihood` (structure) | Bernoulli, softmax, Poisson and Student-t; censored limits; events as counts on a grid; sign constraints on $f$ and its slope | 6.1, 6.6, 3.14 | exists, [latent classification](latent_gp_classification.ipynb) + new, on `DistLikelihood`, `WarpedGaussianLikelihood` |
+| 11.1 | The zoo: classes, counts, limits, monotone, positive | noun | `DistLikelihood` (structure) | Bernoulli, softmax, Poisson and Student-t; censored limits; events as counts on a grid; sign constraints on $f$ and its slope | 6.1, 6.6, 3.14 | exists, [a red tide](#gp-zoo), [latent classification](latent_gp_classification.ipynb) |
 | 11.2 | Gaussian sites, and expectations under a Gaussian | noun phrase | `GaussianSites` (model) | pseudo-observations, Gauss–Hermite, sigma points and cubature, linearising by matching moments | 6.2–6.5, 10.1, 10.2 | new, on `GaussianSites`, `sigma_points` |
 | 11.3 | From Newton to Laplace, and its relatives | adverb | `LaplaceInference` (strategy) | the mode by damped Newton, then Gauss–Newton, quasi-Newton and posterior linearisation as cheaper curvatures | 6.7–6.11 | exists, [Laplace](advanced_gp_laplace.ipynb), [Gauss–Newton](advanced_gp_gauss_newton.ipynb), [quasi-Newton](advanced_gp_qn.ipynb), [posterior linearisation](advanced_gp_pl.ipynb) |
 | 11.4 | Expectation propagation | adverb | `ExpectationPropagation` (strategy) | cavity, tilted distribution, moment matching, damping and when it fails to settle | 6.17, 6.18 | exists, [expectation propagation](advanced_gp_ep.ipynb) |
