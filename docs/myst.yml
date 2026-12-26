@@ -211,10 +211,10 @@ project:
               children:
                 - file: explainers/averaging_kernel_kiss_gp.md
                   title: "9.1 Averaging kernel vs KISS-GP"
+                - file: gp/gp_features.md
+                  title: "9.4 A prior made of waves"
                 - file: notebooks/random_fourier_features.ipynb
                   title: "9.4 RFF, SSGP and VSSGP"
-                - file: notebooks/kernel_approximation.ipynb
-                  title: "9.4 Kernel approximation with random features"
             - title: "10 · Because there is too much data"
               children:
                 - file: notebooks/ssm/sparse_markov_gp.ipynb

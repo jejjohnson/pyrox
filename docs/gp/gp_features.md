@@ -2,7 +2,7 @@
 title: "9.4 · Random features and Hilbert space: a prior made of waves"
 subtitle: "Gaussian processes · a simpler prior"
 short_title: "9.4 A prior made of waves"
-description: "DRAFT. One stormy week of air pressure over the North Pacific, from drifting barometers, moored buoys and ships. Replace the kernel by a sum of waves, drawn at random or fixed by a box, solve it exactly, and find out what the missing waves cost."
+description: "One stormy week of air pressure over the North Pacific, from drifting barometers, moored buoys and ships. Replace the kernel by a sum of waves, drawn at random or fixed by a box, solve it exactly, and find out what the missing waves cost."
 label: "gp-features"
 date: "2026-12-25"
 keywords: ["Gaussian processes", "random Fourier features", "Hilbert space", "HSGP", "reduced rank", "spectral density", "sea level pressure", "drifting buoys", "kernellib", "pyrox"]
@@ -12,20 +12,14 @@ abbreviations:
 
 +++ {"part": "abstract"}
 
-A stationary kernel is a mix of infinitely many waves. If we keep only some of them, the Gaussian process becomes a regression with one weight per wave, and the cost no longer depends on how many readings we have. There are two ways to choose the waves: roll dice, or take the ones that fit into a box. We try both on a stormy week over the North Pacific, with 34,265 barometer readings. For a map of one hour the fixed waves win clearly. When time joins as a third dimension, their lead is almost gone. And in both cases the waves that we left out make the map too sure of itself.
+A stationary kernel is a mix of infinitely many waves. If we keep only some of them, the Gaussian process becomes a regression with one weight per wave, and the cost no longer depends on how many readings we have. There are two ways to choose the waves: roll dice, or take the ones that fit into a box. We try both on a stormy week over the North Pacific, with 34,265 barometer readings. For a map of one hour the fixed waves win clearly. When time joins as a third dimension, their lead is almost gone. And in both cases the waves that we left out make the map too sure of itself. At the end we hide whole barometers, and something simpler wins: each hour alone, with the kernel that we meant.
 
 +++
-
-:::{admonition} This is a draft, to judge the format
-:class: warning
-
-The equations, the readings and the code are real. The numbers and the figures of the steps are computed exactly, but with first guesses for the settings, and only for one hour or for half a day. The figure in a dashed frame marked **FILLER** shows invented maps, and ▢▢ stands for a result that we don't have yet. Nothing has been fitted.
-:::
 
 (gp-features-problem)=
 ## The problem
 
-This chapter replaces the prior by a simpler one and then solves it exactly. In [9.1](#gp-lowrank) the simpler prior looks at the field through a few places, and in [9.3](#gp-vecchia) each reading listens to a few neighbours. Here we simplify the **spectrum**. We met the basis already in the [spectral walkthrough](#gp-spectral-step-2), where a few hundred waves were enough for the sea level of the Pacific. The questions of this page are the ones that we skipped there: which waves, how many, and how would we know that they are not enough?
+This chapter replaces the prior by a simpler one and then solves it exactly. In [9.1](#gp-ch9) the simpler prior looks at the field through a few places, and in [9.3](#gp-ch9) each reading listens to a few neighbours. Here we simplify the **spectrum**. We met the basis already in the [spectral walkthrough](#gp-spectral-step-2), where a few hundred waves were enough for the sea level of the Pacific. The questions of this page are the ones that we skipped there: which waves, how many, and how would we know that they are not enough?
 
 ### Running example: A stormy week, felt by 453 barometers
 
@@ -170,7 +164,7 @@ independent of all others.
 **A2 breaks** if a barometer has an offset, because then all its readings are wrong together.
 :::
 
-As first guesses we use $\sigma_f = 12$ hPa, $\ell_s = 1{,}100$ km, $\ell_t = 15$ hours and $\sigma_\varepsilon = 1$ hPa. We read the first two and the last one off eight single hours, and the memory off the moored buoys.
+For the steps we use first guesses: $\sigma_f = 12$ hPa, $\ell_s = 1{,}100$ km, $\ell_t = 15$ hours and $\sigma_\varepsilon = 1$ hPa. We read the first two and the last one off eight single hours, and the memory off the moored buoys. [Later](#gp-features-solved) we fit them to the whole week.
 
 :::{prf:assumption} A limited number of waves is enough
 :label: gp-features-a3
@@ -268,14 +262,26 @@ This tells us three things.
 
 - **At distance zero the error is zero.** The variance of the field is always right.
 - **Far away the error is $\sigma_f^2 / \sqrt{F}$.** Two places that have nothing to do with each other now have a small covariance, and it does not fade with distance.
-- **It falls only with $\sqrt{F}$.** For one digit more we need a hundred times more waves. On the other hand, there is no $D$ in this formula.
+- **It falls only with $\sqrt{F}$.** For one digit more we need a hundred times more waves. On the other hand, there is no $D$ in this formula. The largest error over a whole region falls almost as fast, like $\sqrt{\log F / F}$ [@rahimi2007].
 
 **Numbers check.** With $F = 2{,}420$ features the covariance is off by $144 / \sqrt{2420} = 2.9$ hPa² far away. To get it below 1 % of $\sigma_f^2$, we need $F = 10{,}000$.
 
-:::{admonition} Tip: one cosine with a random phase
+:::{admonition} Tip: other ways to draw
 :class: tip dropdown
 
-You will also find $u_j(\vect{x}) = \sigma_f \sqrt{2 / F} \cos(\vect{w}_j^\top \vect{x} + b_j)$, with one wave per feature and a random phase $b_j$ between 0 and $2 \pi$. It has twice as many different waves for the same $F$. But then the variance at distance zero is not exact any more, and for a smooth kernel the error is larger where it matters, at short distances [@sutherland2015]. So we take the pairs.
+You will also find $u_j(\vect{x}) = \sigma_f \sqrt{2 / F} \cos(\vect{w}_j^\top \vect{x} + b_j)$, with one wave per feature and a random phase $b_j$ between 0 and $2 \pi$. It has twice as many different waves for the same $F$, but then two things are only right on average: the sum of the angles does not cancel any more, and the variance at distance zero is not exact. For a smooth kernel this makes the error larger at short distances [@sutherland2015].
+
+A third way keeps the pairs and draws the waves in groups of $D$ that stand at right angles to each other [@yu2016]. Then two waves of a group can never be almost the same.
+
+**Does it matter?** Not here. These are the nats lost for the readings of one hour ([Step 6](#gp-features-step-6)), as a mean of twenty rolls:
+
+| Features | Pairs | Random phase | Pairs at right angles |
+|--:|--:|--:|--:|
+| 256 | 117 | 107 | 114 |
+| 1,024 | 36 | 37 | 36 |
+| 4,096 | 10.9 | 10.4 | 11.2 |
+
+The three are the same within the luck of the rolls. We take the pairs, because their variance is right without any luck. In kernellib the waves at right angles are `OrthogonalRandomFeatures`, and pyrox has [layers for all three](#gp-features-layers).
 :::
 
 :::{dropdown} Code: random waves
@@ -404,7 +410,7 @@ $$
 \vect{b} \sim \mathcal{N}(\vect{0}, \mat{I}_J)
 $$ (gp-features-eq-weights)
 
-This is Bayesian linear regression. The table of the readings is $\tilde{\mat{A}} = \mat{U} \mat{U}^\top + \sigma_\varepsilon^2 \mat{I}$, and the [Woodbury identity of 9.1](#gp-lowrank-step-2) turns it into a system with $J$ equations:
+This is Bayesian linear regression. The table of the readings is $\tilde{\mat{A}} = \mat{U} \mat{U}^\top + \sigma_\varepsilon^2 \mat{I}$, and the [Woodbury identity of 9.1](#gp-ch9) turns it into a system with $J$ equations:
 
 $$
 \mat{B} = \mat{I}_J + \sigma_\varepsilon^{-2} \, \mat{U}^\top \mat{U}
@@ -499,7 +505,7 @@ On four CPU cores the pass over all readings takes a few seconds, and each new s
 
 Tests [A3](#gp-features-a3).
 
-Everything in Step 5 is exact, but for $\tilde{k}$. Nothing warns us that $\tilde{k}$ is not $k$. So we compare, as on [every page of this chapter](#gp-lowrank-step-6). First the kernels themselves. For this we need no data at all:
+Everything in Step 5 is exact, but for $\tilde{k}$. Nothing warns us that $\tilde{k}$ is not $k$. So we compare, as on [every page of this chapter](#gp-ch9). First the kernels themselves. For this we need no data at all:
 
 ::::{figure}
 :label: fig-gp-features-gap
@@ -552,21 +558,23 @@ Look at the two error bars below the maps. With few waves the map is not only wr
 The same hour, with the same settings and three different kernels. On the left the {term}`Kullback–Leibler divergence <Kullback–Leibler divergence>` between the two priors for the readings, on the right the typical error of the map.
 ::::
 
-For one hour the case is clear: 256 fixed waves lose 3.8 nats, and 4,096 random features still lose 11. But the week has three dimensions. We can check it on the 12 hours in the middle, where $N = 2{,}188$:
+For one hour the case is clear: 256 fixed waves lose 3.6 nats, and 4,096 random features still lose 11. But the week has three dimensions. We can check it on the 12 hours in the middle, where $N = 2{,}188$:
 
 | Features | Random: nats lost | Fixed: nats lost | Random: map error, hPa | Fixed: map error, hPa |
 |--:|--:|--:|--:|--:|
-| 200 | 2,324 | 6,027 | 2.1 | 2.5 |
-| 896 | 786 | 1,221 | 1.9 | 2.1 |
-| 2,420 (the rule) | 367 | 394 | 1.8 | 1.6 |
-| about 5,100 | 215 | 136 | 1.4 | 1.1 |
-| 8,704 | ▢▢ | 64 | ▢▢ | 0.9 |
+| 200 | 2,225 | 5,985 | 2.1 | 2.5 |
+| 896 | 714 | 1,201 | 2.1 | 2.1 |
+| 2,420 (the rule) | 406 | 384 | 1.8 | 1.6 |
+| 5,096 | 185 | 132 | 1.3 | 1.1 |
+| 8,704 | 170 | 62 | 1.2 | 0.9 |
+
+The random columns are the mean of two rolls.
 
 This is a surprise. **With three dimensions the fixed waves have lost their lead.** With few features the random ones are even better, because the lattice wastes its waves in the corners. And 2,420 waves, the number of the rule, are not enough. Why?
 
-The rule promises a good *kernel*, and it keeps the promise: on average the 2,420 waves have 140.4 of the 144 hPa² that they should have. What is missing is 3.6 hPa², or 1.9 hPa. For most data nobody would notice. But our barometers are good to about 1 hPa, so they do see it. **How many waves we need depends on how exact the readings are**, and the rule doesn't ask for this.
+The rule promises a good *kernel*, and it keeps the promise: on average the 2,420 waves have 140.9 of the 144 hPa² that they should have. What is missing is 3.1 hPa², or 1.8 hPa. For most data nobody would notice. But our barometers are good to about 1 hPa, so they do see it. **How many waves we need depends on how exact the readings are**, and the rule doesn't ask for this.
 
-**What can we do?** Take more waves until the missing variance is well below $\sigma_\varepsilon^2$. Or keep the number, and give the missing variance back to the diagonal, which is what [9.1](#gp-lowrank-step-4) does for its low rank.
+**What can we do?** Take more waves until the missing variance is well below $\sigma_\varepsilon^2$. Or keep the number, and give the missing variance back to the diagonal, which is what [9.1](#gp-ch9) does for its low rank.
 
 :::{dropdown} Code: nats lost on a patch
 
@@ -598,37 +606,73 @@ lost = nats_lost(fixed, X[patch])
 
 {
   "figure": "result",
-  "alt": "FILLER. An invented map of the air pressure over the North Pacific with two lows that move to the north-east, and a slider for the time"
+  "alt": "A map of the air pressure over the North Pacific with lines of equal pressure, and a slider for the time. Several deep lows cross the map from west to east. A second view shows the error bar, which is small near the barometers and up to 8 hPa in the empty north-west"
 }
 :::
 
-The air pressure for every hour of the week, from all 34,265 readings.
+The air pressure from all 34,265 readings and 8,704 fixed waves, with the fitted settings. The small dots are the barometers of that hour, and the lines are 5 hPa apart. Switch to the error bar to see where nobody measures.
 ::::
 
-| Setting | Symbol | First guess | Fixed waves | Random waves | Unit |
-|:--|:--|--:|--:|--:|:--|
-| Size | $\sigma_f$ | 12 | ▢▢ | ▢▢ | hPa |
-| Reach | $\ell_s$ | 1,100 | ▢▢ | ▢▢ | km |
-| Memory | $\ell_t$ | 15 | ▢▢ | ▢▢ | hours |
-| Noise | $\sigma_\varepsilon$ | 1.0 | ▢▢ | ▢▢ | hPa |
+We fit the four settings to all readings, by climbing the score of [Step 5](#gp-features-step-5). The full table of the kernel that we meant is too large, so we fit it to every fourth hour, which leaves 8,822 readings:
 
-**What do these numbers say?** ▢▢ (We expect that a prior with too few waves explains the missing ones as noise, so its $\sigma_\varepsilon$ should be too large.)
+| Setting | Symbol | First guess | 2,420 fixed | 8,704 fixed | 2,420 random | The kernel we meant, every fourth hour | Unit |
+|:--|:--|--:|--:|--:|--:|--:|:--|
+| Size | $\sigma_f$ | 12 | 23.6 | 11.2 | 12.6 | 8.3 | hPa |
+| Reach | $\ell_s$ | 1,100 | 418 | 584 | 347 | 719 | km |
+| Memory | $\ell_t$ | 15 | 11.6 | 13.5 | 6.0 | 14.0 | hours |
+| Noise | $\sigma_\varepsilon$ | 1.0 | 1.10 | 0.87 | 1.03 | 0.68 | hPa |
+| Score |  |  | −56,094 | −50,158 | −55,874 | (other readings) | nats |
+
+**What do these numbers say?** Read the row of the noise first. The kernel that we meant finds barometers that are good to 0.7 hPa. The 2,420 waves say 1.1 hPa, because everything that they cannot draw must be noise. With 8,704 waves we are in between, and the score is 5,900 nats higher. So **a fitted noise that falls when we add waves is a sign that there were too few.** We don't need the true kernel to see it.
+
+The other settings bend too. With 2,420 waves the fit makes the field twice as large and the reach much shorter. This is not what the weather looks like. It is the only way to give more weight to the shortest waves that are left. So don't read lengthscales off a prior with too few waves.
 
 (gp-features-test)=
 ### Running example: Hide whole barometers
 
-We hide every tenth barometer for the whole week and predict its readings. If we hid single hours, the same buoy one hour earlier would give the answer away.
+We hide every tenth barometer for the whole week and predict its readings, and we do this ten times until each one was hidden once. If we hid single hours, the same buoy one hour earlier would give the answer away. The settings are the ones from above, and the 40 strange readings are left out for every model. For the waves this is cheap: we subtract the hidden readings from the sums of [Step 5](#gp-features-step-5) and solve again.
 
-| Model | Error, hPa | Inside two error bars | Time for one score |
-|:--|--:|--:|--:|
-| Mean of the hour | ▢▢ | — | — |
-| The nearest barometer in the same hour | ▢▢ | — | — |
-| Each hour alone, the kernel we meant | ▢▢ | ▢▢ | ▢▢ |
-| 2,420 fixed waves | ▢▢ | ▢▢ | ▢▢ |
-| 2,420 random features | ▢▢ | ▢▢ | ▢▢ |
-| About 8,700 fixed waves | ▢▢ | ▢▢ | ▢▢ |
+| Model | Error, hPa | Typical miss (median), hPa | Inside the 95 % bar | Time for one score and its slopes |
+|:--|--:|--:|--:|--:|
+| Mean of the hour | 13.9 | 10.5 | — | — |
+| The nearest barometer in the same hour | 2.8 | 1.0 | — | — |
+| **Each hour alone, the kernel we meant** | **1.40** | **0.52** | **95 %** | 0.3 s |
+| The kernel we meant with time, every fourth hour | 1.46 | 0.62 | 93 % | 18 s |
+| 2,420 fixed waves | 1.72 | 0.75 | 92 % | 0.3 s, after 1.3 s once |
+| 2,420 random features | 1.80 | 0.80 | 87 % | 9 s |
+| 8,704 fixed waves | 1.69 | 0.73 | 88 % | 7 s, after 16 s once |
 
-The third row is the one to beat. It is exact and cheap, and it only forgets that the weather has a memory. The column in the middle should be 95 %. After Step 6 we expect that the waves are below, and this is the number to watch.
+**The simplest exact model wins.** One hour has only 180 readings. Then the full table is tiny, nothing has to be left out, and the bar holds what it promises. The waves pay for the other hours with detail that they lose, and this trade is bad here, because in every hour there are enough barometers to see the lows directly.
+
+Look at the two rows of fixed waves as well. With more waves the error hardly gets smaller, but the bar does, and fewer readings are inside. The waves fit the known barometers better and become more certain, but not more right.
+
+::::{figure}
+:label: fig-gp-features-hidden
+
+:::{anywidget} figures/features.mjs
+:css: figures/start.css
+
+{
+  "figure": "hidden",
+  "alt": "The pressure at one hidden barometer over eight days, with the prediction from all other barometers and its 95 % bar. The fixed waves follow the passing lows, with a narrow bar that some readings miss. A slider goes through eight barometers from west to east"
+}
+:::
+
+Eight barometers with a full record. None of the dots was used for the line.
+::::
+
+**Look closely at the first barometer.** Its dots go up and down twice a day, by about 1 hPa. This is the {term}`tide of the atmosphere <Atmospheric tide>`: the sun heats the upper air, and the pressure at the ground answers with two waves a day, strongest in the tropics. The blue line has none of it, and Step 4 tells us why. The shortest wave in time has a period of $4 L_t / m_t$, which is $458 / 20 = 23$ hours for the small set and $458 / 34 = 13.5$ hours for the large one. A tide of 12 hours **does not exist** in either prior. Each hour alone has no such limit, and it follows every crest.
+
+**Is it the time or the waves?** Both, a little. The kernel with time is also behind the single hours. One reason is [A2](#gp-features-a2): some barometers are wrong by the same amount all week. A model with a memory sees a constant offset for days and believes it. We can test this. In a model made of waves it takes one more column of $\mat{U}$ per barometer, which is one where the reading is its own and zero elsewhere:
+
+| 8,704 fixed waves | Score, nats | Noise, hPa | Error, hPa | Inside the 95 % bar |
+|:--|--:|--:|--:|--:|
+| as before | −50,158 | 0.87 | 1.69 | 88 % |
+| and 453 offsets | −43,364 | 0.68 | 1.63 | 98 % |
+
+The fitted offsets have a size of 2.0 hPa, and the score jumps. The bars are now too wide instead of too narrow, because a few bad barometers make the offsets of all others look large. The error gets a little better, but the single hours stay in front.
+
+So when are waves worth it? When **one slice alone has more readings than we can factor**, as in a satellite swath with 100,000 pixels, or when we need the answer between the hours. The map above is such a case: it is one function of place and time.
 
 (gp-features-cost)=
 ## What it costs
@@ -678,15 +722,29 @@ def model(X, y=None):
 
 NUTS or a guide then finds the 2,420 weights. It takes one lengthscale for all directions, which is why we measure each direction in its own lengthscale before. If the lengthscales are unknown too, use Step 5.
 
+(gp-features-layers)=
+:::{dropdown} The random waves as layers
+
+`pyrox_nn` has the random waves of Step 2 as layers with their own prior, one for each kernel. The waves $\vect{w}_j$ and the lengthscale are unknowns of the model, so a guide can learn them:
+
+| Kernel | The waves are drawn from | Cosine and sine | One cosine with a random phase |
+|:--|:--|:--|:--|
+| Squared exponential | a normal | `RBFFourierFeatures` | `RBFCosineFeatures` |
+| Matérn-$\nu$ | a Student-t with $2 \nu$ degrees of freedom | `MaternFourierFeatures` | `MaternCosineFeatures` |
+| Matérn-1/2 (Laplace) | a Cauchy | `LaplaceFourierFeatures` | `LaplaceCosineFeatures` |
+
+For the squared exponential kernel there is also `OrthogonalRandomFeatures`. Its waves are at right angles, and they are not learned. The layers have a size of one, so multiply by $\sigma_f$. What happens when we learn the waves is in [random Fourier features](../notebooks/random_fourier_features.ipynb), and the same layers as a neural network are in [random features as networks](../notebooks/rff_as_neural_networks.ipynb).
+:::
+
 (gp-features-breaks)=
 ## When the assumptions break
 
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
-| [A1](#gp-features-a1), smooth | a rough field | many waves don't help ([figure](#fig-gp-features-errors)) | neighbours, [9.3](#gp-vecchia), or waves for the long scales and neighbours for the rest, [9.7](#gp-two-at-once) |
-| [A1](#gp-features-a1), stationary | the field is different from place to place | large misses in one region | [9.6](#gp-local), or a mesh, [9.2](#gp-mesh) |
-| [A2](#gp-features-a2), independent errors | a barometer with an offset | one buoy that is always wrong | one more unknown per barometer |
-| [A3](#gp-features-a3), enough waves | very exact instruments | the fitted noise is too large | more waves, until the missing variance is below $\sigma_\varepsilon^2$ |
+| [A1](#gp-features-a1), smooth | a rough field | many waves don't help ([figure](#fig-gp-features-errors)) | neighbours, [9.3](#gp-ch9), or waves for the long scales and neighbours for the rest, [9.7](#gp-ch9) |
+| [A1](#gp-features-a1), stationary | the field is different from place to place | large misses in one region | [9.6](#gp-ch9), or a mesh, [9.2](#gp-ch9) |
+| [A2](#gp-features-a2), independent errors | a barometer with an offset | one buoy that is always wrong | one more unknown per barometer ([tested above](#gp-features-test)) |
+| [A3](#gp-features-a3), enough waves | very exact instruments | the fitted noise falls when we add waves | more waves, until the missing variance is below $\sigma_\varepsilon^2$ |
 | [A3](#gp-features-a3), few dimensions | $D \ge 4$ | $J = m^D$ explodes | random waves, their error doesn't know $D$ |
 | [A3](#gp-features-a3), a wide box | the lengthscale grows in the fit | the prior goes to zero at the edges | a wider box, and more waves |
 
@@ -696,13 +754,14 @@ NUTS or a guide then finds the 2,420 weights. It takes one lengthscale for all d
 | Your problem | Use |
 |:--|:--|
 | Up to about 10,000 readings | the kernel you meant, [chapter 3](#gp-ch3) |
+| Many readings, but few in each hour or day | each slice alone with the kernel you meant, [as here](#gp-features-test) |
 | A smooth field in one or two dimensions | **fixed waves** |
 | Three dimensions | both are possible, compare them on a patch |
 | Four or more dimensions | **random waves** |
 | You need many draws of the prior, and not the posterior | random waves, as in [8.2](#gp-pathwise) |
 | A regular grid without gaps | the FFT, [5.1](#gp-fft), which keeps all waves |
-| A long record in time | [chapter 6](#gp-ch6), or [9.5](#gp-harmonics) if it repeats |
-| A rough field, with detail close to each reading | neighbours, [9.3](#gp-vecchia) |
+| A long record in time | [chapter 6](#gp-ch6), or [9.5](#gp-ch9) if it repeats |
+| A rough field, with detail close to each reading | neighbours, [9.3](#gp-ch9) |
 | You want to keep the prior and shorten the answer | [chapter 10](#gp-ch10). The same sines also work there |
 
 (gp-features-reference)=
@@ -711,6 +770,9 @@ NUTS or a guide then finds the 2,420 weights. It takes one lengthscale for all d
 :::{glossary}
 Feature
 : One function of the place and the time that enters the model with one unknown weight. Here, a wave.
+
+Atmospheric tide
+: The pressure at the ground rises and falls twice a day, because the sun heats the ozone and the water vapour in the air.
 
 Boundary factor
 : How much wider the box of the fixed waves is than the data.
@@ -739,7 +801,7 @@ Stationary
 | $m_d$ | fixed waves in direction $d$ | — | — |
 | $\sigma_f$, $\ell_s$, $\ell_t$, $\sigma_\varepsilon$ | settings | $\mathbb{R}$ | hPa, km, hours, hPa |
 
-In the list of tutorials $\mat{W}$ has the random waves $\vect{w}_j$ as its rows. The $\mat{W}$ of [9.1](#gp-lowrank) is something else, the weights of an interpolation.
+In the list of tutorials $\mat{W}$ has the random waves $\vect{w}_j$ as its rows. The $\mat{W}$ of [9.1](#gp-ch9) is something else, the weights of an interpolation.
 :::
 
-Random Fourier features are from @rahimi2007, and @sutherland2015 compare the pairs with the random phase. The Hilbert-space method is from @solin2020, and the rules for the box and the number of waves from @riutortmayol2022.
+Random Fourier features are from @rahimi2007, @sutherland2015 compare the pairs with the random phase, and the waves at right angles are from @yu2016. The Hilbert-space method is from @solin2020, and the rules for the box and the number of waves from @riutortmayol2022. The data and the fits are in geobench, in [`reports/gp-made-of-waves/`](https://github.com/jejjohnson/geobench/tree/main/reports/gp-made-of-waves).
