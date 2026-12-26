@@ -257,7 +257,7 @@ Move $\ell_\text{d}$ to a small value, which allows sharp days, and see how many
 
 The water at the buoy is soft. For its $\ell_\text{d} = 2.2$ we leave out 0.9 % of the variance with $J = 1$, and 0.03 % with $J = 2$. For $\ell_\text{d} = 1$ the same two numbers are 12 % and 1.9 %. For $\ell_\text{d} = 0.3$ even $J = 10$ leaves out 0.2 %. A simple rule is to start with $J \approx 3 / \ell_\text{d}$ and then look at the sum.
 
-These frequencies are fixed, and we did not have to draw them. This is the difference to random features. [9.4](#gp-ch9) compares the two in general, also for more than one dimension.
+These frequencies are fixed, and we did not have to draw them. This is the difference to random features. [9.4](#gp-features) compares the two in general, also for more than one dimension.
 
 (gp-harmonics-step-3)=
 ### Step 3: Each cosine is a hand that turns
