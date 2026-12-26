@@ -239,8 +239,10 @@ project:
                   title: "10.4 SVGP as linear algebra"
                 - file: gp/gp_harmonic_features.md
                   title: "10.5 Fourier and harmonic features"
-                - file: notebooks/ssm/sparse_markov_gp.ipynb
+                - file: gp/gp_inducing_states.md
                   title: "10.6 Sparse Markov GPs"
+                - file: notebooks/ssm/sparse_markov_gp.ipynb
+                  title: "10.6 Inducing values, a short example"
                 - file: gp/gp_decoupled.md
                   title: "10.7 Decoupled samples"
             - title: "11 · Because the likelihood isn't Gaussian"

@@ -704,7 +704,7 @@ As a last check there is a satellite that sees in the dark. Sentinel-1 is a rada
 | [A1](#gp-whitened-a1), distance times time | the change travels, or the front has its own events | errors at the start of a summer | places that are not a grid, or a kernel with a delay |
 | [A2](#gp-whitened-a2), one error per 5 km of a pair | wrong matches, or errors shared over longer distances | error bars that are too small | a likelihood with heavier tails ([chapter 11](#gp-ch11)), larger groups |
 | [A2](#gp-whitened-a2), Gaussian noise | counts, flags, limits | no closed form for $q$ | the same regression in a loop, with natural steps ([chapter 11](#gp-ch11)) |
-| [A3](#gp-whitened-a3), the places sum it up | the detail is finer than the grid | a large fine in the bound | more places, or [states in time](#gp-ch10) (10.6) |
+| [A3](#gp-whitened-a3), the places sum it up | the detail is finer than the grid | a large fine in the bound | more places, or [states in time](#gp-inducing-states) (10.6) |
 
 (gp-whitened-which)=
 ## Which one to use

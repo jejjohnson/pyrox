@@ -779,7 +779,7 @@ F_batch = svgp_elbo(
 | Up to about 10,000 readings | the exact answer, [chapter 3](#gp-ch3) |
 | A smooth field on the whole globe | **spherical harmonics** |
 | A region of the globe | **Slepian functions**, or inducing places that are chosen one by one ([10.1](#gp-fitc-vfe)) |
-| A long and smooth record in time | **Fourier features**, or inducing states, which grow better with the length ([10.6](#gp-ch10)) |
+| A long and smooth record in time | **Fourier features**, or inducing states, which grow better with the length ([10.6](#gp-inducing-states)) |
 | Readings only in some parts, and nothing in between | inducing places near the readings, [10.1](#gp-fitc-vfe) |
 | You want a cheap model and don't need to know the loss | the waves as the prior, [9.4](#gp-features) |
 | Fine detail close to each reading | neighbours, [9.3](#gp-vecchia) |
