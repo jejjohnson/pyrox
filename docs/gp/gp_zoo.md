@@ -291,7 +291,7 @@ What does the GP do if we tell it that the scatter is 1 %? It believes it, and s
 
 {
   "figure": "coast",
-  "alt": "The cells per litre along 215 kilometres of beach on 13 August. With the Poisson likelihood the curve jumps from bottle to bottle, and its error bars cover the entire chart, from one cell to more than one hundred million. With the negative binomial and with the censored likelihood it is a smooth hill near one million from Naples to Sarasota that falls to less than one cell towards Clearwater, and the bottles scatter around it"
+  "alt": "The cells per litre along 215 kilometres of beach on 13 August. With the Poisson likelihood the curve jumps from bottle to bottle, and its error bars cover the entire chart, from one cell to more than one hundred million. With the negative binomial and with the censored likelihood the error bars are narrow, the curve stays near one million from Naples to Sarasota and falls to a few cells at the end past Clearwater, and the bottles scatter around it"
 }
 :::
 
