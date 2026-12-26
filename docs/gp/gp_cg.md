@@ -616,9 +616,9 @@ $$ (gp-cg-eq-implicit)
 
 So the derivative of a solve is **one more solve with the same matrix**. We need no memory of the steps, and we can use the same preparation. lineax does it like this, and so everything in gaussx and pyrox that calls it. You just write `jax.grad`.
 
-**And the preparation?** It also depends on the settings, but the answer doesn't depend on the preparation. So there is no reason to take its derivative, and it is an expensive mistake: JAX then remembers the whole factor for each of its $R$ columns. For only 5,000 readings and $R = 1{,}600$ this is a request for 102 GB. So we build $\mat{P}$ once, outside of the function that we differentiate, and make a new one when the settings have moved.
+**And the preparation?** It also depends on the settings, but the answer doesn't depend on the preparation. So we may build $\mat{P}$ once, outside of the function that we differentiate, and make a new one when the settings have moved. This saves the $R$ columns at every step of the fit. You can also build it inside. Then gaussx takes its derivative from the $R$ columns alone, and the slopes are just as good. For 5,000 readings and $R = 1{,}600$ the whole calculation then needs 3 GB. If JAX has to remember every step of the factorization, as with gaussx before 0.11.3, it asks for 102 GB.
 
-**And the probes?** gaussx takes the derivative of the log-determinant through its 30 Lanczos steps, for all probes at once. This needs memory for $J^2$ numbers per probe and reading: 7 GB for 10,000 readings, and about 30 GB for all 55,456. If this is too much, take ten probes at a time, with another `seed` each time, and average the slopes. The result is just as good, with a fifth of the memory.
+**And the probes?** gaussx takes the derivative of the log-determinant through its 30 Lanczos steps, for all probes at once. This needs memory for $J^2$ numbers per probe and reading. If this is too much, write `SLQLogdet(..., probe_batch_size=10)`. The probes are the same, and so are the score and the slopes, but only ten of them are in memory at a time. The price is that each batch is computed once more on the way back. For 10,000 readings this needs 2.3 GB instead of 6 GB. For all 55,456 it still needs 36 GB, because the derivative of the Lanczos steps now keeps one table of $N \times N$ numbers, which is the table that we wanted to avoid. So for the slopes, this is the limit today.
 
 One thing to remember: the slope is only as exact as this second solve. If the tolerance is loose, the slope is not exactly the slope of the score that you computed, and an optimizer that does a line search may complain.
 
@@ -631,7 +631,7 @@ One thing to remember: the slope is only as exact as this second solve. If the t
 def score_of(settings):
     *shape, noise = settings
     # today (pyrox-gp)
-    # the strategy, and P in it, comes from outside: no slope goes through it
+    # the strategy, and P in it, comes from outside: built once for many settings
     prior = px.GPPrior(
         covariance(*shape), where, solver=strategy, matrix_free=True, jitter=0.0
     )
@@ -760,9 +760,9 @@ Two different things happen when $N$ grows. The **memory** decides if we can do 
 |:--|--:|--:|
 | The map | 49 s, 1.4 GB | 37 minutes, 4 GB |
 | One score | 66 s, 1.4 GB | about 50 minutes |
-| One score with its slopes | 3 minutes, 7 GB | about 2 hours, 31 GB (ten probes at a time: 6 GB) |
+| One score with its slopes | 3 minutes, 7 GB | about 2 hours, 58 GB (ten probes at a time: 36 GB) |
 
-The first column is measured, and so is the map of all readings, with $R = 4{,}000$. The other two are rough estimates, since the work grows with $N^2$ and the memory with $N$, and one step takes 20 seconds. gaussx also asks each single reading to be below the tolerance, not only the typical one, so it takes more than the 44 steps from above. So this is why we fitted the settings on parts of the record: 25 scores with slopes on all readings would run for more than a day. With a GPU all of this is much faster, because a product is just the kind of work that a GPU is made for.
+The first column is measured, and so is the map of all readings, with $R = 4{,}000$. The other two times are rough estimates, since the work grows with $N^2$ and one step takes 20 seconds. The memory for the slopes of all readings is what JAX asks for when it compiles them. gaussx also asks each single reading to be below the tolerance, not only the typical one, so it takes more than the 44 steps from above. So this is why we fitted the settings on parts of the record: 25 scores with slopes on all readings would run for more than a day. With a GPU all of this is much faster, because a product is just the kind of work that a GPU is made for.
 
 (gp-cg-forms)=
 ## One case per form

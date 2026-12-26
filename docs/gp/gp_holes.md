@@ -490,7 +490,7 @@ $$
 \partial_\tau \mat{A} = \mat{H} (\partial_\tau \mat{K}_t \otimes \mat{K}_s) \mat{H}^\top
 $$ (gp-holes-eq-slope)
 
-This is [Eq. %s](#gp-holes-eq-product) with another matrix on the left side. We can leave this to autodiff, but only for the products with $\mat{A}$. If it also goes through the preconditioner, then it stores the factor once per column, and for us this is 39 GB.
+This is [Eq. %s](#gp-holes-eq-product) with another matrix on the left side. We can leave this to autodiff: `jax.grad` of `log_marginal` works, and for the whole bay it needs 1.2 GB. But with ten probes these slopes are noisy, and we can do better.
 
 :::{admonition} Tip: draws from the prior are the best probes for the slopes
 :class: tip
