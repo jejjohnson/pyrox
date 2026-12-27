@@ -288,6 +288,8 @@ project:
               children:
                 - file: gp/gp_mean.md
                   title: "12.1 Trends, and physics plus a GP"
+                - file: gp/gp_deep_kernel.md
+                  title: "12.2 Let a network find the inputs"
         - title: IV · Many functions, one covariance
           children:
             - file: gp/gp_many.md

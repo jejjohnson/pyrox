@@ -330,7 +330,7 @@ The typical miss is the median, the error is the root mean square, and the last 
 
 So no. Opening the mean and the settings helped, but opening the places as well did not. It made the error larger again, and the error bar is now too small: only 83 % of the profiles are inside two of them, and it should be 95 %. About half of the squared error of the full model comes from two floats out of 21. One of them sits north of the tip of the Peninsula, right where the cold water of the shelf ends and the warm water begins. The full model puts it on the warm side, 1.9 °C too warm and 4 of its own error bars off.
 
-This is a **front**, and [A1](#gp-unknowns-a1) says that there are none: it wants the same patches everywhere. As long as the places were fixed, the model needed narrow patches to follow the front. When we allowed the floats to move, it could make the whole sea smooth instead, and move the profiles that did not fit. In other words, opening one unknown put all the weight on the assumption that we did not open. The next step for this sea would be a kernel whose width changes from place to place ([Chapter 12](#gp-ch12)).
+This is a **front**, and [A1](#gp-unknowns-a1) says that there are none: it wants the same patches everywhere. As long as the places were fixed, the model needed narrow patches to follow the front. When we allowed the floats to move, it could make the whole sea smooth instead, and move the profiles that did not fit. In other words, opening one unknown put all the weight on the assumption that we did not open. The next step for this sea would be a kernel whose width changes from place to place ([tutorial 12.2](#gp-deep-kernel)).
 
 :::{dropdown} Code: one white vector for all unknowns
 
