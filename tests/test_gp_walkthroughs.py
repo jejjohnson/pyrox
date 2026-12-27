@@ -64,6 +64,7 @@ WRITTEN = (
     "deep_kernel",
     "three_ways",
     "fast_priors",
+    "ridge",
     "svgp",
     "inducing_states",
 )

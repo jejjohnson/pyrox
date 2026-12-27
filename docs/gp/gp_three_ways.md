@@ -503,7 +503,7 @@ inside = int((abs(off) < 2 * jnp.sqrt(variance)).sum())
 | Centred | settings and $\vect{f}$ | one Cholesky, $N^3/3$ | everything |
 | Non-centred | settings and $\vect{u}$ | one Cholesky, $N^3/3$ | everything |
 
-So for a dense GP all gradients cost the same, and only their number is different. For our 46 readings one run takes 6 to 100 seconds on four cores. All fits of this page together took nine minutes. At 1,000 readings, one gradient costs about 10,000 times more arithmetic. Then even the marginal way takes hours, and you need a [cheaper form](#gp-ch2) (this is [13.2](#gp-fast-priors)), or [one Gaussian for the settings](#gp-moment-gaussian), or simply the best value ([13.3](#gp-ch13)).
+So for a dense GP all gradients cost the same, and only their number is different. For our 46 readings one run takes 6 to 100 seconds on four cores. All fits of this page together took nine minutes. At 1,000 readings, one gradient costs about 10,000 times more arithmetic. Then even the marginal way takes hours, and you need a [cheaper form](#gp-ch2) (this is [13.2](#gp-fast-priors)), or [one Gaussian for the settings](#gp-moment-gaussian), or simply the best value ([13.3](#gp-ridge)).
 
 (gp-three-ways-breaks)=
 ## When the assumptions break

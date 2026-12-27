@@ -294,6 +294,8 @@ project:
                   title: "13.1 Three ways to write one model"
                 - file: gp/gp_fast_priors.md
                   title: "13.2 Priors in the three fast forms"
+                - file: gp/gp_ridge.md
+                  title: "13.3 The best settings, or all of them"
         - title: IV · Many functions, one covariance
           children:
             - file: gp/gp_many.md
