@@ -928,7 +928,7 @@ The number of readings is not in the last row at all. With a billion readings on
 | Up to about 10,000 readings | the exact GP, [chapter 3](#gp-ch3) |
 | All readings fit into one pass of a few seconds, and the noise is Gaussian | the **collapsed bound** ([Eq. %s](#gp-svgp-eq-collapsed)). It has fewer things to find, and any optimizer works |
 | So many readings that one pass hurts | **mini-batches**, with the average of [Step 3](#gp-svgp-step-3) |
-| Counts, yes or no, bad outliers | mini-batches too, because then there is no collapsed bound at all. `ConjugateVI` does the average of Step 3 for any likelihood, see [chapter 11](#gp-ch11) |
+| Counts, yes or no, bad outliers | mini-batches too, because then there is no collapsed bound at all. `ConjugateVI` does the average of Step 3 for any likelihood, see [11.5](#gp-vi) |
 | A field with much more detail than a few thousand places can hold | [neighbours](#gp-vecchia), or [both](#gp-fullscale) |
 | Readings that come in one after the other, for ever | [a filter](#gp-stream) |
 

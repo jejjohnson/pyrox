@@ -790,7 +790,7 @@ Start with Laplace. It is the only one here that has a hill, so it is the only o
 | [11.2](#gp-sites) | a straight line on average, for one round |
 | **11.3, this page** | slope and bend at the summit, or their mean over the cavity |
 | [11.4](#gp-ep) | the mean and the variance of the cavity times the likelihood |
-| [11.5](#gp-ch11) | the mean slope and bend over the posterior itself, so that a bound is as high as possible |
+| [11.5](#gp-vi) | the mean slope and bend over the posterior itself, so that a bound is as high as possible |
 | [11.6](#gp-ch11) | any of these, with a fast regression |
 
 The old notebooks on [Laplace](../notebooks/advanced_gp_laplace.ipynb), [Gauss-Newton](../notebooks/advanced_gp_gauss_newton.ipynb), [quasi-Newton](../notebooks/advanced_gp_qn.ipynb) and [posterior linearisation](../notebooks/advanced_gp_pl.ipynb) show each strategy alone, on a small made-up example.

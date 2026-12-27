@@ -58,6 +58,7 @@ WRITTEN = (
     "sites",
     "laplace",
     "ep",
+    "vi",
     "svgp",
     "inducing_states",
 )
