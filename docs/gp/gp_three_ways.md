@@ -406,7 +406,7 @@ steps = {way: float(run.get_extra_fields()["num_steps"].mean()) for way, run in 
 
 Uses [Step 5](#gp-three-ways-step-5).
 
-If you can't integrate, you must choose between centred and non-centred. How good is "good"? We take the drifters' record and make it worse, with more and more noise, and fit both each time.
+If you can't integrate, you must choose between centred and non-centred. How good is "good"? We take the drifters' record and make it worse, with more and more noise, and fit all three each time.
 
 ::::{figure}
 :label: fig-gp-three-ways-sweep
@@ -416,11 +416,11 @@ If you can't integrate, you must choose between centred and non-centred. How goo
 
 {
   "figure": "sweep",
-  "alt": "Independent draws for 1,000 gradients over the noise of the readings, on logarithmic axes. The centred way starts at 2.7 and falls to 0.1. The non-centred way starts at 0.25 and rises to 10. They cross at a noise of about 0.6 degrees. The marginal way is far above both, at 35 and 86"
+  "alt": "Independent draws for 1,000 gradients over the noise of the readings, on logarithmic axes. The centred way starts at 2.7 and falls to 0.1. The non-centred way starts at 0.25 and rises to 10. They cross at a noise of about 0.6 degrees. The marginal way is above both at every noise, between 15 and 71"
 }
 :::
 
-Computed, with 1,200 draws for each point. The numbers jump a bit from run to run, but not by a factor of ten.
+Computed, with 1,200 draws for each point (1,600 for the first). That is short: most of these runs have an $\hat{R}$ a bit above 1.01, so the numbers jump from run to run, and the empty points are only rough guesses. But the gap at both ends is a factor of ten and more.
 ::::
 
 They cross at a noise of about 0.6 °C, and the size of the weather is 1.7 °C. So it isn't enough that the noise is smaller than the signal. In a rough rule: **if one reading alone tells you $f$ to better than a third of its size, sample $\vect{f}$. Otherwise use white noise.** For this record of 46 days, that is. More readings per width help each other, and then the crossing moves to a larger noise.
