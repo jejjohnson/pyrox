@@ -857,7 +857,7 @@ All the other pages take a likelihood from this one and ask how to get the poste
 | [11.3](#gp-laplace) | chooses the sites at the highest point of the posterior: Newton, Laplace and relatives |
 | [11.4](#gp-ep) | chooses them so that the mean and the variance of each reading are right: expectation propagation |
 | [11.5](#gp-vi) | chooses them so that a bound is as high as possible: variational inference |
-| [11.6](#gp-ch11) | puts the sites into the fast forms, a sparse precision or a Kalman smoother |
+| [11.6](#gp-fast-sites) | puts the sites into the fast forms, a sparse precision or a Kalman smoother |
 
 An executed notebook with classification in one dimension and three ways to write the model in pyrox is [here](../notebooks/latent_gp_classification.ipynb).
 
