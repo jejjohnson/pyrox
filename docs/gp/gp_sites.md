@@ -795,7 +795,7 @@ All other pages use the same regression on sites. They differ in how they choose
 | [11.3](#gp-laplace) | slope and bend of $\log p(y_n \mid f_n)$ at the highest point of the posterior | none for Laplace, the mean slope and bend for posterior linearisation |
 | [11.4](#gp-ep) | the right mean and variance for each reading | mean and variance of the Gaussian times $p(y_n \mid f_n)$ |
 | [11.5](#gp-vi) | the best bound on the evidence | $\mathbb{E}[\log p(y_n \mid f_n)]$ and its slopes |
-| [11.6](#gp-ch11) | any of these | the same, inside of a Kalman smoother or a sparse precision |
+| [11.6](#gp-fast-sites) | any of these | the same, inside of a Kalman smoother or a sparse precision |
 
 (gp-sites-reference)=
 ## Words and symbols

@@ -881,7 +881,7 @@ If you compare two *models*, be careful with the bound. A model with a tight bou
 | [11.3](#gp-laplace) | slope and bend at the summit |
 | [11.4](#gp-ep) | the mean and the variance of the cavity times the likelihood |
 | **11.5, this page** | the mean slope and bend over the posterior itself, so that a bound is as high as possible |
-| [11.6](#gp-ch11) | any of these, with a fast regression |
+| [11.6](#gp-fast-sites) | any of these, with a fast regression |
 
 The old notebook of gaussx on [natural-gradient VI](https://github.com/jejjohnson/gaussx/blob/main/docs/notebooks/natural_gradient_vi.ipynb) builds the same steps on a small made-up example, with random draws in place of the rule.
 

@@ -59,6 +59,7 @@ WRITTEN = (
     "laplace",
     "ep",
     "vi",
+    "fast_sites",
     "svgp",
     "inducing_states",
 )
