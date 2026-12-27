@@ -54,7 +54,7 @@ cheaper when its capped Newton step converges in a few iterations; its
 from __future__ import annotations
 
 import warnings
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import argminax.adjoint
 import argminax.solve
@@ -68,9 +68,11 @@ from gaussx_infer import (
     AbstractIntegrator,
     CallableLikelihood,
     GaussHermiteIntegrator,
+    GaussianState,
     cavity_distribution,
     damped_natural_update,
     ep_tilted_moments,
+    moment_match,
     newton_update,
     site_evidence_correction,
 )
@@ -292,7 +294,8 @@ class ConditionedNonGaussMarkovGP(eqx.Module):
         log_marginal_approx: Approximate log marginal likelihood
             $\\log p(y)$: the Kalman marginal of the fitted Gaussian sites with
             the pseudo-data fit swapped for the data fit at the posterior
-            mean, the same Laplace-style correction for every strategy.
+            mean, the same Laplace-style correction for every strategy, or
+            EP's own evidence for ``ExpectationPropagationMarkov(evidence="ep")``.
         n_iter: Iterations used by the strategy, a ``()`` integer array (a
             traced value under `jax.jit`).
         converged: Whether the strategy's ``tol`` was met within ``max_iter``
@@ -786,9 +789,15 @@ def _fit_cavity_sites(
         n_steps, converged = jnp.asarray(0), jnp.asarray(False)
     nat1, nat2 = sites
     q_mean, q_var, log_marg = _markov_smoothed_posterior(prior, nat1, nat2, observed)
-    # log Z = log Z_Kalman + Σₙ oₙ [log p(yₙ ∣ mₙ) − log 𝒩(μ_site,n; mₙ, dₙ)]
+    if isinstance(strategy, ExpectationPropagationMarkov) and strategy.evidence == "ep":
+        # ∑ₙ log c̃ₙ + bₙ mₙ − ½ λₙ mₙ², the scaled sites at the posterior mean
+        log_lik = strategy._scaled_sites((nat1, nat2), q_mean, q_var, site_lik)
+    else:
+        # ∑ₙ log p(yₙ ∣ mₙ) at the posterior mean
+        log_lik = site_lik.log_prob(q_mean)
+    # log Z = log Z_Kalman + log_lik − Σₙ oₙ log 𝒩(μ_site,n; mₙ, dₙ)
     log_marg_corrected = log_marg + site_evidence_correction(
-        site_lik.log_prob(q_mean), q_mean, nat1, nat2, mask=observed
+        log_lik, q_mean, nat1, nat2, mask=observed
     )
 
     return ConditionedNonGaussMarkovGP(
@@ -932,6 +941,23 @@ class ExpectationPropagationMarkov(eqx.Module):
     `argminax.solve.site_fixed_point`, so a fit traces under `jax.jit` and
     differentiates through ``adjoint``.
 
+    ``log_marginal_approx`` is by default the Laplace-type evidence at the EP
+    mean. With ``evidence="ep"`` it is EP's own evidence, from the cavity
+    normalisers $\hat Z_n$, as in pyrox-gp's ``ExpectationPropagation``:
+
+    $$
+    \log p(y) \approx \log \int p(f) \prod_n \tilde c_n
+        e^{b_n f_n - \frac12 \lambda_n f_n^2} df, \qquad
+    \tilde c_n = \frac{\hat Z_n}{\int \mathcal N(f; m^c_n, v^c_n)
+        e^{b_n f - \frac12 \lambda_n f^2} df}, \qquad
+    \hat Z_n = \int \mathcal N(f; m^c_n, v^c_n) p(y_n \mid f) df ,
+    $$
+
+    with $b$ and $\lambda$ the site information and precision. For a Gaussian
+    likelihood it is the exact evidence. Use it to choose the kernel's
+    settings from yes-or-no readings, where the Laplace-type number can be
+    many nats off.
+
     Attributes:
         max_iter: EP iterations. Default ``40``.
         tol: Convergence tolerance on the site naturals, as in
@@ -949,6 +975,9 @@ class ExpectationPropagationMarkov(eqx.Module):
         adjoint: How gradients pass through the loop. Default
             `markov_implicit_adjoint`; `LaplaceMarkovInference` sets out
             the trade-off against ``optimistix.RecursiveCheckpointAdjoint()``.
+        evidence: What ``log_marginal_approx`` reports: ``"laplace"`` (the
+            default), the Laplace-type evidence at the EP mean, or ``"ep"``,
+            EP's own evidence.
     """
 
     max_iter: int = eqx.field(static=True, default=40)
@@ -959,6 +988,8 @@ class ExpectationPropagationMarkov(eqx.Module):
     # Last and None until __post_init__; see PosteriorLinearizationMarkov.
     integrator: AbstractIntegrator = eqx.field(default=None)
     adjoint: optx.AbstractAdjoint = _IMPLICIT_ADJOINT
+    # after the older fields, which keep their positions
+    evidence: Literal["laplace", "ep"] = eqx.field(static=True, default="laplace")
 
     def __post_init__(self) -> None:
         self.integrator = _resolve_integrator(self.integrator, self.deg)
@@ -966,6 +997,11 @@ class ExpectationPropagationMarkov(eqx.Module):
 
     def __check_init__(self) -> None:
         _require_gauss_hermite(self.integrator)
+        if self.evidence not in ("laplace", "ep"):
+            raise ValueError(
+                "ExpectationPropagationMarkov: evidence must be 'laplace' or 'ep', "
+                f"got {self.evidence!r}."
+            )
 
     def _update(
         self,
@@ -1017,6 +1053,65 @@ class ExpectationPropagationMarkov(eqx.Module):
         prior, site_lik, observed = args
         q_mean, q_var, _ = _markov_smoothed_posterior(prior, *sites, observed)
         return self._update(sites, q_mean, q_var, site_lik, observed)
+
+    def _scaled_sites(
+        self,
+        sites: _Sites,
+        q_mean: Float[Array, " N"],
+        q_var: Float[Array, " N"],
+        site_lik: CallableLikelihood,
+    ) -> Float[Array, ""]:
+        r"""The log of the scaled sites at the posterior mean, summed over sites.
+
+        $$
+        \sum_n \log \tilde c_n + b_n m_n - \tfrac12 \lambda_n m_n^2, \qquad
+        \log \tilde c_n = \log \hat Z_n - \log \int \mathcal N(f; m^c_n, v^c_n)
+            e^{b_n f - \frac12 \lambda_n f^2} df
+        $$
+
+        The scaled sites are Gaussian in $f$, and
+        `gaussx_infer.site_evidence_correction` is exact for such factors, so
+        with this value in place of the log-likelihood the filter's marginal
+        becomes the EP evidence. A masked site, with zero naturals and a zero
+        log density, adds nothing. The number pyrox-gp's
+        ``ExpectationPropagation`` reports, on the smoother's marginals.
+
+        Args:
+            sites: The site information $b$ and precision $\lambda$.
+            q_mean: The smoothed means.
+            q_var: The smoothed variances.
+            site_lik: The per-site likelihood, masked sites included.
+
+        Returns:
+            The scalar sum.
+        """
+        information, precision = sites
+        cav_mean, cav_var = cavity_distribution(
+            q_mean, q_var, information, precision, precision_floor=self.precision_floor
+        )
+        assert isinstance(cav_var, jax.Array)  # diagonal path in, diagonal out
+
+        def tilted_log_normaliser(
+            m_n: Float[Array, ""], v_n: Float[Array, ""], d_n: PyTree
+        ) -> Float[Array, ""]:
+            cavity = GaussianState(m_n[None], lx.DiagonalLinearOperator(v_n[None]))
+            return moment_match(
+                lambda f: site_lik.log_density(f[0], d_n), cavity, self.integrator
+            ).log_Z
+
+        # log Ẑₙ = log ∫ 𝒩(f; μ_cav,n, σ²_cav,n) p(yₙ ∣ f) df
+        log_tilted = jax.vmap(tilted_log_normaliser)(cav_mean, cav_var, site_lik.data)
+        # log ∫ 𝒩(f; μ_cav,n, σ²_cav,n) exp(bₙ f − ½ λₙ f²) df, with r = b − λ μ_cav
+        residual = information - precision * cav_mean
+        shrink = 1.0 + precision * cav_var
+        log_site = (
+            0.5 * cav_var * residual**2 / shrink
+            - 0.5 * jnp.log(shrink)
+            + information * cav_mean
+            - 0.5 * precision * cav_mean**2
+        )
+        at_mean = information * q_mean - 0.5 * precision * q_mean**2
+        return jnp.sum(log_tilted - log_site + at_mean)
 
     def fit(
         self,
@@ -1088,7 +1183,7 @@ def markov_laplace_factor(
     at the fixed point (see `LaplaceMarkovInference`), so the factor works under
     NUTS and SVI. With `PosteriorLinearizationMarkov` or
     `ExpectationPropagationMarkov` the factor is that strategy's
-    ``log_marginal_approx``.
+    ``log_marginal_approx``; ``evidence="ep"`` makes it EP's own evidence.
 
     Args:
         name: The factor site name.
