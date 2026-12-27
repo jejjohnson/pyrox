@@ -175,7 +175,7 @@ L3  ✓ noun         structure  │           ├── 11.1 The zoo: classes, c
 L3  ✓ noun phrase  model      │           ├── 11.2 Gaussian sites, and expectations under a Gaussian
 L3  ✓ adverb       strategy   │           ├── 11.3 From Newton to Laplace, and its relatives
 L3  ✓ adverb       strategy   │           ├── 11.4 Expectation propagation
-L3  ◐ adverb       algorithm  │           ├── 11.5 Variational inference
+L3  ✓ adverb       algorithm  │           ├── 11.5 Variational inference
 L3  ✓ adverb       algorithm  │           └── 11.6 Sites in the fast forms: INLA and Markov GPs
                               ├── III · One model, every unknown (11): what else don't you know?
 L2    noun                    │   ├── 12 The prior: m and k
@@ -813,7 +813,7 @@ The posterior is then a regression, so any of the four forms can solve it, and t
 | 11.2 | Gaussian sites, and expectations under a Gaussian | noun phrase | `GaussianSites` (model) | pseudo-observations, Gauss–Hermite, sigma points and cubature, linearising by matching moments | 6.2–6.5, 10.1, 10.2 | exists, [a wind that has only a speed](#gp-sites) |
 | 11.3 | From Newton to Laplace, and its relatives | adverb | `LaplaceInference` (strategy) | the mode by damped Newton, then Gauss–Newton, quasi-Newton and posterior linearisation as cheaper curvatures | 6.7–6.11 | exists, [fulmars in January](#gp-laplace), and the older [Laplace](advanced_gp_laplace.ipynb), [Gauss–Newton](advanced_gp_gauss_newton.ipynb), [quasi-Newton](advanced_gp_qn.ipynb), [posterior linearisation](advanced_gp_pl.ipynb) |
 | 11.4 | Expectation propagation | adverb | `ExpectationPropagation` (strategy) | cavity, tilted distribution, moment matching, damping and when it fails to settle | 6.17, 6.18 | exists, [the smoke over New York](#gp-ep), and the older [expectation propagation](advanced_gp_ep.ipynb) |
-| 11.5 | Variational inference | adverb | `cvi_update_sites` (algorithm) | the bound, natural gradients, conjugate-computation sites, what is underestimated | 6.15, 6.16, 6.23 | port, gaussx `natural_gradient_vi` + new, on `cvi_update_sites` |
+| 11.5 | Variational inference | adverb | `cvi_update_sites` (algorithm) | the bound, natural gradients, conjugate-computation sites, what is underestimated | 6.15, 6.16, 6.23 | exists, [will there be a cloud](#gp-vi), and the older `natural_gradient_vi` in gaussx |
 | 11.6 | Sites in the fast forms: INLA and Markov GPs | adverb | `inla` (algorithm) | sites with a sparse precision and a grid over $\gvect{\theta}$, sites inside a Kalman smoother | 6.22, 8.11, 8.29, 8.30 | exists, [MCMC with INLA](lgm_mcmc_inla.ipynb), [non-Gaussian inference](ssm/markov_gp_nongauss.ipynb), [wet and dry days](ssm/ssm_nongauss.ipynb) |
 
 (gp-part-3)=

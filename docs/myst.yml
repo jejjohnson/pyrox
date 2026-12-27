@@ -265,6 +265,8 @@ project:
                   title: "11.4 Expectation propagation"
                 - file: notebooks/advanced_gp_ep.ipynb
                   title: "11.4 EP on a toy"
+                - file: gp/gp_vi.md
+                  title: "11.5 Variational inference"
                 - file: notebooks/lgm_mcmc_inla.ipynb
                   title: "11.6 MCMC with INLA"
                 - file: notebooks/ssm/markov_gp_nongauss.ipynb

@@ -26,7 +26,7 @@ $$
 p(\vect{f} \mid \vect{y}) \propto \mathcal{N}(\vect{f} \mid \gvect{\mu}, \mat{K}) \prod_{n=1}^{N} p(y_n \mid f_n)
 $$ (gp-sites-eq-posterior)
 
-If each factor were Gaussian in $f_n$, then the product would be Gaussian and we could solve it with one matrix. So this page has two questions. **What does it mean to replace a factor by a Gaussian one? And how do we compute the averages that we need for this?** How to choose the *best* replacement is the subject of [11.3](#gp-laplace) to [11.5](#gp-ch11). Here one simple recipe is enough.
+If each factor were Gaussian in $f_n$, then the product would be Gaussian and we could solve it with one matrix. So this page has two questions. **What does it mean to replace a factor by a Gaussian one? And how do we compute the averages that we need for this?** How to choose the *best* replacement is the subject of [11.3](#gp-laplace) to [11.5](#gp-vi). Here one simple recipe is enough.
 
 ### Running example: How strong, but not where to
 
@@ -794,7 +794,7 @@ All other pages use the same regression on sites. They differ in how they choose
 | **11.2, this page** | a straight line for the instrument | $\mathbb{E}[h]$, $\mathrm{Cov}[\vect{w}, h]$, $\mathrm{Var}[h]$ |
 | [11.3](#gp-laplace) | slope and bend of $\log p(y_n \mid f_n)$ at the highest point of the posterior | none for Laplace, the mean slope and bend for posterior linearisation |
 | [11.4](#gp-ep) | the right mean and variance for each reading | mean and variance of the Gaussian times $p(y_n \mid f_n)$ |
-| [11.5](#gp-ch11) | the best bound on the evidence | $\mathbb{E}[\log p(y_n \mid f_n)]$ and its slopes |
+| [11.5](#gp-vi) | the best bound on the evidence | $\mathbb{E}[\log p(y_n \mid f_n)]$ and its slopes |
 | [11.6](#gp-ch11) | any of these | the same, inside of a Kalman smoother or a sparse precision |
 
 (gp-sites-reference)=

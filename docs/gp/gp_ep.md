@@ -726,7 +726,7 @@ less_off = abs(at_zero.q_mean + LEVEL - maps[-jnp.inf]).max()  # 0.24 °C
 (gp-ep-step-7)=
 ### Step 7: Only a part of a reading
 
-EP takes out a whole site and puts back a whole reading. We can also take out only a part $\alpha$ of the site, put back $p(y_n \mid f)^\alpha$, match the moments, and scale the change by $1 / \alpha$. This is **power EP** [@bui2017]. For $\alpha = 1$ it is EP. For $\alpha \to 0$ the cavity becomes the whole posterior, and we get the sites of variational inference, which is [11.5](#gp-ch11). So $\alpha$ is a dial between the two. We have seen the same dial in [10.1](#gp-fitc-vfe-step-7), where it goes from FITC to the variational bound for inducing points. There the "reading" was Gaussian and the lost variance was the problem, but it is the same calculation. A small $\alpha$ also makes the steps calmer, because less is taken out of the map at once. `gaussx_infer.ep_tilted_moments` has it as `power`.
+EP takes out a whole site and puts back a whole reading. We can also take out only a part $\alpha$ of the site, put back $p(y_n \mid f)^\alpha$, match the moments, and scale the change by $1 / \alpha$. This is **power EP** [@bui2017]. For $\alpha = 1$ it is EP. For $\alpha \to 0$ the cavity becomes the whole posterior, and we get the sites of variational inference, which is [11.5](#gp-vi-step-4). So $\alpha$ is a dial between the two. We have seen the same dial in [10.1](#gp-fitc-vfe-step-7), where it goes from FITC to the variational bound for inducing points. There the "reading" was Gaussian and the lost variance was the problem, but it is the same calculation. A small $\alpha$ also makes the steps calmer, because less is taken out of the map at once. `gaussx_infer.ep_tilted_moments` has it as `power`.
 
 (gp-ep-solved)=
 ### Running example: Where could one not see 3 miles?
@@ -836,7 +836,7 @@ One caveat. The chances are a bit too high. Where EP says 48 % for less than 3 m
 
 On four cores. **EP costs about ten times as much as Laplace.** It needs more rounds, and each round needs all variances $s_n^2$, and not only the mean. (Our code also checks each step for negative cavities, which doubles the work.) The moments themselves cost nothing. One after the other needs the fewest rounds, but its small updates are slow for a large table, because each one has to touch all of the memory.
 
-The search for the settings repeats the fit, but each one can start at the sites of the last one. For our 348 stations it takes about eight seconds. 16,000 exact draws take half a minute, but only because EP's Gaussian is such a good start for them, and they don't give the evidence. For more than a few thousand readings, take the inducing points of [chapter 10](#gp-ch10), or [11.5](#gp-ch11).
+The search for the settings repeats the fit, but each one can start at the sites of the last one. For our 348 stations it takes about eight seconds. 16,000 exact draws take half a minute, but only because EP's Gaussian is such a good start for them, and they don't give the evidence. For more than a few thousand readings, take the inducing points of [chapter 10](#gp-ch10), or [11.5](#gp-vi-cost).
 
 (gp-ep-breaks)=
 ## When the assumptions break
@@ -859,7 +859,7 @@ The search for the settings repeats the fit, but each one can start at the sites
 | the same, and you need the settings | EP's evidence, [not that of Laplace](#gp-ep-step-4) | `log_marginal_approx` of this fit |
 | counts, and you need a total or a map | [Laplace](#gp-laplace-which) is enough | `LaplaceInference(damping=0.5, max_iter=100)` |
 | outliers, Student-t | EP with negative precisions, or Laplace | the code of [Step 6](#gp-ep-step-6), or `LaplaceInference` |
-| many thousand readings | [variational inference in 11.5](#gp-ch11), in mini-batches | `ConjugateVI` |
+| many thousand readings | [variational inference in 11.5](#gp-vi), in mini-batches | `ConjugateVI` |
 
 If you don't know, fit both. They cost seconds. If they agree, then use either, and if they don't, then EP is most likely the better one, and the difference shows you which readings have a long flat side.
 
@@ -872,7 +872,7 @@ If you don't know, fit both. They cost seconds. If they agree, then use either, 
 | [11.2](#gp-sites) | a straight line on average, for one round |
 | [11.3](#gp-laplace) | slope and bend at the summit, or their mean over the cavity |
 | **11.4, this page** | the mean and the variance of the cavity times the likelihood |
-| [11.5](#gp-ch11) | the mean slope and bend over the posterior itself, so that a bound is as high as possible |
+| [11.5](#gp-vi) | the mean slope and bend over the posterior itself, so that a bound is as high as possible |
 | [11.6](#gp-ch11) | any of these, with a fast regression |
 
 An [older page](#gp-moment-sites) has the same sites for the rain gauges of the moment form. There $\tilde{y}_n$ is called $\tilde{\mu}_n$. The old notebook on [expectation propagation](../notebooks/advanced_gp_ep.ipynb) shows the strategy alone, with yes or no on a small made-up example.
