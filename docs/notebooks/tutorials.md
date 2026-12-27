@@ -81,7 +81,7 @@ We use it only where the property is what the notebook teaches.
 The roles also say what an approximation costs you.
 In Part II, approximating the solver changes an adverb, approximating the model changes a noun, and approximating the posterior changes the noun phrase.
 Swapping one of the four forms for another is exact, whereas the solvers of chapter 8 and the inference schemes of chapter 11 aim at the same answer and trade accuracy for time.
-MAP in [13.3](#gp-ch13) is the exception: it keeps one value of the hyperparameters, so it drops the average over them.
+MAP in [13.3](#gp-ridge) is the exception: it keeps one value of the hyperparameters, so it drops the average over them.
 
 Three entries are marked **mixed**, because one role would hide what they teach.
 [Chapter 7](#gp-ch7) collects what the forms share, [9.6](#gp-local) combines many small posteriors that come from no single prior, and [10.1](#gp-fitc-vfe) compares a changed noun (FITC) with a changed noun phrase (VFE).
@@ -184,7 +184,7 @@ L3  ✓ noun                    │   │   └── 12.2 Kernel: let a network
 L2    noun                    │   ├── 13 The hyperparameters: θ
 L3  ✓ adverb       model      │   │   ├── 13.1 Moment form: marginal, centred, non-centred
 L3  ✓ adverb       model      │   │   ├── 13.2 Priors in the other three forms
-L3  ◐ adverb                  │   │   ├── 13.3 MAP and NUTS, and what the data can't identify
+L3  ✓ adverb                  │   │   ├── 13.3 MAP and NUTS, and what the data can't identify
 L3  ✓ adverb       algorithm  │   │   ├── 13.4 Ensembles of fits
 L3  ○ noun                    │   │   └── 13.5 Groups: hierarchical GPs
 L2    noun                    │   └── 14 The data: x and y
@@ -912,7 +912,7 @@ The chapter writes each form of Part I as a probabilistic program, compares a po
 | --- | --- | --- | --- | --- | --- | --- |
 | 13.1 | Moment form: marginal, centred, non-centred | adverb | `GPPrior` (model) | sample sites, prior predictive draws, the evidence as a factor, funnels | 11.1, 11.3 | exists, [the same water, two thermometers](#gp-three-ways), and the regression masterclass ([1](regression_masterclass_treeat.ipynb), [2](regression_masterclass_pyrox_sample.ipynb), [3](regression_masterclass_parameterized.ipynb)) |
 | 13.2 | Priors in the other three forms | adverb | `GMRFDistribution` (model) | a sparse precision as a sample site, a field from white noise by FFT, the filter's likelihood as a factor | — | exists, [how long the soil remembers the rain](#gp-fast-priors) |
-| 13.3 | MAP and NUTS, and what the data can't identify | adverb | — | one posterior from several forms and two engines, the ridge between $\sigma^2$ and $\ell$, priors that tame it | 3.9, 11.5 | first look: [the ridge](#gp-unknowns-settings) + new |
+| 13.3 | MAP and NUTS, and what the data can't identify | adverb | — | one posterior from several forms and two engines, the ridge between $\sigma^2$ and $\ell$, priors that tame it | 3.9, 11.5 | exists, [one pass over the Mozambique Channel](#gp-ridge), and a first look at [the ridge](#gp-unknowns-settings) |
 | 13.4 | Ensembles of fits | adverb | `ensemble_map` (algorithm) | many starts at once, modes against spread, an ensemble as a mixture | 12.1, 12.2 | exists, [ensemble primitives](ensemble_primitives_tutorial.ipynb), [EnsembleMAP and EnsembleVI](ensemble_runner_tutorial.ipynb) |
 | 13.5 | Groups: hierarchical GPs | noun | — | shared and local hyperparameters, partial pooling, a new group with little data | 11.4 | new |
 
