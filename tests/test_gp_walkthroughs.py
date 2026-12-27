@@ -63,6 +63,7 @@ WRITTEN = (
     "mean",
     "deep_kernel",
     "three_ways",
+    "fast_priors",
     "svgp",
     "inducing_states",
 )
