@@ -182,7 +182,7 @@ L2    noun                    │   ├── 12 The prior: m and k
 L3  ✓ noun                    │   │   ├── 12.1 Mean: trends, and physics plus a GP  ★ ⚒
 L3  ✓ noun                    │   │   └── 12.2 Kernel: let a network find the inputs
 L2    noun                    │   ├── 13 The hyperparameters: θ
-L3  ◐ adverb       model      │   │   ├── 13.1 Moment form: marginal, centred, non-centred
+L3  ✓ adverb       model      │   │   ├── 13.1 Moment form: marginal, centred, non-centred
 L3  ○ adverb       model      │   │   ├── 13.2 Priors in the other three forms
 L3  ◐ adverb                  │   │   ├── 13.3 MAP and NUTS, and what the data can't identify
 L3  ✓ adverb       algorithm  │   │   ├── 13.4 Ensembles of fits
@@ -910,7 +910,7 @@ The chapter writes each form of Part I as a probabilistic program, compares a po
 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 13.1 | Moment form: marginal, centred, non-centred | adverb | `GPPrior` (model) | sample sites, prior predictive draws, the evidence as a factor, funnels | 11.1, 11.3 | exists, the regression masterclass ([1](regression_masterclass_treeat.ipynb), [2](regression_masterclass_pyrox_sample.ipynb), [3](regression_masterclass_parameterized.ipynb)) (part) + new |
+| 13.1 | Moment form: marginal, centred, non-centred | adverb | `GPPrior` (model) | sample sites, prior predictive draws, the evidence as a factor, funnels | 11.1, 11.3 | exists, [the same water, two thermometers](#gp-three-ways), and the regression masterclass ([1](regression_masterclass_treeat.ipynb), [2](regression_masterclass_pyrox_sample.ipynb), [3](regression_masterclass_parameterized.ipynb)) |
 | 13.2 | Priors in the other three forms | adverb | `GMRFDistribution` (model) | a sparse precision as a sample site, a field from white noise by FFT, the filter's likelihood as a factor | — | new, on `GMRFDistribution`, `MarkovGPPrior` |
 | 13.3 | MAP and NUTS, and what the data can't identify | adverb | — | one posterior from several forms and two engines, the ridge between $\sigma^2$ and $\ell$, priors that tame it | 3.9, 11.5 | first look: [the ridge](#gp-unknowns-settings) + new |
 | 13.4 | Ensembles of fits | adverb | `ensemble_map` (algorithm) | many starts at once, modes against spread, an ensemble as a mixture | 12.1, 12.2 | exists, [ensemble primitives](ensemble_primitives_tutorial.ipynb), [EnsembleMAP and EnsembleVI](ensemble_runner_tutorial.ipynb) |

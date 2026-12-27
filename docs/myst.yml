@@ -290,6 +290,8 @@ project:
                   title: "12.1 Trends, and physics plus a GP"
                 - file: gp/gp_deep_kernel.md
                   title: "12.2 Let a network find the inputs"
+                - file: gp/gp_three_ways.md
+                  title: "13.1 Three ways to write one model"
         - title: IV · Many functions, one covariance
           children:
             - file: gp/gp_many.md
