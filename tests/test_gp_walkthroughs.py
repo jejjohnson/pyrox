@@ -61,6 +61,7 @@ WRITTEN = (
     "vi",
     "fast_sites",
     "mean",
+    "deep_kernel",
     "svgp",
     "inducing_states",
 )

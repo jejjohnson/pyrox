@@ -717,7 +717,7 @@ Three short questions for your own problem:
 2. **Do slow and fast changes agree?** Or north and south, or day and night. A true parameter is the same everywhere.
 3. **Which other instrument sees the parameter?** One day with it can be worth more than ten summers without.
 
-The next page asks the same about the kernel. If a network is allowed to find the inputs, then even more parts can explain the same data ([12.2](#gp-ch12)). And how to average over the settings and not only take the best is [chapter 13](#gp-ch13).
+The next page asks the same about the kernel. If a network is allowed to find the inputs, then even more parts can explain the same data ([12.2](#gp-deep-kernel)). And how to average over the settings and not only take the best is [chapter 13](#gp-ch13).
 
 (gp-mean-reference)=
 ## Words and symbols

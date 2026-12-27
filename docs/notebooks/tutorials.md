@@ -180,7 +180,7 @@ L3  ✓ adverb       algorithm  │           └── 11.6 Sites in the fast f
                               ├── III · One model, every unknown (11): what else don't you know?
 L2    noun                    │   ├── 12 The prior: m and k
 L3  ✓ noun                    │   │   ├── 12.1 Mean: trends, and physics plus a GP  ★ ⚒
-L3  ◐ noun                    │   │   └── 12.2 Kernel: let a network find the inputs
+L3  ✓ noun                    │   │   └── 12.2 Kernel: let a network find the inputs
 L2    noun                    │   ├── 13 The hyperparameters: θ
 L3  ◐ adverb       model      │   │   ├── 13.1 Moment form: marginal, centred, non-centred
 L3  ○ adverb       model      │   │   ├── 13.2 Priors in the other three forms
@@ -374,7 +374,7 @@ The kernel series teaches the parts, and each one comes back in this series wher
 | You want | Kernel series | It comes back here in |
 | --- | --- | --- |
 | base kernels; add, multiply, scale | [2.1, 2.2](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [3.4](#gp-ch3), [5.3](#gp-ch5) |
-| a length per column, a tilt, a warp | [2.3](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [12.2](#gp-ch12) |
+| a length per column, a tilt, a warp | [2.3](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [12.2](#gp-deep-kernel) |
 | a kernel from any basis | [2.4](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [9.4](#gp-ch9) |
 | a kernel from its spectrum | [2.5](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [5.2](#gp-ch5) |
 | one kernel for many outputs | [2.6](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [15.2](#gp-ch15) |
@@ -871,7 +871,7 @@ Both make the model more expressive, and both can go wrong in the same way, beca
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 12.1 ★ ⚒ | Mean: trends, and physics plus a GP | noun | — | constant and linear trends, universal kriging, model error as a GP, confounding | 3.8 | exists, [the layer that the sun warms](#gp-mean), and the first look, [a trend next to a GP](#gp-unknowns-prior) |
-| 12.2 | Kernel: let a network find the inputs | noun | — | learned features, a GP on the last layer, overfitting the evidence, limits on how far distances may be distorted | 2.6 | port, research notebook `04_svgp_rff_nn` + new |
+| 12.2 | Kernel: let a network find the inputs | noun | — | learned features, a GP on the last layer, overfitting the evidence, limits on how far distances may be distorted | 2.6 | exists, [warm or cold, 400 m down?](#gp-deep-kernel) |
 
 (gp-ch13)=
 ### 13 · The hyperparameters: θ
