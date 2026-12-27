@@ -179,7 +179,7 @@ L3  ✓ adverb       algorithm  │           ├── 11.5 Variational inferen
 L3  ✓ adverb       algorithm  │           └── 11.6 Sites in the fast forms: INLA and Markov GPs
                               ├── III · One model, every unknown (11): what else don't you know?
 L2    noun                    │   ├── 12 The prior: m and k
-L3  ◐ noun                    │   │   ├── 12.1 Mean: trends, and physics plus a GP  ★ ⚒
+L3  ✓ noun                    │   │   ├── 12.1 Mean: trends, and physics plus a GP  ★ ⚒
 L3  ◐ noun                    │   │   └── 12.2 Kernel: let a network find the inputs
 L2    noun                    │   ├── 13 The hyperparameters: θ
 L3  ◐ adverb       model      │   │   ├── 13.1 Moment form: marginal, centred, non-centred
@@ -870,7 +870,7 @@ Both make the model more expressive, and both can go wrong in the same way, beca
 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 12.1 ★ ⚒ | Mean: trends, and physics plus a GP | noun | — | constant and linear trends, universal kriging, model error as a GP, confounding | 3.8 | first look: [a trend next to a GP](#gp-unknowns-prior) + new |
+| 12.1 ★ ⚒ | Mean: trends, and physics plus a GP | noun | — | constant and linear trends, universal kriging, model error as a GP, confounding | 3.8 | exists, [the layer that the sun warms](#gp-mean), and the first look, [a trend next to a GP](#gp-unknowns-prior) |
 | 12.2 | Kernel: let a network find the inputs | noun | — | learned features, a GP on the last layer, overfitting the evidence, limits on how far distances may be distorted | 2.6 | port, research notebook `04_svgp_rff_nn` + new |
 
 (gp-ch13)=

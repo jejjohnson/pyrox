@@ -140,7 +140,7 @@ The price is that the two parts now **compete**, which is also known as {term}`c
 
 :::{dropdown} The same problem with physics in the mean
 
-Instead of a line you can use a simulator $\mathcal{M}(\vect{x}; \gvect{\phi})$ with a few unknown parameters $\gvect{\phi}$, and let the Gaussian process describe what the simulator gets wrong. The competition is then more serious. A flexible Gaussian process can explain the readings for **any** $\gvect{\phi}$, so the parameters end up with wide error bars or with wrong values [@kennedy2001]. What helps is a prior that says how wrong the simulator can be. [Chapter 12](#gp-ch12) is about this.
+Instead of a line you can use a simulator $\mathcal{M}(\vect{x}; \gvect{\phi})$ with a few unknown parameters $\gvect{\phi}$, and let the Gaussian process describe what the simulator gets wrong. The competition is then more serious. A flexible Gaussian process can explain the readings for **any** $\gvect{\phi}$, so the parameters end up with wide error bars or with wrong values [@kennedy2001]. What helps is a prior that says how wrong the simulator can be. [Tutorial 12.1](#gp-mean) is about this.
 :::
 
 ## What this unknown taught us
