@@ -20,7 +20,9 @@ import dataclasses
 import gaussx_infer
 import jax
 import jax.numpy as jnp
+import numpy as np
 import pytest
+from pyrox.likelihoods import GaussianLikelihood
 from pyrox_ssm import (
     ConditionedNonGaussMarkovGP,
     ExpectationPropagationMarkov,
@@ -392,3 +394,66 @@ def test_markov_strategies_reach_the_dense_fixed_point_on_matern32(
     nat1, nat2 = target_sites(cav_mean, cav_var, y)
     assert jnp.max(jnp.abs(nat1 - fit.site_nat1)) < 1e-5
     assert jnp.max(jnp.abs(nat2 - fit.site_nat2)) < 1e-5
+
+
+# --- EP's own evidence -----------------------------------------------------
+
+
+def test_ep_evidence_is_the_marginal_likelihood_for_gaussian_noise() -> None:
+    """With Gaussian noise the sites are the readings, so EP is exact.
+
+    One reading is missing, and must add nothing.
+    """
+    times = jnp.linspace(0.0, 4.0, 9)
+    y = (jnp.sin(times) + 0.3).at[3].set(jnp.nan)
+    seen = jnp.isfinite(y)
+    prior = MarkovGPPrior(MaternSDE(1.3, 0.8, order=1), times)
+    # the noise is narrow against the cavity, so the rule needs more than 20 nodes
+    strategy = ExpectationPropagationMarkov(
+        evidence="ep",
+        max_iter=200,
+        tol=1e-9,
+        integrator=gaussx_infer.GaussHermiteIntegrator(order=60),
+    )
+    fit = strategy.fit(prior, GaussianLikelihood(noise_var=0.2), y, mask=seen)
+    kept = times[seen]
+    K = matern_kernel(kept[:, None], kept[:, None], 1.3, 0.8, nu=1.5) + 0.2 * jnp.eye(8)
+    expected = jax.scipy.stats.multivariate_normal.logpdf(y[seen], jnp.zeros(8), K)
+    assert bool(fit.converged)
+    np.testing.assert_allclose(fit.log_marginal_approx, expected, rtol=1e-6)
+
+
+def test_ep_evidence_is_exact_for_one_reading() -> None:
+    """One label under a symmetric prior has the evidence one half."""
+    prior = MarkovGPPrior(MaternSDE(9.0, 1.0, order=1), jnp.zeros(1))
+    fits = {
+        kind: ExpectationPropagationMarkov(evidence=kind, max_iter=300, tol=1e-9).fit(
+            prior, BernoulliLikelihood(), jnp.ones(1)
+        )
+        for kind in ("laplace", "ep")
+    }
+    np.testing.assert_allclose(fits["ep"].log_marginal_approx, np.log(0.5), atol=1e-6)
+    assert abs(float(fits["laplace"].log_marginal_approx) - np.log(0.5)) > 1e-3
+    # only the reported number differs
+    np.testing.assert_array_equal(fits["ep"].q_mean, fits["laplace"].q_mean)
+
+
+def test_ep_evidence_has_the_gradient_of_its_differences() -> None:
+    """The gradient in the lengthscale, through `jit`, against differences."""
+    times = jnp.arange(12.0)
+    y = jnp.array([1.0, 1, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0])
+    strategy = ExpectationPropagationMarkov(evidence="ep", max_iter=300, tol=1e-10)
+
+    @jax.jit
+    def evidence(log_scale):
+        prior = MarkovGPPrior(MaternSDE(2.0, jnp.exp(log_scale), order=1), times)
+        return strategy.fit(prior, BernoulliLikelihood(), y).log_marginal_approx
+
+    step = 1e-4
+    numeric = (evidence(0.2 + step) - evidence(0.2 - step)) / (2 * step)
+    np.testing.assert_allclose(jax.grad(evidence)(0.2), numeric, rtol=1e-4)
+
+
+def test_ep_rejects_an_unknown_evidence() -> None:
+    with pytest.raises(ValueError, match="evidence must be"):
+        ExpectationPropagationMarkov(evidence="cavity")
