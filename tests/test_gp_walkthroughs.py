@@ -60,6 +60,7 @@ WRITTEN = (
     "ep",
     "vi",
     "fast_sites",
+    "mean",
     "svgp",
     "inducing_states",
 )

@@ -284,6 +284,10 @@ project:
                 - file: gp/gp_unknowns_settings.md
                 - file: gp/gp_unknowns_data.md
                 - file: gp/gp_unknowns_reference.md
+            - title: "12 · The prior"
+              children:
+                - file: gp/gp_mean.md
+                  title: "12.1 Trends, and physics plus a GP"
         - title: IV · Many functions, one covariance
           children:
             - file: gp/gp_many.md
