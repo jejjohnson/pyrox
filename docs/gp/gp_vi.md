@@ -422,14 +422,15 @@ There is one difference to EP, and we like it a lot. **We can look at the height
 :::{dropdown} Code: all looks, with natural steps
 
 ```python
+from kernellib.functional import matern_kernel
+
 P = {"mean": 1.776, "map": (1.718, 36.12), "weather": (1.940, 84.43)}
 where, day, y = jnp.asarray(where), jnp.asarray(day), jnp.asarray(y)
 N = len(y)
 
 
 def matern(size, km, a, b):
-    r = jnp.sqrt(3 * jnp.maximum(((a[:, None] - b[None]) ** 2).sum(2), 1e-14)) / km
-    return size**2 * (1 + r) * jnp.exp(-r)
+    return matern_kernel(a, b, size**2, km, 1.5)
 
 
 def table(p):
@@ -440,7 +441,10 @@ def table(p):
 
 
 def regress(L, mean, sites):
-    """The Gaussian of the prior and the sites, and the integral of both."""
+    """The Gaussian of the prior and the sites, and the integral of both.
+
+    `gi.site_posterior` gives the Gaussian too, but not for an empty site.
+    """
     nat, lam = sites.nat1[:, 0], -2 * sites.nat2[:, 0, 0]
     root = jnp.linalg.cholesky(jnp.eye(N) + L.T @ (lam[:, None] * L))
     half = jax.scipy.linalg.solve_triangular(root, L.T, lower=True)
@@ -829,12 +833,12 @@ GOES knows the mornings on which Sentinel-2 didn't come. So we ask each method f
 
 | Step | Work | 500 looks | 1,878 looks |
 |:--|:--|--:|--:|
-| One regression on sites, with all variances | $N^3$ | 0.01 s | 0.38 s |
-| **VI**, $\rho = 0.7$ | 27 to 28 rounds | 0.60 s | 11 s |
+| One regression on sites, with all variances | $N^3$ | 0.02 s | 0.38 s |
+| **VI**, $\rho = 0.7$ | 27 to 28 rounds | 0.59 s | 11 s |
 | VI, full steps | 48 to 60 rounds | 1.3 s | 18 s |
-| EP, all together, $\rho = 0.7$ | 19 to 22 rounds | 0.44 s | 8.6 s |
-| Laplace | 7 to 8 steps | 0.13 s | 2.2 s |
-| Adam in round coordinates, 100 steps | $N^3$ for each step | 0.56 s | |
+| EP, all together, $\rho = 0.7$ | 19 to 22 rounds | 0.39 s | 8.7 s |
+| Laplace | 7 to 8 steps | 0.12 s | 2.2 s |
+| Adam in round coordinates, 100 steps | $N^3$ for each step | 0.53 s | |
 
 On four cores, until no site moves by more than $10^{-6}$. So VI costs about as much as EP, and about five times as much as Laplace. Most of it is the regression with all variances. A step of Adam is cheaper than a natural step, but you need hundreds of them, and a learning rate.
 
