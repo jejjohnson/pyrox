@@ -65,6 +65,7 @@ WRITTEN = (
     "three_ways",
     "fast_priors",
     "ridge",
+    "tops",
     "svgp",
     "inducing_states",
 )
