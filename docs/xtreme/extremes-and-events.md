@@ -682,16 +682,16 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_lgm.RW1` and `pyrox_lgm.lgm_factor` give the random-walk prior inside a NumPyro model, and `pyrox_ssm.MarkovGPPrior`, `MaternSDE`, `markov_gp_factor`, `LaplaceMarkovInference` and `SharedPlusSiteMarkovGPPrior` give the Markov GP. `pyrox.likelihoods.DistLikelihood` wraps the GEV of `pyrox_xtreme.distributions` as the observation model, so the Markov GP is fitted by Laplace, posterior linearisation or expectation propagation, and the same model can also be sampled with NumPyro.
 
-**Read more.** [Markov GPs with non-Gaussian likelihoods](../notebooks/ssm/markov_gp_nongauss.ipynb), [a shared signal plus sites](../notebooks/ssm/ssm_shared_plus_site.ipynb) and [MCMC with INLA](../notebooks/lgm_mcmc_inla.ipynb).
+**Read more.** [Markov GPs with non-Gaussian likelihoods](#gp-state-space-sites), [a shared signal plus sites](../notebooks/06_state_space/04_ssm_shared_plus_site.ipynb) and [MCMC with INLA](../notebooks/11_sites/00_lgm_mcmc_inla.ipynb).
 
 **Where it breaks.** Let the location of 60 years of maxima drift as a random walk with steps of 0.15 scale units, and fit a stationary GEV. Its 100-year level for the last year is off by a median of 0.60 scale units, and by 1.69 in one record of ten.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10.1 ★ | A random walk in the GEV location | noun | `RW1` (structure) | Seville | random walks, state-space priors, smoothing | new, from [MCMC with INLA](../notebooks/lgm_mcmc_inla.ipynb) |
-| 10.2 | A Markov GP with a GEV likelihood | noun | `MarkovGPPrior` (model) | Seville | SDE kernels, Kalman smoothing, non-Gaussian sites | new, from [Markov GPs, non-Gaussian](../notebooks/ssm/markov_gp_nongauss.ipynb) |
+| 10.1 ★ | A random walk in the GEV location | noun | `RW1` (structure) | Seville | random walks, state-space priors, smoothing | new, from [MCMC with INLA](../notebooks/11_sites/00_lgm_mcmc_inla.ipynb) |
+| 10.2 | A Markov GP with a GEV likelihood | noun | `MarkovGPPrior` (model) | Seville | SDE kernels, Kalman smoothing, non-Gaussian sites | new, from [Markov GPs, non-Gaussian](#gp-state-space-sites) |
 | 10.3 | Filtering return levels as years arrive | verb | — | Seville | filtering, forecasts, updating return levels | new |
-| 10.4 | A regional signal plus local departures | noun | `SharedPlusSiteMarkovGPPrior` (model) | Iberia | a shared process, site departures | new, from [shared plus site](../notebooks/ssm/ssm_shared_plus_site.ipynb) |
+| 10.4 | A regional signal plus local departures | noun | `SharedPlusSiteMarkovGPPrior` (model) | Iberia | a shared process, site departures | new, from [shared plus site](../notebooks/06_state_space/04_ssm_shared_plus_site.ipynb) |
 
 (xev-ch11)=
 ### 11 · ODE-driven extremes
@@ -975,14 +975,14 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_gp.PoissonLikelihood` and `pyrox_gp.gp_factor` give the GP Cox process, `pyrox_ssm.ConditionedNonGaussMarkovGP` its Markov form, `pyrox_xtreme.point_processes.operators.MarkovModulatedPoisson` and `pyrox_xtreme.point_processes.primitives.mmpp_forward_filter` the regimes. A likelihood for an intensity computed from the whole history is code we don't have yet.
 
-**Read more.** [A latent ODE intensity](notebooks/latent_ode_ipp.ipynb) and [Markov GPs with non-Gaussian likelihoods](../notebooks/ssm/markov_gp_nongauss.ipynb).
+**Read more.** [A latent ODE intensity](notebooks/latent_ode_ipp.ipynb) and [Markov GPs with non-Gaussian likelihoods](#gp-state-space-sites).
 
 **Where it breaks.** Let the log-rate of yearly counts follow a slow random process, with about 10 events a year. The variance of the counts is 3.8 times their mean, and 20 or more events happen in 7.5% of years. A Poisson model with the same mean gives that 0.28% of the time, 27 times too rarely.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 17.1 ★ | A GP intensity in time (a Cox process) | noun | `PoissonLikelihood` (structure) | Valencia | log-Gaussian Cox processes, overdispersion | new |
-| 17.2 | A Markov GP intensity: Kalman for counts | adverb | `ConditionedNonGaussMarkovGP` (model) | Valencia | a Markov GP log-rate, non-Gaussian smoothing | new, from [Markov GPs, non-Gaussian](../notebooks/ssm/markov_gp_nongauss.ipynb) |
+| 17.2 | A Markov GP intensity: Kalman for counts | adverb | `ConditionedNonGaussMarkovGP` (model) | Valencia | a Markov GP log-rate, non-Gaussian smoothing | new, from [Markov GPs, non-Gaussian](#gp-state-space-sites) |
 | 17.3 | Regimes: a Markov-modulated Poisson | noun | `MarkovModulatedPoisson` (model) | Valencia | hidden regimes, the forward filter | new |
 | 17.4 | A latent ODE intensity | noun | `ipp_log_prob` (primitive) | Valencia | latent ODEs, intensities | rework, [a latent ODE intensity](notebooks/latent_ode_ipp.ipynb) |
 | 17.5 | An intensity read from the history | noun | — | Central Italy 2016 | history encoders, neural intensities | new ⚒ |
@@ -1154,7 +1154,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.point_processes.primitives` holds `csr_ripleys_k`, `csr_l_function` and `csr_pair_correlation`, `pyrox_xtreme.point_processes.operators` holds `HomogeneousSpatialPP`, `InhomogeneousSpatialPP` and `MarkedSpatialPP`, and `pyrox_lgm.Poisson`, `pyrox_lgm.SPDE` and `pyrox_lgm.inla` fit the Cox process.
 
-**Read more.** [Spatial Poisson](notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb), [inhomogeneous spatial](notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb), [marked spatial](notebooks/marked_spatial_from_scratch_and_numpyro.ipynb) and [MCMC with INLA](../notebooks/lgm_mcmc_inla.ipynb).
+**Read more.** [Spatial Poisson](notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb), [inhomogeneous spatial](notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb), [marked spatial](notebooks/marked_spatial_from_scratch_and_numpyro.ipynb) and [MCMC with INLA](../notebooks/11_sites/00_lgm_mcmc_inla.ipynb).
 
 **Where it breaks.** Scatter 200 ignitions independently with an intensity that falls by a factor of 20 across the region, so there is no clustering at all. $L(r) - r$ lies above the 95% envelope of complete randomness in every one of 100 trials. The test is right that the pattern is not random, and wrong if you read that as fires starting fires.
 
@@ -1162,7 +1162,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | --- | --- | --- | --- | --- | --- | --- |
 | 21.1 ★ | Randomness: Ripley's K, L and g | verb | `csr_ripleys_k` (primitive) | Portugal fires | complete spatial randomness, K, L, pair correlation | rework, [spatial Poisson](notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb) |
 | 21.2 | An intensity driven by covariates | noun | `InhomogeneousSpatialPP` (model) | Portugal fires | log-linear spatial intensity, covariates | rework, [inhomogeneous spatial](notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb) |
-| 21.3 | A spatial GP intensity (LGCP, pyrox-lgm) | noun | `inla` (algorithm) | Portugal fires | log-Gaussian Cox processes, INLA | new, from [MCMC with INLA](../notebooks/lgm_mcmc_inla.ipynb) |
+| 21.3 | A spatial GP intensity (LGCP, pyrox-lgm) | noun | `inla` (algorithm) | Portugal fires | log-Gaussian Cox processes, INLA | new, from [MCMC with INLA](../notebooks/11_sites/00_lgm_mcmc_inla.ipynb) |
 | 21.4 | Marked patterns: burned area | noun | `MarkedSpatialPP` (model) | Portugal fires | marked spatial patterns, burned area | rework, [marked spatial](notebooks/marked_spatial_from_scratch_and_numpyro.ipynb) |
 
 (xev-ch22)=

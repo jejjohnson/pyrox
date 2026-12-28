@@ -73,6 +73,12 @@ project:
               title: Ensemble primitives
             - file: notebooks/ensemble_runner_tutorial.ipynb
               title: EnsembleMAP and EnsembleVI
+        - title: State-space models
+          children:
+            - file: notebooks/ssm/ssm_nonlinear.ipynb
+              title: "Nonlinear dynamics: Lorenz-63"
+            - file: notebooks/ssm/ssm_ensemble.ipynb
+              title: Ensemble Kalman likelihood
     - title: Gaussian processes
       children:
         - file: notebooks/tutorials.md
@@ -101,11 +107,11 @@ project:
                     - file: gp/gp_moment_sites.md
                     - file: gp/gp_moment_joint.md
                     - file: gp/gp_moment_reference.md
-                - file: notebooks/exact_gp_regression.ipynb
-                  title: "3.1 Exact regression"
+                - file: notebooks/03_moment/00_dense_solve.ipynb
+                  title: "3.1 The dense solve"
                 - file: gp/gp_linear.md
                   title: "3.2 Linear observations"
-                - file: notebooks/gp_derivatives.ipynb
+                - file: notebooks/03_moment/01_gp_derivatives.ipynb
                   title: "3.2 Predicting and observing gradients"
                 - file: gp/gp_grid.md
                   title: "3.3 Kronecker on a full grid"
@@ -135,8 +141,8 @@ project:
                     - file: gp/gp_spectral_reference.md
                 - file: gp/gp_fft.md
                   title: "5.1 Solve by FFT"
-                - file: notebooks/spectral_kernel_models.ipynb
-                  title: "5.2 Spectral kernels"
+                - file: notebooks/05_spectral/00_spectral_mixture.ipynb
+                  title: "5.2 Spectral mixtures"
                 - file: gp/gp_waves.md
                   title: "5.3 2-D grids, products, sums"
             - title: "6 · State space"
@@ -150,30 +156,18 @@ project:
                     - file: gp/gp_state_space_reference.md
                 - file: gp/gp_stream.md
                   title: "6.1 Kalman, streaming"
-                - file: notebooks/ssm/markov_gp_sde_kernels.ipynb
+                - file: notebooks/06_state_space/00_markov_gp_sde_kernels.ipynb
                   title: "6.1 SDE kernels"
-                - file: notebooks/ssm/markov_gp_kalman.ipynb
-                  title: "6.1 Kalman and RTS smoothing"
-                - file: notebooks/ssm/markov_gp_window_averages.ipynb
+                - file: notebooks/06_state_space/01_markov_gp_window_averages.ipynb
                   title: "6.1 Daily means and composites"
-                - file: notebooks/ssm/markov_gp_training.ipynb
+                - file: notebooks/06_state_space/02_markov_gp_training.ipynb
                   title: "6.2 Training"
                 - file: gp/gp_coast.md
                   title: "6.3 Space and time"
-                - file: notebooks/ssm/ssm_hierarchical_sites.ipynb
+                - file: notebooks/06_state_space/03_ssm_hierarchical_sites.ipynb
                   title: "6.4 Many sites"
-                - file: notebooks/ssm/ssm_shared_plus_site.ipynb
+                - file: notebooks/06_state_space/04_ssm_shared_plus_site.ipynb
                   title: "6.4 Regional plus local"
-                - file: notebooks/ssm/ssm_spatial_hierarchical.ipynb
-                  title: "6.4 A spatial field and facilities"
-                - title: More examples
-                  children:
-                    - file: notebooks/ssm/ssm_one_site.ipynb
-                      title: One site
-                    - file: notebooks/ssm/ssm_ensemble.ipynb
-                      title: Ensembles
-                    - file: notebooks/ssm/ssm_nonlinear.ipynb
-                      title: Lorenz-63
             - title: "7 · What the forms share"
               children:
                 - file: gp/gp_graph.md
@@ -193,12 +187,10 @@ project:
               children:
                 - file: gp/gp_cg.md
                   title: "8.1 Preconditioned CG"
-                - file: notebooks/gp_solver_choices.ipynb
+                - file: notebooks/08_products/00_gp_solver_choices.ipynb
                   title: "8.1 Choosing the solver"
                 - file: gp/gp_samples.md
                   title: "8.2 Pathwise samples"
-                - file: notebooks/gp_pathwise.ipynb
-                  title: "8.2 Pathwise: optima, inducing points"
                 - file: gp/gp_caches.md
                   title: "8.3 Prediction caches"
                 - file: gp/gp_holes.md
@@ -219,8 +211,6 @@ project:
                   title: "9.3 A few neighbours"
                 - file: gp/gp_features.md
                   title: "9.4 A prior made of waves"
-                - file: notebooks/random_fourier_features.ipynb
-                  title: "9.4 RFF, SSGP and VSSGP"
                 - file: gp/gp_harmonics.md
                   title: "9.5 Truncated harmonics"
                 - file: gp/gp_local.md
@@ -247,34 +237,18 @@ project:
               children:
                 - file: gp/gp_zoo.md
                   title: "11.1 The zoo of likelihoods"
-                - file: notebooks/latent_gp_classification.ipynb
-                  title: "11.1 Latent classification"
                 - file: gp/gp_sites.md
                   title: "11.2 Gaussian sites"
                 - file: gp/gp_laplace.md
                   title: "11.3 Newton and Laplace"
-                - file: notebooks/advanced_gp_laplace.ipynb
-                  title: "11.3 Laplace"
-                - file: notebooks/advanced_gp_gauss_newton.ipynb
-                  title: "11.3 Gauss–Newton"
-                - file: notebooks/advanced_gp_qn.ipynb
-                  title: "11.3 Quasi-Newton"
-                - file: notebooks/advanced_gp_pl.ipynb
-                  title: "11.3 Posterior linearisation"
                 - file: gp/gp_ep.md
                   title: "11.4 Expectation propagation"
-                - file: notebooks/advanced_gp_ep.ipynb
-                  title: "11.4 EP on a toy"
                 - file: gp/gp_vi.md
                   title: "11.5 Variational inference"
                 - file: gp/gp_fast_sites.md
                   title: "11.6 Sites in the fast forms"
-                - file: notebooks/lgm_mcmc_inla.ipynb
+                - file: notebooks/11_sites/00_lgm_mcmc_inla.ipynb
                   title: "11.6 MCMC with INLA"
-                - file: notebooks/ssm/markov_gp_nongauss.ipynb
-                  title: "11.6 Non-Gaussian Markov GPs"
-                - file: notebooks/ssm/ssm_nongauss.ipynb
-                  title: "11.6 Wet and dry days"
         - title: III · One model, every unknown
           children:
             - file: gp/gp_unknowns.md
@@ -327,16 +301,12 @@ project:
                   title: "15.1 Side by side: many GPs at once"
                 - file: gp/gp_mixed.md
                   title: "15.2 Mixed: one coast, two simulators"
-                - file: notebooks/multioutput_gp.ipynb
-                  title: "15.2 Multi-output GPs, the notebook"
                 - file: gp/gp_winds.md
                   title: "15.3 Tied by physics: winds from weather balloons"
             - title: "16 · Stacked"
               children:
                 - file: gp/gp_layers.md
                   title: "16.1 The layers: the edge of the sea ice"
-                - file: notebooks/deep_random_fourier_features.ipynb
-                  title: "16.1 Deep random features, the notebook"
                 - file: gp/gp_between.md
                   title: "16.2 Between the layers: the next hour of sunshine"
         - title: V · Put it to work
@@ -363,6 +333,10 @@ project:
               children:
                 - file: notebooks/rff_as_neural_networks.ipynb
                   title: "8.4 Random features as networks"
+                - file: notebooks/random_fourier_features.ipynb
+                  title: "8.4 Fixed and learned random features"
+                - file: notebooks/deep_random_fourier_features.ipynb
+                  title: "8.4 Deep random features"
         - title: IX · Fields
           children:
             - title: "10 · Bayesian neural fields"

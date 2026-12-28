@@ -144,7 +144,7 @@ where $h_k$ is the height of the sea in cm, $\mat{H} \in \mathbb{R}^{1 \times D}
 **A1 breaks** when something comes from outside that the state doesn't know about. This is exactly what a tsunami does, and we want to notice it.
 :::
 
-This is the chain of [tutorial 4.1](#gp-chain) with one difference: the thing that moves is a vector and not one number. The [walkthrough of the state-space form](#gp-state-space-step-1) shows how to get $\mat{A}$ and $\mat{Q}$ from a kernel. Here we only look at what they mean for a tide. Two notebooks go with this page: [SDE kernels](../notebooks/ssm/markov_gp_sde_kernels.ipynb) draws from every kernel that has a short state, and [Kalman and RTS smoothing](../notebooks/ssm/markov_gp_kalman.ipynb) checks the filter against the dense formula and times both.
+This is the chain of [tutorial 4.1](#gp-chain) with one difference: the thing that moves is a vector and not one number. The [walkthrough of the state-space form](#gp-state-space-step-1) shows how to get $\mat{A}$ and $\mat{Q}$ from a kernel. Here we only look at what they mean for a tide. Two notebooks go with this page: [SDE kernels](../notebooks/06_state_space/00_markov_gp_sde_kernels.ipynb) shows every kernel that has a short state and which one to use for which signal, and [daily means and composites](../notebooks/06_state_space/01_markov_gp_window_averages.ipynb) lets the filter read averages.
 
 :::{prf:assumption} The recorder adds its own noise
 :label: gp-stream-a2
@@ -522,7 +522,7 @@ $$
 \log p(y_1, \dots, y_N; \gvect{\theta}) = -\frac{1}{2} \sum_{k=1}^{N} \left( e_k^2 + \log 2 \pi S_k \right)
 $$ (gp-stream-eq-score)
 
-where $\gvect{\theta}$ holds the sizes, the memories and the noise. With this score we have fitted the settings. How to train with gradients is in [6.2](../notebooks/ssm/markov_gp_training.ipynb).
+where $\gvect{\theta}$ holds the sizes, the memories and the noise. With this score we have fitted the settings. How to train with gradients is in [6.2](../notebooks/06_state_space/02_markov_gp_training.ipynb).
 
 :::{dropdown} Code: the surprises and the alarm
 
@@ -889,7 +889,7 @@ There is also a danger that comes from the computer. In [Eq. %s](#gp-stream-eq-u
 | One series that is finished, with gaps or several instruments | [the precision of a chain](#gp-chain), or this page with the way back |
 | One long, finished series, and you want the settings with their uncertainty | [the walkthrough of the state-space form](#gp-state-space) |
 | A finished series without gaps on an even grid | [the FFT](#gp-fft) |
-| Many series at once | [many sites](../notebooks/ssm/ssm_hierarchical_sites.ipynb), or [6.3](#gp-coast) for a map |
+| Many series at once | [many sites](../notebooks/06_state_space/03_ssm_hierarchical_sites.ipynb), or [6.3](#gp-coast) for a map |
 
 (gp-stream-end)=
 ## What to take away

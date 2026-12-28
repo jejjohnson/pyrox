@@ -19,7 +19,7 @@ A Kalman filter carries a short note from one day to the next. If we write one n
 
 This series has put space and time together twice already. [3.3](#gp-grid) multiplied two covariances and needed a complete table. [4.3](#gp-spacetime) multiplied two precisions and could take readings from anywhere. Both of them see the whole record at once, and in both of them the field stands still: a high sea slowly forgets that it was high, but it does not **go** anywhere.
 
-The question of this page is: what do we gain if we walk through the days in order, with a map in our hands? The filter itself is not new. [6.1](#gp-stream) follows one place with it, and [6.2](../notebooks/ssm/markov_gp_training.ipynb) fits its settings. Here we only change what is written on the note.
+The question of this page is: what do we gain if we walk through the days in order, with a map in our hands? The filter itself is not new. [6.1](#gp-stream) follows one place with it, and [6.2](../notebooks/06_state_space/02_markov_gp_training.ipynb) fits its settings. Here we only change what is written on the note.
 
 ### Running example: The waves that walk up the coast
 
@@ -843,7 +843,7 @@ The fifth row is where this goes next. The step $\mat{A}$ does not have to come 
 | A complete table, and nothing travels | [3.3](#gp-grid) |
 | An even grid around the Earth, and several kinds of waves | [5.3](#gp-spectral-grids) |
 | A single place | [6.1](#gp-stream) |
-| Many places that share a signal, but not through their distance | [6.4](../notebooks/ssm/ssm_hierarchical_sites.ipynb) |
+| Many places that share a signal, but not through their distance | [6.4](../notebooks/06_state_space/03_ssm_hierarchical_sites.ipynb) |
 
 (gp-coast-end)=
 ## What to take away

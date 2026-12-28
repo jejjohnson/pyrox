@@ -16,7 +16,7 @@ The check also enforces the equation rules of the tutorials: every display
 equation carries a label of the form ``eq-<topic>-<name>``, sits on one source
 line, and is written only once. ``tests/test_equations.py``
 runs it. The scope is the toc entries under ``docs/notebooks/NN_<part>/``; the
-other example notebooks join when they move into the tutorial parts.
+other example notebooks are not checked.
 """
 
 from __future__ import annotations

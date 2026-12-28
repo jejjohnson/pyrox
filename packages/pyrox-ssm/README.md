@@ -18,7 +18,7 @@
 
 📖 [Documentation](https://jejjohnson.github.io/pyrox/) ·
 📚 [SSM API](https://jejjohnson.github.io/pyrox/reference/ssm/) ·
-🚀 [One site, end to end](https://jejjohnson.github.io/pyrox/ssm-one-site/) ·
+🚀 [Kalman, streaming](https://jejjohnson.github.io/pyrox/gp-stream/) ·
 🗂️ [Capability index](https://jejjohnson.github.io/pyrox/capabilities/)
 
 </div>
@@ -258,7 +258,7 @@ observed: RMSE 0.35, 96 % within 2 sd
 day 395: -0.00 ± 1.82
 ```
 
-The first line is $`\bar{\boldsymbol{\theta}}`$: $`\ell`$ at 5.20 days against the true 5, $`\sigma^2`$ at 0.31 against 0.25, and $`\sigma_f^2`$ at 3.31 against 4. On the observed days the posterior mean is within 0.35 of the true anomaly (as a root mean square), less than the noise's 0.5, and 96 % of them fall within two posterior standard deviations. Inside the outage the error grows to 1.61, and the band grows with it: every outage day lies inside. A month after the record ends the smoother is back at the prior, a mean of zero and a standard deviation of $`1.82 = \sqrt{3.31}`$. The [one site, end to end](https://jejjohnson.github.io/pyrox/ssm-one-site/) tutorial adds a seasonal mean and SVI, and measures the cost of one log density and its gradient per day staying flat as the record grows sixteen-fold.
+The first line is $`\bar{\boldsymbol{\theta}}`$: $`\ell`$ at 5.20 days against the true 5, $`\sigma^2`$ at 0.31 against 0.25, and $`\sigma_f^2`$ at 3.31 against 4. On the observed days the posterior mean is within 0.35 of the true anomaly (as a root mean square), less than the noise's 0.5, and 96 % of them fall within two posterior standard deviations. Inside the outage the error grows to 1.61, and the band grows with it: every outage day lies inside. A month after the record ends the smoother is back at the prior, a mean of zero and a standard deviation of $`1.82 = \sqrt{3.31}`$. The [training](https://jejjohnson.github.io/pyrox/markov-gp-training/) tutorial compares NUTS with SVI and shows what a record can say about its lengthscale, and the [many sites](https://jejjohnson.github.io/pyrox/ssm-hierarchical-sites/) one adds a seasonal mean.
 
 ## 🎲 Counts on the same days: swap the strategy, keep the prior
 
@@ -311,7 +311,7 @@ This prints
 ExpectationPropagationMarkov: 24 iterations, RMSE observed 0.31, RMSE outage 0.86
 ```
 
-Laplace converges in 10 iterations and expectation propagation in 24, and their errors agree to 0.01: on the observed days the posterior mean of the log-rate is within about 0.3 of the truth, and through the outage, where only the prior speaks, within about 0.87. Gauss-Newton and posterior linearisation take the same call, and `markov_laplace_factor` puts the Laplace evidence in a NumPyro model so that NUTS samples the hyperparameters too, as the [non-Gaussian likelihood](https://jejjohnson.github.io/pyrox/ssm-nongauss/) tutorial does.
+Laplace converges in 10 iterations and expectation propagation in 24, and their errors agree to 0.01: on the observed days the posterior mean of the log-rate is within about 0.3 of the truth, and through the outage, where only the prior speaks, within about 0.87. Gauss-Newton and posterior linearisation take the same call, and `markov_laplace_factor` puts the Laplace evidence in a NumPyro model so that NUTS samples the hyperparameters too, as the [non-Gaussian likelihood](https://jejjohnson.github.io/pyrox/gp-fast-sites/) tutorial does.
 
 ## 🔬 What else is in the box
 
@@ -345,16 +345,16 @@ The Markov GPs moved here from pyrox-gp with every name and signature unchanged;
 
 | # | Tutorial | What it shows |
 |---|---|---|
-| 1 | [One site, end to end](https://jejjohnson.github.io/pyrox/ssm-one-site/) | a station record with gaps, NUTS and SVI over the hyperparameters, and prediction through an outage |
+| 1 | [Kalman, streaming](https://jejjohnson.github.io/pyrox/gp-stream/) | the filter and the smoother on deep-ocean pressure records, as the readings arrive |
 | 2 | [Many sites, pooled hyperparameters](https://jejjohnson.github.io/pyrox/ssm-hierarchical-sites/) | ragged records padded with `pad_sites` and scored as one factor |
 | 3 | [A regional signal plus a local signal per site](https://jejjohnson.github.io/pyrox/ssm-shared-plus-site/) | `SharedPlusSiteMarkovGPPrior` |
-| 4 | [A spatial field, per-facility paths and Poisson counts](https://jejjohnson.github.io/pyrox/ssm-spatial-hierarchical/) | a hierarchical count model with NUTS and SVI |
-| 5 | [A non-Gaussian likelihood, collapsed and latent](https://jejjohnson.github.io/pyrox/ssm-nongauss/) | `markov_laplace_factor` against a latent path, with a cross-check |
+| 4 | [Space and time](https://jejjohnson.github.io/pyrox/gp-coast/) | one state per tide gauge along a coast |
+| 5 | [Gaussian sites in the state-space form](https://jejjohnson.github.io/pyrox/gp-state-space-sites/) | Laplace, posterior linearisation and EP inside the smoother |
 | 6 | [An ensemble Kalman likelihood](https://jejjohnson.github.io/pyrox/ssm-ensemble/) | `ensemble_factor` and an ensemble of variational fits |
 | 7 | [A nonlinear state-space model](https://jejjohnson.github.io/pyrox/ssm-nonlinear/) | `nonlinear_ssm_factor` |
-| 8 | [Matérn kernels in state-space form](https://jejjohnson.github.io/pyrox/markov-gp-sde-kernels/) | the SDE kernels and their compositions |
-| 9 | [Kalman filtering and RTS smoothing](https://jejjohnson.github.io/pyrox/markov-gp-kalman/) | the Markov GP step by step, against a dense GP |
-| 10 | [Non-Gaussian Markov GP inference](https://jejjohnson.github.io/pyrox/markov-gp-nongauss/) | Laplace, Gauss-Newton, posterior linearisation and EP side by side |
+| 8 | [SDE kernels](https://jejjohnson.github.io/pyrox/markov-gp-sde-kernels/) | the kernels with a short state, their spectra, and which one to use for tides, seasons and red noise |
+| 9 | [Daily means and composites](https://jejjohnson.github.io/pyrox/markov-gp-window-averages/) | `WindowedMarkovGPPrior` for averages over windows |
+| 10 | [Sites in the fast forms](https://jejjohnson.github.io/pyrox/gp-fast-sites/) | lightning counts with a Markov GP and with INLA |
 | 11 | [Training a Markov GP](https://jejjohnson.github.io/pyrox/markov-gp-training/) | maximum likelihood, NUTS, variational inference and identifiability |
 | 12 | [Sparse Markov GPs](https://jejjohnson.github.io/pyrox/gp-inducing-states/) | inducing states and inducing values, on a year of ground hum |
 

@@ -17,7 +17,7 @@ When every thermometer is read on every day, the readings fill a complete table.
 (gp-grid-problem)=
 ## The problem
 
-In [the dense solve](../notebooks/exact_gp_regression.ipynb) we conditioned a Gaussian process on $N$ readings with one matrix of $N \times N$ numbers. This always works, until $N$ is a few thousand. The matrix then fills the memory, and the work grows with $N^3$. So the question of this page is: when is the matrix so regular that we don't need to build it?
+In [the dense solve](../notebooks/03_moment/00_dense_solve.ipynb) we conditioned a Gaussian process on $N$ readings with one matrix of $N \times N$ numbers. This always works, until $N$ is a few thousand. The matrix then fills the memory, and the work grows with $N^3$. So the question of this page is: when is the matrix so regular that we don't need to build it?
 
 ### Running example: Ten thermometers and one El Niño
 
@@ -775,7 +775,7 @@ How much does this cost us? We cut the record into two halves of 300 days and fi
 |:--|:--|
 | A complete table, up to a few thousand on the longest side | this page |
 | A complete table with a few hundred holes | this page, with [the patch](#gp-grid-step-6) |
-| Under about 5,000 readings, any shape | [the dense solve](../notebooks/exact_gp_regression.ipynb), it is simpler |
+| Under about 5,000 readings, any shape | [the dense solve](../notebooks/03_moment/00_dense_solve.ipynb), it is simpler |
 | A complete and even grid that wraps round, and a stationary kernel | the [FFT](#gp-fft), with no eigendecomposition at all |
 | One very long side | a [Kalman filter](#gp-state-space) along it |
 

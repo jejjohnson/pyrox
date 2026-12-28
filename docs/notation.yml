@@ -66,3 +66,19 @@
 - symbol: '\nu_0'
   meaning: average number of zero crossings per unit of distance
   shape: '\mathbb{R}_{\geq 0}'
+- symbol: '\vect{d}'
+  meaning: error variance of each reading
+  shape: '\mathbb{R}_{>0}^{N}'
+  code: 'sample'
+- symbol: '\mat{A}'
+  meaning: covariance of the readings, $\mat{K}_{XX} + \mathrm{diag}(\vect{d})$
+  shape: '\mathbb{R}^{N \times N}'
+  code: 'sample sample'
+- symbol: 'w_q, \ell_q, \nu_q'
+  meaning: variance, memory and frequency of bump $q$ of a spectrum
+  shape: '\mathbb{R}_{>0}'
+- symbol: '\vect{x}(t), \mat{F}, \mat{H}, \mat{P}_\infty'
+  meaning: state of a Markov GP, its dynamics, the row that reads $f$ from it, and its long-run covariance
+- symbol: '\mat{Y}, o_{n,k}'
+  meaning: readings of a network of stations, and 1 where station $n$ reported on day $k$
+  shape: '\mathbb{R}^{N_\Omega \times N}'

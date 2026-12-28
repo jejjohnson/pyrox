@@ -6,7 +6,7 @@ most of the repository's weight. Each tutorial calls
 a palette PNG, about a third of the size of matplotlib's RGBA one. These tests
 keep it that way: every figure is a palette PNG, and neither a figure nor a
 notebook exceeds its budget. The other example notebooks (``docs/notebooks/*.ipynb``,
-``docs/notebooks/ssm/``) are not checked until they move into the tutorial parts.
+``docs/notebooks/ssm/``) are not checked.
 """
 
 from __future__ import annotations

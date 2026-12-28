@@ -33,7 +33,7 @@ One facade, `pyrox_ssm` (`__init__.py` re-exports; implementation in private `_*
 
 ## Docs and tests
 
-- Every public name gets a `::: pyrox_ssm.Name` entry in `docs/api/ssm.md`; the notebooks live in `docs/notebooks/ssm/`.
+- Every public name gets a `::: pyrox_ssm.Name` entry in `docs/api/ssm.md`; the notebooks live in `docs/notebooks/06_state_space/`, and the ones on nonlinear and ensemble models in `docs/notebooks/ssm/`.
 - `uv run pytest --no-cov packages/pyrox-ssm/tests`.
 - `tests/test_ssm_public_api.py` checks every `__all__` name exists and none is duplicated; `tests/test_ssm_docstrings.py` rejects Sphinx markup in the source.
 - The tests import nothing from pyrox-gp or kernellib: `tests/ssm_reference.py` holds the closed-form Matérn kernel, test-local Bernoulli / Poisson / Student-t likelihoods, a full-rank guide and a per-site Gaussian expectation. Dense references use the closed-form Gram or `gaussx_infer.sde_autocovariance` with `jnp.linalg` (fine in tests), at 1e-10 for exact equivalences under x64.

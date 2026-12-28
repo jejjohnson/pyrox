@@ -227,24 +227,24 @@ Nothing points back up (the core only looks pyrox-nn up for two deprecated names
 |---|---|---|
 | 1 | [Three ways to write a model](https://jejjohnson.github.io/pyrox/regression-masterclass-treeat/) | Plain sites, `PyroxModule` and `Parameterized`, the first of three notebooks |
 | 2 | [Ensembles](https://jejjohnson.github.io/pyrox/ensemble-runner-tutorial/) | Many MAP or VI fits under one `vmap` |
-| 3 | [Exact GP regression](https://jejjohnson.github.io/pyrox/exact-gp-regression/) and [latent classification](https://jejjohnson.github.io/pyrox/latent-gp-classification/) | The two basic Gaussian-process models |
+| 3 | [The dense solve](https://jejjohnson.github.io/pyrox/dense-solve/) and [the zoo of likelihoods](https://jejjohnson.github.io/pyrox/gp-zoo/) | The basic Gaussian-process regression, and models for classes, counts and limits |
 | 4 | [Random features as networks](https://jejjohnson.github.io/pyrox/rff-as-neural-networks/) | From a GP to a Bayesian layer |
 | 5 | [MCMC with INLA](https://jejjohnson.github.io/pyrox/lgm-mcmc-inla/) | A parameter outside the latent Gaussian model |
-| 6 | [Kalman and RTS smoothing](https://jejjohnson.github.io/pyrox/markov-gp-kalman/) and [one site](https://jejjohnson.github.io/pyrox/ssm-one-site/) | Markov GPs, and a worked example |
+| 6 | [Kalman, streaming](https://jejjohnson.github.io/pyrox/gp-stream/) and [many sites](https://jejjohnson.github.io/pyrox/ssm-hierarchical-sites/) | Markov GPs, on one record and on a network of stations |
 | 7 | [A tour of the EVT distributions](https://jejjohnson.github.io/pyrox/evt-distributions-overview/) and [spatial extremes](https://jejjohnson.github.io/pyrox/spatial-extremes/) | Extremes, up to spatial GEV fields over Spain |
 
 ## 🖼️ Gallery
 
-Each plot comes from an executed notebook in the docs.
+The code behind each plot is on the page it links to, or on an earlier version of it.
 
 <table>
   <tr>
     <td width="50%"><a href="https://jejjohnson.github.io/pyrox/rff-as-neural-networks/"><img src="docs/images/readme/ensemble_gap.png" alt="An ensemble of 16 random-feature models: the predictive band widens across a held-out gap"></a><br><code>ensemble_map</code> fits sixteen random-feature models, and their band opens where the data stop (<code>pyrox</code>).</td>
-    <td width="50%"><a href="https://jejjohnson.github.io/pyrox/gp-pathwise/"><img src="docs/images/readme/pathwise_samples.png" alt="32 pathwise posterior samples of an exact GP against the analytic mean and two-sigma band"></a><br><code>PathwiseSampler.sample_paths</code> draws whole functions from a GP posterior (<code>pyrox-gp</code>).</td>
+    <td width="50%"><a href="https://jejjohnson.github.io/pyrox/gp-samples/"><img src="docs/images/readme/pathwise_samples.png" alt="32 pathwise posterior samples of an exact GP against the analytic mean and two-sigma band"></a><br><code>PathwiseSampler.sample_paths</code> draws whole functions from a GP posterior (<code>pyrox-gp</code>).</td>
   </tr>
   <tr>
     <td width="50%"><a href="https://jejjohnson.github.io/pyrox/lgm-mcmc-inla/"><img src="docs/images/readme/inla_vs_nuts.png" alt="The posterior of a distance-decay length by NUTS and by INLA on a grid, and the posterior of a regression slope, both near the truth"></a><br><code>inla</code> on a grid and NUTS on <code>log_posterior_theta</code> give the same posterior (<code>pyrox-lgm</code>).</td>
-    <td width="50%"><a href="https://jejjohnson.github.io/pyrox/markov-gp-kalman/"><img src="docs/images/readme/markov_vs_dense.png" alt="Wall-clock time of the log marginal likelihood against the number of times: the Kalman filter stays far below the dense Cholesky"></a><br><code>MarkovGPPrior.log_marginal</code> against a dense Cholesky, in seconds per evaluation (<code>pyrox-ssm</code>).</td>
+    <td width="50%"><a href="https://jejjohnson.github.io/pyrox/gp-state-space/"><img src="docs/images/readme/markov_vs_dense.png" alt="Wall-clock time of the log marginal likelihood against the number of times: the Kalman filter stays far below the dense Cholesky"></a><br><code>MarkovGPPrior.log_marginal</code> against a dense Cholesky, in seconds per evaluation (<code>pyrox-ssm</code>).</td>
   </tr>
 </table>
 

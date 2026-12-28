@@ -49,9 +49,9 @@ One problem on real data in each form of a GP: the model, every inference scheme
 
 ## Optional
 
-- [Exact GP regression](https://jejjohnson.github.io/pyrox/exact-gp-regression/)
-- [Markov GP with a Kalman filter](https://jejjohnson.github.io/pyrox/markov-gp-kalman/)
-- [Latent GP classification](https://jejjohnson.github.io/pyrox/latent-gp-classification/)
+- [The dense GP solve: posterior and evidence](https://jejjohnson.github.io/pyrox/dense-solve/)
+- [Markov GP with a Kalman filter](https://jejjohnson.github.io/pyrox/gp-stream/)
+- [GPs with other likelihoods: classes, counts, limits](https://jejjohnson.github.io/pyrox/gp-zoo/)
 - [INLA against NUTS](https://jejjohnson.github.io/pyrox/lgm-mcmc-inla/)
 - [Ensembles](https://jejjohnson.github.io/pyrox/ensemble-runner-tutorial/)
 - [Source code](https://github.com/jejjohnson/pyrox)

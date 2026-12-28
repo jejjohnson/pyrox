@@ -793,7 +793,7 @@ Start with Laplace. It is the only one here that has a hill, so it is the only o
 | [11.5](#gp-vi) | the mean slope and bend over the posterior itself, so that a bound is as high as possible |
 | [11.6](#gp-fast-sites) | any of these, with a fast regression |
 
-The old notebooks on [Laplace](../notebooks/advanced_gp_laplace.ipynb), [Gauss-Newton](../notebooks/advanced_gp_gauss_newton.ipynb), [quasi-Newton](../notebooks/advanced_gp_qn.ipynb) and [posterior linearisation](../notebooks/advanced_gp_pl.ipynb) show each strategy alone, on a small made-up example.
+The strategies can be swapped for one another: each has the same `fit(prior, likelihood, y)`, so you can try the next one without changing your model.
 
 (gp-laplace-reference)=
 ## Words and symbols

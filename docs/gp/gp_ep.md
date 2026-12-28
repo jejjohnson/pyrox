@@ -873,7 +873,7 @@ If you don't know, fit both. They cost seconds. If they agree, then use either, 
 | [11.5](#gp-vi) | the mean slope and bend over the posterior itself, so that a bound is as high as possible |
 | [11.6](#gp-fast-sites) | any of these, with a fast regression |
 
-An [older page](#gp-moment-sites) has the same sites for the rain gauges of the moment form. There $\tilde{y}_n$ is called $\tilde{\mu}_n$. The old notebook on [expectation propagation](../notebooks/advanced_gp_ep.ipynb) shows the strategy alone, with yes or no on a small made-up example.
+An [older page](#gp-moment-sites) has the same sites for the rain gauges of the moment form. There $\tilde{y}_n$ is called $\tilde{\mu}_n$.
 
 (gp-ep-reference)=
 ## Words and symbols

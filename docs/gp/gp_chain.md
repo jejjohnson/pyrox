@@ -709,7 +709,7 @@ There is one more way to break it, and it happens to careful people. The chain i
 |:--|:--|
 | One record in time, with gaps or with several instruments | this page |
 | The same, but readings keep coming in | a [Kalman filter](#gp-state-space), which is this page one day at a time |
-| Under a few thousand readings and any kernel | [the dense solve](../notebooks/exact_gp_regression.ipynb), it is simpler |
+| Under a few thousand readings and any kernel | [the dense solve](../notebooks/03_moment/00_dense_solve.ipynb), it is simpler |
 | Regions that touch each other, or a map | the same idea with more neighbours: [4.2](#gp-areas) for named regions, [4.3](#gp-spacetime), and [the walkthrough](#gp-precision) for a whole satellite scene |
 
 (gp-chain-end)=

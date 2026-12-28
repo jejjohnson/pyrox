@@ -17,7 +17,7 @@ You almost never measure a function at a point. A satellite pixel is an average 
 (gp-linear-problem)=
 ## The problem
 
-In [the exact solve](../notebooks/exact_gp_regression.ipynb) every reading was the function at one place, plus noise. This is what most tutorials assume, and it is what most instruments don't do.
+In [the exact solve](../notebooks/03_moment/00_dense_solve.ipynb) every reading was the function at one place, plus noise. This is what most tutorials assume, and it is what most instruments don't do.
 
 ### Running example: Warm water next to the ice
 
@@ -410,7 +410,7 @@ The temperature along the same line and its slope towards the east, both with tw
 
 There is one trap. Both components of the slope are Gaussian, but the **strength** of the front is the length of the vector, $\Vert \nabla f \Vert_2$, and a length is not linear. So its average is not the length of the average slope: where we know nothing, the average slope is zero, although the sea surely has some slope. To get the strength with an error bar, draw slopes from the posterior and take the length of each draw.
 
-Slopes can also be readings. This is how a drifting buoy, which feels the slope of the sea, corrects a map of its height. We don't repeat it here, since [the tutorial on the Kuroshio](#gp-many-physics) does it with real buoys and [the notebook on gradients](../notebooks/gp_derivatives.ipynb) with a small example.
+Slopes can also be readings. This is how a drifting buoy, which feels the slope of the sea, corrects a map of its height. We don't repeat it here, since [the tutorial on the Kuroshio](#gp-many-physics) does it with real buoys and [the notebook on gradients](../notebooks/03_moment/01_gp_derivatives.ipynb) with a small example.
 
 (gp-linear-step-5)=
 ### Step 5: Solve all of it at once
