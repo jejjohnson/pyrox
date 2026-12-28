@@ -345,6 +345,10 @@ project:
                   title: "17.1 Evidence, leave-one-out, and a clock in the ice"
                 - file: gp/gp_scores.md
                   title: "17.2 Scores, and the next El Niño"
+            - title: "18 · Decide"
+              children:
+                - file: gp/gp_bayes_opt.md
+                  title: "18.1 Bayesian optimisation: where did the sea floor jump?"
     - title: Neural networks
       children:
         - file: nn/neural-network-uncertainty.md
