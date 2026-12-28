@@ -28,13 +28,13 @@ members = [
 ]
 overrides = [
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.17" },
-    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&rev=gaussx-infer-v0.11.5" },
-    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&rev=gaussx-infer-v0.11.5" },
-    { name = "gaussx-sketch", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-sketch&rev=gaussx-infer-v0.11.5" },
+    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&rev=gaussx-linalg-v0.11.4" },
+    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&rev=gaussx-linalg-v0.11.4" },
+    { name = "gaussx-sketch", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-sketch&rev=gaussx-linalg-v0.11.4" },
     { name = "geonnax", git = "https://github.com/jejjohnson/geonnax.git?rev=v0.2.0" },
     { name = "geophysix", git = "https://github.com/jejjohnson/geophysix.git?rev=v0.0.12" },
     { name = "integrix", git = "https://github.com/jejjohnson/integrix.git?rev=v0.0.18" },
-    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?rev=v0.0.26" },
+    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?rev=v0.0.28" },
 ]
 
 [[package]]
@@ -902,7 +902,7 @@ dependencies = [
 [[package]]
 name = "gaussx-infer"
 version = "0.11.5"
-source = { git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&rev=gaussx-infer-v0.11.5#8033c9b0a04b57dcd624e8a93b514438f3bf6086" }
+source = { git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&rev=gaussx-linalg-v0.11.4#1b6f27e9d4afd4119b4046569e8b3050d4492e00" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
@@ -919,8 +919,8 @@ dependencies = [
 
 [[package]]
 name = "gaussx-linalg"
-version = "0.11.3"
-source = { git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&rev=gaussx-infer-v0.11.5#8033c9b0a04b57dcd624e8a93b514438f3bf6086" }
+version = "0.11.4"
+source = { git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&rev=gaussx-linalg-v0.11.4#1b6f27e9d4afd4119b4046569e8b3050d4492e00" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
@@ -937,7 +937,7 @@ dependencies = [
 [[package]]
 name = "gaussx-sketch"
 version = "0.10.1"
-source = { git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-sketch&rev=gaussx-infer-v0.11.5#8033c9b0a04b57dcd624e8a93b514438f3bf6086" }
+source = { git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-sketch&rev=gaussx-linalg-v0.11.4#1b6f27e9d4afd4119b4046569e8b3050d4492e00" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
@@ -1337,8 +1337,8 @@ wheels = [
 
 [[package]]
 name = "kernellib"
-version = "0.0.26"
-source = { git = "https://github.com/jejjohnson/kernellib.git?rev=v0.0.26#6e8b840a01e9343eef574b4f6df101befb81730c" }
+version = "0.0.28"
+source = { git = "https://github.com/jejjohnson/kernellib.git?rev=v0.0.28#a0914a062c8db7ccf34541209cf79adde93b4b2c" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
@@ -2662,8 +2662,8 @@ dependencies = [
 requires-dist = [
     { name = "einx", specifier = ">=0.4.3" },
     { name = "equinox", specifier = ">=0.13.8" },
-    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-infer-v0.11.5" },
-    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-infer-v0.11.5" },
+    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-linalg-v0.11.4" },
+    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-linalg-v0.11.4" },
     { name = "jax", specifier = ">=0.10.1" },
     { name = "jaxtyping", specifier = ">=0.2.36" },
     { name = "lineax", specifier = ">=0.1.1" },
@@ -2706,10 +2706,10 @@ requires-dist = [
     { name = "flowjax", specifier = ">=0.9" },
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.7" },
     { name = "gauss-flows", marker = "extra == 'flows'", git = "https://github.com/jejjohnson/gauss_flows.git?rev=v0.1.9" },
-    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-infer-v0.11.5" },
-    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-infer-v0.11.5" },
+    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-linalg-v0.11.4" },
+    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-linalg-v0.11.4" },
     { name = "integrix", git = "https://github.com/jejjohnson/integrix.git?tag=v0.0.18" },
-    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.26" },
+    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.28" },
     { name = "lineax", specifier = ">=0.1.1" },
     { name = "matplotlib", marker = "extra == 'colab'", specifier = ">=3.10.9" },
     { name = "optimistix", specifier = ">=0.1.0" },
@@ -2748,9 +2748,9 @@ requires-dist = [
     { name = "argminax", git = "https://github.com/jejjohnson/argminax.git?tag=v0.1.2" },
     { name = "einx", specifier = ">=0.4.3" },
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.7" },
-    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-infer-v0.11.5" },
-    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-infer-v0.11.5" },
-    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.26" },
+    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-linalg-v0.11.4" },
+    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-linalg-v0.11.4" },
+    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.28" },
     { name = "matfree", specifier = ">=0.6.0" },
     { name = "numpyro", specifier = ">=0.21" },
     { name = "optimistix", specifier = ">=0.1.0" },
@@ -2899,9 +2899,9 @@ requires-dist = [
     { name = "einx", specifier = ">=0.4.3" },
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.17" },
     { name = "gauss-flows-maps", git = "https://github.com/jejjohnson/gauss_flows.git?subdirectory=packages%2Fgauss-flows-maps&rev=gauss-flows-maps-v0.3.0" },
-    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-infer-v0.11.5" },
+    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-linalg-v0.11.4" },
     { name = "geonnax", git = "https://github.com/jejjohnson/geonnax.git?rev=v0.2.0" },
-    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.26" },
+    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.28" },
     { name = "lineax", specifier = ">=0.1.1" },
     { name = "matplotlib", marker = "extra == 'colab'", specifier = ">=3.10.9" },
     { name = "optax", marker = "extra == 'bnf'", specifier = ">=0.2.8" },
@@ -2953,8 +2953,8 @@ requires-dist = [
     { name = "filterax", marker = "extra == 'ensemble'", git = "https://github.com/jejjohnson/filterax?rev=v0.0.10" },
     { name = "flowjax", marker = "extra == 'flows'", specifier = ">=0.9" },
     { name = "gauss-flows", marker = "extra == 'flows'", git = "https://github.com/jejjohnson/gauss_flows.git?rev=v0.1.9" },
-    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-infer-v0.11.5" },
-    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-infer-v0.11.5" },
+    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-linalg-v0.11.4" },
+    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-linalg-v0.11.4" },
     { name = "lineax", specifier = ">=0.1.1" },
     { name = "numpyro", specifier = ">=0.21" },
     { name = "optimistix", specifier = ">=0.1.0" },

@@ -248,8 +248,10 @@ def test_float32_matrix_free_cavity_fit_stays_float32(name, variance) -> None:
     y = (X[:, 0] > 0.5).astype(jnp.float32)
     prior = GPPrior(RBF(), X, matrix_free=True)
     solver = gaussx_linalg.CGSolver(rtol=1e-5, atol=1e-5, max_steps=200)
+    # The default tol=1e-6 is a few float32 roundings of the sites: whether EP
+    # meets it depends on the draw of X (6 of 12 draws did).
     strategy = _CLASSES[name](
-        solver=solver, variance=variance, estimator="sbpv", num_probes=20
+        solver=solver, variance=variance, estimator="sbpv", num_probes=20, tol=1e-4
     )
     fit = strategy.fit(prior, BernoulliLikelihood(), y, key=jr.key(1))
     assert fit.q_mean.dtype == jnp.float32
