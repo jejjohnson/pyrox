@@ -78,6 +78,7 @@ WRITTEN = (
     "winds",
     "layers",
     "evidence",
+    "scores",
     "bayes_opt",
 )
 FORMS = sorted(

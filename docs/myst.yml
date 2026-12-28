@@ -343,6 +343,8 @@ project:
               children:
                 - file: gp/gp_evidence.md
                   title: "17.1 Evidence, leave-one-out, and a clock in the ice"
+                - file: gp/gp_scores.md
+                  title: "17.2 Scores, and the next El Niño"
             - title: "18 · Decide"
               children:
                 - file: gp/gp_bayes_opt.md
