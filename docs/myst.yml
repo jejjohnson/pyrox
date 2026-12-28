@@ -308,6 +308,8 @@ project:
                   title: "14.1 Predicting at uncertain inputs"
                 - file: gp/gp_lvm.md
                   title: "14.2 GP-LVM: when no input is known"
+                - file: gp/gp_uneven.md
+                  title: "14.3 Uneven noise: a heteroscedastic GP"
         - title: IV · Many functions, one covariance
           children:
             - file: gp/gp_many.md
