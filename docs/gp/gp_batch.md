@@ -280,6 +280,7 @@ The last one only works with shared settings. This is a reason to like them, but
 :::{dropdown} Code: one factor for each pattern
 
 ```python
+shared = table.sum(0).argmax()  # one pair of settings for all pixels, see Step 4
 patterns, which = np.unique(clear, axis=0, return_inverse=True)
 K = np.asarray(kernel(jnp.asarray(day), jnp.asarray(day), sizes[shared], memories[shared]))
 filled = np.empty_like(green)
