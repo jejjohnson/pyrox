@@ -1311,7 +1311,12 @@ class ExpectationPropagation(eqx.Module):
         # λₙ ← max(1 / σ̂ₙ² − 1 / σ²_cav,n, ε), and the matching information
         new_prec = jnp.reciprocal(tilted_var) - jnp.reciprocal(cav_var)
         new_prec = jnp.maximum(new_prec, self.precision_floor)
-        new_nat1 = tilted_mean / tilted_var - cav_mean / cav_var
+        # From the floored precision, so that the site stays centred on the tilted
+        # mean. With 1 / σ̂ₙ² here, a floored site keeps information that depends
+        # on where the scale has its zero (°C or K).
+        new_nat1 = (
+            tilted_mean * (new_prec + jnp.reciprocal(cav_var)) - cav_mean / cav_var
+        )
         nat1, nat2 = damped_natural_update(
             nat1, nat2, new_nat1, new_prec, lr=self.damping
         )

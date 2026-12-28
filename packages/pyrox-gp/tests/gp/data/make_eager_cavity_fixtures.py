@@ -11,6 +11,9 @@ naturals, the posterior marginals, ``log_marginal_approx``, ``n_iter`` and
 ``test_inference_nongauss_sites.py`` reads the same ``CASES``. The fixtures
 were made at pyrox ``062804c``, whose ``_inference_nongauss.py`` matches
 ``7d81421``, the commit #552 names, in both classes.
+
+The entries of EP with the Student-t likelihood were remade with the fix of #754,
+which moved every fit that has a site on the precision floor.
 """
 
 from __future__ import annotations

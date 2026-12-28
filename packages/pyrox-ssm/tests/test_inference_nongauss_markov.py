@@ -34,7 +34,12 @@ from pyrox_ssm import (
     PosteriorLinearizationMarkov,
 )
 from pyrox_ssm._inference_nongauss_markov import _prior_marginal_variance
-from ssm_reference import BernoulliLikelihood, matern_kernel, site_expectation
+from ssm_reference import (
+    BernoulliLikelihood,
+    StudentTLikelihood,
+    matern_kernel,
+    site_expectation,
+)
 
 
 def _make_bernoulli_timeseries(N: int = 16):
@@ -457,3 +462,27 @@ def test_ep_evidence_has_the_gradient_of_its_differences() -> None:
 def test_ep_rejects_an_unknown_evidence() -> None:
     with pytest.raises(ValueError, match="evidence must be"):
         ExpectationPropagationMarkov(evidence="cavity")
+
+
+def test_ep_does_not_depend_on_the_zero_of_the_scale() -> None:
+    """gh-754: readings and prior mean in °C or in K are the same problem.
+
+    The outlier 8 puts a Student-t site on the precision floor.
+    """
+    times = jnp.arange(4.0)
+    y = jnp.array([1.0, 1.4, 8.0, 0.9])
+    likelihood = StudentTLikelihood(df=4.0, scale=0.5)
+    strategy = ExpectationPropagationMarkov(max_iter=200)
+
+    def anomaly(zero):
+        prior = MarkovGPPrior(
+            MaternSDE(4.0, 3.0, order=1),
+            times,
+            mean_fn=lambda t: jnp.full(t.shape[:1], zero),
+        )
+        fit = strategy.fit(prior, likelihood, y + zero)
+        assert bool(fit.converged)
+        assert jnp.min(fit.site_nat2) <= 1.001 * strategy.precision_floor
+        return fit.q_mean - zero
+
+    np.testing.assert_allclose(anomaly(273.15), anomaly(0.0), atol=1e-4)
