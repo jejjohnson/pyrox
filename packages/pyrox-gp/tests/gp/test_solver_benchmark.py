@@ -1,8 +1,9 @@
 """Smoke tests of ``scripts/bench_gp_solvers.py`` at N = 50 (pyrox#562).
 
-The script writes the table that ``docs/notebooks/gp_solver_choices.ipynb``
-loads; these runs check that it still runs against the current API and
-that its rows mean what the page says they mean.
+The script writes the table that
+``docs/notebooks/08_products/00_gp_solver_choices.ipynb`` loads; these runs check
+that it still runs against the current API and that its rows mean what the page
+says they mean.
 """
 
 from __future__ import annotations

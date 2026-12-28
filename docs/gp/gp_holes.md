@@ -95,7 +95,7 @@ seen = jnp.asarray(seen)
 
 | Way | What it needs here | |
 |:--|:--|:--|
-| Forget the grid, and [solve for all readings](../notebooks/exact_gp_regression.ipynb) | a matrix of 54,406 × 54,406 numbers | 23.7 GB |
+| Forget the grid, and [solve for all readings](../notebooks/03_moment/00_dense_solve.ipynb) | a matrix of 54,406 × 54,406 numbers | 23.7 GB |
 | Keep the grid, and [patch each hole](#gp-grid-step-6) | 107,954 solves and a matrix of 107,954 × 107,954 numbers | 93 GB |
 | Keep only the complete part of the table | a day without a hole | there is none |
 
@@ -708,7 +708,7 @@ The clock instead of the count: the time for the weights on a smaller table (60 
 
 | Your data | Use |
 |:--|:--|
-| Less than about 5,000 readings, any shape | [the dense solve](../notebooks/exact_gp_regression.ipynb) |
+| Less than about 5,000 readings, any shape | [the dense solve](../notebooks/03_moment/00_dense_solve.ipynb) |
 | A complete table | [two eigendecompositions](#gp-grid) |
 | A table with a few hundred holes | the same, with [the patch](#gp-grid-step-6) |
 | A table with a lot of holes, below [the border](#gp-holes-eq-even) | this page |

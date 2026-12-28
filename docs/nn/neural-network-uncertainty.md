@@ -376,7 +376,7 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 **Under the hood.** [`last_layer_laplace`](xref:api#pyrox_nn.last_layer_laplace) fits a [`LastLayerLaplace`](xref:api#pyrox_nn.LastLayerLaplace) posterior over the parameter group a filter selects (the last layer, or every weight), and its `predict` is the linearised predictive. It builds on argminax, which holds the Gaussian at a minimum (`Laplace`, `gauss_newton` and `marginal_variance` in `argminax.curvature`) and the evidence search over the prior precision (`argminax.diagnose`). Drawing whole networks from the posterior, for the comparison in 4.3, needs a public sampler ([pyrox#649](https://github.com/jejjohnson/pyrox/issues/649)), and the Kronecker factors are not in the stack yet.
 
-**Read more.** argminax: [the Laplace approximation](https://jejjohnson.github.io/argminax/tutorials/#opt-ch7), on a methane column. pyrox: the [Laplace strategy for GPs](../notebooks/advanced_gp_laplace.ipynb).
+**Read more.** argminax: [the Laplace approximation](https://jejjohnson.github.io/argminax/tutorials/#opt-ch7), on a methane column. pyrox: [Laplace for a GP](#gp-laplace), on counts of seabirds.
 
 **Where it breaks.** Fit a 97-weight network to 40 days of rain and flow, put a Laplace Gaussian on every weight, and predict two ways. Pushing weight samples through the network gives 90% intervals 7.9 wide around a mean that is off by 1.1, because the average of the sampled networks no longer fits the data. Linearising the network around its fit gives intervals 0.53 wide that cover 89%, with a test NLL of −0.41 against 1.90: the Gaussian is fine, and reading it through the nonlinear network is what breaks.
 
@@ -597,7 +597,7 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 **Under the hood.** `geonnax.layers.SpectralNormalization` wraps a layer, [`RandomFeatureGaussianProcess`](xref:api#pyrox_nn.RandomFeatureGaussianProcess) and [`LaplaceRandomFeatureCovariance`](xref:api#pyrox_nn.LaplaceRandomFeatureCovariance) are the SNGP head, and pyrox-gp's sparse GPs with inducing features give the DUE head. [`RBFFourierFeatures`](xref:api#pyrox_nn.RBFFourierFeatures), [`ArcCosineFourierFeatures`](xref:api#pyrox_nn.ArcCosineFourierFeatures) and [`DeepVSSGP`](xref:api#pyrox_nn.DeepVSSGP) are the random-feature networks.
 
-**Read more.** pyrox: [random features as networks](../notebooks/rff_as_neural_networks.ipynb), [deep random features](../notebooks/deep_random_fourier_features.ipynb) and, for GPs, [the layers of a deep GP](#gp-layers). kernellib: [is a network already a kernel?](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch9).
+**Read more.** pyrox: [random features as networks](../notebooks/rff_as_neural_networks.ipynb), [fixed and learned random features](../notebooks/random_fourier_features.ipynb), [deep random features](../notebooks/deep_random_fourier_features.ipynb) and, for GPs, [the layers of a deep GP](#gp-layers). kernellib: [is a network already a kernel?](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch9).
 
 **Where it breaks.** Train a ReLU network to tell cloud from snow on two features, then ask it about pixels ten times farther out than any it saw. Its confidence rises with distance, from 0.961 at the edge of the data to 0.993. With spectral normalisation and an SNGP head the same pixels get 0.66, but almost all of that drop comes from the random-feature mean; the Laplace variance moves it by less than 0.01, so check which part of the head is doing the work.
 
@@ -606,7 +606,7 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 | 8.1 ★ | Why a network forgets distance | adjective | `SpectralNormalization` (structure) | cloud mask over snow | feature collapse, spectral normalisation | new |
 | 8.2 ★ | SNGP: a random-feature GP on top | noun | `RandomFeatureGaussianProcess` (model) | cloud mask over snow | random features, a Laplace covariance, mean-field logits | new |
 | 8.3 | An inducing-point GP on top: DUE | noun | `SparseGPPrior` (model) | cloud mask over snow | inducing points, a sparse GP head | new |
-| 8.4 | A network that is a GP | noun | `RBFFourierFeatures` (structure) | river flow | random features, deep random features, infinite width | rework, [random features as networks](../notebooks/rff_as_neural_networks.ipynb), [deep random features](../notebooks/deep_random_fourier_features.ipynb) |
+| 8.4 | A network that is a GP | noun | `RBFFourierFeatures` (structure) | river flow | random features, deep random features, infinite width | rework, [random features as networks](../notebooks/rff_as_neural_networks.ipynb), [fixed and learned random features](../notebooks/random_fourier_features.ipynb), [deep random features](../notebooks/deep_random_fourier_features.ipynb) |
 
 (bnn-part-8)=
 ## Part VIII · Use the doubt
@@ -810,6 +810,7 @@ The series takes over the notebooks below.
 | [Ensemble primitives](../notebooks/ensemble_primitives_tutorial.ipynb) | 1.1, 7.1 |
 | [EnsembleMAP and EnsembleVI](../notebooks/ensemble_runner_tutorial.ipynb) | 7.1, 7.2 |
 | [Random features as networks](../notebooks/rff_as_neural_networks.ipynb) | 8.4 |
+| [Fixed and learned random features](../notebooks/random_fourier_features.ipynb) | 8.4 |
 | [Deep random features](../notebooks/deep_random_fourier_features.ipynb) | 8.4 |
 | [SIREN](../notebooks/siren_inr.ipynb) | 10.1 |
 | [Conditional neural fields](../notebooks/conditioning.ipynb) | 10.3 |

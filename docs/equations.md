@@ -30,6 +30,11 @@ Symbols keep one meaning across the tutorials. Shapes use $N$ for the number of 
 | $\mu_\ell, s_\ell, s_\sigma$ | mean and standard deviation of $\log \ell$, and standard deviation of $\log \sigma$ | $\mathbb{R}$ | — |
 | $z_{0.99}$ | 99 % quantile of a standard normal, about 2.326 | $\mathbb{R}$ | — |
 | $\nu_0$ | average number of zero crossings per unit of distance | $\mathbb{R}_{\geq 0}$ | — |
+| $\vect{d}$ | error variance of each reading | $\mathbb{R}_{>0}^{N}$ | `sample` |
+| $\mat{A}$ | covariance of the readings, $\mat{K}_{XX} + \mathrm{diag}(\vect{d})$ | $\mathbb{R}^{N \times N}$ | `sample sample` |
+| $w_q, \ell_q, \nu_q$ | variance, memory and frequency of bump $q$ of a spectrum | $\mathbb{R}_{>0}$ | — |
+| $\vect{x}(t), \mat{F}, \mat{H}, \mat{P}_\infty$ | state of a Markov GP, its dynamics, the row that reads $f$ from it, and its long-run covariance | — | — |
+| $\mat{Y}, o_{n,k}$ | readings of a network of stations, and 1 where station $n$ reported on day $k$ | $\mathbb{R}^{N_\Omega \times N}$ | — |
 
 ## Draws, hyperparameters as random variables, and checking the prior
 
@@ -40,3 +45,92 @@ Symbols keep one meaning across the tutorials. Shapes use $N$ for the number of 
 | `eq-prior-mixture` | $p(\vect{f}) = \int \mathcal{N}(\vect{f} \mid \vect{m}, \mat{K}_{\gvect{\theta}}) p(\gvect{\theta}) \mathrm{d}\gvect{\theta}$ | [3. A prior from a range](notebooks/02_priors/00_kernel_to_prior.ipynb), [](#eq-prior-mixture) |
 | `eq-prior-kurtosis` | $\frac{\mathbb{E}[f(\vect{x})^4]}{\mathbb{E}[f(\vect{x})^2]^2} = 3 e^{4 s_\sigma^2}$ | [3. A prior from a range](notebooks/02_priors/00_kernel_to_prior.ipynb), [](#eq-prior-kurtosis) |
 | `eq-prior-crossings` | $\nu_0 = \frac{1}{\pi} \sqrt{\frac{-k''(0)}{k(0)}}$ | [4. Two numbers that check a prior](notebooks/02_priors/00_kernel_to_prior.ipynb), [](#eq-prior-crossings) |
+
+## The dense solve: posterior and evidence
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-dense-joint` | $\begin{bmatrix} \vect{y} \\ \vect{f}_* \end{bmatrix} \sim \mathcal{N}\left( \vect{0}, \begin{bmatrix} \mat{A} & \mat{K}_{X*} \\ \mat{K}_{*X} & \mat{K}_{**} \end{bmatrix} \right), \quad \mat{A} = \mat{K}_{XX} + \mathrm{diag}(\vect{d})$ | [1. One Gaussian, and part of it is known](notebooks/03_moment/00_dense_solve.ipynb), [](#eq-dense-joint) |
+| `eq-dense-posterior` | $\vect{f}_* \mid \vect{y} \sim \mathcal{N}\left( \mat{K}_{*X} \mat{A}^{-1} \vect{y}, \mat{K}_{**} - \mat{K}_{*X} \mat{A}^{-1} \mat{K}_{X*} \right)$ | [1. One Gaussian, and part of it is known](notebooks/03_moment/00_dense_solve.ipynb), [](#eq-dense-posterior) |
+| `eq-dense-evidence` | $\log p(\vect{y} \mid \gvect{\theta}) = \underbrace{- \tfrac{1}{2} \vect{y}^\top \mat{A}^{-1} \vect{y}}_{\text{fit}} \underbrace{- \tfrac{1}{2} \log \det \mat{A}}_{\text{complexity}} - \tfrac{N}{2} \log 2 \pi$ | [2. The evidence: fit against complexity](notebooks/03_moment/00_dense_solve.ipynb), [](#eq-dense-evidence) |
+
+## Predicting and observing gradients
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-derivative-posterior` | $\mathbb{E}[\nabla f(x_*) \mid y] = \nabla m(x_*) + G(x_*)\,\alpha, \qquad \operatorname{Cov}[\nabla f(x_*) \mid y] = \nabla_x \nabla_{x'}^\top k(x_*, x_*) - G(x_*)\,\hat K^{-1} G(x_*)^\top$ | [Background](notebooks/03_moment/01_gp_derivatives.ipynb), [](#eq-derivative-posterior) |
+| `eq-derivative-variance-gradient` | $\nabla_x \sigma^2_*(x) = \big[\partial_1 k + \partial_2 k\big](x, x) - 2\,G(x)\,\hat K^{-1} k(X, x)$ | [Background](notebooks/03_moment/01_gp_derivatives.ipynb), [](#eq-derivative-variance-gradient) |
+| `eq-derivative-kernel` | $k_\partial([x, i], [x', j]) = \operatorname{cov}(\partial_i f(x), \partial_j f(x')) = \partial^{(1)}_i \partial^{(2)}_j k(x, x')$ | [3. Slopes as data](notebooks/03_moment/01_gp_derivatives.ipynb), [](#eq-derivative-kernel) |
+| `eq-derivative-geostrophy` | $u = -\frac{g}{f_0} \frac{\partial \eta}{\partial y}, \qquad v = \frac{g}{f_0} \frac{\partial \eta}{\partial x}$ | [4. Sea-surface height from drifter velocities](notebooks/03_moment/01_gp_derivatives.ipynb), [](#eq-derivative-geostrophy) |
+
+## Spectral mixtures: find the rhythms in a record and forecast with them
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-mixture-kernel` | $k(\tau) = \sum_{q=1}^{Q} w_q \exp\left( -\frac{\tau^2}{2 \ell_q^2} \right) \cos(2 \pi \nu_q \tau)$ | [1. A kernel made of bumps](notebooks/05_spectral/00_spectral_mixture.ipynb), [](#eq-mixture-kernel) |
+
+## Kernels with a short state: which one for which signal
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-sde-kernel` | $\mathrm{d}\vect{x}(t) = \mat{F} \vect{x}(t) \mathrm{d}t + \mat{L} \mathrm{d}\gvect{\beta}(t), \qquad f(t) = \mat{H} \vect{x}(t)$ | [Background](notebooks/06_state_space/00_markov_gp_sde_kernels.ipynb), [](#eq-sde-kernel) |
+| `eq-sde-autocovariance` | $k(\tau) = \mat{H} \exp(\mat{F} \tau) \mat{P}_\infty \mat{H}^\top \quad \text{for} \quad \tau \ge 0$ | [Background](notebooks/06_state_space/00_markov_gp_sde_kernels.ipynb), [](#eq-sde-autocovariance) |
+| `eq-sde-spectrum` | $S(\omega) = \mat{H} (i \omega \mat{I} - \mat{F})^{-1} \mat{L} \mat{Q}_c \mat{L}^\top (i \omega \mat{I} - \mat{F})^{-\mathsf{H}} \mat{H}^\top$ | [2. A kernel is a statement about a spectrum](notebooks/06_state_space/00_markov_gp_sde_kernels.ipynb), [](#eq-sde-spectrum) |
+
+## Daily means and 8-day composites: a GP observed through averages
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-ssm-window-average` | $y_n = \frac{1}{b_n - a_n} \int_{a_n}^{b_n} f(t)\, \mathrm{d}t + \varepsilon_n, \qquad \varepsilon_n \sim \mathcal{N}(0, \sigma_\varepsilon^2)$ | [Background](notebooks/06_state_space/01_markov_gp_window_averages.ipynb), [](#eq-ssm-window-average) |
+
+## Training through the filter: the best values, all of them, and what a record can tell you
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-ssm-train-evidence` | $\log p(\vect{y} \mid \gvect{\theta}) = \sum_{k=1}^{N} \log \mathcal{N}(y_k \mid \mat{H} \vect{x}_{k \mid k-1}, \mat{H} \mat{P}_{k \mid k-1} \mat{H}^\top + \sigma_\varepsilon^2)$ | [Background](notebooks/06_state_space/02_markov_gp_training.ipynb), [](#eq-ssm-train-evidence) |
+
+## Many sites, one model: what a short record gains from its neighbours
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-sites-record` | $y_{n,k} = c_n + \mu(t_{n,k}) + f_n(t_{n,k}) + \varepsilon_{n,k}$ | [Background](notebooks/06_state_space/03_ssm_hierarchical_sites.ipynb), [](#eq-sites-record) |
+| `eq-sites-season` | $\mu(t) = a \cos(\omega t) + b \sin(\omega t)$ | [Background](notebooks/06_state_space/03_ssm_hierarchical_sites.ipynb), [](#eq-sites-season) |
+| `eq-sites-anomaly` | $f_n \sim \mathcal{GP}(0, k_\text{Matérn-3/2}(t, t'; \sigma_{f,n}^2, \ell_n))$ | [Background](notebooks/06_state_space/03_ssm_hierarchical_sites.ipynb), [](#eq-sites-anomaly) |
+| `eq-sites-noise` | $\varepsilon_{n,k} \sim \mathcal{N}(0, \sigma_\varepsilon^2)$ | [Background](notebooks/06_state_space/03_ssm_hierarchical_sites.ipynb), [](#eq-sites-noise) |
+| `eq-sites-pooling` | $\gvect{\theta}_n \sim \mathcal{N}(\gvect{\mu}_\theta, \mathrm{diag}(\gvect{\tau}_\theta^2))$ | [Background](notebooks/06_state_space/03_ssm_hierarchical_sites.ipynb), [](#eq-sites-pooling) |
+| `eq-sites-noncentred` | $\gvect{\theta}_n = \gvect{\mu}_\theta + \gvect{\tau}_\theta \odot \vect{z}_n$ | [Background](notebooks/06_state_space/03_ssm_hierarchical_sites.ipynb), [](#eq-sites-noncentred) |
+| `eq-sites-standard` | $\vect{z}_n \sim \mathcal{N}(\vect{0}, \mat{I}_2)$ | [Background](notebooks/06_state_space/03_ssm_hierarchical_sites.ipynb), [](#eq-sites-standard) |
+| `eq-sites-offset` | $c_n + f_n \sim \mathcal{GP}(10, 10^2 + k_\text{Matérn-3/2}(t, t'; \sigma_{f,n}^2, \ell_n))$ | [Background](notebooks/06_state_space/03_ssm_hierarchical_sites.ipynb), [](#eq-sites-offset) |
+| `eq-sites-evidence` | $\log p(\mat{Y} \mid a, b, \gmat{\Theta}, \sigma_\varepsilon^2) = \sum_{n=1}^{N_\Omega} \sum_{k=1}^{N} o_{n,k} \log \mathcal{N}(y_{n,k}; 10 + \mu(t_{n,k}) + \mat{H} \gvect{\mu}_{x,n,k \mid k-1}, \mat{H} \gmat{\Sigma}_{x,n,k \mid k-1} \mat{H}^\top + \sigma_\varepsilon^2)$ | [Background](notebooks/06_state_space/03_ssm_hierarchical_sites.ipynb), [](#eq-sites-evidence) |
+| `eq-sites-mean` | $\mathbb{E}[c_n + \mu(t_*) + f_n(t_*) \mid \mat{Y}] \approx \bar{\mu}_{n,*} = \frac{1}{N_{\mathcal{E}}} \sum_{e \in \mathcal{E}} \mu_{n,*}^{(e)}$ | [6. Prediction at every station](notebooks/06_state_space/03_ssm_hierarchical_sites.ipynb), [](#eq-sites-mean) |
+| `eq-sites-variance` | $\mathbb{V}[c_n + \mu(t_*) + f_n(t_*) \mid \mat{Y}] \approx \frac{1}{N_{\mathcal{E}}} \sum_{e \in \mathcal{E}} (\sigma_{n,*}^{(e)})^2 + \frac{1}{N_{\mathcal{E}}} \sum_{e \in \mathcal{E}} (\mu_{n,*}^{(e)} - \bar{\mu}_{n,*})^2$ | [6. Prediction at every station](notebooks/06_state_space/03_ssm_hierarchical_sites.ipynb), [](#eq-sites-variance) |
+
+## Regional plus local: one signal shared by every station and one per station
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-shared-record` | $y_n(t) = g(t) + h_n(t) + \varepsilon_n(t)$ | [Background](notebooks/06_state_space/04_ssm_shared_plus_site.ipynb), [](#eq-shared-record) |
+| `eq-shared-regional` | $g \sim \mathcal{GP}(0, k_\text{Matérn-3/2}(t, t'; \sigma_g^2, \ell_g))$ | [Background](notebooks/06_state_space/04_ssm_shared_plus_site.ipynb), [](#eq-shared-regional) |
+| `eq-shared-local` | $h_n \sim \mathcal{GP}(0, k_\text{Matérn-3/2}(t, t'; \sigma_h^2, \ell_h))$ | [Background](notebooks/06_state_space/04_ssm_shared_plus_site.ipynb), [](#eq-shared-local) |
+| `eq-shared-noise` | $\varepsilon_n(t) \sim \mathcal{N}(0, \sigma_\varepsilon^2)$ | [Background](notebooks/06_state_space/04_ssm_shared_plus_site.ipynb), [](#eq-shared-noise) |
+| `eq-shared-state` | $\vect{x}_k = (\vect{x}_{g,k}, \vect{x}_{h,1,k}, \ldots, \vect{x}_{h,N_\Omega,k}) \in \mathbb{R}^{D_x}$ | [Background](notebooks/06_state_space/04_ssm_shared_plus_site.ipynb), [](#eq-shared-state) |
+| `eq-shared-transition` | $\mat{F}_k = \mathrm{blockdiag}(\mat{F}_{g,k}, \mat{F}_{h,1,k}, \ldots, \mat{F}_{h,N_\Omega,k})$ | [Background](notebooks/06_state_space/04_ssm_shared_plus_site.ipynb), [](#eq-shared-transition) |
+| `eq-shared-evidence` | $\log p(\mat{Y} \mid \gvect{\theta}) = \sum_{k=1}^{T} \log \mathcal{N}(\vect{y}_{\mathcal{O}_k}; \mat{H}_{\mathcal{O}_k} \gvect{\mu}_{x,k \mid k-1}, \mat{H}_{\mathcal{O}_k} \gmat{\Sigma}_{x,k \mid k-1} \mat{H}_{\mathcal{O}_k}^\top + \sigma_\varepsilon^2 \mat{I}_{N_{\mathcal{O}_k}})$ | [Background](notebooks/06_state_space/04_ssm_shared_plus_site.ipynb), [](#eq-shared-evidence) |
+| `eq-shared-regional-variance` | $\mathbb{V}[g(t_*) \mid \mat{Y}; \gvect{\theta}^{(e)}] = \vect{h}_g^\top \gmat{\Sigma}_{x,* \mid T} \vect{h}_g$ | [6. Decomposition and prediction at every station](notebooks/06_state_space/04_ssm_shared_plus_site.ipynb), [](#eq-shared-regional-variance) |
+| `eq-shared-local-variance` | $\mathbb{V}[h_n(t_*) \mid \mat{Y}; \gvect{\theta}^{(e)}] = \vect{h}_{h,n}^\top \gmat{\Sigma}_{x,* \mid T} \vect{h}_{h,n}$ | [6. Decomposition and prediction at every station](notebooks/06_state_space/04_ssm_shared_plus_site.ipynb), [](#eq-shared-local-variance) |
+| `eq-shared-sum-variance` | $\mathbb{V}[g(t_*) + h_n(t_*) \mid \mat{Y}; \gvect{\theta}^{(e)}] = \vect{h}_n^\top \gmat{\Sigma}_{x,* \mid T} \vect{h}_n$ | [6. Decomposition and prediction at every station](notebooks/06_state_space/04_ssm_shared_plus_site.ipynb), [](#eq-shared-sum-variance) |
+
+## Choosing the solver, the preconditioner and the log-determinant
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-solver-system` | $\mat{A} = \mat{K}_{XX} + \mathrm{diag}(\vect{d}) \in \mathbb{R}^{N \times N}$ | [1. The three choices](notebooks/08_products/00_gp_solver_choices.ipynb), [](#eq-solver-system) |
+| `eq-solver-evidence` | $\log p(\vect{y}) = -\tfrac12 \vect{r}^\top \mat{A}^{-1} \vect{r} - \tfrac12 \log \det \mat{A} - \tfrac{N}{2} \log 2 \pi$ | [1. The three choices](notebooks/08_products/00_gp_solver_choices.ipynb), [](#eq-solver-evidence) |
+| `eq-solver-slq` | $\log \det \mat{A} \approx \frac{1}{N_\text{probe}} \sum_{i=1}^{N_\text{probe}} \Vert \vect{z}^{(i)} \Vert_2^2 \, \vect{e}_1^\top \log(\mat{T}^{(i)}) \vect{e}_1$ | [1. The three choices](notebooks/08_products/00_gp_solver_choices.ipynb), [](#eq-solver-slq) |
+| `eq-solver-effective-dimension` | $d_\text{eff} = \mathrm{tr}\big(\mat{K}_{XX} \mat{A}^{-1}\big) \in [0, N]$ | [The saved results](notebooks/08_products/00_gp_solver_choices.ipynb), [](#eq-solver-effective-dimension) |
+
+## MCMC with INLA: a parameter outside the latent Gaussian model
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-inla-decay` | $y_i \sim \mathrm{Poisson}(e^{\eta_i}), \quad \eta_i = \beta_0 + \beta_1 e^{-d_i / \phi} + u_{g(i)}, \quad u_g \sim \mathcal{N}(0, \tau^{-1})$ | [Background](notebooks/11_sites/00_lgm_mcmc_inla.ipynb), [](#eq-inla-decay) |

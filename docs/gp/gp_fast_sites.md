@@ -699,7 +699,7 @@ Six pages, and it was always the same two moves. Choose sites, do a regression. 
 
 If you don't want to think about it: take EP for yes or no and Laplace for counts, half steps, the form that fits your inputs, and compare with a few exact draws on a small part. **Then hide whole pieces and see if you beat something simple.** On six pages a simple rival came close every time, and once in a while it won.
 
-The older notebooks go further in some directions. [MCMC with INLA](../notebooks/lgm_mcmc_inla.ipynb) shows what to do if a parameter is outside of the Gaussian part. [Non-Gaussian inference in a Markov GP](../notebooks/ssm/markov_gp_nongauss.ipynb) has four ways to choose the sites next to each other for three likelihoods. And [wet and dry days](../notebooks/ssm/ssm_nongauss.ipynb) samples the settings with NUTS around the smoother.
+Two pages go further. [MCMC with INLA](../notebooks/11_sites/00_lgm_mcmc_inla.ipynb) shows what to do if a parameter is outside of the Gaussian part, such as the distance over which a river fades. And the [state-space walkthrough](#gp-state-space-sites) compares the ways to choose the sites on one record.
 
 (gp-fast-sites-reference)=
 ## Words and symbols

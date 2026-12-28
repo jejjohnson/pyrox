@@ -379,7 +379,7 @@ The geonnax row lists 14 of the 31 deterministic names re-exported from geonnax;
 |---|---|---|
 | 1 | [SIREN](https://jejjohnson.github.io/pyrox/siren-inr/) | `SIREN` against a ReLU network in 1-D and 2-D, then `BayesianSIREN` with a calibrated prior and an ensemble of MAP fits |
 | 2 | [A prior made of waves](https://jejjohnson.github.io/pyrox/gp-features/) | random and fixed waves against the exact kernel, on a week of air pressure, and which layer draws which waves |
-| 3 | [Spectral kernel models](https://jejjohnson.github.io/pyrox/spectral-kernel-models/) | RBF, Matérn, Laplace and arc-cosine features as priors for Earth-system fields |
+| 3 | [Fixed and learned random features](https://jejjohnson.github.io/pyrox/random-fourier-features/) | RFF, SSGP and VSSGP: when to learn the frequencies |
 | 4 | [Random features as neural networks](https://jejjohnson.github.io/pyrox/rff-as-neural-networks/) | random features fixed, learned and in an ensemble |
 | 5 | [Deep random feature expansions](https://jejjohnson.github.io/pyrox/deep-random-fourier-features/) | stacked spectral GPs with `DeepVSSGP` |
 | 6 | [Conditional neural fields](https://jejjohnson.github.io/pyrox/conditioning/) | FiLM, hypernetworks and conditioned random-feature networks |

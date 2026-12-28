@@ -606,7 +606,7 @@ The precision is then still sparse, block by block, but it is no longer a produc
 |:--|:--|
 | Scattered in space and time, up to a few thousand nodes per map | this page |
 | A complete table | [3.3](#gp-grid), it is much cheaper |
-| Under about 5,000 readings, any shape | [the dense solve](../notebooks/exact_gp_regression.ipynb), with a product of two kernels |
+| Under about 5,000 readings, any shape | [the dense solve](../notebooks/03_moment/00_dense_solve.ipynb), with a product of two kernels |
 | Yes or no, or counts, instead of heights | this page, with a Laplace step inside ([precision form](#gp-precision-other)) |
 | Readings that keep coming in | a Kalman filter over the map ([6.3](#gp-coast)) |
 | Areas instead of a lattice | the same product, with the neighbours of 4.2 in [chapter 4](#gp-ch4) |

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 r"""Benchmark the solver, preconditioner and log-determinant choices of an exact GP.
 
-The measurements behind ``docs/notebooks/gp_solver_choices.ipynb`` (pyrox#562).
+The measurements behind
+``docs/notebooks/08_products/00_gp_solver_choices.ipynb`` (pyrox#562).
 Each row of the output CSV is one (likelihood, kernel, $N$, configuration):
 a Matérn-3/2 GP on $N$ inputs drawn uniformly on the unit square, with a
 Gaussian likelihood (the collapsed evidence ``GPPrior.log_marginal``) or a
@@ -49,7 +50,7 @@ keeps the rows already in ``out`` and runs the rest):
 Usage (one process, four cores; about 45 minutes on the reference VM):
 
     taskset -c 0-3 uv run --group docs python scripts/bench_gp_solvers.py \
-        --out docs/notebooks/gp_solver_choices.csv
+        --out docs/notebooks/08_products/gp_solver_choices.csv
 """
 
 from __future__ import annotations
@@ -459,7 +460,7 @@ app = cyclopts.App(help=__doc__.splitlines()[0], result_action="return_value")
 @app.default
 def main(
     *,
-    out: Path = Path("docs/notebooks/gp_solver_choices.csv"),
+    out: Path = Path("docs/notebooks/08_products/gp_solver_choices.csv"),
     sizes: tuple[int, ...] = (500, 2000, 8000),
     likelihoods: tuple[str, ...] = ("gaussian", "bernoulli"),
     kernels: tuple[str, ...] = ("smooth", "rough"),

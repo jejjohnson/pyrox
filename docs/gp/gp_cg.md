@@ -562,7 +562,7 @@ So for the score, it is better to spend the time on the preparation than on the 
 :::{admonition} Tip: keep the probes fixed
 :class: tip dropdown
 
-If we draw new probes for every setting, the score jumps up and down between two settings that are almost the same, and an optimizer gets lost. With the same probes for all settings (the same `seed`), it is a smooth function that is shifted by some nats. This shift is almost the same for neighbouring settings, so the top of the hill hardly moves. The notebook on [choosing the solver](../notebooks/gp_solver_choices.ipynb) shows both curves.
+If we draw new probes for every setting, the score jumps up and down between two settings that are almost the same, and an optimizer gets lost. With the same probes for all settings (the same `seed`), it is a smooth function that is shifted by some nats. This shift is almost the same for neighbouring settings, so the top of the hill hardly moves. The notebook on [choosing the solver](../notebooks/08_products/00_gp_solver_choices.ipynb) shows both curves.
 :::
 
 :::{dropdown} Code: the score
@@ -754,7 +754,7 @@ So if you want a map of a year with many ships, cut the record and use the dense
 Counted, not timed, with $R = 1{,}600$ and about 50 operations for one entry of the kernel (a rough count). The dotted lines are our two problems.
 ::::
 
-Two different things happen when $N$ grows. The **memory** decides if we can do it at all: a table of 45,000 readings fills 16 GB. The **work** decides if we want to: $N^3 / 3$ against $50 j N^2$, so the products win from $N \approx 150 j$ on, which is about 10,000 readings for 60 steps. This fits to what the [solver notebook](../notebooks/gp_solver_choices.ipynb) measured, where the dense solve was the fastest at all sizes up to 8,000.
+Two different things happen when $N$ grows. The **memory** decides if we can do it at all: a table of 45,000 readings fills 16 GB. The **work** decides if we want to: $N^3 / 3$ against $50 j N^2$, so the products win from $N \approx 150 j$ on, which is about 10,000 readings for 60 steps. This fits to what the [solver notebook](../notebooks/08_products/00_gp_solver_choices.ipynb) measured, where the dense solve was the fastest at all sizes up to 8,000.
 
 | With pyrox, on four cores | 10,000 readings, $R = 1{,}600$ | All 55,456 readings |
 |:--|--:|--:|

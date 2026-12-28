@@ -859,7 +859,7 @@ All the other pages take a likelihood from this one and ask how to get the poste
 | [11.5](#gp-vi) | chooses them so that a bound is as high as possible: variational inference |
 | [11.6](#gp-fast-sites) | puts the sites into the fast forms, a sparse precision or a Kalman smoother |
 
-An executed notebook with classification in one dimension and three ways to write the model in pyrox is [here](../notebooks/latent_gp_classification.ipynb).
+Three ways to write such a model in pyrox are in [13.1](#gp-three-ways).
 
 (gp-zoo-reference)=
 ## Words and symbols

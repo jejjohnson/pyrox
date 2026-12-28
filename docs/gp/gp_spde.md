@@ -402,7 +402,7 @@ def field(reach, size):
     return gi.GaussianMRF(zero, precision(reach, size), solver=exact)
 ```
 
-In a model with `inla()` you don't write this yourself. The component `SPDE(mesh=(nodes, triangles))` of pyrox-lgm builds the same matrix, and the notebook on [MCMC with INLA](../notebooks/lgm_mcmc_inla.ipynb) uses it on a grid.
+In a model with `inla()` you don't write this yourself. The component `SPDE(mesh=(nodes, triangles))` of pyrox-lgm builds the same matrix. If one of your parameters is outside of the Gaussian part, see [MCMC with INLA](../notebooks/11_sites/00_lgm_mcmc_inla.ipynb).
 :::
 
 (gp-spde-step-3)=
