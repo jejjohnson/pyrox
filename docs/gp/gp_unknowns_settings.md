@@ -99,7 +99,7 @@ $$
 p(f_* \mid \vect{y}) = \int p(f_* \mid \vect{y}, \gvect{\theta}) p(\gvect{\theta} \mid \vect{y}) \mathrm{d}\gvect{\theta}
 $$
 
-where $f_*$ is the temperature at a place of the map. This integral has no closed form, but there are only three numbers in $\gvect{\theta}$, so NUTS gives us draws from $p(\gvect{\theta} \mid \vect{y})$ in a few seconds ([Chapter 13](#gp-ch13) has the details). Each draw makes one map with mean $\mu_*^{(s)}$ and variance $v_*^{(s)}$, and the average over the $S$ draws is
+where $f_*$ is the temperature at a place of the map. This integral has no closed form, but there are only three numbers in $\gvect{\theta}$, so NUTS gives us draws from $p(\gvect{\theta} \mid \vect{y})$ in a few seconds ([Chapter 13](#gp-three-ways) has the details). Each draw makes one map with mean $\mu_*^{(s)}$ and variance $v_*^{(s)}$, and the average over the $S$ draws is
 
 $$
 \mu_* = \frac{1}{S} \sum_{s=1}^{S} \mu_*^{(s)}

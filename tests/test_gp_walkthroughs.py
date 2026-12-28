@@ -66,6 +66,7 @@ WRITTEN = (
     "fast_priors",
     "ridge",
     "tops",
+    "groups",
     "svgp",
     "inducing_states",
 )
