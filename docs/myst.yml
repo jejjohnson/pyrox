@@ -335,6 +335,12 @@ project:
               children:
                 - file: notebooks/deep_random_fourier_features.ipynb
                   title: "16.1 Deep random features"
+        - title: V · Put it to work
+          children:
+            - title: "17 · Check"
+              children:
+                - file: gp/gp_evidence.md
+                  title: "17.1 Evidence, leave-one-out, and a clock in the ice"
     - title: Neural networks
       children:
         - file: nn/neural-network-uncertainty.md
