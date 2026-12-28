@@ -1357,7 +1357,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 <!-- upstream -->
 
-Listed at gaussx-linalg 0.11.3, gaussx-infer 0.11.5, kernellib 0.0.26, geonnax 0.2.0, functax 0.0.17.
+Listed at gaussx-linalg 0.11.4, gaussx-infer 0.11.5, kernellib 0.0.28, geonnax 0.2.0, functax 0.0.17.
 
 ## Upstream: `gaussx-linalg`
 
@@ -1865,6 +1865,7 @@ Kernels (`AbstractKernel`, stationary and dot-product families), kernel operator
 | `LatitudeScaled` | class | Amplitude modulation by latitude, $k(x, y) = s(\phi_x)\,s(\phi_y)\,k_0(x, y)$. |
 | `LegendreLatitudeFn` | class | A function of latitude, $f(\phi) = \sum_{j=0}^{J-1} w_j\,P_j(\sin\phi)$. |
 | `Linear` | class | Linear kernel, ``k(x, x') = sigma^2 x^T x' + b``. |
+| `LinearModelKernel` | class | The covariance that a linear model and random pushes give a field. |
 | `LinearTransform` | class | A stationary kernel of a linearly transformed lag. |
 | `LocalityPreservingProjections` | class | Locality preserving projections (He & Niyogi, 2003). |
 | `Matern` | class | Matern kernel with closed-form ``nu in {0.5, 1.5, 2.5}``. |
