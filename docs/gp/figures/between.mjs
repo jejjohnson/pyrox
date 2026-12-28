@@ -109,7 +109,7 @@ function through(box, alt) {
     let s = F.s + rows(F, W, TICKS); for (const { m, v, w } of L) s += line(path(GR.map((g) => F.X(w * bell(g, m, v))), GR.map(F.Y)), "f3", 0.9, 'opacity="0.6"'); return [H, s + line(path(V.map(F.X), GR.map(F.Y)), "ink", 2.4)];
   });
   const go = () => { mid.put(); sd.put(); p.redraw(); q.redraw(); }; mid.input.oninput = sd.input.oninput = go; key(box, [["f4", "the second layer"], ["muted", "what the first layer says", "band"], ["f3", "a way through"], ["ink", "all ways together"]]);
-  choose(box, [["samples", "8 random draws"], ["points", "8 learned sigma points"]], way, (k) => { way = k; again.disabled = k === "points"; go(); }); const g = make("div", box, "tools"), again = button(g, "Draw again", () => { seed++; go(); }); again.disabled = false; go();
+  const pick = choose(box, [["samples", "8 random draws"], ["points", "8 learned sigma points"]], way, (k) => { way = k; again.disabled = k === "points"; go(); }); const g = make("div", box, "tools"), again = button(g, "Draw again", () => { seed++; go(); }); pick();
 }
 
 // ---- the average of the logs against the log of the average (live)
