@@ -383,18 +383,24 @@ A missing reading is wrong by 0.82 ‰, and this is mostly noise. A piece of 1,0
 This continues with the red noise from above.
 
 ```python
-P = jnp.linalg.inv(A)
+import gaussx_linalg as gl
 
 
-def piece(first, length):
-    """Error and variance of the readings first, first + 1, … from all others."""
-    i = jnp.arange(first, first + length)
-    C = jnp.linalg.inv(P[i][:, i])
-    return C @ (P @ y)[i], jnp.diag(C)
+def spd(A):
+    return lx.MatrixLinearOperator(A, lx.positive_semidefinite_tag)
+
+
+P = gl.solve_columns(spd(A), jnp.eye(len(y)))  # A⁻¹
+
+
+def piece(i):
+    """Error and variance of the readings i from all others."""
+    block = spd(P[i][:, i])
+    return gl.solve(block, (P @ y)[i]), gl.diag_inv(block, method="cholesky")
 
 
 for length in (1, 10, 50):
-    off, var = (jnp.concatenate(p) for p in zip(*[piece(k, length) for k in range(0, len(y), length)]))
+    off, var = jax.vmap(piece)(jnp.arange(len(y)).reshape(-1, length))  # all pieces at once
     print(f"{20 * length:4d} years missing: wrong by {jnp.sqrt(jnp.mean(off**2)):.2f} per mille, expected {jnp.sqrt(jnp.mean(var)):.2f}")
 ```
 :::
