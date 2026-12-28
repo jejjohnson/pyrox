@@ -570,7 +570,7 @@ Computed in your browser, for 1.25 km² and 40 nodes. Start with 1 bird and go u
 
 The nodes stand on the cavity, which is wide, because the neighbours didn't expect 600 gulls. But a count of 600 is a very precise reading, so the tilted distribution is a needle, and it fits between two nodes. Then one node gets all the weight. The rule says "the variance is almost zero", the site gets a precision that is a million times too high, and one round later a cavity has a negative variance.
 
-So the check is simple: **if one node has almost all of the weight, the rule is too coarse.** More nodes help only slowly, because their distance falls with $1 / \sqrt{Q}$. It is better to put them on the tilted distribution and not on the cavity. We used a fine grid, and then all 7 surveys settle in 36 to 39 rounds. Their worst transect is 0.05 to 0.13 away from the exact mean, and with Laplace it is 0.27 to 0.42. pyrox doesn't do this yet, there is [an issue](https://github.com/jejjohnson/pyrox/issues/735).
+So the check is simple: **if one node has almost all of the weight, the rule is too coarse.** More nodes help only slowly, because their distance falls with $1 / \sqrt{Q}$. It is better to put them on the tilted distribution and not on the cavity. We used a fine grid, and then all 7 surveys settle in 36 to 39 rounds. Their worst transect is 0.05 to 0.13 away from the exact mean, and with Laplace it is 0.27 to 0.42. pyrox does this too: it looks for the peak of each tilted distribution and puts a second set of nodes there. In `gaussx_infer.ep_tilted_moments` this is `adaptive=True`.
 
 :::{dropdown} Code: a needle between two nodes
 
@@ -583,7 +583,7 @@ share = jax.nn.softmax(flock(f) - 0.5 * ((f + 0.43) / 1.63) ** 2)
 width = jnp.sqrt((share * (f - share @ f) ** 2).sum())
 ```
 
-The rule says $2 \cdot 10^{-8}$ for the width, and the truth is 0.039.
+The rule says $2 \cdot 10^{-8}$ for the width, and the truth is 0.039. With `adaptive=True` it says 0.039 as well.
 :::
 
 (gp-ep-step-6)=
@@ -593,7 +593,7 @@ Uses [Eq. %s](#gp-ep-eq-site).
 
 Can $\lambda_n$ be negative? [Eq. %s](#gp-ep-eq-site) says yes, if $h > 0$, so if the tilted distribution is *wider* than the cavity. The reading was a surprise, and now we know less than before. For our reports this can't happen, but for readings that can be wrong it does. So we go back to the 372 ships of [11.3](#gp-laplace-step-4), which measured the sea temperature with Student-t noise. Some of them are far away from the map, one by 68 °C.
 
-Many programs don't allow this. They keep $\lambda_n$ above a tiny positive floor, because they take its square root. The information $\lambda_n \tilde{y}_n$ stays as it is. pyrox does this too. It sounds harmless, because $\lambda_n$ was almost zero anyway. Is it?
+Many programs don't allow this. They keep $\lambda_n$ above a tiny positive floor, because they take its square root. The information $\lambda_n \tilde{y}_n$ stays as it is. pyrox did this too when we wrote this page. It sounds harmless, because $\lambda_n$ was almost zero anyway. Is it?
 
 ::::{figure}
 :label: fig-gp-ep-signed
@@ -612,18 +612,27 @@ Computed, against exact draws. Change to "negative precisions allowed" and look 
 
 | 372 ships with Student-t noise | Sites at the floor, or negative | Map off by | At worst | Error bar, exact is 1 | Evidence |
 |:--|--:|--:|--:|:--|--:|
-| EP with a floor, as in pyrox | 36 | 0.24 °C | 1.24 °C | 0.93 to 1.05 | −869.2 |
+| EP with a floor, the information stays | 36 | 0.24 °C | 1.24 °C | 0.93 to 1.05 | −869.2 |
 | EP, a ship at the floor loses its reading | 37 | 0.36 °C | 1.86 °C | 0.92 to 1.08 | −870.8 |
 | Laplace, true curvature | 37 | 0.025 °C | 0.11 °C | 0.95 to 1.03 | −868.2 |
+| EP with a floor, the information is matched again, as in pyrox | 33 | 0.007 °C | 0.02 °C | 0.94 to 1.02 | −867.7 |
 | **EP, negative allowed** | 33 | **0.006 °C** | **0.02 °C** | 0.98 to 1.02 | **−867.7** |
 
-**With negative precisions EP is almost exact, and with a floor it is much worse than Laplace.** And the floor doesn't tell you: it settles nicely, after the same number of rounds.
+**With negative precisions EP is almost exact, and with a floor that leaves the information as it is, it is much worse than Laplace.** And the floor doesn't tell you: it settles nicely, after the same number of rounds.
 
-Look at the right side of the figure again. With the floor the map is too *cold*, almost everywhere. Why? At the place $f$, a site pulls with $\lambda_n \tilde{y}_n - \lambda_n f$. If we change $\lambda_n$ by $\delta$ and leave the information as it is, then the pull changes by $-\delta f$. So the error is proportional to $f$ itself, which is about 7 °C here. But 7 °C is only a number on a scale. **In kelvin, the same ships with the same model give a map that is 84 °C off,** and `converged` is false. If we subtract the mean first, the error is 0.24 °C at most. So if your program has a floor, subtract the mean of the prior from your readings.
+Look at the right side of the figure again. With the floor the map is too *cold*, almost everywhere. Why? At the place $f$, a site pulls with $\lambda_n \tilde{y}_n - \lambda_n f$. If we change $\lambda_n$ by $\delta$ and leave the information as it is, then the pull changes by $-\delta f$. So the error is proportional to $f$ itself, which is about 7 °C here. But 7 °C is only a number on a scale. **In kelvin, the same ships with the same model give a map that is 84 °C off,** and `converged` is false. If we subtract the mean first, the error is 0.24 °C at most. So if your program has such a floor, subtract the mean of the prior from your readings.
 
 To drop the reading instead is no solution. The error is then largest around the ships that are 4 to 8 °C off, because these are not so wrong that one can ignore them. Student-t noise says "I half believe you", and an empty site can't say this.
 
-We need two changes. The regression may not take a root of $\gmat{\Lambda}$. With $\mat{B} = \mat{I} + \mat{L}^\top \gmat{\Lambda} \mat{L}$ from the code of Step 3 it is
+A better repair is to calculate the information *after* the cut. The site has two numbers, and the floor takes one of them away. With the other one we can still match the mean $\hat{m}_n$ of the tilted distribution:
+
+$$
+\lambda_n \tilde{y}_n = \hat{m}_n \left( \lambda_n + \frac{1}{v_n^c} \right) - \frac{m_n^c}{v_n^c}
+$$ (gp-ep-eq-floor)
+
+Now a shift of the scale shifts the map by the same amount, so °C and kelvin give the same answer. Only the width of such a ship is wrong, and that matters little: the map is 0.02 °C off at worst. pyrox does it like this today.
+
+To get the widths right too, we need two changes. The regression may not take a root of $\gmat{\Lambda}$. With $\mat{B} = \mat{I} + \mat{L}^\top \gmat{\Lambda} \mat{L}$ from the code of Step 3 it is
 
 $$
 \mat{S} = \mat{L} \mat{B}^{-1} \mat{L}^\top, \qquad \vect{m} = \gvect{\mu} + \mat{S} \left( \gmat{\Lambda} \tilde{\vect{y}} - \gmat{\Lambda} \gvect{\mu} \right)
@@ -631,7 +640,7 @@ $$ (gp-ep-eq-signed)
 
 and $\mat{B}$ is positive exactly if the whole Gaussian is a proper one, whatever the sign of single $\lambda_n$. And a step can now go too far. So we check after each round that $\mat{B}$ has a Cholesky factor and that all cavities are positive, and halve the step if not. For the ships this was never needed. With outliers that agree with each other it can be, and then EP may not settle at all [@jylanki2011].
 
-The option to switch the floor off in pyrox is [an issue](https://github.com/jejjohnson/pyrox/issues/736), so until then take Laplace for Student-t noise, or the code below.
+The option to switch the floor off in pyrox is [an issue](https://github.com/jejjohnson/pyrox/issues/736). Until then the code below does it.
 
 :::{dropdown} Code: EP with negative precisions
 
@@ -700,26 +709,15 @@ for least in (1e-6, -jnp.inf):
 negative = (sites[1] < 0).sum()  # 33
 between_them = abs(maps[1e-6] - maps[-jnp.inf]).max()  # 1.2 °C
 
-# today (pyrox-gp): the one with the floor
-warm_prior = pg.GPPrior(
-    warm, scaled, mean_fn=lambda x: LEVEL * jnp.ones(len(x)), jitter=1e-4
-)
-rule = pg.ExpectationPropagation(
-    integrator=gi.GaussHermiteIntegrator(order=60), max_iter=200
-)
+# today (pyrox-gp): a floor, and the information is matched again
+rule = pg.ExpectationPropagation(max_iter=200)
 ships = pg.StudentTLikelihood(df=NU, scale=SCALE_T)
-floored = warm_prior.condition_nongauss(ships, sst, strategy=rule)
-assert abs(floored.q_mean - maps[1e-6]).max() < 0.05
-
-# the same ships in kelvin: the floor now does much more harm
-kelvin = pg.GPPrior(
-    warm, scaled, mean_fn=lambda x: (LEVEL + 273.15) * jnp.ones(len(x)), jitter=1e-4
-)
-in_kelvin = kelvin.condition_nongauss(ships, sst + 273.15, strategy=rule)
-far_off = abs(in_kelvin.q_mean - 273.15 - maps[-jnp.inf]).max()  # 84 °C
-centred = pg.GPPrior(warm, scaled, jitter=1e-4)
-at_zero = centred.condition_nongauss(ships, sst - LEVEL, strategy=rule)
-less_off = abs(at_zero.q_mean + LEVEL - maps[-jnp.inf]).max()  # 0.24 °C
+for zero in (0.0, 273.15):  # °C and kelvin
+    warm_prior = pg.GPPrior(
+        warm, scaled, mean_fn=lambda x, z=zero: (LEVEL + z) * jnp.ones(len(x)), jitter=1e-4
+    )
+    q = warm_prior.condition_nongauss(ships, sst + zero, strategy=rule)
+    off = abs(q.q_mean - zero - maps[-jnp.inf]).max()  # 0.01 °C, both times
 ```
 :::
 
@@ -858,7 +856,7 @@ The search for the settings repeats the fit, but each one can start at the sites
 | limits, intervals, yes or no, up to some thousand | **EP** | `ExpectationPropagation(max_iter=200, evidence="ep")` |
 | the same, and you need the settings | EP's evidence, [not that of Laplace](#gp-ep-step-4) | `log_marginal_approx` of this fit |
 | counts, and you need a total or a map | [Laplace](#gp-laplace-which) is enough | `LaplaceInference(damping=0.5, max_iter=100)` |
-| outliers, Student-t | EP with negative precisions, or Laplace | the code of [Step 6](#gp-ep-step-6), or `LaplaceInference` |
+| outliers, Student-t | EP, or Laplace ([Step 6](#gp-ep-step-6)) | `ExpectationPropagation(max_iter=200)`, or `LaplaceInference` |
 | many thousand readings | [variational inference in 11.5](#gp-vi), in mini-batches | `ConjugateVI` |
 
 If you don't know, fit both. They cost seconds. If they agree, then use either, and if they don't, then EP is most likely the better one, and the difference shows you which readings have a long flat side.
