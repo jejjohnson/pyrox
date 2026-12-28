@@ -971,7 +971,9 @@ class ExpectationPropagationMarkov(eqx.Module):
         integrator: Rule for the tilted moments. Default
             ``gaussx_infer.GaussHermiteIntegrator(order=20)``. EP reads only its
             ``order``, for `gaussx_infer.ep_tilted_moments`, so any other rule
-            raises ``TypeError``.
+            raises ``TypeError``. The rule is placed twice, on the cavity and on
+            the peak of the tilted density (``adaptive=True`` there), so a
+            reading much more precise than its cavity is not missed.
         adjoint: How gradients pass through the loop. Default
             `markov_implicit_adjoint`; `LaplaceMarkovInference` sets out
             the trade-off against ``optimistix.RecursiveCheckpointAdjoint()``.
@@ -1029,7 +1031,11 @@ class ExpectationPropagationMarkov(eqx.Module):
             d_n: Float[Array, ""],
         ) -> tuple[Float[Array, ""], Float[Array, ""]]:
             return ep_tilted_moments(
-                lambda f: site_lik.log_density(f, d_n), m_n, v_n, order=order
+                lambda f: site_lik.log_density(f, d_n),
+                m_n,
+                v_n,
+                order=order,
+                adaptive=True,
             )
 
         tilted_mean, tilted_var = jax.vmap(_per_site_tilted)(
@@ -1101,7 +1107,10 @@ class ExpectationPropagationMarkov(eqx.Module):
         ) -> Float[Array, ""]:
             cavity = GaussianState(m_n[None], lx.DiagonalLinearOperator(v_n[None]))
             return moment_match(
-                lambda f: site_lik.log_density(f[0], d_n), cavity, self.integrator
+                lambda f: site_lik.log_density(f[0], d_n),
+                cavity,
+                self.integrator,
+                adaptive=True,
             ).log_Z
 
         # log Ẑₙ = log ∫ 𝒩(f; μ_cav,n, σ²_cav,n) p(yₙ ∣ f) df

@@ -12,8 +12,9 @@ naturals, the posterior marginals, ``log_marginal_approx``, ``n_iter`` and
 were made at pyrox ``062804c``, whose ``_inference_nongauss.py`` matches
 ``7d81421``, the commit #552 names, in both classes.
 
-The entries of EP with the Student-t likelihood were remade with the fix of #754,
-which moved every fit that has a site on the precision floor.
+The entries of EP were remade twice since: with the fix of #754, which moved every
+fit that has a site on the precision floor, and with that of #753, which moved
+all of them by the error of 20 nodes on the cavity.
 """
 
 from __future__ import annotations
