@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import dataclasses
 
+import equinox as eqx
 import gaussx_infer
 import jax
 import jax.numpy as jnp
@@ -440,6 +441,7 @@ def test_ep_evidence_is_exact_for_one_reading() -> None:
     np.testing.assert_array_equal(fits["ep"].q_mean, fits["laplace"].q_mean)
 
 
+@pytest.mark.slow  # 8 s to compile the gradient of the fixed point
 def test_ep_evidence_has_the_gradient_of_its_differences() -> None:
     """The gradient in the lengthscale, through `jit`, against differences."""
     times = jnp.arange(12.0)
@@ -447,13 +449,14 @@ def test_ep_evidence_has_the_gradient_of_its_differences() -> None:
     strategy = ExpectationPropagationMarkov(evidence="ep", max_iter=300, tol=1e-10)
 
     @jax.jit
+    @jax.value_and_grad
     def evidence(log_scale):
         prior = MarkovGPPrior(MaternSDE(2.0, jnp.exp(log_scale), order=1), times)
         return strategy.fit(prior, BernoulliLikelihood(), y).log_marginal_approx
 
     step = 1e-4
-    numeric = (evidence(0.2 + step) - evidence(0.2 - step)) / (2 * step)
-    np.testing.assert_allclose(jax.grad(evidence)(0.2), numeric, rtol=1e-4)
+    numeric = (evidence(0.2 + step)[0] - evidence(0.2 - step)[0]) / (2 * step)
+    np.testing.assert_allclose(evidence(0.2)[1], numeric, rtol=1e-4)
 
 
 def test_ep_rejects_an_unknown_evidence() -> None:
@@ -471,18 +474,24 @@ def test_ep_does_not_depend_on_the_zero_of_the_scale() -> None:
     likelihood = StudentTLikelihood(df=4.0, scale=0.5)
     strategy = ExpectationPropagationMarkov(max_iter=200)
 
-    def anomaly(zero):
+    @eqx.filter_jit
+    def fit_at(zero):
         prior = MarkovGPPrior(
             MaternSDE(4.0, 3.0, order=1),
             times,
             mean_fn=lambda t: jnp.full(t.shape[:1], zero),
         )
-        fit = strategy.fit(prior, likelihood, y + zero)
+        return strategy.fit(prior, likelihood, y + zero)
+
+    def anomaly(zero):
+        fit = fit_at(zero)
         assert bool(fit.converged)
         assert jnp.min(fit.site_nat2) <= 1.001 * strategy.precision_floor
         return fit.q_mean - zero
 
-    np.testing.assert_allclose(anomaly(273.15), anomaly(0.0), atol=1e-4)
+    np.testing.assert_allclose(
+        anomaly(jnp.array(273.15)), anomaly(jnp.array(0.0)), atol=1e-4
+    )
 
 
 @pytest.mark.parametrize("noise_var", [1.0, 0.01])
