@@ -11,6 +11,7 @@ import numpy as np
 import numpyro.distributions as dist
 import pytest
 from gaussx_infer import GaussHermiteIntegrator
+from numpyro import handlers
 from pyrox_gp import (
     RBF,
     DeepGP,
@@ -250,3 +251,37 @@ def test_gradients_are_finite_where_a_hidden_variance_is_zero():
 
     leaves = jax.tree.leaves(eqx.filter(slope((deep, sigma)), eqx.is_array))
     assert leaves and all(jnp.isfinite(leaf).all() for leaf in leaves)
+
+
+def test_frequencies_are_not_trained():
+    deep = _two_layers()
+    slope = eqx.filter_grad(lambda d: deep_gp_elbo(d, NOISE, X, Y, jr.key(0)))(deep)
+    assert jnp.all(slope.layers[1].frequencies == 0.0)
+    assert jnp.abs(slope.layers[1].lengthscale) > 0.0
+
+
+def test_layers_that_share_a_kernel_share_one_draw_of_its_settings():
+    kernel = RBF(pyrox_name="shared")
+    kernel.set_prior("lengthscale", dist.LogNormal(0.0, 1.0))
+    prior = SparseGPPrior(kernel, Z=_prior().Z)
+    deep = DeepGP([InducingLayer.init(prior, 1), InducingLayer.init(prior, 1)])
+    with handlers.trace() as sites, handlers.seed(rng_seed=0):
+        deep_gp_elbo(deep, NOISE, X, Y, jr.key(0))
+    assert [name for name, s in sites.items() if s["type"] == "sample"] == [
+        "shared.lengthscale"
+    ]
+
+
+def test_single_precision_stays_single():
+    z, x = _prior().Z.astype("float32"), X.astype("float32")
+    kernel = kl.RBF(lengthscale=jnp.float32(0.6), variance=jnp.float32(0.7))
+    key = jr.key(0)
+    deep = DeepGP(
+        [
+            InducingLayer.init(SparseGPPrior(kernel, Z=z), 1),
+            RandomFeatureLayer.init(key, kernel, 1, 1, dtype="float32"),
+        ]
+    )
+    noise = GaussianLikelihood(jnp.float32(0.1))
+    assert deep_gp_elbo(deep, noise, x, Y.astype("float32"), key).dtype == "float32"
+    assert SigmaPoints.init(key, 3, 1, dtype="float32").points.dtype == "float32"

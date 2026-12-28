@@ -31,22 +31,27 @@ from gaussx_infer import (
     variational_elbo_gaussian,
 )
 from jax.scipy.special import logsumexp
+from jax.typing import DTypeLike
 from jaxtyping import Array, Float
 from pyrox.likelihoods import GaussianLikelihood
 
 from pyrox_gp._basis import draw_rff_cosine_basis
 from pyrox_gp._guides import WhitenedGuide
 from pyrox_gp._inference import _batch_scale, _ell_numerical
+from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._protocols import Kernel, Likelihood
 from pyrox_gp._sparse import SparseGPPrior
 
 
-def _whitened_guides(num_outputs: int, num_weights: int, scale: float) -> WhitenedGuide:
+def _whitened_guides(
+    num_outputs: int, num_weights: int, scale: float, dtype: DTypeLike
+) -> WhitenedGuide:
     """One `WhitenedGuide` per output, stacked on a leading axis."""
     return WhitenedGuide(
-        mean=jnp.zeros((num_outputs, num_weights)),
+        mean=jnp.zeros((num_outputs, num_weights), dtype),
         scale_tril=jnp.broadcast_to(
-            scale * jnp.eye(num_weights), (num_outputs, num_weights, num_weights)
+            scale * jnp.eye(num_weights, dtype=dtype),
+            (num_outputs, num_weights, num_weights),
         ),
     )
 
@@ -120,9 +125,10 @@ class InducingLayer(eqx.Module):
             scale: Standard deviation of the weights. Inner layers usually start
                 small (1e-3 to 0.1), so that training begins with a fixed warp.
         """
+        dtype = jnp.result_type(float) if prior.Z is None else prior.Z.dtype
         return cls(
             prior=prior,
-            guide=_whitened_guides(out_features, prior.num_inducing, scale),
+            guide=_whitened_guides(out_features, prior.num_inducing, scale, dtype),
             linear=linear,
         )
 
@@ -166,7 +172,8 @@ class RandomFeatureLayer(eqx.Module):
     ``pyrox_nn.DeepVSSGP``.
 
     Attributes:
-        frequencies: $\Omega$, shape ``(D, F)``, at unit lengthscale.
+        frequencies: $\Omega$, shape ``(D, F)``, at unit lengthscale. No gradient
+            reaches them; leave them out of a weight decay.
         lengthscale: $\ell$, a scalar or one per input.
         variance: $\sigma_f^2$.
         guide: A `WhitenedGuide` whose fields have a leading axis of length ``P``.
@@ -190,6 +197,7 @@ class RandomFeatureLayer(eqx.Module):
         num_features: int = 64,
         linear: Float[Array, "D P"] | None = None,
         scale: float = 1.0,
+        dtype: DTypeLike | None = None,
     ) -> RandomFeatureLayer:
         """Draw the frequencies from the spectral density of ``kernel``.
 
@@ -202,30 +210,34 @@ class RandomFeatureLayer(eqx.Module):
             num_features: Number of frequencies ``F``, for ``2F`` weights.
             linear: The linear mean, shape ``(D, P)``.
             scale: Standard deviation of the weights; 1 is the prior.
+            dtype: Of the frequencies and weights; JAX's default float if ``None``.
 
         Raises:
             NotImplementedError: For a kernel without a spectral sampler.
         """
+        dtype = jnp.result_type(float if dtype is None else dtype)
         variance, lengthscale, omega, _, _ = draw_rff_cosine_basis(
             kernel,
             key,
             n_paths=1,
             n_features=num_features,
             in_features=in_features,
-            dtype=jnp.result_type(float),
+            dtype=dtype,
         )
         return cls(
             frequencies=omega[0],
             lengthscale=lengthscale,
             variance=variance,
-            guide=_whitened_guides(out_features, 2 * num_features, scale),
+            guide=_whitened_guides(out_features, 2 * num_features, scale, dtype),
             linear=linear,
         )
 
     def features(self, h: Float[Array, "N D"]) -> Float[Array, "N 2*F"]:
         r"""The columns $\phi(h)$, whose products approximate the kernel."""
         num_features = self.frequencies.shape[1]
-        unit = jax.vmap(lambda x: rff_forward(self.frequencies, 1.0, num_features, x))(
+        # a draw, not a parameter: trained, the waves would leave the kernel
+        omega = jax.lax.stop_gradient(self.frequencies)
+        unit = jax.vmap(lambda x: rff_forward(omega, 1.0, num_features, x))(
             h / self.lengthscale
         )
         return jnp.sqrt(self.variance) * unit
@@ -275,7 +287,14 @@ class SigmaPoints(eqx.Module):
     logits: Float[Array, " S"]
 
     @classmethod
-    def init(cls, key: Array, num_points: int, width: int) -> SigmaPoints:
+    def init(
+        cls,
+        key: Array,
+        num_points: int,
+        width: int,
+        *,
+        dtype: DTypeLike | None = None,
+    ) -> SigmaPoints:
         """Random points with mean 0 and variance 1 in each column, equal weights.
 
         They are where learning starts: Jankowiak et al. (2020) learn the points
@@ -283,9 +302,10 @@ class SigmaPoints(eqx.Module):
         """
         if num_points < 2:
             raise ValueError(f"num_points must be >= 2, got {num_points}.")
-        points = jax.random.normal(key, (num_points, width))
+        dtype = jnp.result_type(float if dtype is None else dtype)
+        points = jax.random.normal(key, (num_points, width), dtype)
         points = (points - points.mean(0)) / points.std(0)
-        return cls(points=points, logits=jnp.zeros(num_points))
+        return cls(points=points, logits=jnp.zeros(num_points, dtype))
 
     @property
     def log_weights(self) -> Float[Array, " S"]:
@@ -352,14 +372,21 @@ class DeepGP(eqx.Module):
         ways, num = noise.shape[0], x.shape[0]
         h = jnp.broadcast_to(x, (ways, *x.shape))
         start = 0
-        for layer in self.layers[:-1]:
-            stop = start + layer.out_features
-            mean, var = self._layer(layer, h, ways, num)
-            # σ = √v, with a finite slope where v = 0
-            std = jnp.sqrt(jnp.maximum(var, 1e-12))
-            h = mean + std * noise[..., start:stop]
-            start = stop
-        return self._layer(self.layers[-1], h, ways, num)
+        kernels = tuple(
+            layer.prior.kernel
+            for layer in self.layers
+            if isinstance(layer, InducingLayer)
+        )
+        # layers that share a kernel share one draw of its settings
+        with composite_call_context(kernels):
+            for layer in self.layers[:-1]:
+                stop = start + layer.out_features
+                mean, var = self._layer(layer, h, ways, num)
+                # σ = √v, with a finite slope where v = 0
+                std = jnp.sqrt(jnp.maximum(var, 1e-12))
+                h = mean + std * noise[..., start:stop]
+                start = stop
+            return self._layer(self.layers[-1], h, ways, num)
 
     @staticmethod
     def _layer(
