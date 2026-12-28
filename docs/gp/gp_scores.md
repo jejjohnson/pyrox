@@ -291,7 +291,7 @@ El Niño has its name from Christmas. Its peaks are nearly always between Novemb
 Each point has 46 years behind it, so it can be off by 7 % just by luck (the grey band).
 ::::
 
-**Twelve months ahead, the 90 % range holds in 98 % of the Aprils and in 72 % of the Novembers.** The two errors cancel, and the total looks fine. The histogram has the same problem: a U from the winter plus a hill from the spring gives something flat. Out of 1,000 perfect forecasts, not one had such large differences between the months.
+**Twelve months ahead, the 90 % range holds in 98 % of the Aprils and in 72 % of the Novembers.** The two errors cancel, and the total looks fine. The histogram has the same problem: a U from the winter plus a hill from the spring gives something flat. Out of 1,000 perfect forecasts, only one had such large differences between the months.
 
 And the winter is what people ask about! So "my 90 % range holds in 87 %" is a true sentence that doesn't help them.
 
