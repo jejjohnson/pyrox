@@ -335,6 +335,12 @@ project:
               children:
                 - file: notebooks/deep_random_fourier_features.ipynb
                   title: "16.1 Deep random features"
+        - title: V · Put it to work
+          children:
+            - title: "18 · Decide"
+              children:
+                - file: gp/gp_bayes_opt.md
+                  title: "18.1 Bayesian optimisation: where did the sea floor jump?"
     - title: Neural networks
       children:
         - file: nn/neural-network-uncertainty.md
