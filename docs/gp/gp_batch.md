@@ -144,7 +144,7 @@ Given the settings, the functions $f_1, \dots, f_P$ are independent.
 :::
 
 :::{aside}
-**A3 is wrong here,** and we know it: two pixels of the same field do the same. We leave this information on the table. Using it is the topic of [15.2](#gp-ch15).
+**A3 is wrong here,** and we know it: two pixels of the same field do the same. We leave this information on the table. Using it is the topic of [15.2](#gp-mixed).
 :::
 
 (gp-batch-step-1)=
@@ -428,7 +428,7 @@ For $P$ series with $N$ readings, $G$ pairs of settings and $C$ different sets o
 |:--|:--|:--|:--|
 | [A1](#gp-batch-a1), one memory for the year | a field sleeps in winter and is cut in summer | ranges that are too wide in winter | a memory which depends on the season |
 | [A2](#gp-batch-a2), the same small noise | thin clouds and shadows that the mask has missed | single looks far below the curve | a [likelihood with heavy tails](#gp-zoo) |
-| [A3](#gp-batch-a3), no ties | the neighbours know something | hidden looks that you could have read off next door | a shared map ([15.2](#gp-ch15)), or a kernel in space |
+| [A3](#gp-batch-a3), no ties | the neighbours know something | hidden looks that you could have read off next door | a shared map ([15.2](#gp-mixed)), or a kernel in space |
 
 (gp-batch-which)=
 ## Which one to use
@@ -439,7 +439,7 @@ For $P$ series with $N$ readings, $G$ pairs of settings and $C$ different sets o
 | the series are of different kinds, and you need error bars | the group |
 | the settings are what you want to know | the group, and make a map of them |
 | very few readings in each series | shared, or the group. Never own ones |
-| a series is noisy, but its neighbour isn't | don't go on with this page, but with [15.2](#gp-ch15) |
+| a series is noisy, but its neighbour isn't | don't go on with this page, but with [15.2](#gp-mixed) |
 
 If you remember one thing: **write the function for one series, and let the batch do the rest. Then think about what the series should share.**
 
