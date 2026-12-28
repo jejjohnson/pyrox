@@ -323,6 +323,8 @@ project:
                 - file: gp/gp_many_reference.md
             - title: "15 · Vectors of GPs"
               children:
+                - file: gp/gp_batch.md
+                  title: "15.1 Side by side: many GPs at once"
                 - file: notebooks/multioutput_gp.ipynb
                   title: "15.2 Multi-output GPs"
             - title: "16 · Stacked"
