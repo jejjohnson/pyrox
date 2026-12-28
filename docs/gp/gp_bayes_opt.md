@@ -517,14 +517,14 @@ About the "emulate the output" in the first row: the score is a crumpled version
 | the lowest point of a cheap function | a normal optimiser, many starts |
 | an emulator for the whole box | an even spread |
 | an emulator near the best inputs | expected improvement, then test it there |
-| to know a *field* with few sensors | [18.2](#gp-ch18) |
+| to know a *field* with few sensors | [18.2](#gp-sensors) |
 
 If you remember one thing: **a GP's doubt isn't a goal.** Alone it sends you to the edges. It gets useful when you say what you want, and then the doubt tells you where you could still get it.
 
 (gp-bayes-opt-chapter)=
 ## What comes next
 
-Here the reading that came back changed what we did next. In [18.2](#gp-ch18) we have to say where *all* sensors go before the first one has measured anything. With a GP this is possible, because its variance doesn't depend on the readings.
+Here the reading that came back changed what we did next. In [18.2](#gp-sensors) we have to say where *all* sensors go before the first one has measured anything. With a GP this is possible, because its variance doesn't depend on the readings.
 
 (gp-bayes-opt-words)=
 ## Words and symbols

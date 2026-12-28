@@ -349,6 +349,8 @@ project:
               children:
                 - file: gp/gp_bayes_opt.md
                   title: "18.1 Bayesian optimisation: where did the sea floor jump?"
+                - file: gp/gp_sensors.md
+                  title: "18.2 Sensor placement: thermometers on the Great Barrier Reef"
     - title: Neural networks
       children:
         - file: nn/neural-network-uncertainty.md
