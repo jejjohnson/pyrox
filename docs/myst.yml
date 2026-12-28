@@ -296,6 +296,8 @@ project:
                   title: "13.2 Priors in the three fast forms"
                 - file: gp/gp_ridge.md
                   title: "13.3 The best settings, or all of them"
+                - file: gp/gp_tops.md
+                  title: "13.4 Many starts, many answers"
         - title: IV · Many functions, one covariance
           children:
             - file: gp/gp_many.md

@@ -438,7 +438,7 @@ All 65 visits on the grid took nine seconds, and the two runs of NUTS less than 
 | you extrapolate, or you report the settings themselves | the average, and the range, never the best point alone |
 | two or three settings | a grid |
 | four to some dozens | NUTS |
-| the evidence has several separate tops | many starts ([13.4](#gp-ch13)) |
+| the evidence has several separate tops | many starts ([13.4](#gp-tops)) |
 | many similar records | fit them together ([13.5](#gp-ch13)) |
 
 A quick test tells you where you are. Compute the evidence for the best settings, and then for a width that is twice as large, with the best size for it. If the difference is less than two nats, you are on a ridge.
