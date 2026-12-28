@@ -337,6 +337,8 @@ project:
                   title: "16.1 The layers: the edge of the sea ice"
                 - file: notebooks/deep_random_fourier_features.ipynb
                   title: "16.1 Deep random features, the notebook"
+                - file: gp/gp_between.md
+                  title: "16.2 Between the layers: the next hour of sunshine"
         - title: V · Put it to work
           children:
             - title: "17 · Check"

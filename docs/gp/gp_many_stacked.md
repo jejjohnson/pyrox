@@ -120,7 +120,7 @@ where $m$ and $m'$ are the best guesses of the two heights, $v$ is the variance 
 
 They all give almost the same map. This is not a surprise if you look at the numbers: we know the height at a typical buoy to about 2 cm, and the curve needs 37 cm to change. So the error of the height is too small to matter **here**. Set the error bar in the figure to 2 cm, and compare that with the 10 to 35 cm that you would have with a single satellite.
 
-The draws have another problem. We can draw 200 height maps, but the temperatures prefer some of them so clearly that in the end the average has the worth of fewer than two draws. This happens whenever you draw from a prior and weight afterwards. The deep Gaussian processes in the literature avoid it by learning where to draw, with one variational distribution per layer [@salimbeni2017]. With sigma points between the layers you get a different model, not a better approximation of the same one [@jankowiak2020]. [Chapter 16](#gp-ch16) compares both.
+The draws have another problem. We can draw 200 height maps, but the temperatures prefer some of them so clearly that in the end the average has the worth of fewer than two draws. This happens whenever you draw from a prior and weight afterwards. The deep Gaussian processes in the literature avoid it by learning where to draw, with one variational distribution per layer [@salimbeni2017]. With sigma points between the layers you get a different model, not a better approximation of the same one [@jankowiak2020]. [16.2](#gp-between) compares both.
 
 :::{dropdown} Code: two layers and seven sigma points
 
