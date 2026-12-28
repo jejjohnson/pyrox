@@ -242,7 +242,7 @@ $$
 \mathcal{L} = \sum_{n=1}^{N} \mathbb{E}_{h_n} \big[ \mathbb{E}_{f_n \mid h_n} \log \mathcal{N}(y_n \mid f_n, \sigma^2) \big] - \sum_{l=1}^{2} \mathrm{KL}\big[ q(\vect{w}_l) \,\|\, \mathcal{N}(\vect{0}, \mat{I}) \big]
 $$ (gp-layers-eq-bound)
 
-The inner average has a formula, because $f_n$ is Gaussian for a given $h_n$. The outer one we sample. What else you can do with it is the topic of [16.2](#gp-ch16). For now one random draw for each reading and each step is fine.
+The inner average has a formula, because $f_n$ is Gaussian for a given $h_n$. The outer one we sample. What else you can do with it is the topic of [16.2](#gp-between). For now one random draw for each reading and each step is fine.
 
 What did it learn? The hidden number has no unit and we never told the model what it should be:
 
