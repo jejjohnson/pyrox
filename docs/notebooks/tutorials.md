@@ -206,7 +206,7 @@ L3  ✓ verb         primitive      │   ├── 17.1 Evidence, leave-one-out
 L3  ✓ verb                        │   └── 17.2 Scores: CRPS, coverage, rank histograms
 L2    verb                        ├── 18 Decide
 L3  ✓ verb                        │   ├── 18.1 Bayesian optimisation and emulators
-L3  ○ verb                        │   └── 18.2 Sensor placement: where to measure next
+L3  ✓ verb                        │   └── 18.2 Sensor placement: where to measure next
                                   └── CAPSTONES: the same four decisions, different answers
 L1  ○ sentence     structure          ├── 19 Ocean:    19.1 A sea-surface-height map from satellite tracks  ★
 L1  ○ sentence                        ├── 20 Extremes: 20.1 Return levels in space and time  (pyrox-xtreme)  ★
@@ -1156,7 +1156,7 @@ Sensor placement uses it to choose a set of places to measure, before any of the
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 18.1 | Bayesian optimisation and emulators | verb | — | acquisition functions, Thompson samples from pathwise draws, a simulator's surrogate | 14.9, 14.12, 14.18–14.20 | exists, [the source of a tsunami](#gp-bayes-opt) |
-| 18.2 | Sensor placement: where to measure next | verb | — | mutual information, greedy design and its guarantee, design for the quantity you care about | 14.23 | new |
+| 18.2 | Sensor placement: where to measure next | verb | — | mutual information, greedy design and its guarantee, design for the quantity you care about | 14.23 | exists, [thermometers on a reef](#gp-sensors) |
 
 (gp-capstones)=
 ### Capstones
