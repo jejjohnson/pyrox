@@ -1346,7 +1346,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 <!-- upstream -->
 
-Listed at gaussx-linalg 0.11.3, gaussx-infer 0.11.4, kernellib 0.0.26, geonnax 0.2.0, functax 0.0.17.
+Listed at gaussx-linalg 0.11.3, gaussx-infer 0.11.5, kernellib 0.0.26, geonnax 0.2.0, functax 0.0.17.
 
 ## Upstream: `gaussx-linalg`
 
@@ -1600,6 +1600,7 @@ Gaussians: densities and KLs, GMRFs, GP conditioning, Kalman filters, quadrature
 | `LaplaceResult` | class | Re-exported from `gaussx_infer`. |
 | `LinearGaussianPosterior` | class | Re-exported from `gaussx_infer`. |
 | `LinearizedSDE` | class | Re-exported from `gaussx_infer`. |
+| `LowRankHessian` | class | Re-exported from `gaussx_infer`. |
 | `MaternSDE` | class | Re-exported from `gaussx_infer`. |
 | `MomentMatchResult` | class | Re-exported from `gaussx_infer`. |
 | `MonteCarloIntegrator` | class | Re-exported from `gaussx_infer`. |
@@ -1608,6 +1609,7 @@ Gaussians: densities and KLs, GMRFs, GP conditioning, Kalman filters, quadrature
 | `PeriodicSDE` | class | Re-exported from `gaussx_infer`. |
 | `PoissonLikelihood` | class | Re-exported from `gaussx_infer`. |
 | `PredictionCache` | class | Re-exported from `gaussx_infer`. |
+| `ProbedHessian` | class | Re-exported from `gaussx_infer`. |
 | `ProductSDE` | class | Re-exported from `gaussx_infer`. |
 | `PropagationResult` | class | Re-exported from `gaussx_infer`. |
 | `QuasiPeriodicSDE` | class | Re-exported from `gaussx_infer`. |

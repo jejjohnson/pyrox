@@ -413,13 +413,7 @@ def test_ep_evidence_is_the_marginal_likelihood_for_gaussian_noise() -> None:
     y = (jnp.sin(times) + 0.3).at[3].set(jnp.nan)
     seen = jnp.isfinite(y)
     prior = MarkovGPPrior(MaternSDE(1.3, 0.8, order=1), times)
-    # the noise is narrow against the cavity, so the rule needs more than 20 nodes
-    strategy = ExpectationPropagationMarkov(
-        evidence="ep",
-        max_iter=200,
-        tol=1e-9,
-        integrator=gaussx_infer.GaussHermiteIntegrator(order=60),
-    )
+    strategy = ExpectationPropagationMarkov(evidence="ep", max_iter=200, tol=1e-9)
     fit = strategy.fit(prior, GaussianLikelihood(noise_var=0.2), y, mask=seen)
     kept = times[seen]
     K = matern_kernel(kept[:, None], kept[:, None], 1.3, 0.8, nu=1.5) + 0.2 * jnp.eye(8)
@@ -432,9 +426,12 @@ def test_ep_evidence_is_exact_for_one_reading() -> None:
     """One label under a symmetric prior has the evidence one half."""
     prior = MarkovGPPrior(MaternSDE(9.0, 1.0, order=1), jnp.zeros(1))
     fits = {
-        kind: ExpectationPropagationMarkov(evidence=kind, max_iter=300, tol=1e-9).fit(
-            prior, BernoulliLikelihood(), jnp.ones(1)
-        )
+        kind: ExpectationPropagationMarkov(
+            evidence=kind,
+            max_iter=300,
+            tol=1e-9,
+            integrator=gaussx_infer.GaussHermiteIntegrator(order=40),
+        ).fit(prior, BernoulliLikelihood(), jnp.ones(1))
         for kind in ("laplace", "ep")
     }
     np.testing.assert_allclose(fits["ep"].log_marginal_approx, np.log(0.5), atol=1e-6)
@@ -486,3 +483,19 @@ def test_ep_does_not_depend_on_the_zero_of_the_scale() -> None:
         return fit.q_mean - zero
 
     np.testing.assert_allclose(anomaly(273.15), anomaly(0.0), atol=1e-4)
+
+
+@pytest.mark.parametrize("noise_var", [1.0, 0.01])
+def test_ep_is_exact_for_precise_gaussian_readings(noise_var) -> None:
+    """gh-753: readings far narrower than the prior, at the default 20 nodes."""
+    times = jnp.arange(8.0)
+    y = 20.0 * jnp.array([0.0, 0.3, -0.4, 1.0, -0.2, 0.5, 0.0, -1.0])
+    prior = MarkovGPPrior(MaternSDE(40.0, 2.0, order=1), times)
+    strategy = ExpectationPropagationMarkov(evidence="ep")
+    fit = strategy.fit(prior, GaussianLikelihood(noise_var=noise_var), y)
+    K = matern_kernel(times[:, None], times[:, None], 40.0, 2.0, nu=1.5)
+    C = K + noise_var * jnp.eye(8)
+    evidence = jax.scipy.stats.multivariate_normal.logpdf(y, jnp.zeros(8), C)
+    assert bool(fit.converged)
+    np.testing.assert_allclose(fit.q_mean, K @ jnp.linalg.solve(C, y), atol=1e-3)
+    np.testing.assert_allclose(fit.log_marginal_approx, evidence, atol=1e-3)

@@ -30,6 +30,7 @@ from pyrox_gp import (
     HeteroscedasticGaussianLikelihood,
     LaplaceInference,
     Matern,
+    PoissonLikelihood,
     PosteriorLinearization,
     QuasiNewtonInference,
     SoftmaxLikelihood,
@@ -363,3 +364,23 @@ def test_ep_does_not_depend_on_the_zero_of_the_scale():
         return fit.q_mean - zero
 
     np.testing.assert_allclose(anomaly(273.15), anomaly(0.0), atol=1e-4)
+
+
+def test_ep_follows_a_large_count_under_a_wide_cavity():
+    """gh-735: 650 birds where the neighbours expect about one.
+
+    The tilted density is 0.04 wide and the cavity 1.6, so 20 nodes on the
+    cavity miss it. With one reading, EP is the exact mean and variance.
+    """
+    prior = GPPrior(kernel=Matern(init_variance=2.7), X=jnp.zeros((1, 1)))
+    fit = ExpectationPropagation(evidence="ep").fit(
+        prior, PoissonLikelihood(), jnp.array([650.0])
+    )
+    f = jnp.linspace(5.0, 8.0, 100_001)
+    log_joint = 650.0 * f - jnp.exp(f) - 0.5 * f**2 / 2.7
+    weights = jax.nn.softmax(log_joint)
+    mean = weights @ f
+    sd = jnp.sqrt(weights @ (f - mean) ** 2)
+    assert bool(fit.converged)
+    np.testing.assert_allclose(fit.q_mean[0], mean, atol=1e-5)
+    np.testing.assert_allclose(jnp.sqrt(fit.q_var[0]), sd, rtol=1e-3)

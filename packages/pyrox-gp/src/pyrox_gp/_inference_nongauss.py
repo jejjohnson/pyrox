@@ -1231,7 +1231,10 @@ class ExpectationPropagation(eqx.Module):
         integrator: Cavity integrator. Default
             ``gaussx_infer.GaussHermiteIntegrator(order=20)``. EP reads only its
             ``order``, for `gaussx_infer.ep_tilted_moments`, so any other rule
-            raises ``TypeError``.
+            raises ``TypeError``. The rule is placed twice, on the
+            cavity and on the peak of the tilted density (``adaptive=True``
+            there), so a reading much more precise than its cavity is not
+            missed.
         max_iter: Iterations. Default ``40``.
         damping: Damping in (0, 1]. Default ``0.5``.
         tol: Convergence tolerance on the site naturals, as in
@@ -1297,7 +1300,7 @@ class ExpectationPropagation(eqx.Module):
             def lp(f: Float[Array, ""]) -> Float[Array, ""]:
                 return log_prob_per_point(f[None], _one_site(y_n))[0]
 
-            return ep_tilted_moments(lp, m_n, v_n, order=order)
+            return ep_tilted_moments(lp, m_n, v_n, order=order, adaptive=True)
 
         # q₋ₙ(fₙ) = q(fₙ) / siteₙ(fₙ)
         cav_mean, cav_var = cavity_distribution(
@@ -1365,6 +1368,7 @@ class ExpectationPropagation(eqx.Module):
                 lambda f: log_prob_per_point(f, _one_site(y_n))[0],
                 cavity,
                 self.integrator,
+                adaptive=True,
             ).log_Z
 
         cav_mean, cav_var = cavity_distribution(
