@@ -329,6 +329,8 @@ project:
                   title: "15.2 Mixed: one coast, two simulators"
                 - file: notebooks/multioutput_gp.ipynb
                   title: "15.2 Multi-output GPs, the notebook"
+                - file: gp/gp_winds.md
+                  title: "15.3 Tied by physics: winds from weather balloons"
             - title: "16 · Stacked"
               children:
                 - file: notebooks/deep_random_fourier_features.ipynb
