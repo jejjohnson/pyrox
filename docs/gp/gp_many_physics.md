@@ -200,7 +200,7 @@ One more candidate is the buoy itself. Four of the thirteen had lost their drogu
 :::{admonition} When you don't have the height
 :class: tip dropdown
 
-Sometimes there are only currents, for example from a coastal radar. Then nobody measures $\eta$, but you can still say that there **is** such a map. The current is then a turned slope of a hidden streamfunction, and every draw is free of divergence: no water piles up anywhere. If you use the plain slope instead, the field is free of rotation. In kernellib these are `DivergenceFree` and `CurlFree`, and `Helmholtz` is the sum of both. [Chapter 15](#gp-ch15) is about them.
+Sometimes there are only currents, for example from a coastal radar. Then nobody measures $\eta$, but you can still say that there **is** such a map. The current is then a turned slope of a hidden streamfunction, and every draw is free of divergence: no water piles up anywhere. If you use the plain slope instead, the field is free of rotation. In kernellib these are `DivergenceFree` and `CurlFree`, and `Helmholtz` is the sum of both. [Tutorial 15.3](#gp-winds) is about them.
 :::
 
 ## What this tie taught us

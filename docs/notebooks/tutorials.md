@@ -68,7 +68,7 @@ It is relative, so the same subject can be a noun in one chapter and an adverb i
 | Role | It answers | Chapters | Example |
 | --- | --- | --- | --- |
 | noun | what is it about? | [2](#gp-ch2), [9](#gp-ch9), [12](#gp-ch12) to [16](#gp-ch16) | a kernel, a likelihood, a grid with holes |
-| adjective | what is it like, and what does that allow? | [3.3](#gp-ch3), [14.3](#gp-uneven), [15.3](#gp-ch15) | separable, uneven noise, divergence-free |
+| adjective | what is it like, and what does that allow? | [3.3](#gp-ch3), [14.3](#gp-uneven), [15.3](#gp-winds) | separable, uneven noise, divergence-free |
 | verb | what is done? | [17](#gp-ch17), [18](#gp-ch18), and the first notebook of each form | condition, sample, predict, score |
 | adverb | how, and what could you swap? | [3](#gp-ch3) to [6](#gp-ch6), [8](#gp-ch8) | as a spectrum, by conjugate gradients |
 | noun phrase | what holds the answer? | [10](#gp-ch10), [11](#gp-ch11) | an approximate posterior and its inducing points |
@@ -196,7 +196,7 @@ L3  ✓ noun         model      │       └── 14.4 Gaps and limits: missin
 L2    noun                    │   ├── 15 Vectors of GPs
 L3  ✓ adverb                  │   │   ├── 15.1 Side by side: many GPs at once
 L3  ✓ noun         structure  │   │   ├── 15.2 Mixed: ICM, LMC, coarse and fine simulators
-L3  ◐ adjective    structure  │   │   └── 15.3 Tied by physics: curl-free, divergence-free  ★ ⚒
+L3  ✓ adjective    structure  │   │   └── 15.3 Tied by physics: curl-free, divergence-free  ★
 L2    noun                    │   └── 16 Stacked
 L3  ◐ noun         model      │       ├── 16.1 The layers: inducing points or random features  ★ ⚒
 L3  ◐ verb                    │       └── 16.2 Between layers: random samples or sigma points  ★ ⚒
@@ -377,12 +377,12 @@ The kernel series teaches the parts, and each one comes back in this series wher
 | a length per column, a tilt, a warp | [2.3](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [12.2](#gp-deep-kernel) |
 | a kernel from any basis | [2.4](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [9.4](#gp-ch9) |
 | a kernel from its spectrum | [2.5](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [5.2](#gp-ch5) |
-| one kernel for many outputs | [2.6](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [15.2](#gp-ch15) |
+| one kernel for many outputs | [2.6](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch2) | [15.2](#gp-mixed) |
 | a check that a kernel is valid | [3.1](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch3) | every notebook |
 | a length that changes, moving fields | [12.2, 12.3](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch12) | [5.3](#gp-ch5) |
 | spheres | [chapter 13](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch13) | [10.5](#gp-harmonic-features) |
 | graphs, meshes, rivers | [chapter 14](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch14) | [7.1](#gp-ch7), [9.2](#gp-ch9) |
-| currents and winds | [chapter 15](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch15) | [15.3](#gp-ch15) |
+| currents and winds | [chapter 15](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch15) | [15.3](#gp-winds) |
 | values and slopes together | [11.1](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch11) | [3.2](#gp-ch3) |
 
 **What a choice of kernel does to the four forms.**
@@ -1026,7 +1026,7 @@ Functions tied by physics come from one potential, so a velocity field can be di
 | --- | --- | --- | --- | --- | --- | --- |
 | 15.1 | Side by side: many GPs at once | adverb | — | batches with `vmap`, shared against separate hyperparameters | 3.10 | exists, [green circles in Kansas](#gp-batch); first look: [each on its own](#gp-many-step-1) |
 | 15.2 | Mixed: ICM, LMC, coarse and fine simulators | noun | `LMCKernel` (structure) | shared latent functions, orthogonal projections, autoregressive fidelity | 2.8, 2.9, 14.16 | exists, [a hurricane in two simulators](#gp-mixed) and [the API](multioutput_gp.ipynb); first look: [a shared map](#gp-many-mixed) |
-| 15.3 ★ ⚒ | Tied by physics: curl-free, divergence-free | adjective | `CurlFree` (structure) | potentials and streamfunctions, splitting a current into two parts, joint inference with height | 2.15 | first look: [the slope drives the current](#gp-many-physics) + new, on kernellib `CurlFree`, `DivergenceFree`, `Helmholtz` |
+| 15.3 ★ | Tied by physics: curl-free, divergence-free | adjective | `CurlFree` (structure) | potentials and streamfunctions, splitting a current into two parts, joint inference with height | 2.15 | exists, [the wind between weather balloons](#gp-winds); first look: [the slope drives the current](#gp-many-physics) |
 
 (gp-ch16)=
 ### 16 · Stacked
@@ -1286,14 +1286,13 @@ These subjects touch Gaussian processes and are taught elsewhere, or not at all,
 (gp-build-list)=
 ## What has to be built first
 
-Seven notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
+Five notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
 Each piece belongs to the library that owns its subject, and a row without an issue has none filed.
 
 | For | What is missing | Where | Issue |
 | --- | --- | --- | --- |
 | 6.3 | a space × time state-space model | gaussx-infer | — |
 | 12.1 | universal kriging | kernellib | [kernellib#288](https://github.com/jejjohnson/kernellib/issues/288) |
-| 15.3 | a GP prior on kernellib's vector kernels | pyrox-gp | — |
 | 16.1 | a deep GP with inducing layers | pyrox-gp | — |
 | 16.2 | a deep sigma point process | pyrox-gp | — |
 | 21.3 | a log-Gaussian Cox rate | plumax | [plumax#115](https://github.com/jejjohnson/plumax/issues/115) |

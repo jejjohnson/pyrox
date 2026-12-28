@@ -486,7 +486,7 @@ The matrices aren't the problem here. The simulator is.
 | relatives with different lengths, and a lot of data | LMC |
 | hundreds of outputs, a map | orthogonal directions, one GP for each |
 | a cheap and an expensive version | coarse to fine, with most of the runs in the cheap one |
-| the outputs are tied by an equation | don't learn the mix, take it from the physics: [15.3](#gp-ch15) |
+| the outputs are tied by an equation | don't learn the mix, take it from the physics: [15.3](#gp-winds) |
 
 If you remember one thing: **sharing brings readings to where they're missing.** If nothing is missing and there's little noise, there's not much to bring.
 
