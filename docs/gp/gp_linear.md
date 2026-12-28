@@ -373,7 +373,7 @@ A line from the ice into the warm water, 700 km long, with the last model of [th
 
 **Everywhere on the boundary, exactly.** A finite number of points leaves the map free to move a little between them. For simple shapes you can build a kernel that is zero on the whole boundary from the start, for example by subtracting a mirror image of the sea behind a straight edge. This is exact, but it is a different prior, and you need a new one for every shape. There is a good survey of these [@swiler2020].
 
-**Limits.** "The sea is never colder than −1.8 °C" is not a linear map, and the answer is not Gaussian any more. It belongs to [Chapter 14](#gp-ch14).
+**Limits.** "The sea is never colder than −1.8 °C" is not a linear map, and the answer is not Gaussian any more. It belongs to [14.4](#gp-gaps).
 :::
 
 (gp-linear-step-4)=

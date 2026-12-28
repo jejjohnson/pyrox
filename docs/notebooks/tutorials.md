@@ -191,7 +191,7 @@ L2    noun                    │   └── 14 The data: x and y
 L3  ✓ verb         algorithm  │       ├── 14.1 Predicting at uncertain inputs
 L3  ✓ noun         algorithm  │       ├── 14.2 GP-LVM: when no input is known
 L3  ✓ adjective    structure  │       ├── 14.3 Uneven noise: a heteroscedastic GP
-L3  ◐ noun         model      │       └── 14.4 Gaps and limits: missing, censored, missing for a reason  ★
+L3  ✓ noun         model      │       └── 14.4 Gaps and limits: missing, censored, missing for a reason  ★
                               ├── IV · Many functions, one covariance (5): what if there is more than one function?
 L2    noun                    │   ├── 15 Vectors of GPs
 L3  ◐ adverb                  │   │   ├── 15.1 Side by side: many GPs at once
@@ -958,7 +958,7 @@ A gap can be harmless, or it can carry information, as when a cloud or a detecti
 | 14.1 | Predicting at uncertain inputs | verb | `uncertain_gp_predict` (algorithm) | moment matching, sigma points and Monte Carlo, dense and sparse, errors growing over several steps ahead | 10.3–10.7 | exists, [a lost raft](#gp-raft); on `uncertain_gp_predict`, `uncertain_svgp_predict`; first look at uncertain **training** inputs: [lost floats](#gp-unknowns-step-8) |
 | 14.2 | GP-LVM: when no input is known | noun | `uncertain_bgplvm_predict` (algorithm) | latent coordinates, point estimates against distributions, switching off spare dimensions | 10.9, 10.12 | exists, [one number for a profile](#gp-lvm); on `uncertain_bgplvm_predict` |
 | 14.3 | Uneven noise: a heteroscedastic GP | adjective | `HeteroscedasticGaussianLikelihood` (structure) | a second GP for the log-variance, telling signal from noise | 3.6 | exists, [a year in the Arctic](#gp-uneven); on `HeteroscedasticGaussianLikelihood`; first look: [noise that varies](#gp-unknowns-step-10) |
-| 14.4 ★ | Gaps and limits: missing, censored, missing for a reason | noun | `MaskedLGSSM` (model) | what a gap does in each form, detection limits, gaps that depend on the value | 14.15 | first look: [a gap with a reason](#gp-unknowns-step-11) + new, on `MaskedLGSSM`, `DistLikelihood` |
+| 14.4 ★ | Gaps and limits: missing, censored, missing for a reason | noun | `MaskedLGSSM` (model) | what a gap does in each form, detection limits, gaps that depend on the value | 14.15 | exists, [colder than mercury](#gp-gaps); on `MaskedLGSSM`, `DistLikelihood`; first look: [a gap with a reason](#gp-unknowns-step-11) |
 
 **Note on 14.4.** A missing value costs each form something different: the moment form drops a row and loses its Kronecker structure, the precision form adds nothing, the spectral form loses its FFT solve, and the filter skips an update.
 
