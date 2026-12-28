@@ -11,6 +11,9 @@ the fitted site naturals, the posterior marginals, ``log_marginal_approx``,
 prior's lengthscale. ``test_markov_site_fixtures.py`` reads the same ``CASES``,
 so the two cannot drift apart. The fixtures were made at pyrox ``94ce05f``,
 whose pyrox-ssm sources match ``7d81421``, the commit #553 names.
+
+The entries of EP with the Student-t likelihood were remade with the fix of #754,
+which moved every fit that has a site on the precision floor.
 """
 
 from __future__ import annotations

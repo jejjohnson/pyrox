@@ -341,3 +341,25 @@ def test_matrix_free_prior_is_accepted_by_the_site_strategies(name, monkeypatch)
     assert bool(jnp.all(jnp.isfinite(fit.q_mean))) and bool(jnp.all(var >= 0.0))
     assert bool(jnp.all(jnp.isfinite(mean)))
     assert (60, 60) not in blocks
+
+
+def test_ep_does_not_depend_on_the_zero_of_the_scale():
+    """gh-754: readings and prior mean in °C or in K are the same problem.
+
+    The outlier 8 puts a Student-t site on the precision floor.
+    """
+    X = jnp.arange(4.0)[:, None]
+    y = jnp.array([1.0, 1.4, 8.0, 0.9])
+    kernel = Matern(init_variance=4.0, init_lengthscale=3.0, nu=1.5)
+    strategy = ExpectationPropagation(max_iter=200)
+
+    def anomaly(zero):
+        prior = GPPrior(
+            kernel=kernel, X=X, mean_fn=lambda x: jnp.full(x.shape[:1], zero)
+        )
+        fit = strategy.fit(prior, StudentTLikelihood(df=4.0, scale=0.5), y + zero)
+        assert bool(fit.converged)
+        assert jnp.min(fit.site_nat2) <= 1.001 * strategy.precision_floor
+        return fit.q_mean - zero
+
+    np.testing.assert_allclose(anomaly(273.15), anomaly(0.0), atol=1e-4)
