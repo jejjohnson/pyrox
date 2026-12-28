@@ -234,6 +234,7 @@ import jax
 import jax.numpy as jnp
 import lineax as lx
 from jax.flatten_util import ravel_pytree
+from kernellib.functional import rbf_kernel
 from scipy.optimize import minimize
 
 jax.config.update("jax_enable_x64", True)
@@ -252,7 +253,7 @@ def psi(mu, v, Z, ell, size):
 
 
 def prior(Z, ell, size):
-    return size * jnp.exp(-0.5 * (((Z[:, None] - Z) / ell) ** 2).sum(-1)) + 1e-6 * size * jnp.eye(len(Z))
+    return rbf_kernel(Z, Z, size, ell) + 1e-6 * size * jnp.eye(len(Z))
 
 
 def bound(p):
@@ -286,7 +287,7 @@ for Q in (1, 4):
     print(f"{Q} hidden: bound {bound(p):.0f}, weights {jnp.sort(weight)[::-1].round(2)}")
 ```
 
-The fit with one hidden number has a score of 1,778 and with four 2,336. The four weights are 0.86, 0.04, 0.03 and 0.03: one number does nearly all the work.
+The fit with one hidden number has a score of 1,776 and with four 2,337. The four weights are 0.88, 0.04, 0.03 and 0.03: one number does nearly all the work.
 :::
 
 ::::{figure}
@@ -380,7 +381,7 @@ K, eye = prior(Z, ell, size), jnp.eye(len(Z))
 inverse = lambda A: gl.solve_columns(psd(A), eye)
 known = [inverse(K) - inverse(K + two.sum(0) / s) for s in noise]  # one (M, M) for each level
 alpha = jnp.stack([gl.solve(psd(K + two.sum(0) / s), one.T @ y / s) for y, s in zip(Y.T, noise)], 1)  # (M, D)
-k = lambda a, b: size * jnp.exp(-0.5 * (((a - b) / ell) ** 2).sum())
+k = lambda a, b: rbf_kernel(a[None], b[None], size, ell)[0, 0]
 seen = LEVELS <= 300
 
 
@@ -421,7 +422,7 @@ line = np.asarray(new)[:, seen] @ np.linalg.solve(C[np.ix_(seen, seen)], C[seen]
 print(f"one component of PCA: {np.sqrt(np.mean(((line - new) * scale)[:, ~seen] ** 2)):.2f} °C")
 ```
 
-With these 24 floats and 60 test profiles the error is 0.42 °C, and 0.62 °C for one component of PCA. Only 72 % of the 90 % ranges hold.
+With these 24 floats and 60 test profiles the error is 0.47 °C, and 0.62 °C for one component of PCA. Only 72 % of the 90 % ranges hold.
 :::
 
 (gp-lvm-test)=
