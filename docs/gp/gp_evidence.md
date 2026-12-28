@@ -20,7 +20,7 @@ We have two models for the same data. Which one is better? There are two popular
 (gp-evidence-problem)=
 ## The problem
 
-So far we took a kernel, found its settings with the evidence, and trusted the result. In [Part III](#gp-unknowns) we also asked what the evidence prefers. In this last part we use our models for something, so we should first check if they're any good. This page compares models with each other. The [next one](#gp-ch17) checks one model against new data.
+So far we took a kernel, found its settings with the evidence, and trusted the result. In [Part III](#gp-unknowns) we also asked what the evidence prefers. In this last part we use our models for something, so we should first check if they're any good. This page compares models with each other. The [next one](#gp-scores) checks one model against new data.
 
 ### Running example: A clock in the ice?
 
@@ -454,7 +454,7 @@ Leaving out never needs a second fit, as long as the noise is Gaussian and the s
 | Which model fills small gaps better? | leave-one-out |
 | Which model fills a lost week, or predicts a new region? | leave out weeks or regions |
 | Which settings? | the evidence. It's cheap, and it was as good as anything else here |
-| Are my error bars right? | none of these alone, see [17.2](#gp-ch17) |
+| Are my error bars right? | none of these alone, see [17.2](#gp-scores) |
 
 And if the two scores disagree? Then you've learned something. **If only the evidence is against a model, look at its priors and at how it starts. If only leave-one-out is happy with a model, ask if the neighbours did the work.**
 
