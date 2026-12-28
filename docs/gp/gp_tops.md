@@ -112,13 +112,13 @@ This last point is the trap of this page.
 :label: gp-tops-a1
 :enumerator: A1
 
-The sea level above the tide is a sum of three swings and a slow curve. In the time between two readings, $d$,
+The sea level above the tide is a sum of three swings and a slow curve. With $d$, the time between two readings in hours,
 
 $$
-k(d) = e^{-|d| / \tau} \sum_{j=1}^{3} \sigma_j^2 \cos\!\left(\frac{2 \pi d}{T_j}\right) + 15^2 \exp\!\left(-\frac{d^2}{2 \cdot 4^2}\right)
+k(d) = e^{-|d| / \tau} \sum_{j=1}^{3} \sigma_j^2 \cos\!\left(\frac{2 \pi \cdot 60\, d}{T_j}\right) + 15^2 \exp\!\left(-\frac{d^2}{2 \cdot 4^2}\right)
 $$ (gp-tops-eq-model)
 
-with a period $T_j$ in minutes and a size $\sigma_j$ in cm for each swing. The memory $\tau$, in hours, says how soon a swing forgets its beat.
+with a period $T_j$ in minutes (hence the 60) and a size $\sigma_j$ in cm for each swing. The memory $\tau$, in hours, says how soon a swing forgets its beat.
 :::
 
 :::{aside}
