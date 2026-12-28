@@ -76,6 +76,7 @@ WRITTEN = (
     "batch",
     "mixed",
     "winds",
+    "layers",
     "evidence",
     "bayes_opt",
 )

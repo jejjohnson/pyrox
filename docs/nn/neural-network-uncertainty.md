@@ -597,7 +597,7 @@ $\mathbb{E}$ and $\mathrm{Var}$ are the mean and variance, $\mathcal{N}(\gvect{\
 
 **Under the hood.** `geonnax.layers.SpectralNormalization` wraps a layer, [`RandomFeatureGaussianProcess`](xref:api#pyrox_nn.RandomFeatureGaussianProcess) and [`LaplaceRandomFeatureCovariance`](xref:api#pyrox_nn.LaplaceRandomFeatureCovariance) are the SNGP head, and pyrox-gp's sparse GPs with inducing features give the DUE head. [`RBFFourierFeatures`](xref:api#pyrox_nn.RBFFourierFeatures), [`ArcCosineFourierFeatures`](xref:api#pyrox_nn.ArcCosineFourierFeatures) and [`DeepVSSGP`](xref:api#pyrox_nn.DeepVSSGP) are the random-feature networks.
 
-**Read more.** pyrox: [random features as networks](../notebooks/rff_as_neural_networks.ipynb), [deep random features](../notebooks/deep_random_fourier_features.ipynb) and, for GPs, [the layers of a deep GP](#gp-ch16). kernellib: [is a network already a kernel?](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch9).
+**Read more.** pyrox: [random features as networks](../notebooks/rff_as_neural_networks.ipynb), [deep random features](../notebooks/deep_random_fourier_features.ipynb) and, for GPs, [the layers of a deep GP](#gp-layers). kernellib: [is a network already a kernel?](https://jejjohnson.github.io/kernellib/tutorials/#kern-ch9).
 
 **Where it breaks.** Train a ReLU network to tell cloud from snow on two features, then ask it about pixels ten times farther out than any it saw. Its confidence rises with distance, from 0.961 at the edge of the data to 0.993. With spectral normalisation and an SNGP head the same pixels get 0.66, but almost all of that drop comes from the random-feature mean; the Laplace variance moves it by less than 0.01, so check which part of the head is doing the work.
 
