@@ -219,6 +219,7 @@ Most kernels have no closed form. But an average can always be computed from pla
 
 ```python
 import gaussx_infer as gi
+import gaussx_linalg as gl
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -231,12 +232,15 @@ X, y = jnp.asarray(places), jnp.asarray(celsius - celsius.mean())
 rbf = RBF(variance=2.48**2, lengthscale=37.1)  # fitted on the maps of April
 k = lambda a, b: rbf(a[None], b[None])[0, 0]
 
+psd = lambda A: lx.MatrixLinearOperator(A, lx.positive_semidefinite_tag)
+inverse = lambda A: gl.solve_columns(psd(A), jnp.eye(len(A)))
+
 # (N, N), (N,): what the readings leave behind
-K_inv = jnp.linalg.inv(rbf(X, X) + 0.33**2 * jnp.eye(len(X)))
+K_inv = inverse(rbf(X, X) + 0.33**2 * jnp.eye(len(X)))
 alpha = K_inv @ y
 # where the raft may be after five days, from step 4, in km and km²
 S = jnp.array([[2105.0, 506.0], [506.0, 2377.0]])
-raft = gi.GaussianState(jnp.array([14.9, 6.0]), lx.MatrixLinearOperator(S, lx.positive_semidefinite_tag))
+raft = gi.GaussianState(jnp.array([14.9, 6.0]), psd(S))
 
 
 def at(x):
@@ -320,7 +324,7 @@ To keep it short, the current of the first day stays for the whole week, and we 
 ```python
 Xc, drift = jnp.asarray(cells), jnp.asarray(current)
 rbf_c = RBF(variance=20.5**2, lengthscale=41.7)
-weights = jnp.linalg.solve(rbf_c(Xc, Xc) + jnp.eye(len(Xc)), drift - drift.mean(0))
+weights = gl.solve_columns(psd(rbf_c(Xc, Xc) + jnp.eye(len(Xc))), drift - drift.mean(0))
 
 
 # user
@@ -333,11 +337,11 @@ def step(s):
 rest = 14.7**2 * (1 - 0.487)  # what the current misses is renewed all the time
 for name, rule in {"the slope": gi.TaylorIntegrator(), "eight places": gi.CubatureIntegrator()}.items():
     S = jnp.diag(jnp.array([1.0, 1.0, 14.7**2, 14.7**2]))
-    s = gi.GaussianState(jnp.zeros(4), lx.MatrixLinearOperator(S, lx.positive_semidefinite_tag))
+    s = gi.GaussianState(jnp.zeros(4), psd(S))
     for half_day in range(14):
         s = rule.integrate(step, s).state
         S = s.cov.as_matrix() + jnp.diag(jnp.array([0.0, 0.0, rest, rest]))
-        s = gi.GaussianState(s.mean, lx.MatrixLinearOperator(S, lx.positive_semidefinite_tag))
+        s = gi.GaussianState(s.mean, psd(S))
         if half_day in (1, 5, 13):
             print(f"{name:13} day {(half_day + 1) // 2}: {s.mean[:2].round(0)} km, error bar {jnp.sqrt(jnp.trace(S[:2, :2]) / 2):.0f} km")
 ```
@@ -431,9 +435,9 @@ keep = jr.choice(jr.key(1), len(X), (120,), replace=False)
 Z = X[keep]
 Kzz, Kzx = rbf(Z, Z) + 1e-4 * jnp.eye(120), rbf(Z, X)
 # the best Gaussian summary of the readings at Z (tutorial 10.4)
-middle = jnp.linalg.inv(Kzz + Kzx @ Kzx.T / 0.33**2)
+middle = inverse(Kzz + Kzx @ Kzx.T / 0.33**2)
 few = middle @ Kzx @ y / 0.33**2
-Q = middle - jnp.linalg.inv(Kzz)  # = Kzz⁻¹ S Kzz⁻¹ − Kzz⁻¹
+Q = middle - inverse(Kzz)  # = Kzz⁻¹ S Kzz⁻¹ − Kzz⁻¹
 say("660 places", *px.uncertain_gp_predict(k, X, alpha, lx.MatrixLinearOperator(K_inv), raft, gi.GaussHermiteIntegrator(order=20)))
 say("120 places", *px.uncertain_svgp_predict(k, Z, few, lx.MatrixLinearOperator(Q), raft, gi.GaussHermiteIntegrator(order=20)))
 ```
