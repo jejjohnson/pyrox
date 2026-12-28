@@ -37,6 +37,9 @@
   `DecoupledPathwiseSampler`, `gp_factor`,
   `gp_sample` — the NumPyro-aware shell on top of gaussx linear
   algebra.
+* Deep GPs — `DeepGP` over `InducingLayer` and `RandomFeatureLayer`, fitted
+  with samples between the layers (`deep_gp_elbo`) or with `SigmaPoints`
+  (`deep_sigma_point_objective`).
 * One small GP per window of a map — `Windows`, `LocalGP` — with settings
   of its own in each window, for more readings than one exact GP can take.
 
@@ -56,6 +59,14 @@ with a `DeprecationWarning`, and are the same class objects.
 
 import warnings
 
+from pyrox_gp._deep import (
+    DeepGP,
+    InducingLayer,
+    RandomFeatureLayer,
+    SigmaPoints,
+    deep_gp_elbo,
+    deep_sigma_point_objective,
+)
 from pyrox_gp._derivative import (
     DerivativeIndexed,
     derivative_mean,
@@ -281,6 +292,7 @@ __all__ = [
     "DecoupledGuide",
     "DecoupledInducingFeatures",
     "DecoupledPathwiseSampler",
+    "DeepGP",
     "DeltaGuide",
     "DerivativeIndexed",
     "DistLikelihood",
@@ -295,6 +307,7 @@ __all__ = [
     "HeteroscedasticGaussianLikelihood",
     "ICMKernel",
     "InducingFeatures",
+    "InducingLayer",
     "Kernel",
     "KroneckerGPPrior",
     "KroneckerInducingFeatures",
@@ -322,8 +335,10 @@ __all__ = [
     "PosteriorLinearization",
     "ProjectedInducingFeatures",
     "QuasiNewtonInference",
+    "RandomFeatureLayer",
     "RationalQuadratic",
     "SharedInducingPoints",
+    "SigmaPoints",
     "SlepianInducingFeatures",
     "SoftmaxLikelihood",
     "SparseGPPrior",
@@ -340,6 +355,8 @@ __all__ = [
     "bbmm_solver",
     "collapsed_lfr_log_prob",
     "decoder_posterior",
+    "deep_gp_elbo",
+    "deep_sigma_point_objective",
     "derivative_mean",
     "derivative_noise",
     "funk_hecke_coefficients",
