@@ -190,9 +190,9 @@ The two forms that lose something lose it for the same reason. Their trick needs
 
 | Form | Without gaps | With gaps |
 |:--|:--|:--|
-| Moment | one Cholesky factor of size 4,096 | one of size 3,672, 14 % faster |
+| Moment | one Cholesky factor of size 4,096 | one of size 3,672, 28 % less work |
 | Precision | a band of width 3 | the same band |
-| Spectral | one FFT solve, 0.16 ms | 72 steps of conjugate gradients, 10 ms |
+| Spectral | one FFT solve, 0.1 ms | 72 steps of conjugate gradients, 9 ms |
 | State space | 4,096 steps, all with an update | 4,096 steps, 3,672 with an update |
 
 The means of the four are the same up to $3 \times 10^{-7}$ °C, away from the ends of the record.
@@ -327,7 +327,7 @@ for way, f in filled.items():
 print(f"in truth: {celsius[hidden].mean():.1f} °C")
 ```
 
-`DistLikelihood` takes any NumPyro distribution, so we write one for the thermometer. The three ways give −36.4, −45.9 and −45.1 °C for the frozen days of this winter, and in truth it was −43.6 °C. We take `PosteriorLinearizationMarkov` here. The second likelihood has two bumps, and the parallel EP in pyrox-ssm didn't converge with it. In GeoBench we use our own EP, which doesn't allow a negative precision for a site.
+`DistLikelihood` takes any NumPyro distribution, so we write one for the thermometer. The three ways give −36.4, −45.9 and −45.1 °C for the frozen days of this winter, and in truth it was −43.6 °C. We take `PosteriorLinearizationMarkov` here. The second likelihood has two bumps, and the parallel EP in pyrox-ssm didn't converge with it. In GeoBench we use our own EP, which lets a site have a negative precision: an empty line on a warm day makes the model *less* sure than before.
 :::
 
 (gp-gaps-test)=
@@ -355,7 +355,7 @@ Computed. The model never sees a hidden temperature, only that there is a gap.
 | Leave them out | 8.8 °C | +7.8 °C | 55 % |
 | Write down the limit | 5.5 °C | +4.4 °C | 33 % |
 | Colder than the limit, [Eq. %s](#gp-gaps-eq-censored) | **2.9 °C** | −1.0 °C | 92 % |
-| No reason given, [Eq. %s](#gp-gaps-eq-unsaid) | **2.9 °C** | **−0.6 °C** | 95 % |
+| No reason given, [Eq. %s](#gp-gaps-eq-unsaid) | 3.0 °C | **−0.6 °C** | 95 % |
 
 - **The limit repairs most of the error,** from 8.8 to 2.9 °C, without one more reading.
 - **It isn't perfect.** The frozen days come out 1 °C too cold. We only see the warm side of the cold days, and how far it goes down on the other side is a guess from the Gaussian. The real cold side is shorter.
