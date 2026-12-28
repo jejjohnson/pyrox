@@ -194,7 +194,7 @@ L3  ✓ adjective    structure  │       ├── 14.3 Uneven noise: a heteros
 L3  ✓ noun         model      │       └── 14.4 Gaps and limits: missing, censored, missing for a reason  ★
                               ├── IV · Many functions, one covariance (5): what if there is more than one function?
 L2    noun                    │   ├── 15 Vectors of GPs
-L3  ◐ adverb                  │   │   ├── 15.1 Side by side: many GPs at once
+L3  ✓ adverb                  │   │   ├── 15.1 Side by side: many GPs at once
 L3  ◐ noun         structure  │   │   ├── 15.2 Mixed: ICM, LMC, coarse and fine simulators  ⚒
 L3  ◐ adjective    structure  │   │   └── 15.3 Tied by physics: curl-free, divergence-free  ★ ⚒
 L2    noun                    │   └── 16 Stacked
@@ -1024,7 +1024,7 @@ Functions tied by physics come from one potential, so a velocity field can be di
 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 15.1 | Side by side: many GPs at once | adverb | — | batches with `vmap`, shared against separate hyperparameters | 3.10 | first look: [each on its own](#gp-many-step-1) + new |
+| 15.1 | Side by side: many GPs at once | adverb | — | batches with `vmap`, shared against separate hyperparameters | 3.10 | exists, [green circles in Kansas](#gp-batch); first look: [each on its own](#gp-many-step-1) |
 | 15.2 ⚒ | Mixed: ICM, LMC, coarse and fine simulators | noun | `LMCKernel` (structure) | shared latent functions, orthogonal projections, autoregressive fidelity | 2.8, 2.9, 14.16 | exists, [multi-output GPs](multioutput_gp.ipynb); first look: [a shared map](#gp-many-mixed) + new, on `LMCKernel`, `ICMKernel`, `OILMMKernel` |
 | 15.3 ★ ⚒ | Tied by physics: curl-free, divergence-free | adjective | `CurlFree` (structure) | potentials and streamfunctions, splitting a current into two parts, joint inference with height | 2.15 | first look: [the slope drives the current](#gp-many-physics) + new, on kernellib `CurlFree`, `DivergenceFree`, `Helmholtz` |
 
