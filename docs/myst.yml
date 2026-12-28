@@ -333,8 +333,10 @@ project:
                   title: "15.3 Tied by physics: winds from weather balloons"
             - title: "16 · Stacked"
               children:
+                - file: gp/gp_layers.md
+                  title: "16.1 The layers: the edge of the sea ice"
                 - file: notebooks/deep_random_fourier_features.ipynb
-                  title: "16.1 Deep random features"
+                  title: "16.1 Deep random features, the notebook"
     - title: Neural networks
       children:
         - file: nn/neural-network-uncertainty.md

@@ -198,8 +198,8 @@ L3  ✓ adverb                  │   │   ├── 15.1 Side by side: many GP
 L3  ✓ noun         structure  │   │   ├── 15.2 Mixed: ICM, LMC, coarse and fine simulators
 L3  ✓ adjective    structure  │   │   └── 15.3 Tied by physics: curl-free, divergence-free  ★
 L2    noun                    │   └── 16 Stacked
-L3  ◐ noun         model      │       ├── 16.1 The layers: inducing points or random features  ★ ⚒
-L3  ◐ verb                    │       └── 16.2 Between layers: random samples or sigma points  ★ ⚒
+L3  ✓ noun         model      │       ├── 16.1 The layers: inducing points or random features  ★
+L3  ◐ verb                    │       └── 16.2 Between layers: random samples or sigma points  ★
                               └── V · Put it to work (9): can you trust it, and what will you do with it?
 L2    verb                        ├── 17 Check
 L3  ◐ verb         primitive      │   ├── 17.1 Evidence, leave-one-out, and why they disagree
@@ -1068,8 +1068,8 @@ The two notebooks take one decision each.
 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 16.1 ★ ⚒ | The layers: inducing points or random features | noun | `DeepVSSGP` (model) | one layer written two ways, linear means that keep a deep prior from collapsing, weights as a Bayesian network | 5.21 | exists for random features, [deep random features](deep_random_fourier_features.ipynb) + new, on `DeepVSSGP` |
-| 16.2 ★ ⚒ | Between layers: random samples or sigma points | verb | — | a sampled bound against a finite mixture trained by maximum likelihood, calibration of the two | — | first look: [a curve of the height](#gp-many-step-12) + new |
+| 16.1 ★ | The layers: inducing points or random features | noun | `DeepGP` (model) | one layer written two ways, linear means that keep a deep prior from collapsing, weights as a Bayesian network | 5.21 | exists, [the edge of the sea ice](#gp-layers), and [deep random features](deep_random_fourier_features.ipynb) with `DeepVSSGP` |
+| 16.2 ★ | Between layers: random samples or sigma points | verb | — | a sampled bound against a finite mixture trained by maximum likelihood, calibration of the two | — | first look: [a curve of the height](#gp-many-step-12) + new |
 
 **Note on 16.2.** The deep sigma point process is its own parametric model, trained by maximum likelihood, so a better score does not mean it approximates a deep GP better.
 
@@ -1286,15 +1286,13 @@ These subjects touch Gaussian processes and are taught elsewhere, or not at all,
 (gp-build-list)=
 ## What has to be built first
 
-Five notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
+Three notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
 Each piece belongs to the library that owns its subject, and a row without an issue has none filed.
 
 | For | What is missing | Where | Issue |
 | --- | --- | --- | --- |
 | 6.3 | a space × time state-space model | gaussx-infer | — |
 | 12.1 | universal kriging | kernellib | [kernellib#288](https://github.com/jejjohnson/kernellib/issues/288) |
-| 16.1 | a deep GP with inducing layers | pyrox-gp | — |
-| 16.2 | a deep sigma point process | pyrox-gp | — |
 | 21.3 | a log-Gaussian Cox rate | plumax | [plumax#115](https://github.com/jejjohnson/plumax/issues/115) |
 
 (sec-gp-examples)=
