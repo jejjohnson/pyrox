@@ -155,7 +155,7 @@ print(f"{len(X)} fine runs and {len(cheap)} coarse ones, the highest water is {Y
 **Input:** readings of several functions of the same input, maybe not in the same places.
 
 1. Write each function as a mix of a few hidden GPs. This gives a covariance between any two readings ([Step 1](#gp-mixed-step-1)).
-2. Look at who was read where. If all functions were read in the same places, separate GPs are as good, and you only mix to save time ([Step 2](#gp-mixed-step-2)).
+2. Look at who was read where. If all functions were read in the same places and with little noise, separate GPs are as good, and you only mix to save time ([Step 2](#gp-mixed-step-2)).
 3. For many outputs, find the few directions they need, and fit one GP for each ([Step 3](#gp-mixed-step-3)).
 4. For a cheap and an expensive version, say that the second one is a multiple of the first, plus a rest. Read the cheap one often ([Step 4](#gp-mixed-step-4)).
 
@@ -234,7 +234,7 @@ It's different if the points were not read in the same storms. Say that a gauge 
 | 8 storms, and six neighbours with 48 | **0.19 m** |
 | all 48 storms | 0.13 m |
 
-So sharing brings storms to a point that has missed them, and nothing else. For $\mat{B}$ and the means we took the covariance and the average of the coarse runs. They are cheap, and good enough to say which points go together.
+So sharing brings storms to a point that has missed them. (With noise there's a second gain. Then the matrix is $\mat{B} \otimes \mat{K} + \sigma^2 \mat{I}$, $\mat{B}$ doesn't cancel, and the neighbours help to average out the noise. Our simulator has almost none.) For $\mat{B}$ and the means we took the covariance and the average of the coarse runs. They are cheap, and good enough to say which points go together.
 
 :::{dropdown} Code: sharing for nothing, and sharing for a broken gauge
 
@@ -480,14 +480,15 @@ The matrices aren't the problem here. The simulator is.
 
 | Your situation | Take |
 |---|---|
-| all outputs read in the same places | separate GPs, or a few functions to save time |
+| all outputs read in the same places, with little noise | separate GPs, or a few functions to save time |
+| all outputs read in the same places, but noisy | ICM: the relatives help to average out the noise |
 | some outputs have gaps, their relatives don't | ICM |
 | relatives with different lengths, and a lot of data | LMC |
 | hundreds of outputs, a map | orthogonal directions, one GP for each |
 | a cheap and an expensive version | coarse to fine, with most of the runs in the cheap one |
 | the outputs are tied by an equation | don't learn the mix, take it from the physics: [15.3](#gp-ch15) |
 
-If you remember one thing: **sharing brings readings to where they're missing.** If nothing is missing, there's nothing to bring.
+If you remember one thing: **sharing brings readings to where they're missing.** If nothing is missing and there's little noise, there's not much to bring.
 
 (gp-mixed-words)=
 ## Words and symbols
