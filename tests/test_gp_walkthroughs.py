@@ -67,6 +67,7 @@ WRITTEN = (
     "ridge",
     "tops",
     "groups",
+    "raft",
     "svgp",
     "inducing_states",
 )

@@ -290,6 +290,8 @@ project:
                   title: "12.1 Trends, and physics plus a GP"
                 - file: gp/gp_deep_kernel.md
                   title: "12.2 Let a network find the inputs"
+            - title: "13 · The hyperparameters"
+              children:
                 - file: gp/gp_three_ways.md
                   title: "13.1 Three ways to write one model"
                 - file: gp/gp_fast_priors.md
@@ -300,6 +302,10 @@ project:
                   title: "13.4 Many starts, many answers"
                 - file: gp/gp_groups.md
                   title: "13.5 Groups that share what they learn"
+            - title: "14 · The data"
+              children:
+                - file: gp/gp_raft.md
+                  title: "14.1 Predicting at uncertain inputs"
         - title: IV · Many functions, one covariance
           children:
             - file: gp/gp_many.md
