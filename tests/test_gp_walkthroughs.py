@@ -76,6 +76,7 @@ WRITTEN = (
     "batch",
     "mixed",
     "winds",
+    "evidence",
     "bayes_opt",
 )
 FORMS = sorted(

@@ -202,7 +202,7 @@ L3  ◐ noun         model      │       ├── 16.1 The layers: inducing po
 L3  ◐ verb                    │       └── 16.2 Between layers: random samples or sigma points  ★ ⚒
                               └── V · Put it to work (9): can you trust it, and what will you do with it?
 L2    verb                        ├── 17 Check
-L3  ◐ verb         primitive      │   ├── 17.1 Evidence, leave-one-out, and why they disagree
+L3  ✓ verb         primitive      │   ├── 17.1 Evidence, leave-one-out, and why they disagree
 L3  ○ verb                        │   └── 17.2 Scores: CRPS, coverage, rank histograms
 L2    verb                        ├── 18 Decide
 L3  ✓ verb                        │   ├── 18.1 Bayesian optimisation and emulators
@@ -1122,7 +1122,7 @@ The second notebook scores predictions on held-out data, where a good mean with 
 
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 17.1 | Evidence, leave-one-out, and why they disagree | verb | `solve` (primitive) | prior against posterior prediction, comparing kernels, misspecified models | 3.4, 3.5, 3.12, 3.13 | port, gaussx `love_crossval` + new |
+| 17.1 | Evidence, leave-one-out, and why they disagree | verb | `solve` (primitive) | prior against posterior prediction, comparing kernels, misspecified models | 3.4, 3.5, 3.12, 3.13 | exists, [a clock in the Greenland ice](#gp-evidence), on `leave_one_out_cv` |
 | 17.2 | Scores: CRPS, coverage, rank histograms | verb | — | calibration and sharpness, blocked hold-outs, the integral transform | 15.1–15.4 | new, on diagnostix |
 
 (gp-ch18)=
