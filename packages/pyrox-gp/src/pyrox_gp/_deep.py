@@ -1,0 +1,531 @@
+r"""Deep Gaussian processes: a function of a function.
+
+A deep GP is a composition $f(x) = f_L(\ldots f_1(x))$ whose layers are vectors
+of independent GPs. It takes two decisions, and this module keeps them apart:
+
+* **How a layer is written.** Both layers are Bayesian linear regressions on
+  whitened weights $w \sim \mathcal{N}(0, I)$ with
+  $q(w) = \mathcal{N}(m, L L^\top)$ (a `WhitenedGuide`):
+  `InducingLayer` uses the columns $K_{HZ} L_{ZZ}^{-\top}$ of a
+  `SparseGPPrior` and keeps the variance that the inducing inputs miss;
+  `RandomFeatureLayer` uses cosines and sines at random frequencies.
+* **What passes between layers.** `DeepGP.propagate` takes the standard normal
+  numbers that move each point inside its error bar. Fresh numbers per point
+  give the random samples of `deep_gp_elbo`; a few fixed rows, shared by all
+  points, are the `SigmaPoints` of `deep_sigma_point_objective`.
+
+The second objective is the maximum-likelihood fit of a finite mixture, a
+parametric model of its own and not a tighter bound for the deep GP.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+import equinox as eqx
+import jax
+import jax.numpy as jnp
+from functax.basis.features import rff_forward
+from gaussx_infer import (
+    AbstractIntegrator as GaussxIntegrator,
+    variational_elbo_gaussian,
+)
+from jax.scipy.special import logsumexp
+from jaxtyping import Array, Float
+from pyrox.likelihoods import GaussianLikelihood
+
+from pyrox_gp._basis import draw_rff_cosine_basis
+from pyrox_gp._guides import WhitenedGuide
+from pyrox_gp._inference import _batch_scale, _ell_numerical
+from pyrox_gp._protocols import Kernel, Likelihood
+from pyrox_gp._sparse import SparseGPPrior
+
+
+def _whitened_guides(num_outputs: int, num_weights: int, scale: float) -> WhitenedGuide:
+    """One `WhitenedGuide` per output, stacked on a leading axis."""
+    return WhitenedGuide(
+        mean=jnp.zeros((num_outputs, num_weights)),
+        scale_tril=jnp.broadcast_to(
+            scale * jnp.eye(num_weights), (num_outputs, num_weights, num_weights)
+        ),
+    )
+
+
+def _lower(guide: WhitenedGuide) -> WhitenedGuide:
+    """The guide without what an optimiser left above the diagonal."""
+    return WhitenedGuide(guide.mean, jnp.tril(guide.scale_tril))
+
+
+def _add_linear(
+    mean: Float[Array, "N P"],
+    h: Float[Array, "N D"],
+    linear: Float[Array, "D P"] | None,
+) -> Float[Array, "N P"]:
+    return mean if linear is None else mean + h @ linear
+
+
+def _kl_divergence(guide: WhitenedGuide) -> Float[Array, ""]:
+    r"""$\sum_p \mathrm{KL}[q(w_p) \Vert \mathcal{N}(0, I)]$ over the outputs."""
+    # the prior of whitened weights is N(0, I), so the guide ignores its argument
+    return jax.vmap(lambda one: one.kl_divergence(None))(_lower(guide)).sum()
+
+
+class InducingLayer(eqx.Module):
+    r"""A layer of a `DeepGP` written with inducing inputs.
+
+    With $U = K_{HZ} L_{ZZ}^{-\top}$ and $q(w_p) = \mathcal{N}(m_p, S_p)$, the
+    output $p$ at an input $h$ is Gaussian with
+
+    $$
+    \mu_p = U m_p + h^\top a_p, \qquad
+    \sigma_p^2 = k(h, h) - U U^\top + U S_p U^\top.
+    $$
+
+    Attributes:
+        prior: Kernel and inducing inputs, shared by the outputs.
+        guide: A `WhitenedGuide` whose fields have a leading axis of length ``P``.
+        linear: The mean $h^\top A$, shape ``(D, P)``, or ``None`` for zero. An
+            inner layer needs one: a stack of zero-mean layers forgets its input
+            as it gets deeper (Duvenaud et al., 2014).
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from pyrox_gp import RBF, InducingLayer, SparseGPPrior
+        >>> prior = SparseGPPrior(RBF(), Z=jnp.linspace(-1.0, 1.0, 5)[:, None])
+        >>> layer = InducingLayer.init(prior, out_features=2, linear=jnp.ones((1, 2)))
+        >>> mean, var = layer(jnp.zeros((4, 1)))
+        >>> mean.shape, var.shape
+        ((4, 2), (4, 2))
+    """
+
+    prior: SparseGPPrior
+    guide: WhitenedGuide
+    linear: Float[Array, "D P"] | None = None
+
+    @classmethod
+    def init(
+        cls,
+        prior: SparseGPPrior,
+        out_features: int,
+        *,
+        linear: Float[Array, "D P"] | None = None,
+        scale: float = 1.0,
+    ) -> InducingLayer:
+        """A layer with $q(w) = N(0, scale² I)$; ``scale=1`` is the prior.
+
+        Args:
+            prior: Kernel and inducing inputs. Its ``mean_fn`` is not used.
+            out_features: Number of outputs ``P``.
+            linear: The linear mean, shape ``(D, P)``.
+            scale: Standard deviation of the weights. Inner layers usually start
+                small (1e-3 to 0.1), so that training begins with a fixed warp.
+        """
+        return cls(
+            prior=prior,
+            guide=_whitened_guides(out_features, prior.num_inducing, scale),
+            linear=linear,
+        )
+
+    @property
+    def out_features(self) -> int:
+        """Number of outputs ``P``, independent GPs that share one kernel."""
+        return self.guide.mean.shape[0]
+
+    def kl_divergence(self) -> Float[Array, ""]:
+        """KL divergence of the weights to their prior, summed over the outputs."""
+        return _kl_divergence(self.guide)
+
+    def __call__(
+        self, h: Float[Array, "N D"]
+    ) -> tuple[Float[Array, "N P"], Float[Array, "N P"]]:
+        """Mean and variance of each output at each input."""
+        K_zz_op, K_xz, K_xx_diag = self.prior.predictive_blocks(h)
+        # only the guides are batched, so K_ZZ is factorised once
+        mean, var = jax.vmap(
+            lambda guide: guide.predict(K_xz, K_zz_op, K_xx_diag), out_axes=-1
+        )(_lower(self.guide))
+        return _add_linear(mean, h, self.linear), var
+
+
+class RandomFeatureLayer(eqx.Module):
+    r"""A layer of a `DeepGP` written with random Fourier features.
+
+    With $\phi(h) = \sigma_f F^{-1/2} [\cos(\Omega^\top h / \ell),
+    \sin(\Omega^\top h / \ell)]$ and $q(w_p) = \mathcal{N}(m_p, S_p)$ over $2F$
+    weights,
+
+    $$
+    \mu_p = \phi(h)^\top m_p + h^\top a_p, \qquad
+    \sigma_p^2 = \phi(h)^\top S_p \phi(h).
+    $$
+
+    The frequencies are drawn once at unit lengthscale and stay fixed, so the
+    lengthscale and the variance can be learned (the ``prior-fixed`` scheme of
+    Cutajar et al., 2017). The full covariance $S_p$ is richer than their
+    diagonal one. For a layer whose frequencies are sample sites, see
+    ``pyrox_nn.DeepVSSGP``.
+
+    Attributes:
+        frequencies: $\Omega$, shape ``(D, F)``, at unit lengthscale.
+        lengthscale: $\ell$, a scalar or one per input.
+        variance: $\sigma_f^2$.
+        guide: A `WhitenedGuide` whose fields have a leading axis of length ``P``.
+        linear: The mean $h^\top A$, shape ``(D, P)``, or ``None``.
+    """
+
+    frequencies: Float[Array, "D F"]
+    lengthscale: Float[Array, ""] | Float[Array, " D"]
+    variance: Float[Array, ""]
+    guide: WhitenedGuide
+    linear: Float[Array, "D P"] | None = None
+
+    @classmethod
+    def init(
+        cls,
+        key: Array,
+        kernel: Kernel,
+        in_features: int,
+        out_features: int,
+        *,
+        num_features: int = 64,
+        linear: Float[Array, "D P"] | None = None,
+        scale: float = 1.0,
+    ) -> RandomFeatureLayer:
+        """Draw the frequencies from the spectral density of ``kernel``.
+
+        Args:
+            key: PRNG key of the frequencies.
+            kernel: A stationary kernel with a spectral sampler (`RBF`,
+                `Matern`, `RationalQuadratic`, or their kernellib counterparts).
+            in_features: Number of inputs ``D``.
+            out_features: Number of outputs ``P``.
+            num_features: Number of frequencies ``F``, for ``2F`` weights.
+            linear: The linear mean, shape ``(D, P)``.
+            scale: Standard deviation of the weights; 1 is the prior.
+
+        Raises:
+            NotImplementedError: For a kernel without a spectral sampler.
+        """
+        variance, lengthscale, omega, _, _ = draw_rff_cosine_basis(
+            kernel,
+            key,
+            n_paths=1,
+            n_features=num_features,
+            in_features=in_features,
+            dtype=jnp.result_type(float),
+        )
+        return cls(
+            frequencies=omega[0],
+            lengthscale=lengthscale,
+            variance=variance,
+            guide=_whitened_guides(out_features, 2 * num_features, scale),
+            linear=linear,
+        )
+
+    def features(self, h: Float[Array, "N D"]) -> Float[Array, "N 2*F"]:
+        r"""The columns $\phi(h)$, whose products approximate the kernel."""
+        num_features = self.frequencies.shape[1]
+        unit = jax.vmap(lambda x: rff_forward(self.frequencies, 1.0, num_features, x))(
+            h / self.lengthscale
+        )
+        return jnp.sqrt(self.variance) * unit
+
+    @property
+    def out_features(self) -> int:
+        """Number of outputs ``P``, independent GPs that share one kernel."""
+        return self.guide.mean.shape[0]
+
+    def kl_divergence(self) -> Float[Array, ""]:
+        """KL divergence of the weights to their prior, summed over the outputs."""
+        return _kl_divergence(self.guide)
+
+    def __call__(
+        self, h: Float[Array, "N D"]
+    ) -> tuple[Float[Array, "N P"], Float[Array, "N P"]]:
+        """Mean and variance of each output at each input."""
+        phi = self.features(h)
+        guide = _lower(self.guide)
+        # μ = φ m
+        mean = phi @ guide.mean.T
+        # σ² = ‖Lᵀ φ‖²
+        var = jnp.sum((phi @ guide.scale_tril) ** 2, axis=-1).T
+        return _add_linear(mean, h, self.linear), var
+
+
+GPLayer = InducingLayer | RandomFeatureLayer
+
+
+class SigmaPoints(eqx.Module):
+    r"""Points and weights that stand for a standard normal between layers.
+
+    Attributes:
+        points: $\xi_s$, shape ``(S, W)``, with ``W`` the number of hidden
+            outputs of all inner layers together.
+        logits: Unnormalised log-weights, shape ``(S,)``.
+
+    Examples:
+        >>> import jax.random as jr
+        >>> from pyrox_gp import SigmaPoints
+        >>> sigma = SigmaPoints.init(jr.key(0), num_points=8, width=2)
+        >>> sigma.points.shape
+        (8, 2)
+    """
+
+    points: Float[Array, "S W"]
+    logits: Float[Array, " S"]
+
+    @classmethod
+    def init(cls, key: Array, num_points: int, width: int) -> SigmaPoints:
+        """Random points with mean 0 and variance 1 in each column, equal weights.
+
+        They are where learning starts: Jankowiak et al. (2020) learn the points
+        and the weights together with the layers.
+        """
+        if num_points < 2:
+            raise ValueError(f"num_points must be >= 2, got {num_points}.")
+        points = jax.random.normal(key, (num_points, width))
+        points = (points - points.mean(0)) / points.std(0)
+        return cls(points=points, logits=jnp.zeros(num_points))
+
+    @property
+    def log_weights(self) -> Float[Array, " S"]:
+        """The logarithms of the weights, which sum to one."""
+        return jax.nn.log_softmax(self.logits)
+
+
+class DeepGP(eqx.Module):
+    r"""A stack of GP layers, $f(x) = f_L(\ldots f_1(x))$.
+
+    Attributes:
+        layers: `InducingLayer` and `RandomFeatureLayer` in any order.
+
+    Examples:
+        >>> import jax.numpy as jnp, jax.random as jr
+        >>> from pyrox_gp import RBF, DeepGP, InducingLayer, SparseGPPrior
+        >>> prior = SparseGPPrior(RBF(), Z=jnp.linspace(-1.0, 1.0, 5)[:, None])
+        >>> inner = InducingLayer.init(prior, 1, linear=jnp.eye(1), scale=0.1)
+        >>> deep = DeepGP([inner, InducingLayer.init(prior, 1)])
+        >>> mean, var = deep.propagate(
+        ...     jnp.zeros((4, 1)), jr.normal(jr.key(0), (10, 4, 1))
+        ... )
+        >>> mean.shape
+        (10, 4, 1)
+    """
+
+    layers: tuple[GPLayer, ...]
+
+    def __init__(self, layers: Sequence[GPLayer]):
+        if not layers:
+            raise ValueError("DeepGP needs at least one layer.")
+        self.layers = tuple(layers)
+
+    @property
+    def hidden_width(self) -> int:
+        """Number ``W`` of hidden outputs, over all layers but the last."""
+        return sum(layer.out_features for layer in self.layers[:-1])
+
+    def propagate(
+        self,
+        x: Float[Array, "N D"],
+        noise: Float[Array, "S _ W"],
+    ) -> tuple[Float[Array, "S N P"], Float[Array, "S N P"]]:
+        r"""Send points through the inner layers, and return the last one's moments.
+
+        An inner layer turns its mean and variance into the next input
+        $h = \mu + \sigma \odot \epsilon$, with $\epsilon$ from ``noise``.
+
+        Args:
+            x: Inputs, shape ``(N, D)``.
+            noise: Standard normal numbers, ``S`` ways through the stack:
+                ``(S, N, W)`` with own numbers for each input (samples), or
+                ``(S, 1, W)`` with the same for all of them (sigma points). ``W``
+                is `hidden_width`.
+
+        Returns:
+            Mean and variance of the last layer for each way and input.
+        """
+        if noise.shape[-1] != self.hidden_width:
+            raise ValueError(
+                f"noise needs {self.hidden_width} numbers for each point, one per "
+                f"hidden output, got {noise.shape[-1]}."
+            )
+        ways, num = noise.shape[0], x.shape[0]
+        h = jnp.broadcast_to(x, (ways, *x.shape))
+        start = 0
+        for layer in self.layers[:-1]:
+            stop = start + layer.out_features
+            mean, var = self._layer(layer, h, ways, num)
+            # σ = √v, with a finite slope where v = 0
+            std = jnp.sqrt(jnp.maximum(var, 1e-12))
+            h = mean + std * noise[..., start:stop]
+            start = stop
+        return self._layer(self.layers[-1], h, ways, num)
+
+    @staticmethod
+    def _layer(
+        layer: GPLayer, h: Float[Array, "S N D"], ways: int, num: int
+    ) -> tuple[Float[Array, "S N P"], Float[Array, "S N P"]]:
+        """One layer on all ways at once, so that its matrices are built once."""
+        mean, var = layer(h.reshape(ways * num, -1))
+        return mean.reshape(ways, num, -1), var.reshape(ways, num, -1)
+
+    def kl_divergence(self) -> Float[Array, ""]:
+        """The sum of the layers' KL divergences to their priors."""
+        return jnp.sum(jnp.stack([layer.kl_divergence() for layer in self.layers]))
+
+    def log_predictive(
+        self,
+        x: Float[Array, "N D"],
+        y: Float[Array, " N"],
+        noise: Float[Array, "S _ W"],
+        likelihood: GaussianLikelihood,
+        *,
+        log_weights: Float[Array, " S"] | None = None,
+    ) -> Float[Array, " N"]:
+        r"""Log-density of each reading under the mixture over the ways through.
+
+        $$
+        \log \sum_s w_s \, \mathcal{N}(y_n; \mu_s(x_n),
+          \sigma_s^2(x_n) + \sigma_\varepsilon^2)
+        $$
+
+        Args:
+            x: Inputs.
+            y: One reading per input.
+            noise: As in `propagate`.
+            likelihood: The noise of a reading.
+            log_weights: Log-weights of the ways; equal ones when ``None``.
+        """
+        mean, var = _single_output(*self.propagate(x, noise))
+        total = var + likelihood.noise_var
+        each = -0.5 * (jnp.log(2 * jnp.pi * total) + (y - mean) ** 2 / total)
+        if log_weights is None:
+            log_weights = jnp.full(each.shape[0], -jnp.log(each.shape[0]))
+        return logsumexp(each + log_weights[:, None], axis=0)
+
+
+def _single_output(
+    mean: Float[Array, "S N P"], var: Float[Array, "S N P"]
+) -> tuple[Float[Array, "S N"], Float[Array, "S N"]]:
+    if mean.shape[-1] != 1:
+        raise ValueError(
+            f"The last layer needs one output for a likelihood, got {mean.shape[-1]}."
+        )
+    return mean[..., 0], var[..., 0]
+
+
+def deep_gp_elbo(
+    deep: DeepGP,
+    likelihood: Likelihood,
+    X: Float[Array, "N D"],
+    y: Float[Array, " N"],
+    key: Array,
+    *,
+    num_samples: int = 1,
+    num_data: int | None = None,
+    integrator: GaussxIntegrator | None = None,
+) -> Float[Array, ""]:
+    r"""The doubly stochastic bound of a deep GP (Salimbeni & Deisenroth, 2017).
+
+    $$
+    \mathcal{L} = \frac{N}{B} \sum_{n} \mathbb{E}\!\left[
+      \mathbb{E}_{q(f_n \mid h_n)} \log p(y_n \mid f_n) \right]
+      - \sum_l \mathrm{KL}[q(w_l) \Vert p(w_l)],
+    $$
+
+    with the outer average over samples $h_n$ of the last layer's input. It is
+    random, and unbiased for the bound and its gradient.
+
+    Args:
+        deep: The stack; its last layer has one output.
+        likelihood: Observation model.
+        X: Inputs, all of them or a random batch.
+        y: One reading per input.
+        key: PRNG key of the samples between the layers.
+        num_samples: Samples per input.
+        num_data: Size $N$ of the whole data set when ``X``, ``y`` are a batch.
+        integrator: gaussx integrator of the last expectation; required for a
+            likelihood that is not a `GaussianLikelihood`.
+
+    Returns:
+        A scalar (higher is better).
+
+    Raises:
+        ValueError: If a non-conjugate likelihood comes without an integrator.
+    """
+    noise = jax.random.normal(
+        key, (num_samples, X.shape[0], deep.hidden_width), dtype=X.dtype
+    )
+    mean, var = _single_output(*deep.propagate(X, noise))
+    if isinstance(likelihood, GaussianLikelihood):
+        noise_var = likelihood.noise_var
+        ells = jax.vmap(
+            lambda m, v: variational_elbo_gaussian(
+                y,
+                m,
+                v,
+                noise_var,  # ty: ignore[invalid-argument-type]
+                jnp.zeros((), m.dtype),
+            )
+        )(mean, var)
+    elif integrator is None:
+        raise ValueError(
+            "Non-conjugate likelihoods require an integrator "
+            "(e.g. gaussx_infer.GaussHermiteIntegrator)."
+        )
+    else:
+        ells = jax.vmap(
+            lambda m, v: _ell_numerical(likelihood, y, m, v, integrator, X)
+        )(mean, var)
+    return _batch_scale(num_data, y.shape[0]) * ells.mean() - deep.kl_divergence()
+
+
+def deep_sigma_point_objective(
+    deep: DeepGP,
+    sigma: SigmaPoints,
+    likelihood: GaussianLikelihood,
+    X: Float[Array, "N D"],
+    y: Float[Array, " N"],
+    *,
+    beta: float = 1.0,
+    num_data: int | None = None,
+) -> Float[Array, ""]:
+    r"""The objective of a deep sigma point process (Jankowiak et al., 2020).
+
+    $$
+    \frac{N}{B} \sum_n \log \sum_s w_s \, \mathcal{N}\!\left(y_n;
+      \mu_s(x_n), \sigma_s^2(x_n) + \sigma_\varepsilon^2 \right)
+      - \beta \sum_l \mathrm{KL}[q(w_l) \Vert p(w_l)].
+    $$
+
+    The logarithm is outside of the average, so this is the penalised
+    log-likelihood of a finite mixture, without random numbers. It is not a
+    bound on the evidence of a deep GP. With one layer there is nothing to pass
+    on, and it is the parametric GP regression of Jankowiak et al. (2020b).
+
+    Args:
+        deep: The stack; its last layer has one output.
+        sigma: Points and weights, with ``width=deep.hidden_width``.
+        likelihood: Gaussian noise; the mixture has no closed form otherwise.
+        X: Inputs, all of them or a random batch.
+        y: One reading per input.
+        beta: Weight of the penalty.
+        num_data: Size $N$ of the whole data set when ``X``, ``y`` are a batch.
+
+    Returns:
+        A scalar (higher is better).
+    """
+    fit = deep.log_predictive(
+        X, y, sigma.points[:, None], likelihood, log_weights=sigma.log_weights
+    ).sum()
+    return _batch_scale(num_data, y.shape[0]) * fit - beta * deep.kl_divergence()
+
+
+__all__ = [
+    "DeepGP",
+    "InducingLayer",
+    "RandomFeatureLayer",
+    "SigmaPoints",
+    "deep_gp_elbo",
+    "deep_sigma_point_objective",
+]
