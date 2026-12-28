@@ -380,7 +380,7 @@ def test_markov_strategies_reach_the_dense_fixed_point_on_matern32(
     Gram must reproduce the Markov posterior and leave its sites unchanged."""
     times = jnp.linspace(0.0, 3.0, 10)
     y = (jnp.sin(2.0 * times) > 0.0).astype(jnp.float64)
-    fit = markov(max_iter=400, tol=1e-9).fit(
+    fit = eqx.filter_jit(markov(max_iter=400, tol=1e-9).fit)(
         MarkovGPPrior(MaternSDE(variance=1.0, lengthscale=0.7, order=1), times),
         BernoulliLikelihood(),
         y,
@@ -415,7 +415,9 @@ def test_ep_evidence_is_the_marginal_likelihood_for_gaussian_noise() -> None:
     seen = jnp.isfinite(y)
     prior = MarkovGPPrior(MaternSDE(1.3, 0.8, order=1), times)
     strategy = ExpectationPropagationMarkov(evidence="ep", max_iter=200, tol=1e-9)
-    fit = strategy.fit(prior, GaussianLikelihood(noise_var=0.2), y, mask=seen)
+    fit = eqx.filter_jit(strategy.fit)(
+        prior, GaussianLikelihood(noise_var=0.2), y, mask=seen
+    )
     kept = times[seen]
     K = matern_kernel(kept[:, None], kept[:, None], 1.3, 0.8, nu=1.5) + 0.2 * jnp.eye(8)
     expected = jax.scipy.stats.multivariate_normal.logpdf(y[seen], jnp.zeros(8), K)
@@ -427,12 +429,14 @@ def test_ep_evidence_is_exact_for_one_reading() -> None:
     """One label under a symmetric prior has the evidence one half."""
     prior = MarkovGPPrior(MaternSDE(9.0, 1.0, order=1), jnp.zeros(1))
     fits = {
-        kind: ExpectationPropagationMarkov(
-            evidence=kind,
-            max_iter=300,
-            tol=1e-9,
-            integrator=gaussx_infer.GaussHermiteIntegrator(order=40),
-        ).fit(prior, BernoulliLikelihood(), jnp.ones(1))
+        kind: eqx.filter_jit(
+            ExpectationPropagationMarkov(
+                evidence=kind,
+                max_iter=300,
+                tol=1e-9,
+                integrator=gaussx_infer.GaussHermiteIntegrator(order=40),
+            ).fit
+        )(prior, BernoulliLikelihood(), jnp.ones(1))
         for kind in ("laplace", "ep")
     }
     np.testing.assert_allclose(fits["ep"].log_marginal_approx, np.log(0.5), atol=1e-6)
@@ -501,7 +505,9 @@ def test_ep_is_exact_for_precise_gaussian_readings(noise_var) -> None:
     y = 20.0 * jnp.array([0.0, 0.3, -0.4, 1.0, -0.2, 0.5, 0.0, -1.0])
     prior = MarkovGPPrior(MaternSDE(40.0, 2.0, order=1), times)
     strategy = ExpectationPropagationMarkov(evidence="ep")
-    fit = strategy.fit(prior, GaussianLikelihood(noise_var=noise_var), y)
+    fit = eqx.filter_jit(strategy.fit)(
+        prior, GaussianLikelihood(noise_var=noise_var), y
+    )
     K = matern_kernel(times[:, None], times[:, None], 40.0, 2.0, nu=1.5)
     C = K + noise_var * jnp.eye(8)
     evidence = jax.scipy.stats.multivariate_normal.logpdf(y, jnp.zeros(8), C)
