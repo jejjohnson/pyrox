@@ -70,6 +70,7 @@ WRITTEN = (
     "raft",
     "lvm",
     "uneven",
+    "gaps",
     "svgp",
     "inducing_states",
 )

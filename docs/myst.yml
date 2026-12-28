@@ -310,6 +310,8 @@ project:
                   title: "14.2 GP-LVM: when no input is known"
                 - file: gp/gp_uneven.md
                   title: "14.3 Uneven noise: a heteroscedastic GP"
+                - file: gp/gp_gaps.md
+                  title: "14.4 Gaps and limits: missing, censored, missing for a reason"
         - title: IV · Many functions, one covariance
           children:
             - file: gp/gp_many.md
