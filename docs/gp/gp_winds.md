@@ -433,7 +433,7 @@ If you remember one thing: **an equation can tie two quantities that have no cor
 | [15.2](#gp-mixed) | mixed | a few hidden functions, the matrix is learned | one is cheap or complete, and its relative isn't | two simulators of a storm surge |
 | 15.3 | tied by physics | one hidden function, the operator is known | you can write down the equation | balloons over North America |
 
-All three are still Gaussian, because all ties are linear. In [chapter 16](#gp-ch16) they won't be.
+All three are still Gaussian, because all ties are linear. In [chapter 16](#gp-layers) they won't be.
 
 (gp-winds-words)=
 ## Words and symbols
