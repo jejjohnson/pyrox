@@ -306,6 +306,8 @@ project:
               children:
                 - file: gp/gp_raft.md
                   title: "14.1 Predicting at uncertain inputs"
+                - file: gp/gp_lvm.md
+                  title: "14.2 GP-LVM: when no input is known"
         - title: IV · Many functions, one covariance
           children:
             - file: gp/gp_many.md

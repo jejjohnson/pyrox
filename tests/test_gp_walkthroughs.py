@@ -68,6 +68,7 @@ WRITTEN = (
     "tops",
     "groups",
     "raft",
+    "lvm",
     "svgp",
     "inducing_states",
 )

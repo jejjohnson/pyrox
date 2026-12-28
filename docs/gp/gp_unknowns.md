@@ -338,7 +338,7 @@ For every unknown there are the same three options. You can keep one value, you 
 |:--|:--|:--|:--|
 | The mean | subtract the average, or a fitted line | **universal kriging** | parameters of a simulator |
 | The settings | the highest score (ML-II), MAP | | **NUTS**, variational inference, a grid |
-| The places | the position in the file | the first moments, for a new place | **slice sampling**, GP-LVM |
+| The places | the position in the file | the first moments, for a new place | **slice sampling**, [GP-LVM](#gp-lvm) |
 | The noise and the gaps | one noise, drop the gaps | a gap that can be ignored | **a second GP**, **a model of the gap** |
 
 We run the bold ones in this tutorial. [The list of tutorials](#gp-part-3) has a chapter for each group of rows.
