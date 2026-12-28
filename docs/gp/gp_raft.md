@@ -467,7 +467,7 @@ The whole test, 444 losses with four ways for seven days, took less than four mi
 | another kernel, or many steps in a hurry | $2D$ places |
 | you need a chance ("below 5 °C?"), or there is a front | random places, and keep them |
 | the *readings* have uncertain places | another problem: [Part III, step 8](#gp-unknowns-step-8) |
-| *no* place is known at all | the [next page](#gp-ch14) |
+| *no* place is known at all | the [next page](#gp-lvm) |
 
 If you remember one thing: **don't put a best guess into a GP as if it were a measurement.** The error bar that comes out only knows about the map.
 
