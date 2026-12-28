@@ -380,7 +380,7 @@ Computed. Go through the visits, and compare the highest evidence with the avera
 - **The ridge does matter for a forecast.** Inside of the data it hardly does, because between two readings only the small scales count, and those are known (this is the good half of what Zhang showed [@zhang2004]). But 240 km away the forecast *is* the size and the width.
 - **The prior does half of the work, the average the other half.** From the highest evidence to the best with a prior we gain 0.24 nats per reading, and 0.22 more with the average.
 - **The average isn't a cure.** 83 % isn't 95 %. A part is the sea: even with the settings of all visits we get 91 %, so the eddies aren't quite a GP with one kernel. The rest is that one pass is too little, and no method can average its way out of this.
-- **The last row is the real lesson.** Knowing the settings from other visits is worth more (0.32 nats) than everything clever that we did with one visit. [13.5](#gp-ch13) is about how to borrow them.
+- **The last row is the real lesson.** Knowing the settings from other visits is worth more (0.32 nats) than everything clever that we did with one visit. [13.5](#gp-groups) is about how to borrow them.
 
 (gp-ridge-solved)=
 ### Running example: How tall are the eddies?
@@ -439,7 +439,7 @@ All 65 visits on the grid took nine seconds, and the two runs of NUTS less than 
 | two or three settings | a grid |
 | four to some dozens | NUTS |
 | the evidence has several separate tops | many starts ([13.4](#gp-tops)) |
-| many similar records | fit them together ([13.5](#gp-ch13)) |
+| many similar records | fit them together ([13.5](#gp-groups)) |
 
 A quick test tells you where you are. Compute the evidence for the best settings, and then for a width that is twice as large, with the best size for it. If the difference is less than two nats, you are on a ridge.
 

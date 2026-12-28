@@ -298,6 +298,8 @@ project:
                   title: "13.3 The best settings, or all of them"
                 - file: gp/gp_tops.md
                   title: "13.4 Many starts, many answers"
+                - file: gp/gp_groups.md
+                  title: "13.5 Groups that share what they learn"
         - title: IV · Many functions, one covariance
           children:
             - file: gp/gp_many.md

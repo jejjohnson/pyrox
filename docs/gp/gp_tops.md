@@ -383,6 +383,8 @@ Computed. Compare the three ways to use the 48 climbs.
 | Tops by weight | 10.4 cm | 98 % | −3.60 |
 | Best top | 10.6 cm | 98 % | −3.59 |
 
+The two averages are scored as one normal distribution with their mean and variance. For the tops by weight, the score of the mixture itself differs by less than 0.001 nats.
+
 **The difference is small.** A random start loses 0.06 nats per reading, and the best top isn't better than the average over tops. The loud note at 35 minutes is in every answer, and it does most of the work. If you only want to fill a gap, then nearly every top will do.
 
 (gp-tops-solved)=
@@ -443,7 +445,7 @@ Stop bad climbs early. After 100 of the 300 steps you can see in the figure whic
 | you want a map or a short forecast | the best top is good enough |
 | you want the settings themselves | all tops within a few nats, with weights |
 | NUTS with R-hat above 1.05 | look at where the chains sit, before you make them longer |
-| many similar records | [fit them together](#gp-ch13): what one record can't decide, the others often can |
+| many similar records | [fit them together](#gp-groups): what one record can't decide, the others often can |
 
 More on the tool itself is in the notebooks [ensemble primitives](../notebooks/ensemble_primitives_tutorial.ipynb) and [EnsembleMAP and EnsembleVI](../notebooks/ensemble_runner_tutorial.ipynb).
 
