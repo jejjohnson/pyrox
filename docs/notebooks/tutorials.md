@@ -195,7 +195,7 @@ L3  ✓ noun         model      │       └── 14.4 Gaps and limits: missin
                               ├── IV · Many functions, one covariance (5): what if there is more than one function?
 L2    noun                    │   ├── 15 Vectors of GPs
 L3  ✓ adverb                  │   │   ├── 15.1 Side by side: many GPs at once
-L3  ◐ noun         structure  │   │   ├── 15.2 Mixed: ICM, LMC, coarse and fine simulators  ⚒
+L3  ✓ noun         structure  │   │   ├── 15.2 Mixed: ICM, LMC, coarse and fine simulators
 L3  ◐ adjective    structure  │   │   └── 15.3 Tied by physics: curl-free, divergence-free  ★ ⚒
 L2    noun                    │   └── 16 Stacked
 L3  ◐ noun         model      │       ├── 16.1 The layers: inducing points or random features  ★ ⚒
@@ -1025,7 +1025,7 @@ Functions tied by physics come from one potential, so a velocity field can be di
 | # | Tutorial | Role | You call | Key concepts | IDs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 15.1 | Side by side: many GPs at once | adverb | — | batches with `vmap`, shared against separate hyperparameters | 3.10 | exists, [green circles in Kansas](#gp-batch); first look: [each on its own](#gp-many-step-1) |
-| 15.2 ⚒ | Mixed: ICM, LMC, coarse and fine simulators | noun | `LMCKernel` (structure) | shared latent functions, orthogonal projections, autoregressive fidelity | 2.8, 2.9, 14.16 | exists, [multi-output GPs](multioutput_gp.ipynb); first look: [a shared map](#gp-many-mixed) + new, on `LMCKernel`, `ICMKernel`, `OILMMKernel` |
+| 15.2 | Mixed: ICM, LMC, coarse and fine simulators | noun | `LMCKernel` (structure) | shared latent functions, orthogonal projections, autoregressive fidelity | 2.8, 2.9, 14.16 | exists, [a hurricane in two simulators](#gp-mixed) and [the API](multioutput_gp.ipynb); first look: [a shared map](#gp-many-mixed) |
 | 15.3 ★ ⚒ | Tied by physics: curl-free, divergence-free | adjective | `CurlFree` (structure) | potentials and streamfunctions, splitting a current into two parts, joint inference with height | 2.15 | first look: [the slope drives the current](#gp-many-physics) + new, on kernellib `CurlFree`, `DivergenceFree`, `Helmholtz` |
 
 (gp-ch16)=
@@ -1286,14 +1286,13 @@ These subjects touch Gaussian processes and are taught elsewhere, or not at all,
 (gp-build-list)=
 ## What has to be built first
 
-Eight notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
+Seven notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
 Each piece belongs to the library that owns its subject, and a row without an issue has none filed.
 
 | For | What is missing | Where | Issue |
 | --- | --- | --- | --- |
 | 6.3 | a space × time state-space model | gaussx-infer | — |
 | 12.1 | universal kriging | kernellib | [kernellib#288](https://github.com/jejjohnson/kernellib/issues/288) |
-| 15.2 | a coarse-to-fine kernel | pyrox-gp | — |
 | 15.3 | a GP prior on kernellib's vector kernels | pyrox-gp | — |
 | 16.1 | a deep GP with inducing layers | pyrox-gp | — |
 | 16.2 | a deep sigma point process | pyrox-gp | — |
