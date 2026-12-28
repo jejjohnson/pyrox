@@ -159,7 +159,7 @@ If we give each reading its own free variance, then this is hopeless: with one n
 
 {
   "figure": "few",
-  "alt": "A slider for the number of readings, and a blue bump over the size of the noise. With 5 readings the bump goes from 0.7 to 2.3 times the scatter that was seen, with 100 it is a narrow peak at 1"
+  "alt": "A slider for the number of readings, and a blue bump over the size of the noise. With 5 readings the bump goes from 0.7 to 2.1 times the scatter that was seen, with 100 it is a narrow peak at 1"
 }
 :::
 
@@ -322,9 +322,9 @@ Computed. The two days are not in the readings that we learned from.
 | One noise | 1.9 standard deviations | 1.7 standard deviations |
 | Window | 5.1 | 1.1 |
 | Two GPs | **5.9** | **1.3** |
-| Days of 1981 to 2005 near this date that were as warm | 0 of 525 | 31 of 424 |
+| Days of 1981 to 2005 near this date that were as warm | 0 of 525 | 40 of 502 |
 
-One noise says that a day like the one in July comes once in about 40 days. In 25 years it never came. For January the two GPs say 10 % and the record says 7 %. So **28 July 2020 was extraordinary, and 7 January 2013 was a normal mild day in the Arctic winter.** If you make anomaly maps in °C then you have this problem everywhere: divide by a spread, and by one that belongs to the place and the season.
+One noise says that a day like the one in July comes once in about 40 days. In 25 years it never came. For January the two GPs say 10 % and the record says 8 %. So **28 July 2020 was extraordinary, and 7 January 2013 was a normal mild day in the Arctic winter.** If you make anomaly maps in °C then you have this problem everywhere: divide by a spread, and by one that belongs to the place and the season.
 
 :::{dropdown} Code: new days, with `HeteroscedasticGaussianLikelihood`
 
