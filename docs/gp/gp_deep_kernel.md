@@ -758,7 +758,7 @@ Both pages of this chapter put knowledge into the prior, and both had the same p
 
 If you know a formula, put it into the mean. If you only know what matters, put it into the inputs of the kernel. A network comes last, and it has to beat both.
 
-The next step is to stop picking the settings at all, and to average over them, which is [chapter 13](#gp-ch13). With 4,802 weights this is hard. With seven lengths it isn't. And if one layer of a GP feeds the next one, then this is [chapter 16](#gp-ch16).
+The next step is to stop picking the settings at all, and to average over them, which is [chapter 13](#gp-ch13). With 4,802 weights this is hard. With seven lengths it isn't. And if one layer of a GP feeds the next one, then this is [chapter 16](#gp-layers).
 
 (gp-deep-kernel-reference)=
 ## Words and symbols
