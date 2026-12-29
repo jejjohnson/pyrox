@@ -15,8 +15,11 @@ One facade, `pyrox_ssm` (`__init__.py` re-exports; implementation in private `_*
 | Sparse Markov GP | `_sparse_markov.py` | `SparseMarkovGPPrior`, `ConditionedSparseMarkovGP`, `sparse_markov_elbo`, `sparse_markov_factor` |
 | Sparse Markov GP on inducing states (block-tridiagonal posterior, any likelihood) | `_inducing_states.py` | `InducingStatesPrior`, `ConditionedInducingStates`, `inducing_states_factor` |
 | Non-Gaussian likelihoods | `_inference_nongauss_markov.py` | `LaplaceMarkovInference`, `GaussNewtonMarkovInference`, `PosteriorLinearizationMarkov`, `ExpectationPropagationMarkov`, `ConditionedNonGaussMarkovGP`, `markov_laplace_factor`, `markov_implicit_adjoint` |
+| Markov GP with a second one for its log noise variance (two alternating smoothers, mean-field bound) | `_noisy.py` | `NoisyMarkovGPPrior`, `ConditionedNoisyMarkovGP`, `noisy_markov_gp_factor` |
 | Ragged sites (padding + observation mask, one prior over the padded sites) | `_sites.py` | `pad_sites`, `MarkovGPSitesPrior`, `ConditionedMarkovGPSites`, `markov_gp_sites_factor`, `noncentred_log_normal` |
 | Shared GP plus one GP per site on a merged grid (block-diagonal LGSSM) | `_hierarchical.py` | `SharedPlusSiteMarkovGPPrior`, `ConditionedSharedPlusSiteMarkovGP`, `shared_plus_site_factor` |
+| Outputs that are known mixes of independent Markov GPs (block-diagonal LGSSM, time-varying rows) | `_weighted.py` | `WeightedMarkovGPPrior`, `ConditionedWeightedMarkovGP`, `weighted_markov_gp_factor` |
+| Space × time maps: a product kernel filtered in time on spatial features (one block of state per feature, the lost variance added back) | `_space_time.py` | `SpaceTimeMarkovGPPrior`, `ConditionedSpaceTimeMarkovGP`, `PlaceFeatures`, `space_time_markov_gp_factor` |
 | Per-site numerics (private) | `_markov_sites.py` | `as_gaussx_likelihood`, `_cavity_site_derivatives`, `_check_scalar_latent`, `_require_gauss_hermite`, `_pushforward_moments` |
 | Normalizing Kalman filter (`[flows]`) | `flows/_markov_flow.py` | `pyrox_ssm.flows.NormalizingKalmanPrior`, `ConditionedNormalizingKalman`, `normalizing_kalman_factor` |
 | Ensemble Kalman log likelihood of a filterax run (`[ensemble]`) | `ensemble.py` | `pyrox_ssm.ensemble.ensemble_factor` |
@@ -25,7 +28,7 @@ One facade, `pyrox_ssm` (`__init__.py` re-exports; implementation in private `_*
 
 ## Contracts
 
-- **Every `Conditioned…` result has `sample`**, joint draws whose moments match `predict` (`tests/test_ssm_sample_fits.py`). Draws at the training grid and the merged test grid go through `_markov._sample_latent_paths`.
+- **Every `Conditioned…` result has `sample`**, joint draws whose moments match `predict` (`tests/test_ssm_sample_fits.py`); `ConditionedSpaceTimeMarkovGP`'s draws leave out the variance its features lose. Draws at the training grid and the merged test grid go through `_markov._sample_latent_paths`.
 
 - **Never import pyrox-gp, pyrox-lgm or pyrox-nn** (`tests/test_ssm_import_guard.py`: an AST scan plus a subprocess import check). Shared code lives in `pyrox` or gaussx. Likelihoods are any `pyrox.likelihoods.Likelihood` or `pyrox.likelihoods.AbstractObservation` and the sparse guides any `pyrox.likelihoods.Guide` with `predict(K_xz, K_zz_op, K_xx_diag)` and `kl_divergence(prior_cov_op)`, so callers pass pyrox-gp's likelihoods and guides unchanged.
 - **Linear algebra goes through gaussx** (`kalman_filter`, `rts_smoother`, Gaussian densities); never `jnp.linalg` on a covariance.
