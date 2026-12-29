@@ -37,8 +37,11 @@ from jaxtyping import Array, ArrayLike, Bool, Float, Int, PRNGKeyArray
 from pyrox_ssm._lgssm import LinearGaussianSSMPrior
 from pyrox_ssm._markov import (
     _build_dt_full,
+    _increasing_times,
     _is_stationary,
     _kernel_initial_covariance,
+    _merge_rows,
+    _merge_times,
 )
 
 
@@ -262,16 +265,7 @@ class SharedPlusSiteMarkovGPPrior(eqx.Module):
         mask: Bool[Array, "T S"],
         mean_fn: Callable[[Float[Array, " T"]], Float[Array, "T S"]] | None = None,
     ) -> None:
-        times_arr = jnp.asarray(times, dtype=jnp.result_type(times, 0.0))
-        if times_arr.ndim != 1:
-            raise ValueError(f"times must be 1-D, got shape {tuple(times_arr.shape)!r}")
-        if times_arr.shape[0] >= 2:
-            # Concrete times only; a tracer cannot be checked and is trusted.
-            try:
-                if not bool(jnp.all(jnp.diff(times_arr) > 0)):
-                    raise ValueError("times must be strictly increasing")
-            except jax.errors.TracerBoolConversionError:
-                pass
+        times_arr = _increasing_times(times)
         mask_arr = jnp.asarray(mask).astype(bool)
         if mask_arr.ndim != 2 or mask_arr.shape[0] != times_arr.shape[0]:
             raise ValueError(
@@ -787,34 +781,18 @@ class ConditionedSharedPlusSiteMarkovGP(eqx.Module):
         The last item holds the row of each test time.
         """
         model = self.model
-        times = model.times
-        t_star = jnp.asarray(t_star, dtype=times.dtype)
-        if t_star.ndim != 1:
-            raise ValueError(f"t_star must be 1-D, got shape {tuple(t_star.shape)!r}")
-        if not (_is_stationary(model.shared) and _is_stationary(model.site)):
-            t_star = eqx.error_if(
-                t_star,
-                jnp.any(t_star < times[0]),
-                "predict cannot backcast before the first grid time with a "
-                "non-stationary kernel: its prior covariance starts there. "
-                "Build the model on a grid that starts earlier.",
-            )
-        n_steps, n_test, n_sites = times.shape[0], t_star.shape[0], model.n_sites
-        # Stable sort: a test time equal to a grid time sorts after it, so it
-        # sees that step's update.
-        order = jnp.argsort(jnp.concatenate([times, t_star]), stable=True)
-        merged_times = jnp.concatenate([times, t_star])[order]
-        no_obs = jnp.zeros((n_test, n_sites), dtype=bool)
-        merged_mask = jnp.concatenate([model.mask, no_obs])[order]
-        merged_y = jnp.concatenate(
-            [self.y, jnp.zeros((n_test, n_sites), dtype=self.y.dtype)]
-        )[order]
+        merged_times, order, test_rows = _merge_times(
+            model.times,
+            t_star,
+            stationary=_is_stationary(model.shared) and _is_stationary(model.site),
+        )
+        merged_mask = _merge_rows(model.mask, order)
+        merged_y = _merge_rows(self.y, order)
         # tree_at skips __init__, whose strictly-increasing check a test time
         # equal to a grid time would fail; a zero step is A = I, Q = 0.
         merged = eqx.tree_at(
             lambda m: (m.times, m.mask), model, (merged_times, merged_mask)
         )
-        test_rows = jnp.argsort(order, stable=True)[n_steps:]
         return merged, merged_y, test_rows
 
 
