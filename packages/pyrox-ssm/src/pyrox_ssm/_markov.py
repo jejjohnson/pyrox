@@ -35,7 +35,7 @@ import jax.numpy as jnp
 import lineax as lx
 import numpyro
 from gaussx_infer import FilterState, SDEKernel
-from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
+from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray, Shaped
 from numpyro import distributions as dist
 from pyrox.likelihoods import Likelihood
 
@@ -295,6 +295,14 @@ def _merge_times(
     return merged[order], order, jnp.argsort(order, stable=True)[times.shape[0] :]
 
 
+def _merge_rows(
+    x: Shaped[Array, "T ..."], order: Int[Array, " TM"]
+) -> Shaped[Array, "TM ..."]:
+    """``x`` on the grid of `_merge_times`, with zeros at the test times."""
+    extra = jnp.zeros((order.shape[0] - x.shape[0], *x.shape[1:]), dtype=x.dtype)
+    return jnp.concatenate([x, extra])[order]
+
+
 def _increasing_times(times: Float[Array, " T"]) -> Float[Array, " T"]:
     """``times`` as a 1-D float array, checked to increase where concrete."""
     times = jnp.asarray(times, dtype=jnp.result_type(times, 0.0))
@@ -410,19 +418,7 @@ class MarkovGPPrior(eqx.Module):
             raise ValueError(
                 f"obs_noise_floor must be non-negative, got {obs_noise_floor!r}"
             )
-        times_arr = jnp.asarray(times, dtype=jnp.result_type(times, 0.0))
-        if times_arr.ndim != 1:
-            raise ValueError(f"times must be 1-D, got shape {tuple(times_arr.shape)!r}")
-        # Eager monotonicity check for concrete (non-traced) inputs only.
-        # Under ``jax.jit`` / SVI / similar transforms ``times`` may arrive as
-        # a tracer; the ``bool`` conversion would raise, so we silence that
-        # path and let downstream Kalman steps trust the contract.
-        if times_arr.shape[0] >= 2:
-            try:
-                if not bool(jnp.all(jnp.diff(times_arr) > 0)):
-                    raise ValueError("times must be strictly increasing")
-            except jax.errors.TracerBoolConversionError:
-                pass
+        times_arr = _increasing_times(times)
         if init_cov is not None:
             # Promoted like ``times``: an integer covariance would seed the
             # scan with an int carry and fail inside it on a dtype mismatch.

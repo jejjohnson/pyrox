@@ -40,6 +40,7 @@ from pyrox_ssm._markov import (
     _increasing_times,
     _is_stationary,
     _kernel_initial_covariance,
+    _merge_rows,
     _merge_times,
 )
 
@@ -785,12 +786,8 @@ class ConditionedSharedPlusSiteMarkovGP(eqx.Module):
             t_star,
             stationary=_is_stationary(model.shared) and _is_stationary(model.site),
         )
-        n_test, n_sites = test_rows.shape[0], model.n_sites
-        no_obs = jnp.zeros((n_test, n_sites), dtype=bool)
-        merged_mask = jnp.concatenate([model.mask, no_obs])[order]
-        merged_y = jnp.concatenate(
-            [self.y, jnp.zeros((n_test, n_sites), dtype=self.y.dtype)]
-        )[order]
+        merged_mask = _merge_rows(model.mask, order)
+        merged_y = _merge_rows(self.y, order)
         # tree_at skips __init__, whose strictly-increasing check a test time
         # equal to a grid time would fail; a zero step is A = I, Q = 0.
         merged = eqx.tree_at(

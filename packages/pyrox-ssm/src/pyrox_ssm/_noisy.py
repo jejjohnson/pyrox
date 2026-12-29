@@ -13,6 +13,7 @@ from jaxtyping import Array, Bool, Float, PRNGKeyArray
 from pyrox_ssm._inference_nongauss_markov import (
     ConditionedNonGaussMarkovGP,
     _markov_smoothed_posterior,
+    _mask_sites,
 )
 from pyrox_ssm._markov import MarkovGPPrior, _observation_mask
 
@@ -160,14 +161,14 @@ class NoisyMarkovGPPrior(eqx.Module):
             shift = h * noise.q_mean + h - 0.5
             old_shift, old_h = sites
             new_shift, new_h = gaussx_infer.damped_natural_update(
-                old_shift, old_h, *_where(observed, (shift, h)), lr=damping
+                old_shift, old_h, *_mask_sites(shift, h, observed, 0.0), lr=damping
             )
             assert isinstance(new_h, jax.Array)  # arrays in, arrays out
             return new_shift, new_h
 
         # The start: a log variance read from one reading has precision ½
         half = jnp.full(times.shape, 0.5, dtype=jnp.result_type(y, times))
-        start = _where(observed, (half * self.log_noise.mean(times), half))
+        start = _mask_sites(half * self.log_noise.mean(times), half, observed, 0.0)
         # The bound is stationary in the sites, so no gradient passes them
         dynamic, static = eqx.partition((self, y, observed), eqx.is_array)
         args = eqx.combine(jax.lax.stop_gradient(dynamic), static)
@@ -224,7 +225,9 @@ class NoisyMarkovGPPrior(eqx.Module):
         noise = fitted(self.log_noise, *sites)
         # E[e⁻ᵍ] = exp(−m_g + ½ v_g), the precision that q(f) sees
         precision = jnp.exp(-noise.q_mean + 0.5 * noise.q_var)
-        return fitted(self.signal, *_where(observed, (precision * y, precision))), noise
+        return fitted(
+            self.signal, *_mask_sites(precision * y, precision, observed, 0.0)
+        ), noise
 
     def elbo(
         self,
@@ -414,12 +417,3 @@ def noisy_markov_gp_factor(
     numpyro.factor(
         name, prior.elbo(y, mask=mask, max_iter=max_iter, tol=tol, damping=damping)
     )
-
-
-def _where(
-    observed: Bool[Array, " N"],
-    sites: tuple[Float[Array, " N"], Float[Array, " N"]],
-) -> tuple[Float[Array, " N"], Float[Array, " N"]]:
-    """The sites, with zeros at the masked readings."""
-    shift, precision = (jnp.where(observed, x, 0.0) for x in sites)
-    return shift, precision

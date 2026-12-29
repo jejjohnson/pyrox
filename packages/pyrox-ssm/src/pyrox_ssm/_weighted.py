@@ -20,6 +20,7 @@ from pyrox_ssm._markov import (
     _increasing_times,
     _is_stationary,
     _kernel_initial_covariance,
+    _merge_rows,
     _merge_times,
 )
 
@@ -455,15 +456,14 @@ class ConditionedWeightedMarkovGP(eqx.Module):
             stationary=all(map(_is_stationary, prior.sde_kernels)),
         )
 
-        def merge(x: Array) -> Array:
-            """``x`` with zeros at the test times."""
-            extra = jnp.zeros((rows.shape[0], *x.shape[1:]), dtype=x.dtype)
-            return jnp.concatenate([x, extra])[order]
-
         # The mean goes off the data here, since mean_fn may only know the
         # model's own times; the weights of an unobserved row are never read.
         y = self.y if prior.mean_fn is None else self.y - prior.mean_fn(prior.times)
-        weights = prior.weights if prior.weights.ndim == 2 else merge(prior.weights)
+        weights = (
+            prior.weights
+            if prior.weights.ndim == 2
+            else _merge_rows(prior.weights, order)
+        )
         # tree_at skips __init__, whose strictly-increasing check a test time
         # equal to a grid time would fail; a zero step is A = I, Q = 0.
         merged = eqx.tree_at(
@@ -472,7 +472,12 @@ class ConditionedWeightedMarkovGP(eqx.Module):
             (merged_times, weights, None),
             is_leaf=lambda x: x is None,
         )
-        return merged.as_lgssm(self.noise_var), merge(y), merge(self.mask), rows
+        return (
+            merged.as_lgssm(self.noise_var),
+            _merge_rows(y, order),
+            _merge_rows(self.mask, order),
+            rows,
+        )
 
 
 def weighted_markov_gp_factor(

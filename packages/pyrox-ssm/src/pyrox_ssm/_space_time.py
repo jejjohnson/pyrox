@@ -22,6 +22,7 @@ from pyrox_ssm._markov import (
     _build_dt_full,
     _increasing_times,
     _is_stationary,
+    _merge_rows,
     _merge_times,
     _require_stationary,
 )
@@ -41,6 +42,9 @@ class PlaceFeatures(eqx.Module):
     The product equals $k_s(s, s')$ at the places and falls short of it
     between them. Places about half a lengthscale apart hold a smooth field;
     a rough one needs more.
+
+    `kernellib.NystromFeatures` holds the same features for kernellib's own
+    kernels; this copy keeps pyrox-ssm free of kernellib and takes any function.
 
     Attributes:
         space_kernel: ``space_kernel(A, B)`` returns the Gram matrix of the
@@ -492,13 +496,11 @@ class ConditionedSpaceTimeMarkovGP(eqx.Module):
         rows = _rows(self.y, prior._phi(), prior.mask, self.noise_var)
         times, order, test = _merge_times(prior.times, t_star, stationary=True)
 
-        def merge(x: Array) -> Array:
-            """``x`` with zeros at the test times."""
-            extra = jnp.zeros((test.shape[0], *x.shape[1:]), dtype=x.dtype)
-            return jnp.concatenate([x, extra])[order]
-
         rows = _Rows(
-            merge(rows.y), merge(rows.features), merge(rows.observed), rows.log_rest
+            _merge_rows(rows.y, order),
+            _merge_rows(rows.features, order),
+            _merge_rows(rows.observed, order),
+            rows.log_rest,
         )
         return prior._lgssm(times, rows.features, self.noise_var), rows, test
 
