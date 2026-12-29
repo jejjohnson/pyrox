@@ -17,6 +17,7 @@ x64 (the observed gap is ~1e-15).
 
 from __future__ import annotations
 
+import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -115,7 +116,6 @@ def test_mask_none_is_the_unmasked_filter_bit_for_bit() -> None:
             assert jnp.array_equal(a, b)
 
 
-@pytest.mark.parametrize("mask", [None, jnp.ones(N, dtype=bool)], ids=["none", "all"])
 @pytest.mark.parametrize(
     "strategy",
     [
@@ -124,28 +124,45 @@ def test_mask_none_is_the_unmasked_filter_bit_for_bit() -> None:
             GaussNewtonMarkovInference(max_iter=5), id="gauss-newton", marks=SLOW
         ),
         pytest.param(PosteriorLinearizationMarkov(max_iter=5), id="pl", marks=SLOW),
-        pytest.param(ExpectationPropagationMarkov(max_iter=5), id="ep"),
+        pytest.param(ExpectationPropagationMarkov(max_iter=5), id="ep", marks=SLOW),
     ],
 )
-def test_mask_none_and_all_true_match_the_unmasked_strategy(strategy, mask) -> None:
+def test_mask_none_and_all_true_match_the_unmasked_strategy(strategy) -> None:
     times, y = _series()
     prior = _prior(times)
     yb = (y > 0).astype(jnp.float64)
     lik = BernoulliLikelihood()
     unmasked = strategy.fit(prior, lik, yb)
     t_star = jnp.linspace(-0.5, 6.0, 7)
-    cond = strategy.fit(prior, lik, yb, mask=mask)
-    for name in (
-        "site_nat1",
-        "site_nat2",
-        "q_mean",
-        "q_var",
-        "log_marginal_approx",
-    ):
-        assert jnp.array_equal(getattr(cond, name), getattr(unmasked, name)), name
-    assert jnp.array_equal(cond.n_iter, unmasked.n_iter)
-    for a, b in zip(cond.predict(t_star), unmasked.predict(t_star), strict=True):
-        assert jnp.array_equal(a, b)
+    for mask in (None, jnp.ones(N, dtype=bool)):
+        cond = strategy.fit(prior, lik, yb, mask=mask)
+        for name in (
+            "site_nat1",
+            "site_nat2",
+            "q_mean",
+            "q_var",
+            "log_marginal_approx",
+        ):
+            assert jnp.array_equal(getattr(cond, name), getattr(unmasked, name)), name
+        assert jnp.array_equal(cond.n_iter, unmasked.n_iter)
+        for a, b in zip(cond.predict(t_star), unmasked.predict(t_star), strict=True):
+            assert jnp.array_equal(a, b)
+
+
+def test_an_all_true_mask_changes_nothing_under_jit() -> None:
+    """The quick form of the test above, which compares bit for bit without jit."""
+    times, y = _series()
+    prior, yb = _prior(times), (y > 0).astype(jnp.float64)
+    strategy = ExpectationPropagationMarkov(max_iter=5)
+
+    @eqx.filter_jit
+    def fit(mask):
+        cond = strategy.fit(prior, BernoulliLikelihood(), yb, mask=mask)
+        return cond.site_nat1, cond.site_nat2, cond.log_marginal_approx
+
+    # Two compiled programs: equal up to round-off
+    for a, b in zip(fit(jnp.ones(N, dtype=bool)), fit(None), strict=True):
+        assert jnp.allclose(a, b, rtol=1e-10, atol=1e-10)
 
 
 def test_mask_none_matches_the_unmasked_sparse_elbo() -> None:
