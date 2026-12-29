@@ -28,6 +28,12 @@ Roll your own training loop on top of the vmapped state primitives.
 
 ::: pyrox.inference.ensemble_predict
 
+## Checks before a fit
+
+A parameter without a prior is trained by SVI but held at its start value by NUTS, without a message. `unsampled_params` lists those of a model.
+
+::: pyrox.inference.unsampled_params
+
 ## Optimizer helpers
 
 ::: pyrox.inference.param_group_optimizer

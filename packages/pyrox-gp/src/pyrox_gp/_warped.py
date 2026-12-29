@@ -21,6 +21,7 @@ the latent space), not correctness.
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import ClassVar
 
 import einx
 import gaussx_infer
@@ -114,7 +115,8 @@ class WarpedGaussianLikelihood(Likelihood):
     Attributes:
         warp: Any ``flowjax.bijections.AbstractBijection`` with event shape
             ``()`` or ``(1,)``.
-        noise_var: Observation noise variance $\sigma^2$.
+        noise_var: Observation noise variance $\sigma^2$: a scalar, or one value
+            per reading.
 
     Examples:
         >>> import jax.numpy as jnp
@@ -127,8 +129,10 @@ class WarpedGaussianLikelihood(Likelihood):
         True
     """
 
+    _site_fields: ClassVar[tuple[str, ...]] = ("noise_var",)
+
     warp: AbstractBijection
-    noise_var: Float[Array, ""]
+    noise_var: Float[Array, ""] | Float[Array, " N"]
 
     def log_prob(
         self,

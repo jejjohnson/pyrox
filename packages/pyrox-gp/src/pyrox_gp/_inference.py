@@ -39,11 +39,16 @@ from gaussx_linalg import (
     symmetrize,
 )
 from jaxtyping import Array, Float, PyTree
-from pyrox.likelihoods import AbstractObservation, GaussianLikelihood
+from pyrox.likelihoods import (
+    AbstractObservation,
+    GaussianLikelihood,
+    _at_site,
+    _site_parameters,
+)
 
 from pyrox_gp._guides import NaturalGuide
 from pyrox_gp._kernel_operator import composite_call_context
-from pyrox_gp._likelihoods import _site_log_prob
+from pyrox_gp._likelihoods import _observation_sites, _site_log_prob
 from pyrox_gp._protocols import Guide, Likelihood, likelihood_accepts_inputs
 from pyrox_gp._sparse import SparseGPPrior
 
@@ -128,6 +133,30 @@ def _input_data(X: Float[Array, "N D"] | None) -> dict[str, Array]:
     return {} if X is None else {"X": X}
 
 
+def _ell_gaussian(
+    likelihood: GaussianLikelihood,
+    y: Float[Array, " N"],
+    f_loc: Float[Array, " N"],
+    f_var: Float[Array, " N"],
+) -> Float[Array, ""]:
+    r"""$\sum_n \mathbb{E}_{q(f_n)}[\log N(y_n; f_n, \sigma_n^2)]$ in closed form.
+
+    The noise is shared, or one value per reading.
+    """
+    no_kl = jnp.zeros((), dtype=f_loc.dtype)
+    parameters = _site_parameters(likelihood, y)
+    if not parameters:
+        noise_var = likelihood.noise_var
+        return variational_elbo_gaussian(y, f_loc, f_var, noise_var, no_kl)  # ty: ignore[invalid-argument-type]
+
+    def one_site(y_n, mean_n, var_n, noise_n):
+        return variational_elbo_gaussian(
+            y_n[None], mean_n[None], var_n[None], noise_n, no_kl
+        )
+
+    return jax.vmap(one_site)(y, f_loc, f_var, parameters["noise_var"]).sum()
+
+
 def _ell_numerical(
     lik: Likelihood,
     y: Float[Array, " N"],
@@ -152,30 +181,33 @@ def _ell_numerical(
     it, and passing it would raise ``TypeError`` at the first quadrature
     evaluation.
     """
+    parameters = _site_parameters(lik, y)
     if isinstance(lik, AbstractObservation):
         observation = lik
         expectations = _per_site_expectation(
             integrator,
-            lambda f_n, site: _site_log_prob(observation, f_n, site[0], site[1]),
+            lambda f_n, site: _site_log_prob(observation, f_n, site),
             f_loc,
             f_var,
-            (y, _input_data(X)),
+            _observation_sites(observation, y, _input_data(X)),
         )
     elif X is not None and likelihood_accepts_inputs(lik):
         expectations = _per_site_expectation(
             integrator,
-            lambda f_n, site: lik.log_prob(f_n[None], site[0][None], site[1]),
+            lambda f_n, site: _at_site(lik, site[0]).log_prob(
+                f_n[None], site[1][None], site[2]
+            ),
             f_loc,
             f_var,
-            (y, X),
+            (parameters, y, X),
         )
     else:
         expectations = _per_site_expectation(
             integrator,
-            lambda f_n, y_n: lik.log_prob(f_n[None], y_n[None]),
+            lambda f_n, site: _at_site(lik, site[0]).log_prob(f_n[None], site[1][None]),
             f_loc,
             f_var,
-            y,
+            (parameters, y),
         )
     return expectations.sum()
 
@@ -263,15 +295,7 @@ def svgp_elbo(
     scale = _batch_scale(num_data, y.shape[0])
 
     if isinstance(likelihood, GaussianLikelihood):
-        # ∑ₙ 𝔼[log 𝒩(yₙ; fₙ, σ²)] over the batch: the bound without its KL
-        ell = variational_elbo_gaussian(
-            y,
-            f_loc,
-            f_var,
-            likelihood.noise_var,  # ty: ignore[invalid-argument-type]
-            jnp.zeros_like(kl),
-        )
-        return scale * ell - kl
+        return scale * _ell_gaussian(likelihood, y, f_loc, f_var) - kl
 
     if integrator is None:
         raise ValueError(
@@ -553,6 +577,7 @@ class ConjugateVI:
         `Likelihood`'s from ``log_prob`` without ``X``.
         """
         if isinstance(likelihood, GaussianLikelihood):
+            _site_parameters(likelihood, y)  # shape check
             noise_var = likelihood.noise_var
             grad1 = (y - f_loc) / noise_var
             grad2 = jnp.full_like(f_loc, -1.0 / noise_var)
@@ -567,16 +592,16 @@ class ConjugateVI:
         lik = likelihood
         if isinstance(lik, AbstractObservation):
             observation = lik
-            sites: PyTree = (y, _input_data(X))
+            sites: PyTree = _observation_sites(observation, y, _input_data(X))
 
             def site_log_prob(f_n: Float[Array, ""], site: PyTree) -> Float[Array, ""]:
-                return _site_log_prob(observation, f_n, site[0], site[1])
+                return _site_log_prob(observation, f_n, site)
 
         else:
-            sites = y
+            sites = (_site_parameters(lik, y), y)
 
             def site_log_prob(f_n: Float[Array, ""], site: PyTree) -> Float[Array, ""]:
-                return lik.log_prob(f_n[None], site[None])
+                return _at_site(lik, site[0]).log_prob(f_n[None], site[1][None])
 
         def _per_point_ell(
             mu_n: Float[Array, ""],
