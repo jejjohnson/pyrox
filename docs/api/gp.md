@@ -354,10 +354,20 @@ deep  = DeepGP([inner, InducingLayer.init(prior, out_features=1)])
 loss = lambda deep, key: -deep_gp_elbo(deep, GaussianLikelihood(0.01), X, y, key)
 ```
 
+The random numbers of `propagate` belong to points, so its samples can't be averaged over a map. `DeepPathwiseSampler` draws one function per layer and composes them, by the decoupled rule of [Wilson et al. (2020)](https://arxiv.org/abs/2002.09309). Each draw is a map, and the spread of a sum over it is the error bar of that sum.
+
+```python
+maps = DeepPathwiseSampler(deep).sample_paths(key, n_paths=100)
+ice  = maps(cells)[..., 0]                       # (100, N_cells)
+area = einx.dot("s n, n -> s", ice, cell_area)   # one total per draw
+```
+
 ::: pyrox_gp.DeepGP
 ::: pyrox_gp.InducingLayer
 ::: pyrox_gp.RandomFeatureLayer
 ::: pyrox_gp.SigmaPoints
+::: pyrox_gp.DeepPathwiseSampler
+::: pyrox_gp.DeepPathwiseFunction
 ::: pyrox_gp.deep_gp_elbo
 ::: pyrox_gp.deep_sigma_point_objective
 
@@ -537,8 +547,16 @@ samples = paths(X_star)
 
 Supports every kernel with a spectral sampler in kernellib: ``RBF``, ``Matern``
 and ``RationalQuadratic``, with one lengthscale or one per input dimension, from
-pyrox or kernellib, and scaled kernels and sums of them. Other kernels, such as
-``Periodic``, raise ``NotImplementedError``. Point-inducing ``SparseGPPrior``
+pyrox or kernellib, and scaled kernels and sums of them. Any other kernel takes
+``features=``, a kernellib feature map that suits it, and raises
+``NotImplementedError`` without one:
+
+```python
+season = PathwiseSampler(posterior, features=kernellib.PeriodicFeatures(12))
+```
+
+The sampler fits the map to the model's kernel. ``KroneckerFeatures`` covers
+products, ``SphericalHarmonicFeatures`` the globe. Point-inducing ``SparseGPPrior``
 only — inducing-feature priors raise at construction.
 
 ::: pyrox_gp.PathwiseSampler

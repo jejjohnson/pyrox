@@ -12,8 +12,9 @@ correction and the optional prior mean.
 Scope: every kernel whose frozen (kernellib) counterpart has a spectral
 sampler, which is `pyrox_gp.RBF`, `pyrox_gp.Matern` and
 `pyrox_gp.RationalQuadratic` (isotropic or ARD), the same kernellib kernels,
-and scaled kernels and sums of them; other kernels raise
-`NotImplementedError`. Point-inducing `SparseGPPrior` only.
+and scaled kernels and sums of them. Any other kernel needs ``features=``, a
+kernellib feature map for the prior path, and raises `NotImplementedError`
+without one. Point-inducing `SparseGPPrior` only.
 Inducing-feature priors (`pyrox_gp.FourierInducingFeatures`,
 `pyrox_gp.SphericalHarmonicInducingFeatures`,
 `pyrox_gp.LaplacianInducingFeatures`) are not yet covered —
@@ -25,6 +26,7 @@ loop.
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import NamedTuple
 
 import einx
 import equinox as eqx
@@ -33,6 +35,7 @@ import jax.numpy as jnp
 from gaussx_infer import unwhiten
 from gaussx_linalg import cholesky, solve_rows
 from jaxtyping import Array, Float
+from kernellib import AbstractFeatureMap
 
 from pyrox_gp._basis._rff import (
     draw_rff_cosine_basis,
@@ -71,6 +74,74 @@ def _broadcast_mean(
     return mean_fn(X)
 
 
+class _PriorDraw(NamedTuple):
+    """The random part of a zero-mean prior path, as `PathwiseFunction` keeps it."""
+
+    feature_weights: Float[Array, "S R"]
+    omega: Float[Array, "S D F"] | None = None
+    phase: Float[Array, "S F"] | None = None
+    variance: Float[Array, ""] | None = None
+    lengthscale: Float[Array, ""] | None = None
+    feature_map: AbstractFeatureMap | None = None
+
+
+def _draw_prior(
+    kernel: Kernel,
+    key: Array,
+    X: Float[Array, "N D"],
+    *,
+    n_paths: int,
+    n_features: int,
+    features: AbstractFeatureMap | None,
+) -> _PriorDraw:
+    """Prior paths of ``kernel``: random cosines, or ``features`` fitted to it."""
+    if features is not None:
+        if features.is_fitted:
+            raise ValueError(
+                "features= takes a map that is not fitted: the sampler fits it to "
+                "the model's kernel, and landmarks or draws of an earlier fit "
+                "would be lost."
+            )
+        fitted = features.fit(kernel, X)
+        width = jax.eval_shape(fitted, X).shape[1]
+        weights = jax.random.normal(key, (n_paths, width), dtype=X.dtype)
+        return _PriorDraw(feature_weights=weights, feature_map=fitted)
+    try:
+        variance, lengthscale, omega, phase, weights = draw_rff_cosine_basis(
+            kernel,
+            key,
+            n_paths=n_paths,
+            n_features=n_features,
+            in_features=X.shape[1],
+            dtype=X.dtype,
+        )
+    except NotImplementedError as error:
+        raise NotImplementedError(
+            f"{error} A pathwise draw takes any kernel with `features=`, a "
+            "kernellib feature map that suits it, such as "
+            "kernellib.PeriodicFeatures for a season."
+        ) from error
+    return _PriorDraw(weights, omega, phase, variance, lengthscale)
+
+
+def _evaluate_prior(
+    draw: _PriorDraw | PathwiseFunction, X: Float[Array, "N D"]
+) -> Float[Array, "S N"]:
+    if draw.feature_map is not None:
+        # f̃(x) = φ(x)ᵀ w, one basis for all paths
+        return einx.dot("n r, s r -> s n", draw.feature_map(X), draw.feature_weights)
+    assert draw.variance is not None and draw.lengthscale is not None
+    assert draw.omega is not None and draw.phase is not None
+    return evaluate_rff_cosine_paths(
+        X,
+        variance=draw.variance,
+        lengthscale=draw.lengthscale,
+        omega=draw.omega,
+        phase=draw.phase,
+        weights=draw.feature_weights,
+    )
+
+
 class PathwiseFunction(eqx.Module):
     """Callable posterior function draw(s) produced by a pathwise sampler.
 
@@ -86,7 +157,8 @@ class PathwiseFunction(eqx.Module):
         + \\mu(x_*),
     $$
 
-    where $\\tilde f$ is the stored RFF prior draw and
+    where $\\tilde f$ is the stored prior draw, from random cosines or, when
+    the sampler was given ``features=``, from the fitted ``feature_map``, and
     $X_{\\mathrm{corr}}$ is either the training set (exact) or
     the inducing set (sparse).
 
@@ -114,23 +186,17 @@ class PathwiseFunction(eqx.Module):
     ]
     correction_points: Float[Array, "R D"]
     correction_weights: Float[Array, "S R"]
-    omega: Float[Array, "S D F"]
-    phase: Float[Array, "S F"]
-    feature_weights: Float[Array, "S F"]
-    variance: Float[Array, ""]
-    lengthscale: Float[Array, ""]
+    omega: Float[Array, "S D F"] | None
+    phase: Float[Array, "S F"] | None
+    feature_weights: Float[Array, "S R_f"]
+    variance: Float[Array, ""] | None
+    lengthscale: Float[Array, ""] | None
     mean_fn: Callable[[Float[Array, "N D"]], Float[Array, " N"]] | None = None
+    feature_map: AbstractFeatureMap | None = None
 
     def __call__(self, X_star: Float[Array, "N D"]) -> Float[Array, "S N"]:
         """Evaluate the sampled function(s) at arbitrary inputs ``X_star``."""
-        prior = evaluate_rff_cosine_paths(
-            X_star,
-            variance=self.variance,
-            lengthscale=self.lengthscale,
-            omega=self.omega,
-            phase=self.phase,
-            weights=self.feature_weights,
-        )
+        prior = _evaluate_prior(self, X_star)
         K_cross = self.kernel_fn(X_star, self.correction_points)
         # Matheron correction: contract the correction-point axis r,
         # broadcasting over sample paths s → (S, N).
@@ -163,6 +229,21 @@ class PathwiseSampler(eqx.Module):
     shrink with the number of paths. A prior without a ``solver`` keeps
     gaussx's structural dispatch, a dense Cholesky solve.
 
+    ``features`` takes any kernellib feature map for the prior path: a season
+    (`kernellib.PeriodicFeatures`), a globe
+    (`kernellib.SphericalHarmonicFeatures`), a product
+    (`kernellib.KroneckerFeatures`). The sampler fits it to the model's own
+    kernel, so pass a map that is not fitted. ``n_features`` then has no effect.
+    Three things to know:
+
+    * All paths share the map and have their own weights, so the error of a
+      random map does not average out over the paths.
+    * A `kernellib.NystromFeatures` map has no variance away from its
+      landmarks, and the paths are too narrow there.
+    * The map is fitted on the training inputs. One that holds in a box, such as
+      `kernellib.LaplaceEigenfunctionFeatures`, needs a box that also contains
+      the places where the paths will be evaluated.
+
     Examples:
         >>> posterior = GPPrior(kernel=RBF(), X=X).condition(y, jnp.array(0.05))
         >>> sampler = PathwiseSampler(posterior, n_features=512)
@@ -173,15 +254,20 @@ class PathwiseSampler(eqx.Module):
         >>> sampler = PathwiseSampler(posterior, n_features=1024)
         >>> thompson = sampler.sample_paths(key, n_paths=1)
         >>> values = thompson(X_candidates)
+
+    Examples:
+        >>> season = kernellib.PeriodicFeatures(12)
+        >>> draws = PathwiseSampler(posterior, features=season)(key, days, n_paths=50)
     """
 
     conditioned_gp: ConditionedGP
     n_features: int = eqx.field(static=True, default=512)
+    features: AbstractFeatureMap | None = None
 
     def sample_paths(self, key: Array, n_paths: int = 1) -> PathwiseFunction:
         """Sample callable posterior paths.
 
-        ``key`` is split into three subkeys: one for the RFF basis,
+        ``key`` is split into three subkeys: one for the prior path,
         one for the iid training-noise draw, and one reserved for
         future extensions.
         """
@@ -198,33 +284,42 @@ class PathwiseSampler(eqx.Module):
         frozen = self.conditioned_gp.frozen_kernel
         if frozen is not None:
             kernel = _cast_kernel(frozen, X.dtype)
-        variance, lengthscale, omega, phase, feature_weights = draw_rff_cosine_basis(
+        elif self.features is not None:
+            raise NotImplementedError(
+                f"{type(kernel).__name__} has no plain kernellib counterpart that "
+                "a feature map could be fitted to."
+            )
+        prior_draw = _draw_prior(
             kernel,
             rff_key,
+            X,
             n_paths=n_paths,
             n_features=self.n_features,
-            in_features=X.shape[1],
-            dtype=X.dtype,
+            features=self.features,
         )
 
-        # One path at a time: all of them at once need S · N · F numbers,
-        # 12 GB for 100 paths with 1,024 features at 15,000 inputs.
-        def at_train(
-            basis: tuple[Float[Array, "D F"], Float[Array, " F"], Float[Array, " F"]],
-        ) -> Float[Array, " N"]:
-            omega_s, phase_s, weights_s = basis
-            return evaluate_rff_cosine_paths(
-                X,
-                variance=variance,
-                lengthscale=lengthscale,
-                omega=omega_s[None],
-                phase=phase_s[None],
-                weights=weights_s[None],
-            )[0]
+        if prior_draw.feature_map is not None:
+            prior_train = _evaluate_prior(prior_draw, X)
+        else:
+            # One path at a time: all of them at once need S · N · F numbers,
+            # 12 GB for 100 paths with 1,024 features at 15,000 inputs.
+            def at_train(
+                basis: tuple[
+                    Float[Array, "D F"], Float[Array, " F"], Float[Array, " F"]
+                ],
+            ) -> Float[Array, " N"]:
+                omega_s, phase_s, weights_s = basis
+                one = prior_draw._replace(
+                    omega=omega_s[None],
+                    phase=phase_s[None],
+                    feature_weights=weights_s[None],
+                )
+                return _evaluate_prior(one, X)[0]
 
-        prior_train = jax.lax.map(
-            jax.checkpoint(at_train), (omega, phase, feature_weights)
-        )
+            prior_train = jax.lax.map(
+                jax.checkpoint(at_train),
+                (prior_draw.omega, prior_draw.phase, prior_draw.feature_weights),
+            )
         mean_train = _broadcast_mean(self.conditioned_gp.prior.mean_fn, X)
         # Matheron requires Cov(eps_tilde) to match the diagonal added to
         # the cached operator. _noisy_operator uses (noise_var + jitter) I,
@@ -261,12 +356,8 @@ class PathwiseSampler(eqx.Module):
             kernel_fn=kernel,
             correction_points=X,
             correction_weights=correction_weights,
-            omega=omega,
-            phase=phase,
-            feature_weights=feature_weights,
-            variance=variance,
-            lengthscale=lengthscale,
             mean_fn=self.conditioned_gp.prior.mean_fn,
+            **prior_draw._asdict(),
         )
 
     def __call__(
@@ -277,6 +368,84 @@ class PathwiseSampler(eqx.Module):
     ) -> Float[Array, "S N"]:
         """Convenience wrapper for ``sample_paths(key, n_paths)(X_star)``."""
         return self.sample_paths(key, n_paths=n_paths)(X_star)
+
+
+def _require_inducing_points(prior: SparseGPPrior, name: str) -> None:
+    if prior.Z is None:
+        raise ValueError(
+            f"{name} currently requires a point-inducing "
+            "SparseGPPrior constructed with `Z=...`. Inducing-feature "
+            "priors (FourierInducingFeatures, SphericalHarmonicInducingFeatures, "
+            "LaplacianInducingFeatures) are not yet supported."
+        )
+
+
+def _decoupled_paths(
+    prior: SparseGPPrior,
+    guide_samples: Float[Array, "S M"],
+    *,
+    whitened: bool,
+    prior_key: Array,
+    jitter_key: Array,
+    n_features: int,
+    features: AbstractFeatureMap | None,
+) -> PathwiseFunction:
+    """One path for each draw of the guide, prior path plus inducing update.
+
+    The prior draw and the $K_{zz}$ assembly share a single
+    kernel context so kernels with hyperparameter priors
+    (Pattern B / C) sample every hyperparameter once.
+
+    The Matheron correction needs ``Cov(u_tilde) = K_{zz} + \
+    \\text{jitter}\\,I`` so it matches the operator that the
+    correction is solved against. The bare prior draw at ``Z``
+    produces only the ``K_{zz}`` part; we add an iid Gaussian
+    with variance ``jitter`` per inducing index to close the gap —
+    without this, paths are under-dispersed when jitter is bumped
+    up for stability.
+    """
+    Z = prior.Z
+    assert Z is not None  # _require_inducing_points
+    with composite_call_context(prior.kernel):
+        kernel = _cast_kernel(freeze_kernel(prior.kernel), Z.dtype)
+        prior_draw = _draw_prior(
+            kernel,
+            prior_key,
+            Z,
+            n_paths=guide_samples.shape[0],
+            n_features=n_features,
+            features=features,
+        )
+        prior_inducing = _evaluate_prior(prior_draw, Z)
+        inducing_op = prior.inducing_operator()
+
+    # See docstring: u_tilde must have covariance K_zz + jitter I.
+    jitter = resolve_jitter(prior.jitter, kernel.diag(Z))
+    prior_inducing = prior_inducing + jnp.sqrt(jitter) * jax.random.normal(
+        jitter_key, shape=prior_inducing.shape, dtype=Z.dtype
+    )
+    if whitened:
+        inducing_chol = cholesky(inducing_op)
+        inducing_samples = jax.vmap(lambda sample: unwhiten(sample, inducing_chol))(
+            guide_samples
+        )
+    else:
+        inducing_samples = guide_samples
+
+    # Per-path Matheron correction weights, with the prior's solver and
+    # preconditioner (None keeps gaussx's structural dispatch).
+    correction_weights = solve_rows(
+        inducing_op,
+        inducing_samples - prior_inducing,
+        solver=None if prior.solver is None else prior.solver_strategy(),
+    )
+    return PathwiseFunction(
+        kernel_fn=kernel,
+        correction_points=Z,
+        correction_weights=correction_weights,
+        mean_fn=prior.mean_fn,
+        **prior_draw._asdict(),
+    )
 
 
 class DecoupledPathwiseSampler(eqx.Module):
@@ -298,6 +467,21 @@ class DecoupledPathwiseSampler(eqx.Module):
     (structural dispatch when it is ``None``); the Cholesky factor for
     unwhitening stays, since it is only inducing × inducing.
 
+    ``features`` takes any kernellib feature map for the prior path: a season
+    (`kernellib.PeriodicFeatures`), a globe
+    (`kernellib.SphericalHarmonicFeatures`), a product
+    (`kernellib.KroneckerFeatures`). The sampler fits it to the model's own
+    kernel, so pass a map that is not fitted. ``n_features`` then has no effect.
+    Three things to know:
+
+    * All paths share the map and have their own weights, so the error of a
+      random map does not average out over the paths.
+    * A `kernellib.NystromFeatures` map has no variance away from its
+      landmarks, and the paths are too narrow there.
+    * The map is fitted on the inducing inputs. One that holds in a box, such as
+      `kernellib.LaplaceEigenfunctionFeatures`, needs a box that also contains
+      the places where the paths will be evaluated.
+
     Examples:
         >>> prior = SparseGPPrior(kernel=RBF(), Z=Z)
         >>> guide = FullRankGuide.init(Z.shape[0])
@@ -309,92 +493,28 @@ class DecoupledPathwiseSampler(eqx.Module):
     prior: SparseGPPrior
     guide: Guide
     n_features: int = eqx.field(static=True, default=512)
+    features: AbstractFeatureMap | None = None
 
     def __check_init__(self) -> None:
-        if self.prior.Z is None:
-            raise ValueError(
-                "DecoupledPathwiseSampler currently requires a point-inducing "
-                "SparseGPPrior constructed with `Z=...`. Inducing-feature "
-                "priors (FourierInducingFeatures, SphericalHarmonicInducingFeatures, "
-                "LaplacianInducingFeatures) are not yet supported."
-            )
+        _require_inducing_points(self.prior, type(self).__name__)
 
     def sample_paths(self, key: Array, n_paths: int = 1) -> PathwiseFunction:
         """Sample callable sparse posterior paths.
 
-        ``key`` is split into three subkeys: one for the RFF basis, one
+        ``key`` is split into three subkeys: one for the prior path, one
         for ``n_paths`` independent guide draws, and one for the
-        jitter-augmentation of the prior inducing draw. The RFF basis
-        draw and the $K_{zz}$ assembly share a single
-        kernel context so kernels with hyperparameter priors
-        (Pattern B / C) sample every hyperparameter once.
-
-        The Matheron correction needs ``Cov(u_tilde) = K_{zz} + \
-        \\text{jitter}\\,I`` so it matches the operator that the
-        correction is solved against. The bare RFF draw at ``Z``
-        produces only the ``K_{zz}`` part; we add an iid Gaussian
-        with variance ``jitter`` per inducing index to close the gap —
-        without this, paths are under-dispersed when jitter is bumped
-        up for stability.
+        jitter-augmentation of the prior inducing draw.
         """
         rff_key, guide_key, jitter_key = jax.random.split(key, 3)
-
-        Z = self.prior.Z
-        assert Z is not None  # __check_init__ guarantees
-        with composite_call_context(self.prior.kernel):
-            kernel = _cast_kernel(freeze_kernel(self.prior.kernel), Z.dtype)
-            basis = draw_rff_cosine_basis(
-                kernel,
-                rff_key,
-                n_paths=n_paths,
-                n_features=self.n_features,
-                in_features=Z.shape[1],
-                dtype=Z.dtype,
-            )
-            variance, lengthscale, omega, phase, feature_weights = basis
-            prior_inducing = evaluate_rff_cosine_paths(
-                Z,
-                variance=variance,
-                lengthscale=lengthscale,
-                omega=omega,
-                phase=phase,
-                weights=feature_weights,
-            )
-            inducing_op = self.prior.inducing_operator()
-
-        # See docstring: u_tilde must have covariance K_zz + jitter I.
-        jitter = resolve_jitter(self.prior.jitter, kernel.diag(Z))
-        prior_inducing = prior_inducing + jnp.sqrt(jitter) * jax.random.normal(
-            jitter_key, shape=prior_inducing.shape, dtype=Z.dtype
-        )
-
         guide_keys = jax.random.split(guide_key, n_paths)
-        guide_samples = jax.vmap(self.guide.sample)(guide_keys)
-        if isinstance(self.guide, WhitenedGuide):
-            inducing_chol = cholesky(inducing_op)
-            inducing_samples = jax.vmap(lambda sample: unwhiten(sample, inducing_chol))(
-                guide_samples
-            )
-        else:
-            inducing_samples = guide_samples
-
-        # Per-path Matheron correction weights, with the prior's solver and
-        # preconditioner (None keeps gaussx's structural dispatch).
-        correction_weights = solve_rows(
-            inducing_op,
-            inducing_samples - prior_inducing,
-            solver=None if self.prior.solver is None else self.prior.solver_strategy(),
-        )
-        return PathwiseFunction(
-            kernel_fn=kernel,
-            correction_points=Z,
-            correction_weights=correction_weights,
-            omega=omega,
-            phase=phase,
-            feature_weights=feature_weights,
-            variance=variance,
-            lengthscale=lengthscale,
-            mean_fn=self.prior.mean_fn,
+        return _decoupled_paths(
+            self.prior,
+            jax.vmap(self.guide.sample)(guide_keys),
+            whitened=isinstance(self.guide, WhitenedGuide),
+            prior_key=rff_key,
+            jitter_key=jitter_key,
+            n_features=self.n_features,
+            features=self.features,
         )
 
     def __call__(
