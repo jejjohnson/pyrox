@@ -231,7 +231,8 @@ class PathwiseSampler(eqx.Module):
     (`kernellib.PeriodicFeatures`), a globe
     (`kernellib.SphericalHarmonicFeatures`), a product
     (`kernellib.KroneckerFeatures`). The sampler fits it to the model's own
-    kernel, so pass a map that is not fitted, and ``n_features`` then has no effect. Three things to know:
+    kernel, so pass a map that is not fitted. ``n_features`` then has no effect.
+    Three things to know:
 
     * All paths share the map and have their own weights, so the error of a
       random map does not average out over the paths.
@@ -462,7 +463,8 @@ class DecoupledPathwiseSampler(eqx.Module):
     (`kernellib.PeriodicFeatures`), a globe
     (`kernellib.SphericalHarmonicFeatures`), a product
     (`kernellib.KroneckerFeatures`). The sampler fits it to the model's own
-    kernel, so pass a map that is not fitted, and ``n_features`` then has no effect. Three things to know:
+    kernel, so pass a map that is not fitted. ``n_features`` then has no effect.
+    Three things to know:
 
     * All paths share the map and have their own weights, so the error of a
       random map does not average out over the paths.
