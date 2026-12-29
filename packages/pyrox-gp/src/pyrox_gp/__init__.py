@@ -61,6 +61,8 @@ import warnings
 
 from pyrox_gp._deep import (
     DeepGP,
+    DeepPathwiseFunction,
+    DeepPathwiseSampler,
     InducingLayer,
     RandomFeatureLayer,
     SigmaPoints,
@@ -294,6 +296,8 @@ __all__ = [
     "DecoupledInducingFeatures",
     "DecoupledPathwiseSampler",
     "DeepGP",
+    "DeepPathwiseFunction",
+    "DeepPathwiseSampler",
     "DeltaGuide",
     "DerivativeIndexed",
     "DistLikelihood",
