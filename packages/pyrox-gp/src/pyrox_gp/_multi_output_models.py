@@ -71,14 +71,14 @@ from gaussx_linalg import (
     sum_operator,
 )
 from jaxtyping import Array, Bool, Float, Int
-from pyrox.likelihoods import GaussianLikelihood
+from pyrox.likelihoods import GaussianLikelihood, _at_site
 from pyrox_gauss import MultivariateNormal
 
 from pyrox_gp._inference import (
     _batch_scale,
     _check_scalar_latent,
+    _ell_gaussian,
     _ell_numerical,
-    _gaussian_ell,
     _need_integrator,
 )
 from pyrox_gp._jitter import resolve_jitter
@@ -143,6 +143,44 @@ def _flatten_outputs(Y: Float[Array, "N P"]) -> Float[Array, " PN"]:
 def _unflatten_outputs(v: Float[Array, " PN"], num_outputs: int) -> Float[Array, "N P"]:
     """Invert `_flatten_outputs` back to the ``(N, P)`` layout."""
     return einx.id("(p n) -> n p", v, p=num_outputs)
+
+
+def _flatten_likelihood(likelihood: Likelihood, Y: Float[Array, "N P"]) -> Likelihood:
+    """The likelihood with its per-reading parameters in `_flatten_outputs`' order.
+
+    Raises:
+        ValueError: If a parameter is neither a scalar nor shaped like ``Y``.
+    """
+    flat = {}
+    for name in getattr(likelihood, "_site_fields", ()):
+        value = jnp.asarray(getattr(likelihood, name))
+        if value.ndim == 0:
+            continue
+        if value.shape != Y.shape:
+            raise ValueError(
+                f"{type(likelihood).__name__}.{name} must be a scalar or hold one "
+                f"value per reading, the shape {Y.shape} of Y; got {value.shape}."
+            )
+        flat[name] = _flatten_outputs(value)
+    return _at_site(likelihood, flat)
+
+
+def _per_reading_likelihood(
+    likelihood: Likelihood,
+    Y: Float[Array, "N P"] | Float[Array, " N"],
+    output: Int[Array, " N"] | None,
+    num_outputs: int,
+) -> Likelihood:
+    """The likelihood with one parameter per reading, in the order of the readings.
+
+    A Gaussian noise of shape ``(P,)`` is that of the outputs.
+    """
+    if isinstance(likelihood, GaussianLikelihood):
+        noise = jnp.asarray(likelihood.noise_var)
+        if noise.shape == (num_outputs,):
+            each = jnp.broadcast_to(noise, Y.shape) if output is None else noise[output]
+            likelihood = _at_site(likelihood, {"noise_var": each})
+    return likelihood if output is not None else _flatten_likelihood(likelihood, Y)
 
 
 def _validate_targets(Y: Float[Array, "N P"], num_outputs: int) -> None:
@@ -1012,7 +1050,9 @@ def mo_svgp_elbo(
         prior: Sparse multi-output GP prior.
         guide: Variational guide sized ``num_inducing = prior.num_inducing``, or
             one guide per latent function.
-        likelihood: Observation model of a single reading.
+        likelihood: Observation model of a single reading. A parameter with one
+            value per reading, such as ``noise_var``, has the shape of ``Y``; a
+            ``noise_var`` of shape ``(P,)`` holds one value per output.
         X: Training inputs, shape ``(N, D)``.
         Y: Training targets, shape ``(N, P)``, or ``(N,)`` with ``output``.
         output: The output that each reading is of, integers from 0, shape
@@ -1057,13 +1097,10 @@ def mo_svgp_elbo(
         kl = guide.kl_divergence(K_uu_op)  # ty: ignore[unresolved-attribute]
     scale = _batch_scale(num_data, X.shape[0])
 
+    likelihood = _per_reading_likelihood(likelihood, Y, output, prior.num_outputs)
+
     if isinstance(likelihood, GaussianLikelihood):
-        noise = jnp.asarray(likelihood.noise_var)
-        if noise.ndim > 0:
-            # σ² of the output that each reading is of
-            each = _per_output_noise(noise, prior.num_outputs)
-            noise = jnp.repeat(each, X.shape[0]) if output is None else each[output]
-        return scale * _gaussian_ell(y, f_loc, f_var, noise) - kl
+        return scale * _ell_gaussian(likelihood, y, f_loc, f_var) - kl
 
     integrator = _need_integrator(integrator)
     return scale * _ell_numerical(likelihood, y, f_loc, f_var, integrator) - kl

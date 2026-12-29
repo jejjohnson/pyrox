@@ -24,7 +24,7 @@ import warnings
 from abc import abstractmethod
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import equinox as eqx
 import jax
@@ -132,7 +132,8 @@ class GaussianLikelihood(Likelihood):
     `gaussx_infer.variational_elbo_gaussian`.
 
     Attributes:
-        noise_var: Observation noise variance $\sigma^2$.
+        noise_var: Observation noise variance $\sigma^2$: a scalar, or one value
+            per reading, such as the error a retrieval reports for each pixel.
 
     Examples:
         >>> import jax.numpy as jnp
@@ -142,7 +143,9 @@ class GaussianLikelihood(Likelihood):
         -0.918...
     """
 
-    noise_var: float | Float[Array, ""]
+    _site_fields: ClassVar[tuple[str, ...]] = ("noise_var",)
+
+    noise_var: float | Float[Array, ""] | Float[Array, " N"]
 
     def log_prob(
         self,
@@ -590,6 +593,62 @@ def _observation_site_log_prob(
     # log p(yᵢ ∣ fᵢ) = build(yᵢ, ∅, dᵢ).log_prob(fᵢ)
     site = build(jnp.asarray(y_i)[None], {}, one_site)
     return site.log_prob(jnp.asarray(f_i)[None])
+
+
+def _site_parameters(
+    likelihood: Likelihood | AbstractObservation, y: Array
+) -> dict[str, Float[Array, " N"]]:
+    """The likelihood's parameters that hold one value per reading.
+
+    Inference evaluates a likelihood one site at a time, so such a parameter
+    must be cut into sites like ``y`` is. A class names the fields that may be
+    per reading in ``_site_fields``; a scalar one is left out here and shared.
+    `_at_site` puts one site's values back.
+
+    Args:
+        likelihood: The observation model.
+        y: The readings, ``(N,)``. The values are cast to their dtype.
+
+    Returns:
+        ``{field: values}`` with values of shape ``(N,)``; empty when every
+        parameter is shared.
+
+    Raises:
+        ValueError: If a parameter is neither a scalar nor of length ``N``.
+    """
+    y = jnp.asarray(y)
+    num_sites = y.shape[0]
+    parameters = {}
+    for name in getattr(likelihood, "_site_fields", ()):
+        value = getattr(likelihood, name)
+        shape = jnp.shape(value)
+        if shape == ():
+            continue
+        if shape not in ((num_sites,), (1,)):
+            raise ValueError(
+                f"{type(likelihood).__name__}.{name} must be a scalar or hold one "
+                f"value per reading, shape ({num_sites},); got shape {shape}. With "
+                "mini-batches, build the likelihood from the batch's values."
+            )
+        value = jnp.asarray(value)
+        if jnp.issubdtype(y.dtype, jnp.floating):
+            # float64 errors from a file must not promote a float32 fit
+            value = value.astype(y.dtype)
+        parameters[name] = jnp.broadcast_to(value, (num_sites,))
+    return parameters
+
+
+def _at_site[T: Likelihood | AbstractObservation](
+    likelihood: T, parameters: Mapping[str, Float[Array, ""]]
+) -> T:
+    """The likelihood of one site, from its slice of `_site_parameters`."""
+    if not parameters:
+        return likelihood
+    return eqx.tree_at(
+        lambda lik: [getattr(lik, name) for name in parameters],
+        likelihood,
+        list(parameters.values()),
+    )
 
 
 def likelihood_accepts_inputs(lik: Likelihood) -> bool:

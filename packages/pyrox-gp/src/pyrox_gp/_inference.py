@@ -41,11 +41,16 @@ from gaussx_linalg import (
     symmetrize,
 )
 from jaxtyping import Array, Float, PyTree
-from pyrox.likelihoods import AbstractObservation, GaussianLikelihood
+from pyrox.likelihoods import (
+    AbstractObservation,
+    GaussianLikelihood,
+    _at_site,
+    _site_parameters,
+)
 
 from pyrox_gp._guides import NaturalGuide
 from pyrox_gp._kernel_operator import composite_call_context
-from pyrox_gp._likelihoods import _site_log_prob
+from pyrox_gp._likelihoods import _observation_sites, _site_log_prob
 from pyrox_gp._protocols import Guide, Likelihood, likelihood_accepts_inputs
 from pyrox_gp._sparse import SparseGPPrior
 
@@ -130,6 +135,30 @@ def _input_data(X: Float[Array, "N D"] | None) -> dict[str, Array]:
     return {} if X is None else {"X": X}
 
 
+def _ell_gaussian(
+    likelihood: GaussianLikelihood,
+    y: Float[Array, " N"],
+    f_loc: Float[Array, " N"],
+    f_var: Float[Array, " N"],
+) -> Float[Array, ""]:
+    r"""$\sum_n \mathbb{E}_{q(f_n)}[\log N(y_n; f_n, \sigma_n^2)]$ in closed form.
+
+    The noise is shared, or one value per reading.
+    """
+    no_kl = jnp.zeros((), dtype=f_loc.dtype)
+    parameters = _site_parameters(likelihood, y)
+    if not parameters:
+        noise_var = likelihood.noise_var
+        return variational_elbo_gaussian(y, f_loc, f_var, noise_var, no_kl)  # ty: ignore[invalid-argument-type]
+
+    def one_site(y_n, mean_n, var_n, noise_n):
+        return variational_elbo_gaussian(
+            y_n[None], mean_n[None], var_n[None], noise_n, no_kl
+        )
+
+    return jax.vmap(one_site)(y, f_loc, f_var, parameters["noise_var"]).sum()
+
+
 def _site_function(
     lik: Likelihood, y: Float[Array, " N"], X: Float[Array, "N D"] | None
 ) -> tuple[Callable[[Float[Array, ""], PyTree], Float[Array, ""]], PyTree]:
@@ -146,18 +175,24 @@ def _site_function(
     it, and passing it would raise ``TypeError`` at the first quadrature
     evaluation.
     """
+    parameters = _site_parameters(lik, y)
     if isinstance(lik, AbstractObservation):
         observation = lik
         return (
-            lambda f_n, site: _site_log_prob(observation, f_n, site[0], site[1]),
-            (y, _input_data(X)),
+            lambda f_n, site: _site_log_prob(observation, f_n, site),
+            _observation_sites(observation, y, _input_data(X)),
         )
     if X is not None and likelihood_accepts_inputs(lik):
         return (
-            lambda f_n, site: lik.log_prob(f_n[None], site[0][None], site[1]),
-            (y, X),
+            lambda f_n, site: _at_site(lik, site[0]).log_prob(
+                f_n[None], site[1][None], site[2]
+            ),
+            (parameters, y, X),
         )
-    return lambda f_n, y_n: lik.log_prob(f_n[None], y_n[None]), y
+    return (
+        lambda f_n, site: _at_site(lik, site[0]).log_prob(f_n[None], site[1][None]),
+        (parameters, y),
+    )
 
 
 def _need_integrator(integrator: GaussxIntegrator | None) -> GaussxIntegrator:
@@ -208,23 +243,6 @@ def _log_predictive_numerical(
         ).log_Z
 
     return jax.vmap(one)(f_loc, f_var, sites).sum()
-
-
-def _gaussian_ell(
-    y: Float[Array, " N"],
-    f_loc: Float[Array, " N"],
-    f_var: Float[Array, " N"],
-    noise_var: Float[Array, ""] | Float[Array, " N"],
-) -> Float[Array, ""]:
-    r"""$\sum_n \mathbb{E}_{q(f_n)}[\log \mathcal{N}(y_n; f_n, \sigma_n^2)]$."""
-    noise_var = jnp.asarray(noise_var)
-    zero = jnp.zeros((), f_loc.dtype)
-    # the bound of gaussx without its KL term
-    if noise_var.ndim == 0:
-        return variational_elbo_gaussian(y, f_loc, f_var, noise_var, zero)  # ty: ignore[invalid-argument-type]
-    each = jax.vmap(variational_elbo_gaussian, in_axes=(0, 0, 0, 0, None))
-    columns = y[:, None], f_loc[:, None], f_var[:, None]
-    return each(*columns, noise_var, zero).sum()  # ty: ignore[invalid-argument-type]
 
 
 def _batch_scale(num_data: int | None, batch: int) -> float:
@@ -315,7 +333,7 @@ def svgp_elbo(
     """
     f_loc, f_var, kl = _marginals_and_kl(prior, guide, likelihood, X)
     if isinstance(likelihood, GaussianLikelihood):
-        ell = _gaussian_ell(y, f_loc, f_var, jnp.asarray(likelihood.noise_var))
+        ell = _ell_gaussian(likelihood, y, f_loc, f_var)
     else:
         ell = _ell_numerical(
             likelihood, y, f_loc, f_var, _need_integrator(integrator), X
@@ -396,7 +414,8 @@ def svgp_predictive_objective(
     """
     f_loc, f_var, kl = _marginals_and_kl(prior, guide, likelihood, X)
     if isinstance(likelihood, GaussianLikelihood):
-        spread = jnp.sqrt(f_var + jnp.asarray(likelihood.noise_var))
+        noise = _site_parameters(likelihood, y).get("noise_var", likelihood.noise_var)
+        spread = jnp.sqrt(f_var + noise)
         fit = dist.Normal(f_loc, spread).log_prob(y).sum()
     else:
         fit = _log_predictive_numerical(
@@ -683,6 +702,7 @@ class ConjugateVI:
         `Likelihood`'s from ``log_prob`` without ``X``.
         """
         if isinstance(likelihood, GaussianLikelihood):
+            _site_parameters(likelihood, y)  # shape check
             noise_var = likelihood.noise_var
             grad1 = (y - f_loc) / noise_var
             grad2 = jnp.full_like(f_loc, -1.0 / noise_var)
@@ -697,16 +717,16 @@ class ConjugateVI:
         lik = likelihood
         if isinstance(lik, AbstractObservation):
             observation = lik
-            sites: PyTree = (y, _input_data(X))
+            sites: PyTree = _observation_sites(observation, y, _input_data(X))
 
             def site_log_prob(f_n: Float[Array, ""], site: PyTree) -> Float[Array, ""]:
-                return _site_log_prob(observation, f_n, site[0], site[1])
+                return _site_log_prob(observation, f_n, site)
 
         else:
-            sites = y
+            sites = (_site_parameters(lik, y), y)
 
             def site_log_prob(f_n: Float[Array, ""], site: PyTree) -> Float[Array, ""]:
-                return lik.log_prob(f_n[None], site[None])
+                return _at_site(lik, site[0]).log_prob(f_n[None], site[1][None])
 
         def _per_point_ell(
             mu_n: Float[Array, ""],

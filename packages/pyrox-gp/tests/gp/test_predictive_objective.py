@@ -139,3 +139,20 @@ def test_the_density_of_an_outlier_under_a_heavy_tail():
     )
     # recorded: off by 0.01 with 80 points, by 0.2 with 20
     assert jnp.allclose(got, want, atol=0.05)
+
+
+def test_every_reading_can_have_its_own_noise():
+    X = jnp.linspace(0.0, 1.0, 4)[:, None]
+    y, noise = jnp.sin(5 * X[:, 0]), jnp.array([0.01, 0.1, 0.4, 0.9])
+    prior = px.SparseGPPrior(px.RBF(), X[:2])
+    guide = px.WhitenedGuide.init(2)
+    each = [
+        px.svgp_predictive_objective(
+            prior, guide, px.GaussianLikelihood(s), X[i, None], y[i, None], beta=0.0
+        )
+        for i, s in enumerate(noise)
+    ]
+    got = px.svgp_predictive_objective(
+        prior, guide, px.GaussianLikelihood(noise), X, y, beta=0.0
+    )
+    assert jnp.allclose(got, sum(each))

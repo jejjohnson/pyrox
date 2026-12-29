@@ -204,3 +204,12 @@ def test_trained_on_batches_it_is_nearly_as_good_as_the_exact_gp():
     mean, _ = prior.condition(train(guides)).predict(x[test], output=output[test])
     error = jnp.sqrt(jnp.mean((mean - truth[test]) ** 2))
     assert error < exact_error + 0.05 * jnp.std(truth[test])
+
+
+def test_the_noise_of_every_reading_goes_with_the_reading():
+    noise = jr.uniform(jr.key(5), Y.shape, minval=0.1)
+    prior, guide = _prior(), GUIDES["joint"]
+    table = px.mo_svgp_elbo(prior, guide, px.GaussianLikelihood(noise), X, Y)
+    flat = px.GaussianLikelihood(noise.T.reshape(-1))
+    listed = px.mo_svgp_elbo(prior, guide, flat, FLAT_X, FLAT_Y, output=OUTPUT)
+    assert jnp.allclose(table, listed, rtol=1e-10)

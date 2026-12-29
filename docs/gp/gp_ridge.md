@@ -308,6 +308,10 @@ A ridge sounds difficult for a sampler, but with a prior this one is harmless: 1
 
 The two are the same up to 1 % ✓.
 
+:::{warning}
+NUTS only draws settings that have a prior. A kernel setting without one stays at its start value, and nothing tells you: `px.Matern()` with no priors keeps a width of 1. `pyrox.inference.unsampled_params(model, x, y)` lists those settings; it should be empty.
+:::
+
 :::{dropdown} Code: NUTS, and the average forecast
 
 ```python
