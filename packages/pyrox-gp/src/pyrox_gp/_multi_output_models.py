@@ -70,12 +70,12 @@ from gaussx_linalg import (
     sum_operator,
 )
 from jaxtyping import Array, Float
-from pyrox._core import call_contexts
 from pyrox.likelihoods import GaussianLikelihood
 from pyrox_gauss import MultivariateNormal
 
 from pyrox_gp._inference import _check_scalar_latent, _ell_numerical
 from pyrox_gp._jitter import resolve_jitter
+from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._models import ConditionedGP, GPPrior
 from pyrox_gp._multi_output import (
     ICMKernel,
@@ -97,7 +97,7 @@ def _latent_kernels(kernel: MultiOutputKernel) -> tuple[Kernel, ...]:
 
     `ICMKernel` shares a single kernel instance across its ``Q``
     latents, so the same instance is repeated — downstream
-    `call_contexts` deduplicates by identity, and the inducing
+    `composite_call_context` deduplicates by identity, and the inducing
     builders accept repeated instances as intentional tying.
     """
     if isinstance(kernel, ICMKernel):
@@ -117,7 +117,7 @@ def _mo_kernel_context(kernel: MultiOutputKernel) -> Iterator[None]:
     NumPyro sites once and share a single hyperparameter draw. The inner
     per-call contexts are reentrant and become no-ops.
     """
-    with call_contexts(_latent_kernels(kernel)):
+    with composite_call_context(_latent_kernels(kernel)):
         yield
 
 
@@ -628,7 +628,7 @@ class MultiOutputSparseGPPrior(eqx.Module):
         """
         iv = MultiOutputInducingVariables.from_kernel(self.kernel, self.inducing)
         kernels = _latent_kernels(self.kernel)
-        with call_contexts(kernels):
+        with composite_call_context(kernels):
             K_uu_blocks, K_uf_blocks = self.inducing.inducing_blocks(X, kernels)
             K_ff_diag = _flatten_outputs(self.kernel.diag(X))
         jittered = tuple(
@@ -946,7 +946,7 @@ class OILMMGPPrior(eqx.Module):
         full ``(P*N, P*N)`` OILMM covariance.
         """
         keys = jax.random.split(key, self.num_latents)
-        with call_contexts(self.kernel.kernels):
+        with composite_call_context(self.kernel.kernels):
             priors = self._latent_priors(self._shared_jitter())
             latents = jnp.stack(
                 [prior.sample(k) for prior, k in zip(priors, keys, strict=True)],
@@ -1014,7 +1014,7 @@ class OILMMGPPrior(eqx.Module):
         residual = Y - self.mean(self.X)
         # T = R W, the projection onto the latent processes
         projected = einx.dot("n p, p q -> n q", residual, W)
-        with call_contexts(self.kernel.kernels):
+        with composite_call_context(self.kernel.kernels):
             jitter = self._shared_jitter()
             latent = sum(
                 prior.log_marginal(projected[:, q], noise)
@@ -1050,7 +1050,7 @@ class OILMMGPPrior(eqx.Module):
         noise = _per_output_noise(noise_var, self.num_outputs)
         residual = Y - self.mean(self.X)
         Y_latent, noise_latent = self.kernel.project(residual, noise)
-        with call_contexts(self.kernel.kernels):
+        with composite_call_context(self.kernel.kernels):
             latents = tuple(
                 prior.condition(Y_latent[:, q], noise_latent[q])
                 for q, prior in enumerate(self._latent_priors(self._shared_jitter()))
@@ -1085,7 +1085,7 @@ class ConditionedOILMMGP(eqx.Module):
 
     def predict_mean(self, X_star: Float[Array, "M D"]) -> Float[Array, "M P"]:
         """Per-output predictive mean, shape ``(M, P)``."""
-        with call_contexts(self.prior.kernel.kernels):
+        with composite_call_context(self.prior.kernel.kernels):
             latent_means = self._latent_means(X_star)
         # Mix latent means into output space: f = g W^T.
         f_mean = einx.dot("m q, p q -> m p", latent_means, self.prior.kernel.mixing)
@@ -1093,7 +1093,7 @@ class ConditionedOILMMGP(eqx.Module):
 
     def predict_var(self, X_star: Float[Array, "M D"]) -> Float[Array, "M P"]:
         """Per-output marginal predictive variance, shape ``(M, P)``."""
-        with call_contexts(self.prior.kernel.kernels):
+        with composite_call_context(self.prior.kernel.kernels):
             latent_vars = self._latent_vars(X_star)
         # Independent latents: output variance mixes through W ** 2.
         return einx.dot(
@@ -1118,7 +1118,7 @@ class ConditionedOILMMGP(eqx.Module):
         Returns:
             The predictive mean and variance, each of shape ``(M, P)``.
         """
-        with call_contexts(self.prior.kernel.kernels):
+        with composite_call_context(self.prior.kernel.kernels):
             latent_means = self._latent_means(X_star)
             latent_vars = self._latent_vars(X_star)
         f_mean, f_var = self.prior.kernel.back_project(latent_means, latent_vars)
@@ -1137,7 +1137,7 @@ class ConditionedOILMMGP(eqx.Module):
         Matches the `ConditionedMultiOutputGP.sample` convention —
         independent per input and output channel.
         """
-        with call_contexts(self.prior.kernel.kernels):
+        with composite_call_context(self.prior.kernel.kernels):
             mean, var = self.predict(X_star)
         std = jnp.sqrt(jnp.clip(var, min=0.0))
         eps = jax.random.normal(key, (n_samples, *mean.shape), dtype=mean.dtype)

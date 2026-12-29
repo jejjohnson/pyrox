@@ -39,10 +39,10 @@ from gaussx_linalg import (
     symmetrize,
 )
 from jaxtyping import Array, Float, PyTree
-from pyrox._core import call_context
 from pyrox.likelihoods import AbstractObservation, GaussianLikelihood
 
 from pyrox_gp._guides import NaturalGuide
+from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._likelihoods import _site_log_prob
 from pyrox_gp._protocols import Guide, Likelihood, likelihood_accepts_inputs
 from pyrox_gp._sparse import SparseGPPrior
@@ -252,7 +252,7 @@ def svgp_elbo(
             (``latent_dim > 1``).
     """
     _check_scalar_latent(likelihood)
-    with call_context(prior.kernel):
+    with composite_call_context(prior.kernel):
         K_zz_op, K_xz, K_xx_diag = prior.predictive_blocks(X)
 
     f_loc, f_var = guide.predict(K_xz, K_zz_op, K_xx_diag)  # ty: ignore[unresolved-attribute]
@@ -477,7 +477,7 @@ class ConjugateVI:
                 non-conjugate one comes without an integrator.
         """
         _check_scalar_latent(likelihood)
-        with call_context(prior.kernel):
+        with composite_call_context(prior.kernel):
             K_zz_op, K_xz, K_xx_diag = prior.predictive_blocks(X)
 
         # The guide is over the zero-mean process g; the likelihood sees
