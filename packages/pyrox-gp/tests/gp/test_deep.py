@@ -292,7 +292,7 @@ def test_single_precision_stays_single():
 def _joint_draws(layer: InducingLayer, h: jax.Array, eps: jax.Array) -> jax.Array:
     """Exact joint draws of a one-output layer at ``(N, 1)`` inputs, by hand."""
     kernel, Z = layer.prior.kernel, layer.prior.Z
-    K_zz = kernel(Z, Z) + layer.prior.jitter * jnp.eye(len(Z))
+    K_zz = layer.prior.inducing_operator().as_matrix()
     U = jnp.linalg.solve(jnp.linalg.cholesky(K_zz), kernel(Z, h)).T
     root = layer.guide.scale_tril[0]
     cov = kernel(h, h) - U @ U.T + U @ root @ root.T @ U.T
