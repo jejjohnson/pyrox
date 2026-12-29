@@ -130,7 +130,7 @@ def test_sample_shape_and_diagonal_consistency():
     with handlers.seed(rng_seed=0):
         prior = GPPrior(kernel=RBF(), X=X)
         cond = prior.condition(y, jnp.array(0.05))
-        samples = cond.sample(jr.PRNGKey(1), X, n_samples=64)
+        samples = cond.sample(jr.PRNGKey(1), X, n_samples=64, joint=True)
     assert samples.shape == (64, X.shape[0])
     # Empirical mean / var at enough samples should track predictive ones.
     with handlers.seed(rng_seed=0):

@@ -48,6 +48,7 @@ from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 from pyrox_gp._guides import _resolve_solver
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
+from pyrox_gp._masks import missing_constant
 from pyrox_gp._protocols import Kernel
 
 
@@ -337,8 +338,7 @@ class LocalGP(eqx.Module):
             solver=_resolve_solver(self.solver),
         )
         # an empty seat is a standard normal at 0
-        empty = jnp.sum(~known).astype(residual.dtype)
-        return value + 0.5 * empty * jnp.log(2 * jnp.pi)
+        return value + missing_constant(known, value.dtype)
 
     def log_marginals(self, y: Float[Array, " N"]) -> Float[Array, " J"]:
         r"""Log marginal likelihood of each window's readings, $\log p(y_j)$.

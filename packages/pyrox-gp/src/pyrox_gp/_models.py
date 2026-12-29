@@ -14,7 +14,9 @@ in later waves.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import dataclasses
+import warnings
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol, cast
 
 import einx
@@ -25,9 +27,13 @@ import kernellib as kl
 import lineax as lx
 import numpyro
 from gaussx_infer import (
+    BlockLOOResult,
     PredictionCache,
     build_prediction_cache,
+    extend_prediction_cache,
+    leave_block_out_cv,
     log_marginal_likelihood,
+    predict_covariance,
     predict_mean,
     predict_variance,
     unwhiten,
@@ -36,11 +42,15 @@ from gaussx_linalg import (
     AbstractLogdetStrategy,
     AbstractPreconditioner,
     AbstractSolverStrategy,
+    PaddedCholesky,
     cholesky,
+    masked_obs_covariance,
+    safe_cholesky,
     solve_columns,
     sqrt,
+    symmetrize,
 )
-from jaxtyping import Array, Float
+from jaxtyping import Array, Bool, Float, Int
 from numpyro import distributions as dist
 from pyrox_gauss import MultivariateNormal
 
@@ -50,6 +60,15 @@ from pyrox_gp._kernel_operator import (
     freeze_kernel,
     matrix_free_operator,
     try_freeze_kernel,
+    weighted_cross,
+)
+from pyrox_gp._masks import (
+    HALF_LOG_2PI,
+    check_mask,
+    keep_observed,
+    missing_constant,
+    noise_shift,
+    observed_jitter,
 )
 from pyrox_gp._protocols import Kernel, Likelihood
 from pyrox_gp._solvers import compose_solver_fields
@@ -152,7 +171,8 @@ class GPPrior(eqx.Module):
         matrix_free: If ``True``, never form ``K``. The covariance is the
             `lineax.AddLinearOperator` of a matrix-free kernel operator
             (row blocks of ``K`` evaluated per matvec, ``O(block_size N)``
-            memory, gradients included) and ``(jitter + noise_var) I``. Pair
+            memory, gradients included) and ``diag(jitter + noise_var)``, with
+            one noise variance or one per reading. Pair
             it with an iterative solver, normally `pyrox_gp.matfree_solver`
             or `pyrox_gp.bbmm_solver`, which read the noise from the sum; a
             dense solver materialises ``K`` again. NumPyro-aware
@@ -230,7 +250,7 @@ class GPPrior(eqx.Module):
     X: Float[Array, "N D"]
     mean_fn: Callable[[Float[Array, "N D"]], Float[Array, " N"]] | None = None
     solver: AbstractSolverStrategy | None = None
-    jitter: float | None = None
+    jitter: float | Float[Array, ""] | None = None
     matrix_free: bool = eqx.field(static=True, default=False)
     block_size: int = eqx.field(static=True, default=256)
     # keyword only, so positional calls up to block_size keep working
@@ -250,13 +270,15 @@ class GPPrior(eqx.Module):
         return self.mean_fn(X)
 
     def _matrix_free_operator(
-        self, noise_var: Float[Array, ""]
+        self,
+        noise_var: Float[Array, ""] | Float[Array, " N"],
+        mask: Bool[Array, " N"] | None = None,
     ) -> lx.AbstractLinearOperator:
-        # K + (jitter + σ²) I
+        # K + diag(jitter + σ²), and M K M + (I − M) around it with a mask
         kernel = freeze_kernel(self.kernel)
-        jitter = resolve_jitter(self.jitter, kernel.diag(self.X))
+        shift = noise_shift(self.jitter, kernel.diag(self.X), noise_var, mask)
         return matrix_free_operator(
-            kernel, self.X, jitter + noise_var, block_size=self.block_size
+            kernel, self.X, shift, block_size=self.block_size, mask=mask
         )
 
     def _prior_operator(self) -> lx.AbstractLinearOperator:
@@ -269,21 +291,19 @@ class GPPrior(eqx.Module):
         return _psd_operator(K)
 
     def _noisy_operator(
-        self, noise_var: Float[Array, ""] | Float[Array, " N"]
+        self,
+        noise_var: Float[Array, ""] | Float[Array, " N"],
+        mask: Bool[Array, " N"] | None = None,
     ) -> lx.AbstractLinearOperator:
         if self.matrix_free:
-            if jnp.ndim(noise_var) > 0:
-                raise ValueError(
-                    "GPPrior(matrix_free=True) takes one scalar noise_var, got "
-                    f"shape {jnp.shape(noise_var)}; use a dense prior "
-                    "(matrix_free=False) for a noise variance per observation."
-                )
-            return self._matrix_free_operator(noise_var)
+            return self._matrix_free_operator(noise_var, mask)
         K = self.kernel(self.X, self.X)
         K = K.at[jnp.diag_indices_from(K)].add(
-            resolve_jitter(self.jitter, jnp.diagonal(K)) + noise_var
+            noise_shift(self.jitter, jnp.diagonal(K), noise_var, mask)
         )
-        return _psd_operator(K)
+        operator = _psd_operator(K)
+        # M Σ_y M + (I − M)
+        return operator if mask is None else masked_obs_covariance(operator, mask)
 
     def solver_strategy(self) -> AbstractSolverStrategy:
         """The ``solver``, ``preconditioner`` and ``logdet`` fields as one strategy.
@@ -374,6 +394,8 @@ class GPPrior(eqx.Module):
         self,
         y: Float[Array, " N"],
         noise_var: Float[Array, ""] | Float[Array, " N"],
+        *,
+        mask: Bool[Array, " N"] | None = None,
     ) -> Float[Array, ""]:
         r"""Collapsed log marginal likelihood $\log p(y \mid X, \theta)$.
 
@@ -391,7 +413,12 @@ class GPPrior(eqx.Module):
         Args:
             y: Observations at the training inputs, shape ``(N,)``.
             noise_var: Observation noise variance $\sigma^2$, one scalar or
-                one per observation (a matrix-free prior takes a scalar).
+                one per observation.
+            mask: ``True`` where a reading exists. The value is then the
+                log-density of the observed readings alone; ``y`` and
+                ``noise_var`` are not read in the other rows and may be NaN
+                there. The cost stays that of all ``N`` rows, so this is for a
+                fixed shape under ``jit`` or ``vmap``; otherwise drop the rows.
 
         Returns:
             The scalar log marginal likelihood.
@@ -403,22 +430,43 @@ class GPPrior(eqx.Module):
             >>> prior = GPPrior(RBF(init_lengthscale=0.3), X)
             >>> log_marg = prior.log_marginal(jnp.sin(6.0 * X[:, 0]), jnp.asarray(0.05))
         """
-        return log_marginal_likelihood(
-            self.mean(self.X),
-            self._noisy_operator(noise_var),
-            y,
+        mask = check_mask(mask, (self.X.shape[0],))
+        mean = self.mean(self.X)
+        with composite_call_context(self.kernel):
+            operator = self._noisy_operator(noise_var, mask)
+        value = log_marginal_likelihood(
+            mean,
+            operator,
+            y if mask is None else jnp.where(mask, y, mean),
             solver=self._resolved_solver(),
         )
+        return value + missing_constant(mask, value.dtype)
 
     def condition(
         self,
         y: Float[Array, " N"],
         noise_var: Float[Array, ""] | Float[Array, " N"],
+        *,
+        mask: Bool[Array, " N"] | None = None,
+        capacity: int | None = None,
     ) -> ConditionedGP:
         """Condition on Gaussian-likelihood observations ``y``.
 
-        ``noise_var`` is one scalar, or one variance per observation; a
-        matrix-free prior takes a scalar.
+        ``noise_var`` is one scalar, or one variance per observation.
+
+        ``mask`` is ``True`` where a reading exists. The posterior is that of
+        the observed rows alone, and ``y`` and ``noise_var`` may be NaN in the
+        others; every row of ``X`` has to be finite. The shapes and the cost
+        stay those of all ``N`` rows, for ``jit`` and ``vmap``.
+
+        ``capacity`` is the largest number of readings that the posterior will
+        ever hold, at least ``N``. The arrays then have that size from the start,
+        with the free rows masked, so `ConditionedGP.condition_on` keeps every
+        shape and works inside ``jit`` and ``lax.scan``. It costs
+        ``capacity ** 2`` numbers. This posterior holds one noise variance per row, so
+        ``predict(include_noise=True)`` refuses it, and the plain kernellib kernel at
+        the current hyperparameters. A ``mean_fn`` is a function and no
+        array, so for ``scan`` split it off with ``equinox.partition``.
 
         Precomputes
         ``alpha = (K + (jitter + noise_var) * I)^{-1} (y - mu(X))`` and
@@ -436,13 +484,22 @@ class GPPrior(eqx.Module):
         `pyrox_gp.PathwiseSampler`) reuse those values to stay
         consistent with the cached operator.
         """
+        mask = check_mask(mask, (self.X.shape[0],))
+        if capacity is not None:
+            return self._condition_padded(y, noise_var, mask, capacity)
+        mean = self.mean(self.X)
+        if mask is not None:
+            # a missing reading has the residual zero, and no NaN gets further
+            y = jnp.where(mask, y, mean)
+            noise_var = jnp.asarray(noise_var)
+            if noise_var.ndim > 0:
+                noise_var = jnp.where(mask, noise_var, 0.0)
         with composite_call_context(self.kernel):
-            operator = self._noisy_operator(noise_var)
+            operator = self._noisy_operator(noise_var, mask)
             resolved_hyperparams = _resolve_kernel_hyperparams(self.kernel)
             frozen_kernel = try_freeze_kernel(self.kernel)
-        residual = y - self.mean(self.X)
         cache = build_prediction_cache(
-            operator, residual, solver=self._resolved_solver()
+            operator, y - mean, solver=self._resolved_solver()
         )
         return ConditionedGP(
             prior=self,
@@ -452,7 +509,51 @@ class GPPrior(eqx.Module):
             operator=operator,
             resolved_hyperparams=resolved_hyperparams,
             frozen_kernel=frozen_kernel,
+            mask=mask,
         )
+
+    def _condition_padded(
+        self,
+        y: Float[Array, " N"],
+        noise_var: Float[Array, ""] | Float[Array, " N"],
+        mask: Bool[Array, " N"] | None,
+        capacity: int,
+    ) -> ConditionedGP:
+        """`condition` with ``capacity - N`` free rows, all masked."""
+        count = self.X.shape[0]
+        free = capacity - count
+        if free < 0:
+            raise ValueError(
+                f"capacity must be at least the {count} readings, got {capacity}."
+            )
+        if self.matrix_free:
+            raise ValueError(
+                "condition(capacity=...) keeps a Cholesky factor, which a "
+                "matrix-free prior never forms; use a dense prior."
+            )
+        # a free row repeats X[0], so that the kernel and the mean are finite there
+        X = jnp.concatenate([self.X, jnp.repeat(self.X[:1], free, axis=0)])
+        observed = jnp.ones(count, bool) if mask is None else mask
+        noise = jnp.broadcast_to(jnp.asarray(noise_var, X.dtype), (count,))
+        # rebuilding a pytree empties a `Parameterized` kernel, and a loop does so at
+        # every step, so this posterior keeps the plain kernel of this draw
+        with composite_call_context(self.kernel):
+            frozen = try_freeze_kernel(self.kernel)
+            # one number for the rows of today and for those that `condition_on` adds
+            jitter = observed_jitter(self.jitter, self.kernel.diag(self.X), mask)
+        kernel = self.kernel if frozen is None else frozen
+        prior = dataclasses.replace(self, X=X, kernel=kernel, jitter=jitter)
+        posterior = prior.condition(
+            jnp.pad(y, (0, free)),
+            jnp.pad(noise, (0, free)),
+            mask=jnp.pad(observed, (0, free)),
+        )
+        if posterior.cache.factor is None:
+            raise ValueError(
+                "condition(capacity=...) needs a solver that keeps a Cholesky factor "
+                "(solver=None or DenseSolver)."
+            )
+        return dataclasses.replace(posterior, count=jnp.asarray(count))
 
     def condition_nongauss(
         self,
@@ -669,6 +770,118 @@ def _mean_fn_gradient(
     return jax.vmap(jax.grad(lambda x: mean_fn(x[None])[0]))(X_star)
 
 
+def resolve_joint(joint: bool | None, entry: str) -> bool:
+    """The ``joint`` argument of ``entry``, with a warning while its default moves."""
+    if joint is None:
+        warnings.warn(
+            f"{entry} draws every test point independently by default, so sums and "
+            "averages over the points get wrong error bars. The next minor release "
+            "of pyrox-gp draws them jointly. Pass joint=True for that now, or "
+            "joint=False to keep independent draws.",
+            DeprecationWarning,
+            # this function, `sample`, and the wrapper of a bound module method
+            stacklevel=4,
+        )
+        return False
+    return joint
+
+
+def posterior_normal(
+    mean: Float[Array, " T"],
+    covariance: Float[Array, "T T"],
+    prior_variance: Float[Array, " T"],
+) -> MultivariateNormal:
+    """A posterior as a distribution, with no variance below its rounding error.
+
+    The covariance is the difference of two matrices of the size of
+    ``prior_variance``, so a smaller variance than ``eps`` times that has no
+    correct digit and can come out negative.
+    """
+    diagonal = jnp.diagonal(covariance)
+    floor = 4 * jnp.finfo(covariance.dtype).eps * prior_variance
+    raised = covariance.at[jnp.diag_indices_from(covariance)].set(
+        jnp.maximum(diagonal, floor)
+    )
+    return MultivariateNormal(
+        mean,
+        lx.MatrixLinearOperator(symmetrize(raised), lx.positive_semidefinite_tag),
+    )
+
+
+def draw_joint(
+    key: Array, distribution: MultivariateNormal, n_samples: int
+) -> Float[Array, "S T"]:
+    r"""``n_samples`` rows $\mu + L z$ with $L L^\top$ the covariance.
+
+    The factor comes from `gaussx_linalg.safe_cholesky`, which adds jitter only
+    where rounding needs it. ``distribution.sample`` takes a symmetric square root:
+    more work, and with poor gradients, since most eigenvalues of a posterior
+    covariance lie together at the jitter.
+    """
+    factor = safe_cholesky(distribution.cov_operator)
+    normals = jax.random.normal(
+        key, (n_samples, factor.shape[0]), dtype=distribution.loc.dtype
+    )
+    return distribution.loc + einx.dot("t u, s u -> s t", factor, normals)
+
+
+def sum_terms(kernel: Kernel, entry: str) -> tuple[kl.AbstractKernel, ...]:
+    """The terms of a kernel that is a sum at its top level."""
+    if not isinstance(kernel, kl.Sum):
+        raise ValueError(
+            f"{entry} needs a kernel that is a sum at its top level, such as "
+            f"trend + season; got {type(kernel).__name__}."
+        )
+    return kernel.kernels
+
+
+def term_positions(num_terms: int, component: int | Sequence[int]) -> list[int]:
+    """``component`` as different positions among ``num_terms`` terms."""
+    chosen = (component,) if isinstance(component, int) else tuple(component)
+    positions = [range(num_terms)[index] for index in chosen]
+    if not positions or len(set(positions)) < len(positions):
+        raise ValueError(
+            f"component must name one or more different terms, got {component!r}."
+        )
+    return positions
+
+
+def _leave_blocks_out(
+    prior: GPPrior,
+    operator: lx.AbstractLinearOperator,
+    y: Float[Array, " N"],
+    mask: Bool[Array, " N"] | None,
+    blocks: Int[Array, " N"] | None,
+    num_blocks: int | None,
+    max_block_size: int | None,
+) -> BlockLOOResult:
+    """`gaussx_infer.leave_block_out_cv` with a mean function and a mask."""
+    if blocks is None:
+        blocks, num_blocks, max_block_size = jnp.arange(y.shape[0]), y.shape[0], 1
+    elif jnp.shape(blocks) != y.shape:
+        raise ValueError(
+            f"blocks must hold one number for each of the {y.shape[0]} rows, missing "
+            f"and free ones included; got the shape {jnp.shape(blocks)}."
+        )
+    mean = prior.mean(prior.X)
+    result = leave_block_out_cv(
+        operator,
+        keep_observed(y - mean, mask),
+        blocks,
+        num_blocks=num_blocks,
+        max_block_size=max_block_size,
+        solver=prior._resolved_solver(),
+    )
+    means, variances = result.means + mean, result.variances
+    scores = result.log_likelihoods
+    if mask is not None:
+        # a missing row of the block is a standard normal at zero, −½ log 2π
+        scores = scores.at[blocks].add(jnp.where(mask, 0.0, HALF_LOG_2PI))
+        means = jnp.where(mask, means, jnp.nan)
+        variances = jnp.where(mask, variances, jnp.nan)
+    return BlockLOOResult(log_likelihoods=scores, means=means, variances=variances)
+
+
 class ConditionedGP(eqx.Module):
     """GP conditioned on Gaussian-likelihood training observations.
 
@@ -678,6 +891,20 @@ class ConditionedGP(eqx.Module):
     ``frozen_kernel`` is the plain kernellib kernel at the hyperparameters
     that built that operator, or ``None`` if the kernel has no plain
     counterpart; `pyrox_gp.PathwiseSampler` draws its prior paths from it.
+    ``mask`` is that of `GPPrior.condition`, and ``y`` holds the prior mean in
+    the missing rows. ``count`` is the number of rows in use when the posterior
+    was made with a ``capacity``, and ``None`` otherwise.
+
+    Which of the joint predictions to use depends on the question and on the
+    number of test points $T$:
+
+    - An average or another sum over the test points, with its error:
+      `predict_linear`, which holds $J (N + T)$ numbers for $J$ sums.
+    - Joint draws, or the whole covariance: `sample` with ``joint=True`` and
+      `predict_joint`, which hold $T^2$ numbers, 800 MB for 10,000 points in
+      float64.
+    - Joint draws over a large map: `pyrox_gp.PathwiseSampler`, whose prior part
+      is approximate.
     """
 
     prior: GPPrior
@@ -687,11 +914,19 @@ class ConditionedGP(eqx.Module):
     operator: lx.AbstractLinearOperator
     resolved_hyperparams: tuple[Float[Array, ""], Float[Array, ""]] | None = None
     frozen_kernel: Kernel | None = None
+    mask: Bool[Array, " N"] | None = None
+    count: Int[Array, ""] | None = None
+
+    def _cross(
+        self, kernel: Kernel, X_star: Float[Array, "M D"]
+    ) -> Float[Array, "M N"]:
+        # K_*X M: a missing reading is correlated with nothing
+        return keep_observed(kernel(X_star, self.prior.X), self.mask)
 
     def predict_mean(self, X_star: Float[Array, "M D"]) -> Float[Array, " M"]:
         r"""$\mu_* = \mu(X_*) + K_{*f}\,\alpha$."""
         with composite_call_context(self.prior.kernel):
-            K_cross = self.prior.kernel(X_star, self.prior.X)
+            K_cross = self._cross(self.prior.kernel, X_star)
         return self.prior.mean(X_star) + predict_mean(self.cache, K_cross)
 
     def predict_var(self, X_star: Float[Array, "M D"]) -> Float[Array, " M"]:
@@ -708,7 +943,7 @@ class ConditionedGP(eqx.Module):
         kernel calls (and the cached training solve).
         """
         with composite_call_context(self.prior.kernel):
-            K_cross = self.prior.kernel(X_star, self.prior.X)
+            K_cross = self._cross(self.prior.kernel, X_star)
             K_diag = self.prior.kernel.diag(X_star)
         return predict_variance(
             self.cache,
@@ -758,15 +993,30 @@ class ConditionedGP(eqx.Module):
         key: Array,
         X_star: Float[Array, "M D"],
         n_samples: int = 1,
+        *,
+        joint: bool | None = None,
     ) -> Float[Array, "S M"]:
-        """Sample from the diagonal predictive ``N(mean, diag(var))``.
+        """Posterior draws of ``f`` at the test points.
 
-        Returns samples independently per test point; correlated joint
-        samples from the full predictive covariance are not covered by
-        the Wave 2 dense surface. For correlated samples, build the full
-        predictive covariance explicitly and draw from
-        `pyrox_gauss.MultivariateNormal`.
+        Args:
+            key: PRNG key.
+            X_star: Test inputs, shape ``(M, D)``.
+            n_samples: The number of draws ``S``.
+            joint: ``True`` draws from the joint posterior of `predict_joint`,
+                so a sum or an average over the points of one draw is a draw of
+                that sum. It holds an ``(M, M)`` matrix; for a large map see
+                `pyrox_gp.PathwiseSampler`. ``False`` draws every point on its
+                own from ``N(mean, diag(var))``, which is enough for the spread
+                at single points and gives sums an error that is too small.
+                Without it the draws are independent, with a
+                ``DeprecationWarning``: the default becomes ``True`` in the
+                next minor release.
+
+        Returns:
+            The draws, shape ``(S, M)``.
         """
+        if resolve_joint(joint, "ConditionedGP.sample"):
+            return draw_joint(key, self.predict_joint(X_star), n_samples)
         with composite_call_context(self.prior.kernel):
             mean = self.predict_mean(X_star)
             var = self.predict_var(X_star)
@@ -774,6 +1024,419 @@ class ConditionedGP(eqx.Module):
         eps = jax.random.normal(key, (n_samples, X_star.shape[0]), dtype=mean.dtype)
         # Scale per-point std across the S sample rows: (M,) ⊙ (S, M) → (S, M).
         return einx.multiply("m, s m -> s m", std, eps) + mean
+
+    def predict_joint(self, X_star: Float[Array, "M D"]) -> MultivariateNormal:
+        r"""The joint posterior of ``f`` over the test points.
+
+        $$
+        \Sigma_{* \mid y} = K_{**} - K_{*X}\, \Sigma_y^{-1} K_{X*}
+        $$
+
+        with the prior's ``jitter`` on the diagonal, so that it can be
+        factorised. It holds $M^2$ numbers, 800 MB for 10,000 points in
+        float64: use `predict_linear` for a few sums and
+        `pyrox_gp.PathwiseSampler` for draws over a map.
+
+        Args:
+            X_star: Test inputs, shape ``(M, D)``.
+
+        Returns:
+            A `pyrox_gauss.MultivariateNormal` over ``M`` values, with the mean of
+            `predict_mean` and, less the jitter, the variances of `predict_var`.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> from pyrox_gp import GPPrior, RBF
+            >>> X = jnp.linspace(0.0, 1.0, 8)[:, None]
+            >>> posterior = GPPrior(RBF(), X).condition(X[:, 0], jnp.asarray(0.05))
+            >>> posterior.predict_joint(jnp.array([[0.2], [0.9]])).event_shape
+            (2,)
+        """
+        with composite_call_context(self.prior.kernel):
+            K_cross = self._cross(self.prior.kernel, X_star)
+            K_star = self.prior.kernel(X_star, X_star)
+        covariance = predict_covariance(
+            self.cache, K_cross, K_star, solver=self.prior._resolved_solver()
+        )
+        jitter = resolve_jitter(self.prior.jitter, jnp.diagonal(K_star))
+        covariance = covariance.at[jnp.diag_indices_from(covariance)].add(jitter)
+        mean = self.prior.mean(X_star) + predict_mean(self.cache, K_cross)
+        return posterior_normal(mean, covariance, jnp.diagonal(K_star))
+
+    def predict_linear(
+        self, X_star: Float[Array, "M D"], weights: Float[Array, "J M"]
+    ) -> MultivariateNormal:
+        r"""The joint posterior of $J$ weighted sums over the test points.
+
+        With $A$ the weights, $A f_*$ has the mean $A \mu_*$ and the covariance
+        $A\, \Sigma_{* \mid y} A^\top$, that of `predict_joint` without forming
+        it: one solve per sum, and kernel matrices evaluated in blocks. In float32
+        a variance is right to about $10^{-7}$ of the prior variance of the sum; an
+        average over many good readings can be better known than that, and then
+        needs float64.
+
+        Args:
+            X_star: Test inputs, shape ``(M, D)``.
+            weights: One row per sum, shape ``(J, M)``. For the average over a
+                basin, a row of cell areas divided by their total.
+
+        Returns:
+            A `pyrox_gauss.MultivariateNormal` over the ``J`` sums.
+
+        Examples:
+            The average over a stretch without readings:
+
+            >>> import jax.numpy as jnp
+            >>> from pyrox_gp import GPPrior, RBF
+            >>> X = jnp.array([[0.0], [1.0], [4.0], [5.0]])
+            >>> posterior = GPPrior(RBF(), X).condition(X[:, 0], jnp.asarray(0.05))
+            >>> gap = jnp.linspace(1.0, 4.0, 30)[:, None]
+            >>> average = posterior.predict_linear(gap, jnp.full((1, 30), 1 / 30))
+            >>> average.mean.shape, average.variance.shape
+            ((1,), (1,))
+        """
+        size = self.prior.block_size
+        with composite_call_context(self.prior.kernel):
+            kernel = self.prior.kernel
+            # A K_*X M, (J, N)
+            cross = keep_observed(
+                weighted_cross(kernel, weights, X_star, self.prior.X, block_size=size),
+                self.mask,
+            )
+            # A K_**, (J, M)
+            half = weighted_cross(kernel, weights, X_star, X_star, block_size=size)
+            jitter = resolve_jitter(self.prior.jitter, kernel.diag(X_star))
+        # A (K_** + jitter I) Aᵀ, (J, J)
+        prior_covariance = einx.dot("i m, j m -> i j", half + jitter * weights, weights)
+        covariance = predict_covariance(
+            self.cache, cross, prior_covariance, solver=self.prior._resolved_solver()
+        )
+        mean = weights @ self.prior.mean(X_star) + predict_mean(self.cache, cross)
+        return posterior_normal(mean, covariance, jnp.diagonal(prior_covariance))
+
+    def predict_component(
+        self, X_star: Float[Array, "M D"], component: int | Sequence[int]
+    ) -> tuple[Float[Array, " M"], Float[Array, " M"]]:
+        r"""Posterior of one part of a sum of kernels, or of a few parts together.
+
+        For $f = \sum_c f_c$ with independent priors $f_c \sim \mathcal{GP}(0, k_c)$,
+
+        $$
+        \mathbb{E}[f_{c,*} \mid y] = K^{(c)}_{*X}\, \alpha, \qquad
+        \mathbb{V}[f_{c,*} \mid y] = \mathrm{diag}\big(K^{(c)}_{**}
+            - K^{(c)}_{*X} \Sigma_y^{-1} K^{(c)}_{X*}\big) .
+        $$
+
+        The means of all the parts and the prior's mean function, which belongs
+        to no part, add up to `predict_mean`. The variances don't add up to
+        `predict_var`: the parts are dependent once the data are seen, see
+        `predict_components`.
+
+        Args:
+            X_star: Test inputs, shape ``(M, D)``.
+            component: The position of the term in the sum, 0 for ``trend`` in
+                ``trend + season``. Several positions give the posterior of
+                the sum of those terms.
+
+        Returns:
+            The mean and the variance, each of shape ``(M,)``.
+
+        Raises:
+            ValueError: If the prior's kernel is not a sum at its top level.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> from pyrox_gp import GPPrior, Periodic, RBF
+            >>> t = jnp.linspace(0.0, 4.0, 40)[:, None]
+            >>> kernel = RBF(init_lengthscale=3.0) + Periodic(init_period=1.0)
+            >>> y = t[:, 0] + jnp.sin(2 * jnp.pi * t[:, 0])
+            >>> posterior = GPPrior(kernel, t).condition(y, jnp.asarray(0.01))
+            >>> trend, trend_var = posterior.predict_component(t, 0)
+        """
+        with composite_call_context(self.prior.kernel):
+            terms = sum_terms(self.prior.kernel, "predict_component")
+            positions = term_positions(len(terms), component)
+            part = kl.Sum(*(terms[c] for c in positions))
+            K_cross = self._cross(part, X_star)
+            K_diag = part.diag(X_star)
+        solver = self.prior._resolved_solver()
+        variance = predict_variance(self.cache, K_cross, K_diag, solver=solver)
+        return predict_mean(self.cache, K_cross), variance
+
+    def predict_components(
+        self, X_star: Float[Array, "M D"], *, cov: bool = False
+    ) -> tuple[Float[Array, "C M"], Float[Array, "C M"] | Float[Array, "C C M"]]:
+        r"""Posterior of every part of a sum of kernels.
+
+        $$
+        \mathrm{Cov}[f_{c,*}, f_{c',*} \mid y] = \delta_{cc'} K^{(c)}_{**}
+            - K^{(c)}_{*X} \Sigma_y^{-1} K^{(c')}_{X*}
+        $$
+
+        The covariance between two parts is usually negative: what the trend
+        takes, the season doesn't get. Two parts with similar length scales
+        can't be told apart, and then each has a large variance while their sum
+        has a small one.
+
+        Args:
+            X_star: Test inputs, shape ``(M, D)``.
+            cov: ``True`` gives the covariance between the parts at each test
+                point, which sums to `predict_var` over both axes of parts.
+
+        Returns:
+            The means, shape ``(C, M)``, and the variances, shape ``(C, M)``, or
+            with ``cov=True`` the covariances, shape ``(C, C, M)``.
+
+        Raises:
+            ValueError: If the prior's kernel is not a sum at its top level.
+        """
+        with composite_call_context(self.prior.kernel):
+            terms = sum_terms(self.prior.kernel, "predict_components")
+            K_cross = jnp.stack([self._cross(term, X_star) for term in terms])
+            K_diag = jnp.stack([term.diag(X_star) for term in terms])
+        rows = einx.id("c m n -> (c m) n", K_cross)
+        num_terms = len(terms)
+        solver = self.prior._resolved_solver()
+        mean = einx.id("(c m) -> c m", predict_mean(self.cache, rows), c=num_terms)
+        if not cov:
+            variance = predict_variance(
+                self.cache, rows, K_diag.reshape(-1), solver=solver
+            )
+            return mean, einx.id("(c m) -> c m", variance, c=num_terms)
+        P, Q = _whitened_cross(self.cache, rows, rows, solver=solver)
+        P = einx.id("n (c m) -> n c m", P, c=num_terms)
+        Q = einx.id("n (c m) -> n c m", Q, c=num_terms)
+        # K^(c)_*X Σ_y⁻¹ K^(c')_X* at each test point, (C, C, M)
+        explained = einx.dot("n c m, n d m -> c d m", P, Q)
+        prior_covariance = jax.vmap(jnp.diag, in_axes=1, out_axes=2)(K_diag)
+        return mean, prior_covariance - 0.5 * (
+            explained + einx.id("c d m -> d c m", explained)
+        )
+
+    def condition_on(
+        self,
+        X_new: Float[Array, "J D"],
+        y_new: Float[Array, " J"],
+        noise_var: Float[Array, ""] | Float[Array, " J"],
+    ) -> ConditionedGP:
+        r"""The posterior given these readings as well, without factorising again.
+
+        With $L$ the Cholesky factor of $\Sigma_y$, the new factor is
+
+        $$
+        \begin{bmatrix} L & 0 \\ V^\top & L_J \end{bmatrix}, \qquad
+        V = L^{-1} K_{XJ}, \qquad
+        L_J L_J^\top = K_{JJ} + \Sigma_{\varepsilon,J} - V^\top V ,
+        $$
+
+        exact, at a cost of $O(N^2 J)$ and not $O((N + J)^3)$. The variances
+        don't depend on ``y_new``, so a design can be chosen before anything is
+        measured: add a candidate with any value and look at `predict_var`.
+
+        Without a ``capacity`` in `GPPrior.condition` the arrays grow, and
+        ``jit`` compiles again for every new size. With it they keep their size,
+        which is what a loop in ``lax.scan`` needs.
+
+        The hyperparameters stay those of the first fit, and so does the default
+        ``jitter``, which follows the kernel's variance at its readings. So fit
+        again once the new readings are many. For readings that arrive in the order of
+        time see the Markov models of pyrox-ssm.
+
+        Args:
+            X_new: The new inputs, shape ``(J, D)``.
+            y_new: The new readings, shape ``(J,)``.
+            noise_var: Their noise variance, one scalar or one per reading.
+
+        Returns:
+            A `ConditionedGP` on all the readings, whose ``noise_var`` holds one
+            value per reading. Its ``prior.X`` holds the new inputs too.
+
+        Raises:
+            ValueError: If the posterior has no Cholesky factor (a matrix-free
+                prior or an iterative solver).
+            RuntimeError: If the readings don't fit into the ``capacity``; also
+                under ``jit``.
+
+        Examples:
+            Which of two places would leave the smaller variance at 0.5?
+
+            >>> import jax
+            >>> import jax.numpy as jnp
+            >>> from pyrox_gp import GPPrior, RBF
+            >>> X = jnp.array([[0.0], [1.0]])
+            >>> posterior = GPPrior(RBF(init_lengthscale=0.3), X).condition(
+            ...     jnp.zeros(2), jnp.asarray(0.01), capacity=3
+            ... )
+            >>> def variance_with(place):
+            ...     trial = posterior.condition_on(
+            ...         place[None], jnp.zeros(1), jnp.asarray(0.01)
+            ...     )
+            ...     return trial.predict_var(jnp.array([[0.5]]))[0]
+            >>> variances = jax.vmap(variance_with)(jnp.array([[0.45], [0.9]]))
+            >>> int(jnp.argmin(variances))
+            0
+        """
+        if self.cache.factor is None:
+            raise ValueError(
+                "condition_on extends a Cholesky factor, and this posterior has none "
+                "(a matrix-free prior or an iterative solver); condition the prior "
+                "on all the readings instead."
+            )
+        X, dtype = self.prior.X, self.prior.X.dtype
+        num_new = X_new.shape[0]
+        X_new = X_new.astype(dtype)
+        with composite_call_context(self.prior.kernel):
+            # the hyperparameters that built the factor
+            fitted = self.frozen_kernel
+            kernel = self.prior.kernel if fitted is None else fitted
+            K_cross = self._cross(kernel, X_new).astype(dtype)
+            K_new = kernel(X_new, X_new).astype(dtype)
+            # the jitter of the rows that are there, also for the new ones
+            jitter = observed_jitter(self.prior.jitter, kernel.diag(X), self.mask)
+        noise_new = jnp.broadcast_to(jnp.asarray(noise_var, dtype), (num_new,))
+        K_new = K_new.at[jnp.diag_indices_from(K_new)].add(jitter + noise_new)
+        noise = jnp.broadcast_to(jnp.asarray(self.noise_var, dtype), (X.shape[0],))
+        y_new = jnp.asarray(y_new, dtype)
+        if y_new.shape != (num_new,):
+            raise ValueError(
+                f"y_new must hold one reading for each of the {num_new} rows of "
+                f"X_new, got the shape {y_new.shape}."
+            )
+        if self.count is not None:
+            return self._fill_rows(X_new, y_new, noise, noise_new, K_cross, K_new)
+        cache = extend_prediction_cache(
+            self.cache, K_cross, K_new, y_new - self.prior.mean(X_new)
+        )
+        mask = self.mask
+        if mask is not None:
+            mask = jnp.concatenate([mask, jnp.ones(num_new, bool)])
+        return ConditionedGP(
+            prior=dataclasses.replace(
+                self.prior, X=jnp.concatenate([X, X_new]), jitter=jitter
+            ),
+            y=jnp.concatenate([self.y, y_new]),
+            noise_var=jnp.concatenate([noise, noise_new]),
+            cache=cache,
+            operator=cast(lx.AbstractLinearOperator, cache.operator),
+            resolved_hyperparams=self.resolved_hyperparams,
+            frozen_kernel=self.frozen_kernel,
+            mask=mask,
+        )
+
+    def _fill_rows(
+        self,
+        X_new: Float[Array, "J D"],
+        y_new: Float[Array, " J"],
+        noise: Float[Array, " N"],
+        noise_new: Float[Array, " J"],
+        K_cross: Float[Array, "J N"],
+        K_new: Float[Array, "J J"],
+    ) -> ConditionedGP:
+        """Put the readings into the next free rows of a posterior with a capacity."""
+        count = cast(Array, self.count)
+        factor = cast(lx.MatrixLinearOperator, self.cache.factor)
+        state = PaddedCholesky(factor.matrix, count, jnp.zeros((), bool))
+        state = state.append(K_cross, K_new)
+        capacity = factor.matrix.shape[0]
+        grown = eqx.error_if(
+            state.factor,
+            state.overflowed,
+            f"condition_on: no room for the new readings in the capacity {capacity}.",
+        )
+
+        def fill(old: Array, new: Array) -> Array:
+            start = (count, *(jnp.zeros_like(count),) * (old.ndim - 1))
+            return jax.lax.dynamic_update_slice(old, new.astype(old.dtype), start)
+
+        X = fill(self.prior.X, X_new)
+        y, noise = fill(self.y, y_new), fill(noise, noise_new)
+        mask = fill(cast(Array, self.mask), jnp.ones(y_new.shape, bool))
+        # Σ_y with the new rows, then their mirror image
+        rows = jax.lax.dynamic_update_slice(
+            K_cross, K_new, (jnp.zeros_like(count), count)
+        )
+        matrix = fill(cast(lx.MatrixLinearOperator, self.operator).matrix, rows)
+        matrix = jax.lax.dynamic_update_slice(
+            matrix, einx.id("j n -> n j", rows), (jnp.zeros_like(count), count)
+        )
+        operator = eqx.tree_at(lambda op: op.matrix, self.operator, matrix)
+        prior = dataclasses.replace(self.prior, X=X)
+        residual = keep_observed(y - prior.mean(X), mask)
+        padded = PaddedCholesky(grown, state.count, state.overflowed)
+        cache = PredictionCache(
+            alpha=padded.solve(residual),
+            operator=operator,
+            factor=eqx.tree_at(lambda op: op.matrix, factor, grown),
+        )
+        return ConditionedGP(
+            prior=prior,
+            y=y,
+            noise_var=noise,
+            cache=cache,
+            operator=operator,
+            resolved_hyperparams=self.resolved_hyperparams,
+            frozen_kernel=self.frozen_kernel,
+            mask=mask,
+            count=state.count,
+        )
+
+    def loo(
+        self,
+        blocks: Int[Array, " N"] | None = None,
+        *,
+        num_blocks: int | None = None,
+        max_block_size: int | None = None,
+    ) -> BlockLOOResult:
+        r"""Predict every training reading, or block of readings, from the others.
+
+        For a block $b$, with $\alpha = \Sigma_y^{-1} (y - \mu_X)$,
+
+        $$
+        \mu_{b \mid -b} = y_b - \big([\Sigma_y^{-1}]_{bb}\big)^{-1} \alpha_b,
+        \qquad
+        \Sigma_{b \mid -b} = \big([\Sigma_y^{-1}]_{bb}\big)^{-1} ,
+        $$
+
+        exactly what a second GP without the block would predict, at the
+        hyperparameters of this one. Leave out what will be missing in use:
+        pixels of one satellite pass are a few kilometres apart and give each
+        other away, so for a map between the passes leave out whole passes.
+
+        Args:
+            blocks: The block of each reading, integers from 0. ``None`` leaves
+                out one reading at a time.
+            num_blocks: The number of blocks. Read from ``blocks`` when ``None``,
+                which needs concrete values: give it under ``jit``.
+            max_block_size: The size of the largest block, likewise.
+
+        Returns:
+            A `gaussx_infer.BlockLOOResult`: the means and variances of the
+            readings, noise included, shape ``(N,)``, and the joint log-density
+            of each block, shape ``(B,)``. A masked reading has the mean and
+            variance NaN and no part in the scores.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> from pyrox_gp import GPPrior, RBF
+            >>> X = jnp.linspace(0.0, 1.0, 9)[:, None]
+            >>> y = jnp.sin(6 * X[:, 0])
+            >>> posterior = GPPrior(RBF(init_lengthscale=0.3), X).condition(
+            ...     y, jnp.asarray(0.01)
+            ... )
+            >>> held_out = posterior.loo(jnp.array([0, 0, 0, 1, 1, 1, 2, 2, 2]))
+            >>> errors = (y - held_out.means) / jnp.sqrt(held_out.variances)
+            >>> held_out.log_likelihoods.shape
+            (3,)
+        """
+        return _leave_blocks_out(
+            self.prior,
+            self.operator,
+            self.y,
+            self.mask,
+            blocks,
+            num_blocks,
+            max_block_size,
+        )
 
     def predict_gradient(
         self,
@@ -880,7 +1543,7 @@ class ConditionedGP(eqx.Module):
                 # partials at X_star are rows of the same kernel, and the
                 # prior mean on those rows is already the gradient of m.
                 rows = kl.derivative_inputs(X_star, values=False)
-                G = k(rows, self.prior.X)
+                G = self._cross(k, rows)
                 prior_mean = einx.id("(d m) -> m d", self.prior.mean(rows), d=D)
                 k = k.kernel
             elif _holds_derivative_rows(k):
@@ -890,7 +1553,7 @@ class ConditionedGP(eqx.Module):
                     "0.5 * DerivativeIndexed(k1) + DerivativeIndexed(k2)."
                 )
             else:
-                G = _cross_gradient(k, X_star, self.prior.X)
+                G = keep_observed(_cross_gradient(k, X_star, self.prior.X), self.mask)
                 prior_mean = _mean_fn_gradient(self.prior.mean_fn, X_star)
         mean = prior_mean + einx.id(
             "(d m) -> m d", einx.dot("k n, n -> k", G, self.cache.alpha), d=D
@@ -958,8 +1621,8 @@ class ConditionedGP(eqx.Module):
         with composite_call_context(self.prior.kernel):
             k = _derivative_kernel(self.prior.kernel)
             _reject_derivative_rows(k, "predict_var_gradient")
-            G = _cross_gradient(k, X_star, self.prior.X)
-            K_cross = k(X_star, self.prior.X)
+            G = keep_observed(_cross_gradient(k, X_star, self.prior.X), self.mask)
+            K_cross = self._cross(k, X_star)
         prior_term = jax.vmap(jax.grad(lambda x: k.pairwise(x, x)))(X_star)
         P, Q = _whitened_cross(
             self.cache, G, K_cross, solver=self.prior._resolved_solver()
@@ -1023,6 +1686,8 @@ def gp_factor(
     prior: GPPrior | KroneckerGPPrior | VecchiaGPPrior | VIFGPPrior,
     y: Float[Array, " N"],
     noise_var: Float[Array, ""] | Float[Array, " N"],
+    *,
+    mask: Bool[Array, " N"] | None = None,
 ) -> None:
     """Register the collapsed GP log marginal likelihood with NumPyro.
 
@@ -1037,8 +1702,76 @@ def gp_factor(
     the readings of a grid with holes, `pyrox_gp.VecchiaGPPrior.log_marginal`
     for readings with a few neighbours each, or
     `pyrox_gp.VIFGPPrior.log_marginal` for inducing points plus neighbours.
+
+    ``mask`` is that of `GPPrior.log_marginal`, ``True`` where a reading exists;
+    the other priors have no such argument.
     """
-    numpyro.factor(name, prior.log_marginal(y, noise_var))
+    if mask is None:
+        value = prior.log_marginal(y, noise_var)
+    elif isinstance(prior, GPPrior):
+        value = prior.log_marginal(y, noise_var, mask=mask)
+    else:
+        raise ValueError(
+            f"gp_factor takes a mask for a GPPrior, not for {type(prior).__name__}."
+        )
+    numpyro.factor(name, value)
+
+
+def gp_loo_factor(
+    name: str,
+    prior: GPPrior,
+    y: Float[Array, " N"],
+    noise_var: Float[Array, ""] | Float[Array, " N"],
+    *,
+    blocks: Int[Array, " N"] | None = None,
+    num_blocks: int | None = None,
+    max_block_size: int | None = None,
+    mask: Bool[Array, " N"] | None = None,
+) -> None:
+    r"""Register the leave-one-out score of the readings with NumPyro.
+
+    Adds $\sum_b \log p(y_b \mid y_{-b}, X, \theta)$, the sum of the scores of
+    `ConditionedGP.loo`, as ``numpyro.factor(name, ...)``. As an objective for the
+    hyperparameters it holds up better than `gp_factor` when the kernel is wrong,
+    and is noisier when it is right (Rasmussen & Williams, section 5.4.2). It is
+    no likelihood, so use it for a point estimate and not for NUTS.
+
+    Args:
+        name: The factor site name.
+        prior: The `GPPrior`.
+        y: Observations at the training inputs, shape ``(N,)``.
+        noise_var: Observation noise variance, one scalar or one per reading.
+        blocks: The block of each reading, or ``None`` for single readings; see
+            `ConditionedGP.loo`, also for the two sizes.
+        num_blocks: The number of blocks, needed for traced ``blocks``.
+        max_block_size: The size of the largest block, likewise.
+        mask: ``True`` where a reading exists.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> import numpyro
+        >>> from pyrox_gp import RBF, GPPrior, gp_loo_factor
+        >>> X = jnp.linspace(0.0, 1.0, 9)[:, None]
+        >>> def model():
+        ...     prior = GPPrior(RBF(init_lengthscale=0.3), X)
+        ...     track = jnp.arange(9) // 3
+        ...     gp_loo_factor("y", prior, X[:, 0], jnp.asarray(0.01), blocks=track)
+        >>> "y" in numpyro.handlers.trace(model).get_trace()
+        True
+    """
+    mask = check_mask(mask, (prior.X.shape[0],))
+    with composite_call_context(prior.kernel):
+        operator = prior._noisy_operator(noise_var, mask)
+    result = _leave_blocks_out(
+        prior,
+        operator,
+        y,
+        mask,
+        blocks,
+        num_blocks,
+        max_block_size,
+    )
+    numpyro.factor(name, jnp.sum(result.log_likelihoods))
 
 
 def gp_sample(
