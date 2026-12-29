@@ -38,6 +38,7 @@ import einx
 import equinox as eqx
 import jax
 import jax.numpy as jnp
+import jax.random as jr
 import lineax as lx
 import numpyro
 from gaussx_infer import (
@@ -53,10 +54,11 @@ from gaussx_linalg import (
     DenseSolver,
     symmetrize,
 )
-from jaxtyping import Array, Bool, Float
+from jaxtyping import Array, Bool, Float, PRNGKeyArray
 from pyrox.likelihoods import GaussianLikelihood, Guide, Likelihood
 from pyrox_gauss import MultivariateNormal
 
+from pyrox_ssm._lgssm import _psd_root
 from pyrox_ssm._markov import _observation_mask, _require_stationary
 from pyrox_ssm._markov_sites import as_gaussx_likelihood
 
@@ -274,6 +276,63 @@ class ConditionedSparseMarkovGP(eqx.Module):
         K_zz_op, K_xz, K_xx_diag = self.prior.predictive_blocks(t_star)
         mean, var = self.guide.predict(K_xz, K_zz_op, K_xx_diag)  # ty: ignore[unresolved-attribute]
         return mean + self.prior.mean(t_star), var
+
+    def sample(
+        self, key: PRNGKeyArray, t_star: Float[Array, " M_star"], n_paths: int = 1
+    ) -> Float[Array, "S M_star"]:
+        r"""Joint draws of the latent path $f(t_*)$ from the sparse posterior.
+
+        The guide gives the variance of $f$ at a point from its row of
+        $K_{*Z}$ and its prior variance, and the same formula holds for the
+        sum of two points, so
+
+        $$
+        \mathrm{Cov}[f_i, f_j] = \tfrac{1}{2} \left( \mathbb{V}[f_i + f_j]
+          - \mathbb{V}[f_i] - \mathbb{V}[f_j] \right)
+        $$
+
+        gives the joint covariance for any guide with ``predict``. Cost is
+        $O(M_*^2 M + M_*^3)$, so this is for up to about a thousand test
+        times; for a longer path use `pyrox_ssm.InducingStatesPrior`, whose
+        draws cost $O(M_*)$.
+
+        Args:
+            key: PRNG key.
+            t_star: Test times of shape ``(M_star,)``, in any order.
+            n_paths: Number of joint draws $S$.
+
+        Returns:
+            The paths, shaped ``(S, M_star)``, mean function included.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import jax.random as jr
+            >>> from pyrox_gp import FullRankGuide
+            >>> from pyrox_ssm import MaternSDE, SparseMarkovGPPrior
+            >>> prior = SparseMarkovGPPrior(
+            ...     MaternSDE(1.0, 0.6, order=1), jnp.linspace(0.0, 5.0, 6)
+            ... )
+            >>> guide = FullRankGuide.init(prior.num_inducing, scale=0.3)
+            >>> cond = prior.condition(guide)
+            >>> cond.sample(jr.key(0), jnp.array([0.5, 0.6, 6.0]), n_paths=8).shape
+            (8, 3)
+        """
+        prior = self.prior
+        t_star = jnp.asarray(t_star)
+        mean, var = self.predict(t_star)
+        K_zz_op, K_xz, K_xx_diag = prior.predictive_blocks(t_star)
+        i, j = jnp.triu_indices(t_star.shape[0], k=1)
+        # k(t_i, t_j)
+        K_ij = sde_autocovariance(prior.sde_kernel, jnp.abs(t_star[i] - t_star[j]))
+        # 𝕍[f_i + f_j]
+        _, var_sum = self.guide.predict(  # ty: ignore[unresolved-attribute]
+            K_xz[i] + K_xz[j], K_zz_op, K_xx_diag[i] + K_xx_diag[j] + 2.0 * K_ij
+        )
+        off_diagonal = 0.5 * (var_sum - var[i] - var[j])
+        cov = jnp.diag(var).at[i, j].set(off_diagonal).at[j, i].set(off_diagonal)
+        root = _psd_root(cov)
+        noise = jr.normal(key, (n_paths, t_star.shape[0]), dtype=cov.dtype)
+        return mean + einx.dot("i j, s j -> s i", root, noise)
 
 
 # --- ELBO + NumPyro hook --------------------------------------------------

@@ -27,11 +27,12 @@ from typing import Any
 
 import einx
 import equinox as eqx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import numpyro
 from gaussx_infer import SDEKernel
-from jaxtyping import Array, ArrayLike, Bool, Float
+from jaxtyping import Array, ArrayLike, Bool, Float, Int, PRNGKeyArray
 
 from pyrox_ssm._lgssm import LinearGaussianSSMPrior
 from pyrox_ssm._markov import (
@@ -578,18 +579,12 @@ class SharedPlusSiteMarkovGPPrior(eqx.Module):
         """
         lgssm = self.as_lgssm(noise_var)
         means, covs, _ = lgssm.smooth(y, mask=self.mask)
-        d_g, d_h = self.shared.state_dim, self.site.state_dim
-        n_steps, n_sites = means.shape[0], self.n_sites
-        H = lgssm.obs_model
-        # H[s] = (H_g, 0, …, H_h at block s, …, 0): read each block separately
-        H_g = H[0, :d_g]
-        g_mean = einx.dot("t i, i -> t", means[:, :d_g], H_g)
-        site_means = means[:, d_g:].reshape(n_steps, n_sites, d_h)
-        H_h = H[:, d_g:].reshape(n_sites, n_sites, d_h)
-        H_h = jnp.diagonal(H_h, axis1=0, axis2=1).T  # (S, d_h), row s = H_h,s
-        h_mean = einx.dot("t s i, s i -> t s", site_means, H_h)
+        g_mean, h_mean = self._split(means, lgssm.obs_model)
         if not return_var:
             return g_mean, h_mean
+        d_g, d_h = self.shared.state_dim, self.site.state_dim
+        n_steps, n_sites = means.shape[0], self.n_sites
+        H_g, H_h = self._blocks(lgssm.obs_model)
         # V[g] = H_g P̂_gg H_gᵀ
         g_var = einx.dot("t i j, i, j -> t", covs[:, :d_g, :d_g], H_g, H_g)
         # the (d_h, d_h) diagonal block of each site: P̂_{h_s h_s}
@@ -598,6 +593,24 @@ class SharedPlusSiteMarkovGPPrior(eqx.Module):
         # V[h_s] = H_h,s P̂_{h_s h_s} H_h,sᵀ
         h_var = einx.dot("t i j s, s i, s j -> t s", site_cov, H_h, H_h)
         return g_mean, h_mean, g_var, h_var
+
+    def _blocks(
+        self, H: Float[Array, "S D"]
+    ) -> tuple[Float[Array, " d_g"], Float[Array, "S d_h"]]:
+        """The rows $H_g$ and $H_{h,s}$ in the observation matrix."""
+        d_g, d_h = self.shared.state_dim, self.site.state_dim
+        # H[s] = (H_g, 0, …, H_h at block s, …, 0): read each block separately
+        site = H[:, d_g:].reshape(self.n_sites, self.n_sites, d_h)
+        return H[0, :d_g], jnp.diagonal(site, axis1=0, axis2=1).T
+
+    def _split(
+        self, states: Float[Array, "*batch D"], H: Float[Array, "S D"]
+    ) -> tuple[Float[Array, "*batch"], Float[Array, "*batch S"]]:
+        """The shared signal and the sites' own, from states ``(..., D)``."""
+        d_g, d_h = self.shared.state_dim, self.site.state_dim
+        H_g, H_h = self._blocks(H)
+        site = states[..., d_g:].reshape(*states.shape[:-1], self.n_sites, d_h)
+        return states[..., :d_g] @ H_g, einx.dot("... s i, s i -> ... s", site, H_h)
 
     def condition(
         self,
@@ -712,6 +725,67 @@ class ConditionedSharedPlusSiteMarkovGP(eqx.Module):
             >>> g_mean.shape, h_mean.shape
             ((2,), (2, 2))
         """
+        merged, merged_y, test_rows = self._merged(t_star)
+        g_mean, h_mean, g_var, h_var = merged.decompose(  # ty: ignore[invalid-assignment]
+            merged_y, self.noise_var, return_var=True
+        )
+        return g_mean[test_rows], h_mean[test_rows], g_var[test_rows], h_var[test_rows]
+
+    def sample(
+        self,
+        key: PRNGKeyArray,
+        n_paths: int = 1,
+        t_star: Float[Array, " M"] | None = None,
+    ) -> tuple[Float[Array, "P M"], Float[Array, "P M S"]]:
+        r"""Joint draws of the shared signal and of every site's own.
+
+        Backward sampling (`gaussx_infer.rts_sample`) through the filter of
+        `SharedPlusSiteMarkovGPPrior.as_lgssm`, on the grid that `predict`
+        uses. $g$ and the $h_s$ of one draw belong together: the readings fix
+        their sum better than either part, so $g + h_s$, a difference
+        between two sites or a total over time gets the right spread only
+        from them jointly.
+
+        Args:
+            key: PRNG key.
+            n_paths: Number of joint draws $P$.
+            t_star: Optional test times ``(M,)``, in any order; ``None``
+                draws on the model's grid.
+
+        Returns:
+            ``(g, h)``, shaped ``(P, M)`` and ``(P, M, S)``, without the mean
+            function, as in `predict`.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import jax.random as jr
+            >>> import pyrox_ssm as pss
+            >>> kernel = pss.MaternSDE(variance=1.0, lengthscale=1.0, order=0)
+            >>> mask = jnp.array([[True, False], [True, True]])
+            >>> times = jnp.arange(2.0)
+            >>> model = pss.SharedPlusSiteMarkovGPPrior(kernel, kernel, times, mask)
+            >>> y = jnp.array([[0.3, jnp.nan], [0.1, -0.2]])
+            >>> cond = model.condition(y, jnp.asarray(0.1))
+            >>> g, h = cond.sample(jr.key(0), 8, jnp.array([0.5, 1.0, 3.0]))
+            >>> g.shape, h.shape
+            ((8, 3), (8, 3, 2))
+        """
+        if t_star is None:
+            merged, y, rows = self.model, self.y, slice(None)
+        else:
+            merged, y, rows = self._merged(t_star)
+        lgssm = merged.as_lgssm(self.noise_var)
+        state = lgssm.filter(y, mask=merged.mask)
+        states = gaussx_infer.rts_sample(state, lgssm.transition, key, n_paths)
+        return merged._split(states[:, rows], lgssm.obs_model)
+
+    def _merged(
+        self, t_star: Float[Array, " M"]
+    ) -> tuple[SharedPlusSiteMarkovGPPrior, Float[Array, "TM S"], Int[Array, " M"]]:
+        """The model and ``y`` with the test times as unobserved rows.
+
+        The last item holds the row of each test time.
+        """
         model = self.model
         times = model.times
         t_star = jnp.asarray(t_star, dtype=times.dtype)
@@ -740,11 +814,8 @@ class ConditionedSharedPlusSiteMarkovGP(eqx.Module):
         merged = eqx.tree_at(
             lambda m: (m.times, m.mask), model, (merged_times, merged_mask)
         )
-        g_mean, h_mean, g_var, h_var = merged.decompose(
-            merged_y, self.noise_var, return_var=True
-        )
         test_rows = jnp.argsort(order, stable=True)[n_steps:]
-        return g_mean[test_rows], h_mean[test_rows], g_var[test_rows], h_var[test_rows]
+        return merged, merged_y, test_rows
 
 
 def shared_plus_site_factor(

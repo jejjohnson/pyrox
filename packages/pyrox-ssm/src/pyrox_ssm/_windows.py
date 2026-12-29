@@ -22,7 +22,7 @@ import jax.numpy as jnp
 import numpy as np
 import numpyro
 from gaussx_infer import SDEKernel
-from jaxtyping import Array, Bool, Float, Int
+from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 
 from pyrox_ssm._lgssm import LinearGaussianSSMPrior
 from pyrox_ssm._markov import (
@@ -589,6 +589,77 @@ class ConditionedWindowedMarkovGP(eqx.Module):
         mean = means[chain.extra, :size] @ h
         var = covs[chain.extra, :size, :size] @ h @ h
         return mean + self.prior.mean(times), var
+
+    def sample(
+        self, key: PRNGKeyArray, times: Float[Array, " S"], n_paths: int = 1
+    ) -> Float[Array, "P S"]:
+        r"""Joint draws of $\mu(t) + f(t)$ given the averages.
+
+        Matheron's rule: a path $\tilde f$ and its noisy averages
+        $\tilde{\mathbf{y}}$ are drawn from the prior, and the smoother's mean
+        for the difference of the averages corrects it,
+
+        $$
+        f(t) = \tilde f(t)
+          + \mathbb{E}[f(t) \mid \mathbf{y} - \tilde{\mathbf{y}}].
+        $$
+
+        The rule needs no inverse of a predicted covariance, which backward
+        sampling does and which is singular where two windows open together.
+        Each draw is a whole path, so a maximum or a total over several times
+        gets its joint uncertainty, and the per-time moments converge to
+        `predict`'s.
+
+        Args:
+            key: PRNG key.
+            times: Test times ``(S,)``, in any order, inside or outside the
+                windows. With a non-stationary kernel, a time before the
+                first window raises.
+            n_paths: Number of joint draws $P$.
+
+        Returns:
+            The paths, shaped ``(P, S)``, without observation noise.
+
+        Examples:
+            The warmest moment of three days known by their means:
+
+            >>> import jax.numpy as jnp
+            >>> import jax.random as jr
+            >>> from pyrox_ssm import MaternSDE, WindowedMarkovGPPrior
+            >>> prior = WindowedMarkovGPPrior(
+            ...     MaternSDE(1.0, 2.0, order=1), jnp.arange(3.0), jnp.arange(3.0) + 1
+            ... )
+            >>> cond = prior.condition(jnp.array([0.1, 0.4, 0.3]), 0.01)
+            >>> paths = cond.sample(jr.key(0), jnp.linspace(0.0, 3.0, 13), n_paths=8)
+            >>> paths.max(axis=1).shape
+            (8,)
+        """
+        times = jnp.asarray(times, dtype=jnp.result_type(times, 0.0))
+        chain = self.prior._chain(times)
+        lgssm = self.prior._lgssm(self.noise_var, chain)
+        y, observed = self.prior._on_steps(self.y, self.mask, chain)
+        # (x̃, ỹ) from the prior; ỹ holds the offset, which the residual drops
+        states, y_prior = lgssm.sample(key, n_paths)
+        # The filter subtracts the model's offset, so a residual needs it back.
+        offset = y - lgssm._residual(y)
+
+        def correction(y_draw: Float[Array, "T N_s"]) -> Float[Array, "T D"]:
+            gap = jnp.where(observed, y - y_draw, 0.0)
+            means, _ = gaussx_infer.bryson_frazier_smoother(
+                lgssm.filter(gap + offset, mask=observed),
+                lgssm.transition,
+                lgssm.obs_model,
+                lgssm.obs_noise,
+                gap,
+                mask=observed,
+                parallel=lgssm.parallel,
+            )
+            return means
+
+        states = states + jax.vmap(correction)(y_prior)
+        size = self.prior.sde_kernel.state_dim
+        h = self.prior.sde_kernel.sde_params().H[0]
+        return states[:, chain.extra, :size] @ h + self.prior.mean(times)
 
     def predict_windows(
         self, starts: Float[Array, " S"], ends: Float[Array, " S"]
