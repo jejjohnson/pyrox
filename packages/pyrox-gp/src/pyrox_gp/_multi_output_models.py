@@ -70,11 +70,17 @@ from gaussx_linalg import (
     masked_obs_covariance,
     sum_operator,
 )
-from jaxtyping import Array, Bool, Float
+from jaxtyping import Array, Bool, Float, Int
 from pyrox.likelihoods import GaussianLikelihood, _at_site
 from pyrox_gauss import MultivariateNormal
 
-from pyrox_gp._inference import _check_scalar_latent, _ell_gaussian, _ell_numerical
+from pyrox_gp._inference import (
+    _batch_scale,
+    _check_scalar_latent,
+    _ell_gaussian,
+    _ell_numerical,
+    _need_integrator,
+)
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._masks import check_mask, keep_observed, missing_constant, noise_shift
@@ -157,6 +163,24 @@ def _flatten_likelihood(likelihood: Likelihood, Y: Float[Array, "N P"]) -> Likel
             )
         flat[name] = _flatten_outputs(value)
     return _at_site(likelihood, flat)
+
+
+def _per_reading_likelihood(
+    likelihood: Likelihood,
+    Y: Float[Array, "N P"] | Float[Array, " N"],
+    output: Int[Array, " N"] | None,
+    num_outputs: int,
+) -> Likelihood:
+    """The likelihood with one parameter per reading, in the order of the readings.
+
+    A Gaussian noise of shape ``(P,)`` is that of the outputs.
+    """
+    if isinstance(likelihood, GaussianLikelihood):
+        noise = jnp.asarray(likelihood.noise_var)
+        if noise.shape == (num_outputs,):
+            each = jnp.broadcast_to(noise, Y.shape) if output is None else noise[output]
+            likelihood = _at_site(likelihood, {"noise_var": each})
+    return likelihood if output is not None else _flatten_likelihood(likelihood, Y)
 
 
 def _validate_targets(Y: Float[Array, "N P"], num_outputs: int) -> None:
@@ -242,6 +266,24 @@ class MultiOutputGPPrior(eqx.Module):
     adds one ``O(PN (P + N))`` solve per test output. LMC with ``Q >= 2``
     latents and `pyrox_gp.OILMMKernel` keep the dense ``(P*N, P*N)``
     path (use `OILMMGPPrior` for the projected fast path).
+
+    **Errors that outputs share.** ``noise_var`` is independent between the
+    outputs. Two numbers from one instrument share errors, though: methane and
+    carbon dioxide from one spectrum have the same albedo error. A model without
+    that calls the shared error signal, and finds a correlation between the
+    fields that is not there. Give the error a latent of its own, a
+    ``kernellib.White`` kernel in an `LMCKernel`, with one weight per output
+    in the last column of ``mixing``:
+
+    ``LMCKernel((k, kernellib.White()), mixing)``
+
+    The covariance between the errors is then ``w w^T + diag(noise_var)``, and
+    the weights ``w`` are learned like the others. Signal and error can be told
+    apart only if some readings are closer to each other than a length scale.
+    `ConditionedMultiOutputGP.predict` counts the shared error of a new reading
+    as part of the field; subtract ``w ** 2`` from the variance for the field
+    alone. If the readings of the two outputs have places of their own, there is
+    no shared error, and `Index` is the kernel to take.
 
     Attributes:
         kernel: A multi-output kernel exposing ``full_covariance``,
@@ -748,7 +790,7 @@ class MultiOutputSparseGPPrior(eqx.Module):
     def predictive_blocks(
         self, X: Float[Array, "N D"]
     ) -> tuple[
-        lx.AbstractLinearOperator,
+        BlockDiag,
         Float[Array, "PN QM"],
         Float[Array, " PN"],
     ]:
@@ -764,10 +806,21 @@ class MultiOutputSparseGPPrior(eqx.Module):
         register their NumPyro sites once across all three blocks.
         """
         iv = MultiOutputInducingVariables.from_kernel(self.kernel, self.inducing)
+        with _mo_kernel_context(self.kernel):
+            K_uu_op, K_uf_blocks, _ = self._latent_blocks(X)
+            K_ff_diag = _flatten_outputs(self.kernel.diag(X))
+        K_uf = iv._assemble_K_uf(K_uf_blocks)
+        K_fu = einx.id("u f -> f u", K_uf)
+        return K_uu_op, K_fu, K_ff_diag
+
+    def _latent_blocks(
+        self, X: Float[Array, "N D"]
+    ) -> tuple[BlockDiag, tuple[Float[Array, "M N"], ...], Float[Array, "Q N"]]:
+        """``K_uu``, ``K(Z, X)`` and the prior variance at ``X`` of each latent."""
         kernels = _latent_kernels(self.kernel)
         with composite_call_context(kernels):
             K_uu_blocks, K_uf_blocks = self.inducing.inducing_blocks(X, kernels)
-            K_ff_diag = _flatten_outputs(self.kernel.diag(X))
+            variances = jnp.stack([kernel.diag(X) for kernel in kernels])
         jittered = tuple(
             B.at[jnp.diag_indices_from(B)].add(
                 resolve_jitter(self.jitter, jnp.diagonal(B))
@@ -775,11 +828,84 @@ class MultiOutputSparseGPPrior(eqx.Module):
             for B in K_uu_blocks
         )
         K_uu_op = BlockDiag(*(_psd_operator(B) for B in jittered))
-        K_uf = iv._assemble_K_uf(K_uf_blocks)
-        K_fu = einx.id("u f -> f u", K_uf)
-        return K_uu_op, K_fu, K_ff_diag
+        return K_uu_op, K_uf_blocks, variances
 
-    def condition(self, guide: Guide) -> ConditionedMultiOutputSparseGP:
+    def _marginals(
+        self,
+        guide: Guide | tuple[Guide, ...],
+        X: Float[Array, "N D"],
+        output: Int[Array, " N"] | None,
+    ) -> tuple[Float[Array, " R"], Float[Array, " R"], BlockDiag]:
+        """Posterior mean and variance of ``f`` per reading, and ``K_uu``.
+
+        One reading per row of ``X`` with ``output``, else ``R = P N`` in the
+        output-major layout. The mean function is included.
+        """
+        if output is not None:
+            output = self._check_output(output, X.shape[0])
+        if isinstance(guide, tuple):
+            _check_num_guides(guide, self.num_latents)
+        elif output is None:
+            K_uu_op, K_fu, K_ff_diag = self.predictive_blocks(X)
+            loc, var = guide.predict(K_fu, K_uu_op, K_ff_diag)  # ty: ignore[unresolved-attribute]
+            return loc + _flatten_outputs(self.mean(X)), var, K_uu_op
+
+        K_uu_op, K_uf_blocks, variances = self._latent_blocks(X)
+        mean = self.mean(X)
+        if output is None:
+            mixing, mean = self.kernel.mixing, _flatten_outputs(mean)
+        else:
+            # the row of W that each reading sees, (N, Q)
+            mixing = self.kernel.mixing[output]
+            mean = jnp.take_along_axis(mean, output[:, None], axis=1)[:, 0]
+        if not isinstance(guide, tuple):
+            # Cov[f_iₙ(xₙ), u_q] = W_iₙq K^(q)_xZ
+            rows = [
+                einx.multiply("n, m n -> n m", mixing[:, q], block)
+                for q, block in enumerate(K_uf_blocks)
+            ]
+            K_ff_diag = einx.dot("n q, q n -> n", jnp.square(mixing), variances)
+            loc, var = guide.predict(  # ty: ignore[unresolved-attribute]
+                jnp.concatenate(rows, axis=1), K_uu_op, K_ff_diag
+            )
+            return loc + mean, var, K_uu_op
+
+        latent = [
+            one.predict(einx.id("m n -> n m", block), K_zz, variance)  # ty: ignore[unresolved-attribute]
+            for one, block, K_zz, variance in zip(
+                guide, K_uf_blocks, K_uu_op.operators, variances, strict=True
+            )
+        ]
+        # mean and variance of each latent function, (Q, N)
+        locs, spreads = (jnp.stack(parts) for parts in zip(*latent, strict=True))
+        # 𝔼[f_p] = ∑_q W_pq μ_q,  𝕍[f_p] = ∑_q W_pq² σ_q²
+        if output is None:
+            loc = _flatten_outputs(einx.dot("p q, q n -> n p", mixing, locs))
+            var = _flatten_outputs(
+                einx.dot("p q, q n -> n p", jnp.square(mixing), spreads)
+            )
+        else:
+            loc = einx.dot("n q, q n -> n", mixing, locs)
+            var = einx.dot("n q, q n -> n", jnp.square(mixing), spreads)
+        return loc + mean, var, K_uu_op
+
+    def _check_output(self, output: Int[Array, " N"], size: int) -> Int[Array, " N"]:
+        """``output`` as valid output numbers, one per row."""
+        output = jnp.asarray(output)
+        if output.shape != (size,) or not jnp.issubdtype(output.dtype, jnp.integer):
+            raise ValueError(
+                f"output must hold one integer for each of the {size} rows of X; got "
+                f"the shape {output.shape} and dtype {output.dtype}."
+            )
+        return eqx.error_if(
+            output,
+            (output < 0) | (output >= self.num_outputs),
+            f"output must hold numbers from 0 to {self.num_outputs - 1}.",
+        )
+
+    def condition(
+        self, guide: Guide | tuple[Guide, ...]
+    ) -> ConditionedMultiOutputSparseGP:
         r"""The sparse multi-output posterior for a fitted guide.
 
         The observations are already summarised in the fitted guide over the
@@ -788,7 +914,8 @@ class MultiOutputSparseGPPrior(eqx.Module):
         predictive marginals in the ``(M, P)`` layout.
 
         Args:
-            guide: The fitted guide, sized ``num_inducing = prior.num_inducing``.
+            guide: The fitted guide, sized ``num_inducing = prior.num_inducing``,
+                or a tuple with one guide of ``M`` values per latent function.
 
         Returns:
             The `ConditionedMultiOutputSparseGP`.
@@ -839,27 +966,34 @@ class ConditionedMultiOutputSparseGP(eqx.Module):
 
     Attributes:
         prior: The originating `MultiOutputSparseGPPrior`.
-        guide: The fitted guide over the stacked inducing values.
+        guide: The fitted guide over the stacked inducing values, or one guide
+            per latent function.
     """
 
     prior: MultiOutputSparseGPPrior
-    guide: Guide
+    guide: Guide | tuple[Guide, ...]
 
     def predict(
-        self, X_star: Float[Array, "M D"]
-    ) -> tuple[Float[Array, "M P"], Float[Array, "M P"]]:
+        self, X_star: Float[Array, "M D"], *, output: Int[Array, " M"] | None = None
+    ) -> (
+        tuple[Float[Array, "M P"], Float[Array, "M P"]]
+        | tuple[Float[Array, " M"], Float[Array, " M"]]
+    ):
         """Per-output predictive ``(mean, variance)`` at ``X_star``, ``(M, P)`` each.
 
         Args:
             X_star: Test inputs, shape ``(M, D)``.
+            output: The one output wanted at each row, shape ``(M,)``. ``None``
+                predicts every output at every row.
 
         Returns:
-            ``(mean, var)``, each ``(M, P)``, mean function included.
+            ``(mean, var)``, each ``(M, P)``, or ``(M,)`` with ``output``. The
+            mean function is included.
         """
         prior = self.prior
-        K_uu_op, K_fu, K_ff_diag = prior.predictive_blocks(X_star)
-        f_loc, f_var = self.guide.predict(K_fu, K_uu_op, K_ff_diag)  # ty: ignore[unresolved-attribute]
-        f_loc = f_loc + _flatten_outputs(prior.mean(X_star))
+        f_loc, f_var, _ = prior._marginals(self.guide, X_star, output)
+        if output is not None:
+            return f_loc, f_var
         return (
             _unflatten_outputs(f_loc, prior.num_outputs),
             _unflatten_outputs(f_var, prior.num_outputs),
@@ -868,11 +1002,13 @@ class ConditionedMultiOutputSparseGP(eqx.Module):
 
 def mo_svgp_elbo(
     prior: MultiOutputSparseGPPrior,
-    guide: Guide,
+    guide: Guide | tuple[Guide, ...],
     likelihood: Likelihood,
     X: Float[Array, "N D"],
-    Y: Float[Array, "N P"],
+    Y: Float[Array, "N P"] | Float[Array, " N"],
     *,
+    output: Int[Array, " N"] | None = None,
+    num_data: int | None = None,
     integrator: GaussxIntegrator | None = None,
 ) -> Float[Array, ""]:
     r"""Structured multi-output SVGP ELBO as a differentiable scalar.
@@ -885,24 +1021,44 @@ def mo_svgp_elbo(
                 - \mathrm{KL}[q(u) \| p(u)]
     $$
 
-    with ``q(u)`` a single guide over the stacked ``Q * M`` inducing
-    values and the KL evaluated against the block-diagonal inducing
-    prior. Observations ``Y`` carry the natural ``(N, P)`` layout;
-    the flattening into the guide's vectorized convention is internal.
+    ``guide`` is one guide over the stacked ``Q * M`` inducing values, or a tuple
+    of ``Q`` guides over ``M`` values each. With a tuple the latent functions are
+    independent in the posterior: a step costs $O(Q M^3)$ and not $O(Q^3 M^3)$
+    for a full-rank guide, and the variance comes out too small where the data
+    can't tell two latent functions apart.
 
-    For `pyrox_gp.GaussianLikelihood` the expected
-    log-likelihood is closed-form; every scalar point-wise likelihood
-    works through a gaussx integrator, applied independently per
-    ``(n, p)`` observation.
+    **Readings at different places.** Altimeters, drifters and gliders never
+    measure at the same point. Then list the readings one by one: ``Y`` has the
+    shape ``(N,)`` and ``output`` says which output each of them is.
+
+    **Batches.** For a random batch, pass the size of the whole data set as
+    ``num_data``, as in `pyrox_gp.svgp_elbo`. It counts the rows of ``X``.
+
+    ```python
+    bound = mo_svgp_elbo(
+        prior, guides, GaussianLikelihood(noise_per_instrument),
+        X[batch], y[batch], output=instrument[batch], num_data=len(y),
+    )
+    ```
+
+    For `pyrox_gp.GaussianLikelihood` the expected log-likelihood is
+    closed-form, with one noise variance or one per output, shape ``(P,)``. Every
+    other point-wise likelihood works through a gaussx integrator, applied to
+    each reading.
 
     Args:
         prior: Sparse multi-output GP prior.
-        guide: Variational guide sized ``num_inducing = prior.num_inducing``.
-        likelihood: Observation model applied point-wise per ``(n, p)``. A
-            parameter with one value per reading, such as ``noise_var``, has
-            the shape of ``Y``.
+        guide: Variational guide sized ``num_inducing = prior.num_inducing``, or
+            one guide per latent function.
+        likelihood: Observation model of a single reading. A parameter with one
+            value per reading, such as ``noise_var``, has the shape of ``Y``; a
+            ``noise_var`` of shape ``(P,)`` holds one value per output.
         X: Training inputs, shape ``(N, D)``.
-        Y: Training targets, shape ``(N, P)``.
+        Y: Training targets, shape ``(N, P)``, or ``(N,)`` with ``output``.
+        output: The output that each reading is of, integers from 0, shape
+            ``(N,)``.
+        num_data: Rows of the whole data set when ``X`` and ``Y`` are a random
+            batch of it. ``None`` when they are all of it.
         integrator: gaussx integrator for the per-point ELL. Required
             for non-conjugate likelihoods; ignored for
             `GaussianLikelihood`.
@@ -911,42 +1067,55 @@ def mo_svgp_elbo(
         Scalar ELBO value (higher is better).
 
     Raises:
-        ValueError: If ``Y`` has the wrong shape, a non-conjugate
+        ValueError: If ``Y`` or ``output`` has the wrong shape, the number of
+            guides is not that of the latent functions, a non-conjugate
             likelihood is used without an integrator, or the likelihood reads
             several latent functions.
+        RuntimeError: If ``output`` holds a number that is no output; also under
+            ``jit``.
     """
     _check_scalar_latent(likelihood)
-    _validate_targets(Y, prior.num_outputs)
-    K_uu_op, K_fu, K_ff_diag = prior.predictive_blocks(X)
+    if output is None:
+        _validate_targets(Y, prior.num_outputs)
+        y = _flatten_outputs(Y)
+    elif Y.shape != (X.shape[0],):
+        raise ValueError(
+            f"With output= every row of X has one reading, so Y must have the shape "
+            f"({X.shape[0]},); got {Y.shape}."
+        )
+    else:
+        y = Y
+    f_loc, f_var, K_uu_op = prior._marginals(guide, X, output)
+    if isinstance(guide, tuple):
+        blocks = K_uu_op.operators
+        # q and p are products over the latent functions
+        kl = sum(
+            one.kl_divergence(K_zz)  # ty: ignore[unresolved-attribute]
+            for one, K_zz in zip(guide, blocks, strict=True)
+        )
+    else:
+        kl = guide.kl_divergence(K_uu_op)  # ty: ignore[unresolved-attribute]
+    scale = _batch_scale(num_data, X.shape[0])
 
-    f_loc, f_var = guide.predict(K_fu, K_uu_op, K_ff_diag)  # ty: ignore[unresolved-attribute]
-    f_loc = f_loc + _flatten_outputs(prior.mean(X))
-
-    kl = guide.kl_divergence(K_uu_op)  # ty: ignore[unresolved-attribute]
-    y = _flatten_outputs(Y)
-    likelihood = _flatten_likelihood(likelihood, Y)
+    likelihood = _per_reading_likelihood(likelihood, Y, output, prior.num_outputs)
 
     if isinstance(likelihood, GaussianLikelihood):
-        return _ell_gaussian(likelihood, y, f_loc, f_var) - kl
+        return scale * _ell_gaussian(likelihood, y, f_loc, f_var) - kl
 
-    if integrator is None:
-        raise ValueError(
-            "Non-conjugate likelihoods require an integrator "
-            "(e.g. gaussx_infer.GaussHermiteIntegrator). "
-            "Pass integrator=GaussHermiteIntegrator(order=20)."
-        )
-    ell = _ell_numerical(likelihood, y, f_loc, f_var, integrator)
-    return ell - kl
+    integrator = _need_integrator(integrator)
+    return scale * _ell_numerical(likelihood, y, f_loc, f_var, integrator) - kl
 
 
 def mo_svgp_factor(
     name: str,
     prior: MultiOutputSparseGPPrior,
-    guide: Guide,
+    guide: Guide | tuple[Guide, ...],
     likelihood: Likelihood,
     X: Float[Array, "N D"],
-    Y: Float[Array, "N P"],
+    Y: Float[Array, "N P"] | Float[Array, " N"],
     *,
+    output: Int[Array, " N"] | None = None,
+    num_data: int | None = None,
     integrator: GaussxIntegrator | None = None,
 ) -> None:
     """Register the multi-output SVGP ELBO as a NumPyro factor site.
@@ -957,8 +1126,25 @@ def mo_svgp_factor(
     """
     numpyro.factor(
         name,
-        mo_svgp_elbo(prior, guide, likelihood, X, Y, integrator=integrator),
+        mo_svgp_elbo(
+            prior,
+            guide,
+            likelihood,
+            X,
+            Y,
+            output=output,
+            num_data=num_data,
+            integrator=integrator,
+        ),
     )
+
+
+def _check_num_guides(guide: tuple[object, ...], num_latents: int) -> None:
+    if len(guide) != num_latents:
+        raise ValueError(
+            f"A tuple of guides needs one per latent function, {num_latents}; got "
+            f"{len(guide)}."
+        )
 
 
 def _per_output_noise(

@@ -790,6 +790,21 @@ The square of $N$ is still there. If this is too much, @wenger2024 use direction
 | You only need a good mean, for a lot of readings | [8.5](#gp-sdd), which goes through random rows. It gives no bar for the missing work |
 | You need whole maps and not bars | [8.2](#gp-pathwise), and remember that each sample has its own unfinished solve |
 
+:::{dropdown} Against neighbours, and with learned directions
+
+@wenger2024 learn the directions together with the settings of the kernel, instead of taking them from a solver. Is it worth it? We drew maps from a Matérn kernel and gave the methods 8,000 readings, either clustered along roads or along the tracks of a satellite. The score is the average log density of hidden readings, so higher is better:
+
+| Method | Roads | Tracks | Time |
+|:--|--:|--:|--:|
+| the factor | 0.96 | 0.20 | 12 s |
+| [neighbours](#gp-vecchia), 15 | 0.90 | 0.13 | 18 s |
+| [low rank and neighbours](#gp-fullscale), 200 and 15 | 0.95 | 0.16 | 45 s |
+| 256 steps, total bar | 0.23 | 0.14 | 12 s |
+| 256 learned directions | 0.06 | 0.11 | 7 min |
+
+The total bar is safe, but too wide: the 90 % bars hold 99.8 % of the hidden readings near the roads. The learned directions cost by far the most, and are the worst of all. So neighbours are the better choice for scattered readings, and pyrox has no estimator with learned directions.
+:::
+
 (gp-stopping-end)=
 ## What to take away
 

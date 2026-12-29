@@ -451,50 +451,54 @@ where $\rho_a = 1.2$ kg/m³ is the density of the air and $f_c$ the Coriolis par
 :::{dropdown} Code: one pass, then solve
 
 ```python
-from jax.scipy.linalg import cho_solve, solve_triangular
+import lineax as lx
+from pyrox_gp import FeatureGPPrior
+
+# one standard normal weight per wave: fixed(X) already carries the size of each
+prior = FeatureGPPrior(fixed, lx.DiagonalLinearOperator(jnp.ones(len(fixed.frequencies))))
 
 
-def summaries(features, X, y, block=4096):
-    """One pass over the readings: UᵀU, Uᵀy and yᵀy, block by block."""
-    G, b = 0.0, 0.0
-    for i in range(0, len(y), block):
-        U = features(X[i : i + block])
-        G, b = G + U.T @ U, b + U.T @ y[i : i + block]
-    return G, b, y @ y
+def read(prior, noise, block=4096):
+    """One pass over the readings: UᵀU, Uᵀy and yᵀy over σ², block by block."""
+    blocks = [slice(i, i + block) for i in range(0, len(y), block)]
+    total = prior.statistics(X[blocks[0]], y[blocks[0]], noise**2)
+    for rows in blocks[1:]:
+        total = total + prior.statistics(X[rows], y[rows], noise**2)
+    return total
 
 
-def solve(G, b, yy, N, noise):
-    """The weights of the waves, their factor, and the score. No N × N anywhere."""
-    L = jnp.linalg.cholesky(jnp.eye(len(b)) + G / noise**2)
-    weights = cho_solve((L, True), b) / noise**2
-    fit = (yy - b @ weights) / noise**2
-    logdet = 2 * jnp.sum(jnp.log(jnp.diag(L))) + 2 * N * jnp.log(noise)
-    return weights, L, -0.5 * (fit + logdet + N * jnp.log(2 * jnp.pi))
-
-
-def predict(features, X_new, weights, L):
-    U = features(X_new)
-    return U @ weights, jnp.sqrt(jnp.sum(solve_triangular(L, U.T, lower=True) ** 2, axis=0))
-
-
-G, b, yy = summaries(fixed, X, y)
-weights, L, score = solve(G, b, yy, len(y), noise)
+total = read(prior, noise)
+score = prior.log_marginal(total)
+posterior = prior.condition(total)  # the weights of the waves, no N × N anywhere
 X_map = scaled(np.array([55.7, 48.4]), np.array([-167.3, -134.0]), np.array([52.0, 112.0]))
-mean, bar = predict(fixed, X_map, weights, L)
+mean, var = posterior.predict(X_map)
+bar = jnp.sqrt(var)
 ```
+
+[`FeatureGPPrior`](xref:api#pyrox_gp.FeatureGPPrior) takes any function that gives features. The sums can also come from different files, and `posterior.condition_on` adds the readings of the next day.
 
 A new setting for the fixed waves, without the readings:
 
 ```python
-# the bare sines, once: a kernel with S = 1 is all that has to be divided out
+# the bare sines, once: the size of each wave now goes into the prior of its weight
 root_S = jnp.sqrt(kernel.spectral_density(fixed.frequencies))  # (J,)
-G_bare, b_bare = G / jnp.outer(root_S, root_S), b / root_S
 
 
-def score_at(size, noise):  # new settings, and no reading is touched
+def bare(X):
+    return fixed(X) / root_S
+
+
+def with_size(size):
     new = kl.Matern(nu=2.5, variance=size**2, lengthscale=1.0)
-    root = jnp.sqrt(new.spectral_density(fixed.frequencies))
-    return solve(G_bare * jnp.outer(root, root), b_bare * root, yy, len(y), noise)[2]
+    S = new.spectral_density(fixed.frequencies)
+    return FeatureGPPrior(bare, lx.DiagonalLinearOperator(S))
+
+
+total_bare = read(with_size(size), noise)
+
+
+def score_at(size):  # new settings, and no reading is touched
+    return with_size(size).log_marginal(total_bare)
 ```
 
 On four CPU cores the pass over all readings takes a few seconds, and each new score 0.3 s.

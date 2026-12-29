@@ -46,7 +46,9 @@ a Bayesian layer, look it up:
 | Missing or arriving readings, and scores on held-out tracks | `pyrox-gp` | `mask=` on `condition` / `log_marginal` / `gp_factor`; `condition(..., capacity=)` + `condition_on(X_new, y_new, noise)`; `loo(blocks)`, `gp_loo_factor` |
 | Gradient / sensitivity of a fitted GP, with uncertainty | `pyrox-gp` | `ConditionedGP.predict_gradient` (`GradientPosterior`), `predict_var_gradient`, `predict_mean_hessian` |
 | GP regression on values and gradients together | `pyrox-gp` | `DerivativeIndexed` over `kernellib.derivative_inputs` rows, `derivative_noise`, `derivative_mean` |
-| Sparse / variational GPs | `pyrox-gp` | `SparseGPPrior`, the guides (`WhitenedGuide`, `NaturalGuide`, …), `svgp_factor`, `svgp_elbo` |
+| Sparse / variational GPs | `pyrox-gp` | `SparseGPPrior`, the guides (`WhitenedGuide`, `NaturalGuide`, …), `svgp_factor`, `svgp_elbo`; `svgp_predictive_objective` when the error bars matter more than the mean |
+| Several fields measured at different places, too many readings for an exact GP | `pyrox-gp` | `MultiOutputSparseGPPrior` + `mo_svgp_elbo(..., output=, num_data=)`, one guide per latent function |
+| Millions of readings and a few thousand known functions (tides, harmonics, Fourier features) | `pyrox-gp` | `FeatureGPPrior`: sum `statistics(X, y, noise)` over files, then `condition` / `log_marginal` |
 | Many scattered readings in 2 or 3 dimensions, a rough field, little noise | `pyrox-gp` | `VecchiaGPPrior` (a few neighbours each) + `gp_factor`; order and neighbours from `gaussx_linalg.maximin_ordering` and `vecchia_neighbors` |
 | A map with too many readings, or one that changes its character | `pyrox-gp` | `Windows.tile` + `LocalGP(kernel, X, windows, noise)`; `.fit(y)`, `.predict(y, X*)`; a mean and variance per place, no samples |
 | Long time series (linear in N) | `pyrox-ssm` | `pyrox_ssm.MarkovGPPrior` + `markov_gp_factor`, SDE kernels (`MaternSDE`, …); `mask=` skips steps and `pad_sites` pads ragged per-site series |

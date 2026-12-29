@@ -26,10 +26,12 @@ import jax
 import jax.numpy as jnp
 import lineax as lx
 import numpyro
+import numpyro.distributions as dist
 from gaussx_infer import (
     AbstractIntegrator as GaussxIntegrator,
     GaussianState,
     mean_expectation,
+    moment_match,
     variational_elbo_gaussian,
 )
 from gaussx_linalg import (
@@ -157,21 +159,13 @@ def _ell_gaussian(
     return jax.vmap(one_site)(y, f_loc, f_var, parameters["noise_var"]).sum()
 
 
-def _ell_numerical(
-    lik: Likelihood,
-    y: Float[Array, " N"],
-    f_loc: Float[Array, " N"],
-    f_var: Float[Array, " N"],
-    integrator: GaussxIntegrator,
-    X: Float[Array, "N D"] | None = None,
-) -> Float[Array, ""]:
-    r"""Per-point numerical ELL for non-conjugate likelihoods.
-
-    Integrates $\mathbb{E}_{q(f_n)}[\log p(y_n \mid f_n)]$
-    for each data point via the gaussx integrator, then sums.
+def _site_function(
+    lik: Likelihood, y: Float[Array, " N"], X: Float[Array, "N D"] | None
+) -> tuple[Callable[[Float[Array, ""], PyTree], Float[Array, ""]], PyTree]:
+    r"""$\log p(y_n \mid f_n)$ as a function of one $f_n$ and the site's data.
 
     An observation model (`pyrox.likelihoods.AbstractObservation`, such as
-    `pyrox_gp.BernoulliLikelihood`) is integrated through the one-site gaussx
+    `pyrox_gp.BernoulliLikelihood`) is read through the one-site gaussx
     likelihood it builds, with ``X`` in ``data["X"]`` (`_site_log_prob`).
     Any other `Likelihood` goes through ``log_prob``: ``X`` is consumed only
     by likelihoods whose parameters depend on the input (see
@@ -184,37 +178,88 @@ def _ell_numerical(
     parameters = _site_parameters(lik, y)
     if isinstance(lik, AbstractObservation):
         observation = lik
-        expectations = _per_site_expectation(
-            integrator,
+        return (
             lambda f_n, site: _site_log_prob(observation, f_n, site),
-            f_loc,
-            f_var,
             _observation_sites(observation, y, _input_data(X)),
         )
-    elif X is not None and likelihood_accepts_inputs(lik):
-        expectations = _per_site_expectation(
-            integrator,
+    if X is not None and likelihood_accepts_inputs(lik):
+        return (
             lambda f_n, site: _at_site(lik, site[0]).log_prob(
                 f_n[None], site[1][None], site[2]
             ),
-            f_loc,
-            f_var,
             (parameters, y, X),
         )
-    else:
-        expectations = _per_site_expectation(
-            integrator,
-            lambda f_n, site: _at_site(lik, site[0]).log_prob(f_n[None], site[1][None]),
-            f_loc,
-            f_var,
-            (parameters, y),
+    return (
+        lambda f_n, site: _at_site(lik, site[0]).log_prob(f_n[None], site[1][None]),
+        (parameters, y),
+    )
+
+
+def _need_integrator(integrator: GaussxIntegrator | None) -> GaussxIntegrator:
+    if integrator is None:
+        raise ValueError(
+            "Non-conjugate likelihoods require an integrator "
+            "(e.g. gaussx_infer.GaussHermiteIntegrator). "
+            "Pass integrator=GaussHermiteIntegrator(order=20)."
         )
-    return expectations.sum()
+    return integrator
+
+
+def _ell_numerical(
+    lik: Likelihood,
+    y: Float[Array, " N"],
+    f_loc: Float[Array, " N"],
+    f_var: Float[Array, " N"],
+    integrator: GaussxIntegrator,
+    X: Float[Array, "N D"] | None = None,
+) -> Float[Array, ""]:
+    r"""Per-point numerical ELL for non-conjugate likelihoods.
+
+    Integrates $\mathbb{E}_{q(f_n)}[\log p(y_n \mid f_n)]$
+    for each data point via the gaussx integrator, then sums. How the
+    likelihood is read, and when it sees ``X``, is in `_site_function`.
+    """
+    fn, sites = _site_function(lik, y, X)
+    return _per_site_expectation(integrator, fn, f_loc, f_var, sites).sum()
+
+
+def _log_predictive_numerical(
+    lik: Likelihood,
+    y: Float[Array, " N"],
+    f_loc: Float[Array, " N"],
+    f_var: Float[Array, " N"],
+    integrator: GaussxIntegrator,
+    X: Float[Array, "N D"] | None = None,
+) -> Float[Array, ""]:
+    r"""$\sum_n \log \mathbb{E}_{q(f_n)}[p(y_n \mid f_n)]$, by quadrature in logs."""
+    fn, sites = _site_function(lik, y, X)
+
+    def one(mean_n: Array, var_n: Array, site: PyTree) -> Float[Array, ""]:
+        cov = lx.MatrixLinearOperator(var_n[None, None], lx.positive_semidefinite_tag)
+        state = GaussianState(mean=mean_n[None], cov=cov)
+        # adaptive: a likelihood narrower than q(fₙ) falls between fixed points
+        return moment_match(
+            lambda f: fn(f[0], site), state, integrator, adaptive=True
+        ).log_Z
+
+    return jax.vmap(one)(f_loc, f_var, sites).sum()
 
 
 def _batch_scale(num_data: int | None, batch: int) -> float:
     """How many readings each one of the batch stands for, $N / B$."""
     return 1.0 if num_data is None else num_data / batch
+
+
+def _marginals_and_kl(
+    prior: SparseGPPrior, guide: Guide, likelihood: Likelihood, X: Float[Array, "N D"]
+) -> tuple[Float[Array, " N"], Float[Array, " N"], Float[Array, ""]]:
+    """Mean and variance of ``q(f)`` at ``X``, and the KL term, from one context."""
+    _check_scalar_latent(likelihood)
+    with composite_call_context(prior.kernel):
+        K_zz_op, K_xz, K_xx_diag = prior.predictive_blocks(X)
+    f_loc, f_var = guide.predict(K_xz, K_zz_op, K_xx_diag)  # ty: ignore[unresolved-attribute]
+    kl = guide.kl_divergence(K_zz_op)  # ty: ignore[unresolved-attribute]
+    return f_loc + prior.mean(X), f_var, kl
 
 
 def svgp_elbo(
@@ -226,6 +271,7 @@ def svgp_elbo(
     *,
     integrator: GaussxIntegrator | None = None,
     num_data: int | None = None,
+    beta: float = 1.0,
 ) -> Float[Array, ""]:
     r"""Structured SVGP ELBO as a differentiable scalar.
 
@@ -274,6 +320,8 @@ def svgp_elbo(
             `GaussianLikelihood`.
         num_data: Size $N$ of the whole data set when ``X``, ``y`` are a
             random batch of it. ``None`` when they are all of it.
+        beta: Weight of the KL term. Below 1 the guide follows the data more
+            closely, and the value is no bound any more.
 
     Returns:
         Scalar ELBO value (higher is better).
@@ -283,28 +331,97 @@ def svgp_elbo(
             integrator, or the likelihood reads several latent functions
             (``latent_dim > 1``).
     """
-    _check_scalar_latent(likelihood)
-    with composite_call_context(prior.kernel):
-        K_zz_op, K_xz, K_xx_diag = prior.predictive_blocks(X)
-
-    f_loc, f_var = guide.predict(K_xz, K_zz_op, K_xx_diag)  # ty: ignore[unresolved-attribute]
-    f_loc = f_loc + prior.mean(X)
-
-    kl = guide.kl_divergence(K_zz_op)  # ty: ignore[unresolved-attribute]
-    # N / B
-    scale = _batch_scale(num_data, y.shape[0])
-
+    f_loc, f_var, kl = _marginals_and_kl(prior, guide, likelihood, X)
     if isinstance(likelihood, GaussianLikelihood):
-        return scale * _ell_gaussian(likelihood, y, f_loc, f_var) - kl
-
-    if integrator is None:
-        raise ValueError(
-            "Non-conjugate likelihoods require an integrator "
-            "(e.g. gaussx_infer.GaussHermiteIntegrator). "
-            "Pass integrator=GaussHermiteIntegrator(order=20)."
+        ell = _ell_gaussian(likelihood, y, f_loc, f_var)
+    else:
+        ell = _ell_numerical(
+            likelihood, y, f_loc, f_var, _need_integrator(integrator), X
         )
-    ell = _ell_numerical(likelihood, y, f_loc, f_var, integrator, X)
-    return scale * ell - kl
+    return _batch_scale(num_data, y.shape[0]) * ell - beta * kl
+
+
+def svgp_predictive_objective(
+    prior: SparseGPPrior,
+    guide: Guide,
+    likelihood: Likelihood,
+    X: Float[Array, "N D"],
+    y: Float[Array, " N"],
+    *,
+    beta: float = 1.0,
+    integrator: GaussxIntegrator | None = None,
+    num_data: int | None = None,
+) -> Float[Array, ""]:
+    r"""The log-density of a sparse GP's predictions, less the KL term.
+
+    $$
+    \mathrm{PLL}_\beta = \frac{N}{B} \sum_n \log
+        \mathbb{E}_{q(f_n)} [p(y_n \mid f_n)]
+        - \beta\, \mathrm{KL}[q(u) \| p(u)]
+    $$
+
+    The logarithm is outside of the average, so with Gaussian noise the terms
+    are $\log \mathcal{N}(y_n; \mu_n, \sigma_n^2 + \sigma_\varepsilon^2)$ and
+    the variance $\sigma_n^2$ of the GP takes part in the fit (Jankowiak,
+    Pleiss & Gardner, 2020). In `svgp_elbo` it is a penalty alone.
+
+    **When to use it.** When there are too few inducing points for the field,
+    `svgp_elbo` calls the details it can't follow noise, and its error bars are
+    nearly the same everywhere: too wide in calm water and too narrow at a
+    front. This objective gives better error bars there, and pays for it with a
+    slightly worse mean. If the error bars are part of your product, try it; if
+    you want the mean, or want to read the noise as that of the instrument, use
+    `svgp_elbo`.
+
+    It is **not** a bound on the evidence, so it can't compare kernels. It can
+    also send the noise to zero, so give the noise a prior or a floor.
+
+    For other likelihoods the average is a quadrature centred on the peak of
+    $p(y_n \mid f_n) q(f_n)$. It needs a single peak: if the density of a reading
+    has two in $f$, as for a reading of $f^2$, the value can be off by a nat.
+    A heavy tail needs a higher ``order``; with a Student-t and a reading far out,
+    20 points are off by 0.2 nats in 11, and 80 points by 0.01.
+
+    Args:
+        prior: Sparse GP prior (kernel + inducing inputs).
+        guide: Variational guide over inducing values.
+        likelihood: Observation model.
+        X: Training inputs, all of them or a random batch.
+        y: Training targets, shape ``(N,)``.
+        beta: Weight of the KL term. The paper chooses it among 0.01, 0.05, 0.2
+            and 1 on held-out data.
+        integrator: gaussx integrator with points, needed for likelihoods that
+            are not Gaussian.
+        num_data: Size $N$ of the whole data set when ``X``, ``y`` are a
+            random batch of it.
+
+    Returns:
+        A scalar (higher is better), at least `svgp_elbo` with the same ``beta``.
+
+    Raises:
+        ValueError: As `svgp_elbo`.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> import pyrox_gp as px
+        >>> X = jnp.linspace(0.0, 1.0, 20)[:, None]
+        >>> prior = px.SparseGPPrior(px.RBF(), X[::5])
+        >>> guide, noise = px.WhitenedGuide.init(4), px.GaussianLikelihood(0.1)
+        >>> y = jnp.sin(6.0 * X[:, 0])
+        >>> value = px.svgp_predictive_objective(prior, guide, noise, X, y, beta=0.2)
+        >>> bool(value >= px.svgp_elbo(prior, guide, noise, X, y, beta=0.2))
+        True
+    """
+    f_loc, f_var, kl = _marginals_and_kl(prior, guide, likelihood, X)
+    if isinstance(likelihood, GaussianLikelihood):
+        noise = _site_parameters(likelihood, y).get("noise_var", likelihood.noise_var)
+        spread = jnp.sqrt(f_var + noise)
+        fit = dist.Normal(f_loc, spread).log_prob(y).sum()
+    else:
+        fit = _log_predictive_numerical(
+            likelihood, y, f_loc, f_var, _need_integrator(integrator), X
+        )
+    return _batch_scale(num_data, y.shape[0]) * fit - beta * kl
 
 
 def svgp_factor(
@@ -317,6 +434,7 @@ def svgp_factor(
     *,
     integrator: GaussxIntegrator | None = None,
     num_data: int | None = None,
+    beta: float = 1.0,
 ) -> None:
     """Register the structured SVGP ELBO as a NumPyro factor site.
 
@@ -339,7 +457,14 @@ def svgp_factor(
     numpyro.factor(
         name,
         svgp_elbo(
-            prior, guide, likelihood, X, y, integrator=integrator, num_data=num_data
+            prior,
+            guide,
+            likelihood,
+            X,
+            y,
+            integrator=integrator,
+            num_data=num_data,
+            beta=beta,
         ),
     )
 

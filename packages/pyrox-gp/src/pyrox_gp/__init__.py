@@ -2,7 +2,7 @@
 
 * Pure kernel *functions* live in `kernellib.functional` — closed-form
   math primitives (RBF, Matern, Periodic, Linear, RationalQuadratic,
-  Polynomial, Cosine, White, Constant).
+  Polynomial, Cosine, White, Constant, Index, SpectralMixture).
 * `Parameterized` kernel classes that wrap those functions with
   constraints, priors, and guide metadata — re-exported from this
   module.
@@ -78,6 +78,7 @@ from pyrox_gp._derivative import (
     derivative_mean,
     derivative_noise,
 )
+from pyrox_gp._features import ConditionedFeatureGP, FeatureGPPrior, FeatureStatistics
 from pyrox_gp._grid import ConditionedKroneckerGP, KroneckerGPPrior
 from pyrox_gp._guides import (
     DecoupledGuide,
@@ -106,6 +107,7 @@ from pyrox_gp._inference import (
     ConjugateVI,
     svgp_elbo,
     svgp_factor,
+    svgp_predictive_objective,
 )
 from pyrox_gp._inference_nongauss import (
     ConditionedNonGaussGP,
@@ -120,12 +122,14 @@ from pyrox_gp._kernels import (
     RBF,
     Constant,
     Cosine,
+    Index,
     Linear,
     Matern,
     Periodic,
     Periodised,
     Polynomial,
     RationalQuadratic,
+    SpectralMixture,
     White,
 )
 from pyrox_gp._latent_factor import (
@@ -197,7 +201,11 @@ from pyrox_gp._solvers import (
     preconditioned_cg_solver,
 )
 from pyrox_gp._sparse import ConditionedSparseGP, SparseGPPrior
-from pyrox_gp._surrogate import SurrogateGP, surrogate_fit
+from pyrox_gp._surrogate import (
+    SurrogateGP,
+    dimension_scaled_lengthscale_prior,
+    surrogate_fit,
+)
 from pyrox_gp._uncertain import (
     uncertain_bgplvm_predict,
     uncertain_gp_predict,
@@ -284,6 +292,7 @@ def __getattr__(name: str):
 __all__ = [
     "RBF",
     "BernoulliLikelihood",
+    "ConditionedFeatureGP",
     "ConditionedGP",
     "ConditionedKroneckerGP",
     "ConditionedLatentFactorGP",
@@ -308,6 +317,8 @@ __all__ = [
     "DerivativeIndexed",
     "DistLikelihood",
     "ExpectationPropagation",
+    "FeatureGPPrior",
+    "FeatureStatistics",
     "FourierInducingFeatures",
     "FullRankGuide",
     "FunctionLayer",
@@ -318,6 +329,7 @@ __all__ = [
     "Guide",
     "HeteroscedasticGaussianLikelihood",
     "ICMKernel",
+    "Index",
     "InducingFeatures",
     "InducingLayer",
     "Kernel",
@@ -356,6 +368,7 @@ __all__ = [
     "SlepianInducingFeatures",
     "SoftmaxLikelihood",
     "SparseGPPrior",
+    "SpectralMixture",
     "SphericalHarmonicInducingFeatures",
     "StudentTLikelihood",
     "SurrogateGP",
@@ -374,6 +387,7 @@ __all__ = [
     "deep_sigma_point_objective",
     "derivative_mean",
     "derivative_noise",
+    "dimension_scaled_lengthscale_prior",
     "funk_hecke_coefficients",
     "gp_factor",
     "gp_laplace_factor",
@@ -395,6 +409,7 @@ __all__ = [
     "surrogate_fit",
     "svgp_elbo",
     "svgp_factor",
+    "svgp_predictive_objective",
     "uncertain_bgplvm_predict",
     "uncertain_gp_predict",
     "uncertain_gp_predict_mc",

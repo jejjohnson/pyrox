@@ -9,7 +9,16 @@ import kernellib as kl
 import numpy as np
 import numpyro.distributions as dist
 import pytest
-from pyrox_gp import RBF, Linear, Matern, SurrogateGP, surrogate_fit
+from pyrox_gp import (
+    RBF,
+    GPPrior,
+    Linear,
+    Matern,
+    SurrogateGP,
+    _surrogate,
+    dimension_scaled_lengthscale_prior,
+    surrogate_fit,
+)
 
 
 def _runs(n: int = 12):
@@ -86,12 +95,119 @@ def test_a_parameter_starting_on_its_boundary_is_fitted() -> None:
     np.testing.assert_allclose(mean, 2.0 * X_test[:, 0] + 3.0, atol=1e-2)
 
 
-def test_a_kernel_with_priors_is_rejected() -> None:
-    kernel = RBF()
-    kernel.set_prior("variance", dist.LogNormal(0.0, 1.0))
+def _with_prior(prior, **kwargs):
+    kernel = RBF(**kwargs)
+    kernel.set_prior("lengthscale", prior)
+    return kernel
+
+
+def _standard(X, y):
+    return (X - X.min(0)) / (X.max(0) - X.min(0)), (y - y.mean()) / y.std()
+
+
+@pytest.mark.slow
+def test_the_map_estimate_is_the_maximum_on_a_grid() -> None:
+    X, y = _runs(8)
+    prior = dist.LogNormal(-2.0, 0.3)
+    kernel = _with_prior(prior)
+    kernel.set_prior("variance", dist.LogNormal(0.0, 0.01))
+    fitted = surrogate_fit(kernel, noise_var=0.05)(X, y).params
+
+    Z, z = _standard(X, y)
+    variance = float(fitted["RBF.variance"])
+
+    def log_posterior(lengthscale):
+        gp = GPPrior(kl.RBF(lengthscale, variance), Z, jitter=1e-6)
+        return gp.log_marginal(z, 0.05) + prior.log_prob(lengthscale)
+
+    grid = jnp.geomspace(0.03, 2.0, 2000)
+    best = grid[jnp.argmax(jax.vmap(log_posterior)(grid))]
+    np.testing.assert_allclose(fitted["RBF.lengthscale"], best, rtol=3e-3)
+
+
+@pytest.mark.slow
+def test_wide_and_narrow_priors() -> None:
     X, y = _runs()
-    with pytest.raises(ValueError, match="no priors"):
-        surrogate_fit(kernel)(X, y)
+    free = surrogate_fit(RBF(), noise_var=0.01)(X, y).params["RBF.lengthscale"]
+    # flat over the lengthscales that matter; a log-normal density falls like 1/l
+    wide = _with_prior(dist.Uniform(1e-3, 100.0))
+    fitted = surrogate_fit(wide, noise_var=0.01)(X, y).params["RBF.lengthscale"]
+    np.testing.assert_allclose(fitted, free, rtol=1e-3)
+    narrow = _with_prior(dist.TruncatedNormal(0.7, 1e-5, low=0.0))
+    fitted = surrogate_fit(narrow, noise_var=0.01)(X, y).params["RBF.lengthscale"]
+    np.testing.assert_allclose(fitted, 0.7, atol=1e-3)
+
+
+@pytest.mark.slow
+def test_the_gradient_of_the_log_posterior_vanishes() -> None:
+    X = jr.uniform(jr.key(0), (15, 2))
+    y = jnp.sin(5 * X[:, 0]) + 0.2 * jr.normal(jr.key(1), (15,))
+    scales, noise_prior = dist.LogNormal(0.0, 1.0), dist.LogNormal(-3.0, 0.5)
+    kernel = _with_prior(scales.expand([2]).to_event(1), input_dim=2)
+    surrogate = surrogate_fit(kernel, noise_var=noise_prior, max_steps=400)(X, y)
+    Z, z = _standard(X, y)
+
+    def log_posterior(params):
+        variance, lengthscale, noise = params
+        gp = GPPrior(kl.RBF(lengthscale, variance), Z, jitter=1e-6)
+        prior = scales.log_prob(lengthscale).sum() + noise_prior.log_prob(noise)
+        return gp.log_marginal(z, noise) + prior
+
+    at = [surrogate.params[f"RBF.{name}"] for name in ("variance", "lengthscale")]
+    at.append(surrogate.gp.noise_var)
+    slopes = jax.grad(log_posterior)(at)
+    # per unit of log ψ; BFGS stops at 1e-6 on the objective over n
+    for value, slope in zip(at, slopes, strict=True):
+        np.testing.assert_allclose(value * slope, 0.0, atol=1e-3)
+
+
+@pytest.mark.slow
+def test_longer_starts_help_with_many_inputs(monkeypatch) -> None:
+    # 50 inputs of which 3 matter, 60 noisy runs, 10 seeds
+    def f(X):
+        return jnp.sin(6 * X[:, 0]) + 4 * (X[:, 1] - 0.5) ** 2 - X[:, 2]
+
+    def error(kernel):
+        @jax.jit
+        def one(seed):
+            place, test, noise = jr.split(jr.key(seed), 3)
+            X, X_test = jr.uniform(place, (60, 50)), jr.uniform(test, (300, 50))
+            y = f(X) + 0.1 * jr.normal(noise, (60,))
+            mean, _ = surrogate_fit(kernel, max_steps=60)(X, y).predict(X_test)
+            return jnp.sqrt(jnp.mean((mean - f(X_test)) ** 2))
+
+        return np.mean([one(seed) for seed in range(10)])
+
+    new = error(Matern(nu=2.5, input_dim=50))
+    monkeypatch.setattr(_surrogate, "_FEW_INPUTS", 100)
+    old = error(Matern(nu=2.5, input_dim=50))
+    # recorded: 0.246 against 0.276; with 20 inputs 0.154 against 0.179, and no
+    # difference (0.453 against 0.447) with four times the noise
+    assert new < old
+
+
+def test_a_kernel_with_priors_is_fitted() -> None:
+    X, y = _runs(6)
+    fit = surrogate_fit(
+        _with_prior(dist.LogNormal(0.0, 1.0)),
+        noise_var=dist.HalfNormal(0.1),
+        num_restarts=1,
+        max_steps=20,
+    )
+    surrogate = fit(X, y)
+    assert set(surrogate.params) == {"RBF.variance", "RBF.lengthscale"}
+    assert 0 < surrogate.gp.noise_var < 1
+
+
+def test_the_prior_of_many_dimensions() -> None:
+    for num_dims, mode in ((1, 0.20), (6, 0.50), (100, 2.05)):
+        prior = dimension_scaled_lengthscale_prior(num_dims)
+        assert prior.event_shape == (num_dims,)
+        grid = jnp.geomspace(0.01, 20.0, 4000)
+        density = jax.vmap(lambda v, p=prior, d=num_dims: p.log_prob(jnp.full(d, v)))
+        np.testing.assert_allclose(grid[jnp.argmax(density(grid))], mode, atol=0.01)
+    with pytest.raises(ValueError, match="num_dims"):
+        dimension_scaled_lengthscale_prior(0)
 
 
 def test_a_kernel_without_a_frozen_form_is_rejected() -> None:

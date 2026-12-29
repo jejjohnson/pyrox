@@ -25,6 +25,7 @@ from collections.abc import Callable
 from typing import Any, ClassVar
 
 import jax.numpy as jnp
+import jax.random as jr
 import kernellib as kl
 import numpyro.distributions as dist
 from jaxtyping import Array, Float
@@ -600,3 +601,220 @@ class Constant(_ParameterizedKernel):
         X2: Float[Array, "N2 D"],
     ) -> Float[Array, "N1 N2"]:
         return _k.constant_kernel(X1, X2, self.get_param("variance"))
+
+
+def _as_inputs(values: Array, X: Array) -> Array:
+    """``values`` in the dtype of the inputs, like the other kernels."""
+    return values.astype(jnp.result_type(X, jnp.float32))
+
+
+class Index(_ParameterizedKernel):
+    r"""Covariance between the fields that readings belong to, by a label column.
+
+    $$
+    k(i, j) = B_{ij}, \qquad B = W W^\top + \operatorname{diag}(\kappa)
+    $$
+
+    Times a kernel on the other columns, it makes `GPPrior` a model of ``P``
+    fields in which every row is one reading of one field at its own place: sea
+    level along an altimeter track, velocity where the drifters are. For fields
+    that are all read at the same places, `MultiOutputGPPrior` with `ICMKernel`
+    holds the same matrix and is faster. For many readings, see `mo_svgp_elbo`
+    with ``output=``.
+
+    The labels are whole numbers from ``0`` to ``num_outputs - 1``, in a column of
+    their own; anything else raises.
+
+    **What the data can't tell.** The scale of $W$ and the variance of the other
+    kernel multiply each other, so fix that variance, as the example does. The
+    columns of $W$ can be rotated and change sign without any change of $B$, so
+    judge a sampler by `covariance` and not by the weights.
+
+    The sites are ``Index.weights`` ($W$, shape ``(P, R)``, any real number) and
+    ``Index.diagonal`` ($\kappa$, shape ``(P,)``, positive). The weights start at
+    one plus small fixed noise, so that no gradient is zero.
+
+    Attributes:
+        num_outputs: Number of fields ``P``.
+        rank: Number of patterns ``R`` that the fields share.
+        init_diagonal: Start of every entry of $\kappa$.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> import kernellib as kl
+        >>> import pyrox_gp as pg
+        >>> instrument = pg.Index(num_outputs=2)
+        >>> place = kl.RBF(lengthscale=100.0)  # variance 1
+        >>> kernel = kl.ActiveDims(instrument, (0,)) * kl.ActiveDims(place, (1,))
+        >>> rows = jnp.array([[0.0, 10.0], [1.0, 35.0], [1.0, 90.0]])
+        >>> kernel(rows, rows).shape
+        (3, 3)
+    """
+
+    _frozen_cls = kl.Index
+    _frozen_params = ("weights", "diagonal")
+
+    num_outputs: int
+    rank: int = 1
+    pyrox_name: str = "Index"
+    init_diagonal: float = 0.1
+
+    def setup(self) -> None:
+        if self.num_outputs < 1 or self.rank < 1:
+            raise ValueError(
+                "Index needs num_outputs >= 1 and rank >= 1; got "
+                f"{self.num_outputs} and {self.rank}."
+            )
+        noise = jr.normal(jr.key(0), (self.num_outputs, self.rank))
+        self.register_param("weights", 1.0 + 0.1 * noise)
+        self.register_param(
+            "diagonal",
+            jnp.full((self.num_outputs,), self.init_diagonal),
+            constraint=dist.constraints.positive,
+        )
+
+    @pyrox_method
+    def covariance(self) -> Float[Array, "P P"]:
+        """The matrix ``B`` between the fields."""
+        return self.frozen().covariance()
+
+    @pyrox_method
+    def __call__(
+        self,
+        X1: Float[Array, "N1 1"],
+        X2: Float[Array, "N2 1"],
+    ) -> Float[Array, "N1 N2"]:
+        return _as_inputs(self.frozen()(X1, X2), X1)
+
+    @pyrox_method
+    def diag(self, X: Float[Array, "N 1"]) -> Float[Array, " N"]:
+        return _as_inputs(self.frozen().diag(X), X)
+
+
+class SpectralMixture(_ParameterizedKernel):
+    r"""Spectral mixture kernel: waves that forget, one per bump of the spectrum.
+
+    $$
+    k(\tau) = \sum_{q=1}^{Q} \sigma_q^2
+        \exp\Bigl(-2 \pi^2 \sum_{d=1}^{D} b_{q,d}^2 \tau_d^2\Bigr)
+        \cos(2 \pi \kappa_q^\top \tau), \qquad \tau = x - x'
+    $$
+
+    (Wilson & Adams, 2013). A tide of 12.42 hours is a bump at the frequency
+    1 / 12.42 per hour; in two or more dimensions $\kappa_q$ is a wavenumber
+    vector, with a direction.
+
+    **Start from the data.** The likelihood has many maxima, one near every wave
+    that fits a little. `from_data` starts at the highest peaks of the data. Fit
+    from there, with priors that carry what you know: a tidal frequency is known to
+    many digits, a third bump is not. NUTS doesn't move between the maxima, so use
+    it only with narrow priors on the frequencies.
+
+    **What the data can't tell.** The order of the bumps, and the sign of
+    $\kappa_q$. In one dimension the frequencies are positive. In more they are
+    real, so keep them in one half space with the prior, or judge a sampler by the
+    kernel and not by its parameters.
+
+    The sites are ``SpectralMixture.variances`` ($\sigma_q^2$, shape ``(Q,)``),
+    ``SpectralMixture.frequencies`` ($\kappa_q$, shape ``(Q, D)``, in cycles per
+    unit of ``x``) and ``SpectralMixture.bandwidths`` ($b_q$, shape ``(Q, D)``).
+
+    Attributes:
+        num_components: Number of bumps ``Q``.
+        input_dim: Number of input columns ``D``.
+        init_variances: Start of the variances; by default ``1 / Q`` each.
+        init_frequencies: Start of the frequencies; by default 1, 2, …, ``Q`` cycles
+            per unit, which is seldom good.
+        init_bandwidths: Start of the widths; by default 0.1.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> import pyrox_gp as pg
+        >>> hours = jnp.arange(0.0, 720.0, 2.0)[:, None]
+        >>> current = jnp.sin(2 * jnp.pi * hours[:, 0] / 12.42)
+        >>> kernel = pg.SpectralMixture.from_data(hours, current, num_components=1)
+        >>> round(float(1 / kernel.get_param("frequencies")[0, 0]), 1)
+        12.4
+    """
+
+    _frozen_cls = kl.SpectralMixture
+    _frozen_params = ("variances", "frequencies", "bandwidths")
+
+    num_components: int
+    input_dim: int = 1
+    pyrox_name: str = "SpectralMixture"
+    init_variances: Float[Array, " Q"] | None = None
+    init_frequencies: Float[Array, "Q D"] | None = None
+    init_bandwidths: Float[Array, "Q D"] | None = None
+
+    @classmethod
+    def from_data(
+        cls,
+        X: Float[Array, "N D"],
+        y: Float[Array, " N"],
+        num_components: int,
+        *,
+        max_frequency: float | Float[Array, " D"] | None = None,
+        pyrox_name: str = "SpectralMixture",
+    ) -> SpectralMixture:
+        """A kernel that starts at the highest peaks of the data's spectrum.
+
+        `kernellib.spectral_mixture_start` finds them, also with gaps and uneven
+        sampling. Runs outside ``jit``.
+
+        Args:
+            X: Inputs, shape ``(N, D)``.
+            y: Readings, shape ``(N,)``.
+            num_components: Number of bumps ``Q``.
+            max_frequency: Highest frequency tried per input, in cycles per unit of
+                ``X``. Set it if you know the shortest wave you look for.
+            pyrox_name: Prefix of the parameter sites.
+        """
+        start = kl.spectral_mixture_start(
+            X, y, num_components, max_frequency=max_frequency
+        )
+        return cls(
+            num_components=num_components,
+            input_dim=X.shape[1],
+            pyrox_name=pyrox_name,
+            init_variances=start.variances,
+            init_frequencies=start.frequencies,
+            init_bandwidths=start.bandwidths,
+        )
+
+    def setup(self) -> None:
+        shape = (self.num_components, self.input_dim)
+        count = jnp.arange(1.0, self.num_components + 1.0)
+        starts = {
+            "variances": (self.init_variances, jnp.ones(shape[0]) / shape[0]),
+            "frequencies": (
+                self.init_frequencies,
+                jnp.broadcast_to(count[:, None], shape),
+            ),
+            "bandwidths": (self.init_bandwidths, jnp.full(shape, 0.1)),
+        }
+        for name, (given, default) in starts.items():
+            start = default if given is None else jnp.asarray(given)
+            if start.shape != default.shape:
+                raise ValueError(
+                    f"SpectralMixture needs init_{name} of shape {default.shape}, "
+                    f"got {start.shape}."
+                )
+            free = name == "frequencies" and self.input_dim > 1
+            self.register_param(
+                name,
+                start,
+                constraint=None if free else dist.constraints.positive,
+            )
+
+    @pyrox_method
+    def __call__(
+        self,
+        X1: Float[Array, "N1 D"],
+        X2: Float[Array, "N2 D"],
+    ) -> Float[Array, "N1 N2"]:
+        return _as_inputs(self.frozen()(X1, X2), X1)
+
+    @pyrox_method
+    def diag(self, X: Float[Array, "N D"]) -> Float[Array, " N"]:
+        return _as_inputs(self.frozen().diag(X), X)
