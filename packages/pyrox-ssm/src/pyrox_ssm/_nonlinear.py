@@ -20,7 +20,6 @@ from collections.abc import Callable
 import einx
 import equinox as eqx
 import gaussx_infer
-import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -455,14 +454,17 @@ class ConditionedNonlinearGaussianSSM(eqx.Module):
             _, _, cross = gaussx_infer.moment_transform(
                 self.prior.dynamics, m, P, integrator=integrator
             )
-            # A = Cov[f(x), x] P⁻¹
-            operator = lx.MatrixLinearOperator(P, lx.positive_semidefinite_tag)
-            return gaussx_linalg.solve_columns(operator, cross).T
+            # A = Cov[f(x), x] P⁺. P is singular where a state is known exactly,
+            # and the sampler reads A only through P Aᵀ, where P P⁺ Cov[x, f(x)]
+            # is Cov[x, f(x)].
+            return cross.T @ jnp.linalg.pinv(P, hermitian=True)
 
         later = jax.vmap(matrix)(state.filtered_means[:-1], state.filtered_covs[:-1])
         # rts_sample reads the transitions into steps 2, …, T; the first is unused
         transition = jnp.concatenate([jnp.zeros_like(state.filtered_covs[:1]), later])
-        return gaussx_infer.rts_sample(state, transition, key, n_paths)
+        return gaussx_infer.rts_sample(
+            state, transition, key, n_paths, solver=self.prior.solver
+        )
 
 
 def nonlinear_ssm_factor(

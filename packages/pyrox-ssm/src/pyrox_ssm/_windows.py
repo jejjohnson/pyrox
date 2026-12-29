@@ -518,6 +518,23 @@ class WindowedMarkovGPPrior(eqx.Module):
         )
 
 
+def _smooth_steps(
+    lgssm: LinearGaussianSSMPrior,
+    y: Float[Array, "T N_s"],
+    observed: Bool[Array, "T N_s"],
+) -> tuple[Float[Array, "T D"], Float[Array, "T D D"]]:
+    """Smoothed state moments, with no inverse of a predicted covariance."""
+    return gaussx_infer.bryson_frazier_smoother(
+        lgssm.filter(y, mask=observed),
+        lgssm.transition,
+        lgssm.obs_model,
+        lgssm.obs_noise,
+        lgssm._residual(y),
+        mask=observed,
+        parallel=lgssm.parallel,
+    )
+
+
 class ConditionedWindowedMarkovGP(eqx.Module):
     r"""A `WindowedMarkovGPPrior` conditioned on averages.
 
@@ -548,15 +565,7 @@ class ConditionedWindowedMarkovGP(eqx.Module):
         """Smoothed moments of the state on every step of ``chain``."""
         lgssm = self.prior._lgssm(self.noise_var, chain, extra_reset)
         y, observed = self.prior._on_steps(self.y, self.mask, chain)
-        return gaussx_infer.bryson_frazier_smoother(
-            lgssm.filter(y, mask=observed),
-            lgssm.transition,
-            lgssm.obs_model,
-            lgssm.obs_noise,
-            lgssm._residual(y),
-            mask=observed,
-            parallel=lgssm.parallel,
-        )
+        return _smooth_steps(lgssm, y, observed)
 
     def predict(
         self, times: Float[Array, " S"]
@@ -645,16 +654,7 @@ class ConditionedWindowedMarkovGP(eqx.Module):
 
         def correction(y_draw: Float[Array, "T N_s"]) -> Float[Array, "T D"]:
             gap = jnp.where(observed, y - y_draw, 0.0)
-            means, _ = gaussx_infer.bryson_frazier_smoother(
-                lgssm.filter(gap + offset, mask=observed),
-                lgssm.transition,
-                lgssm.obs_model,
-                lgssm.obs_noise,
-                gap,
-                mask=observed,
-                parallel=lgssm.parallel,
-            )
-            return means
+            return _smooth_steps(lgssm, gap + offset, observed)[0]
 
         states = states + jax.vmap(correction)(y_prior)
         size = self.prior.sde_kernel.state_dim

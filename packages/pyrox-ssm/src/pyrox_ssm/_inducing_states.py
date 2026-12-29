@@ -619,7 +619,12 @@ class ConditionedInducingStates(eqx.Module):
         return f + moved + prior.mean(t_star)
 
     def _sample_states(self, key: PRNGKeyArray, n_paths: int) -> Float[Array, "S M d"]:
-        r"""Draws of the inducing states from the Markov chain $q(\mathbf{u})$."""
+        r"""Draws of the inducing states from the Markov chain $q(\mathbf{u})$.
+
+        `pyrox_gauss.MarkovGaussian` is the same chain, but its Cholesky factors
+        fail where round-off leaves a conditional covariance singular, as between
+        close inducing times; the clipped symmetric root does not.
+        """
         before, after = self.state_covs[:-1], self.state_covs[1:]
         # Gₘ = Cov(uₘ₊₁, uₘ) Sₘ⁻¹
         gain = jax.vmap(

@@ -180,7 +180,6 @@ def test_order_of_readings_does_not_matter_and_the_mean_is_added_back() -> None:
     )
 
 
-@pytest.mark.slow
 def test_a_state_at_every_reading_is_the_full_variational_fit() -> None:
     """At the optimum q(f) = N(m, (K⁻¹ + diag Λ)⁻¹) with the sites of its marginals.
 
@@ -206,6 +205,7 @@ def test_a_state_at_every_reading_is_the_full_variational_fit() -> None:
     assert jnp.allclose(cond.bound, ell - dist.kl_divergence(q, p), atol=1e-7)
 
 
+@pytest.mark.slow
 def test_poisson_fit_is_the_optimum_of_its_bound() -> None:
     """No other sites give a larger bound, and the marginals satisfy the CVI map."""
     times, y = _record()

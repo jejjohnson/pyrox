@@ -38,7 +38,6 @@ import einx
 import equinox as eqx
 import jax
 import jax.numpy as jnp
-import jax.random as jr
 import lineax as lx
 import numpyro
 from gaussx_infer import (
@@ -58,7 +57,6 @@ from jaxtyping import Array, Bool, Float, PRNGKeyArray
 from pyrox.likelihoods import GaussianLikelihood, Guide, Likelihood
 from pyrox_gauss import MultivariateNormal
 
-from pyrox_ssm._lgssm import _psd_root
 from pyrox_ssm._markov import _observation_mask, _require_stationary
 from pyrox_ssm._markov_sites import as_gaussx_likelihood
 
@@ -330,9 +328,7 @@ class ConditionedSparseMarkovGP(eqx.Module):
         )
         off_diagonal = 0.5 * (var_sum - var[i] - var[j])
         cov = jnp.diag(var).at[i, j].set(off_diagonal).at[j, i].set(off_diagonal)
-        root = _psd_root(cov)
-        noise = jr.normal(key, (n_paths, t_star.shape[0]), dtype=cov.dtype)
-        return mean + einx.dot("i j, s j -> s i", root, noise)
+        return MultivariateNormal(mean, _psd_operator(cov)).sample(key, (n_paths,))
 
 
 # --- ELBO + NumPyro hook --------------------------------------------------
