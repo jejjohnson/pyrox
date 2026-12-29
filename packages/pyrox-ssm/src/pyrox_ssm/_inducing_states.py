@@ -385,7 +385,8 @@ class InducingStatesPrior(eqx.Module):
             # exact for the quadratic log density of Gaussian noise
             rule = GaussHermiteIntegrator(order=3)
             target = jnp.where(observed, y, 0.0) - self.mean(times)
-            site_precision = observed / likelihood.noise_var
+            noise_var = jnp.where(observed, likelihood.noise_var, 1.0)
+            site_precision = observed / noise_var
             sites = self._pair_sites(
                 self.project(times), site_precision * target, site_precision
             )

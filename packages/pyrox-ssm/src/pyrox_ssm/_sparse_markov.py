@@ -54,7 +54,12 @@ from gaussx_linalg import (
     symmetrize,
 )
 from jaxtyping import Array, Bool, Float
-from pyrox.likelihoods import GaussianLikelihood, Guide, Likelihood
+from pyrox.likelihoods import (
+    GaussianLikelihood,
+    Guide,
+    Likelihood,
+    _site_parameters,
+)
 from pyrox_gauss import MultivariateNormal
 
 from pyrox_ssm._markov import _observation_mask, _require_stationary
@@ -354,7 +359,8 @@ def sparse_markov_elbo(
     kl = guide.kl_divergence(K_zz_op)  # ty: ignore[unresolved-attribute]
 
     if isinstance(likelihood, GaussianLikelihood):
-        if mask is None:
+        site_noise = _site_parameters(likelihood, y)
+        if mask is None and not site_noise:
             return variational_elbo_gaussian(
                 y,
                 f_loc,
@@ -362,22 +368,26 @@ def sparse_markov_elbo(
                 likelihood.noise_var,  # ty: ignore[invalid-argument-type]
                 kl,
             )
-        observed = _observation_mask(mask, jnp.asarray(y))
+        if mask is None:
+            observed = jnp.ones(jnp.shape(y), dtype=bool)
+        else:
+            observed = _observation_mask(mask, jnp.asarray(y))
+        noise_var = site_noise.get("noise_var", likelihood.noise_var) * jnp.ones_like(
+            f_loc
+        )
+        # a masked reading may have no error estimate either
+        noise_var = jnp.where(observed, noise_var, 1.0)
         y_obs = jnp.where(observed, y, jnp.zeros((), dtype=f_loc.dtype))
         no_kl = jnp.zeros((), dtype=f_loc.dtype)
 
-        def point_ell(y_n, m_n, v_n):
-            # 𝔼_q[log 𝒩(yₙ; fₙ, σ²)] for one point: the ELBO of a single site
+        def point_ell(y_n, m_n, v_n, noise_n):
+            # 𝔼_q[log 𝒩(yₙ; fₙ, σₙ²)] for one point: the ELBO of a single site
             return variational_elbo_gaussian(
-                y_n[None],
-                m_n[None],
-                v_n[None],
-                likelihood.noise_var,  # ty: ignore[invalid-argument-type]
-                no_kl,
+                y_n[None], m_n[None], v_n[None], noise_n, no_kl
             )
 
-        # ∑ₙ oₙ 𝔼_q[log 𝒩(yₙ; fₙ, σ²)]
-        ell_points = jax.vmap(point_ell)(y_obs, f_loc, f_var)
+        # ∑ₙ oₙ 𝔼_q[log 𝒩(yₙ; fₙ, σₙ²)]
+        ell_points = jax.vmap(point_ell)(y_obs, f_loc, f_var, noise_var)
         return jnp.sum(jnp.where(observed, ell_points, 0.0)) - kl
 
     if integrator is None:

@@ -13,6 +13,7 @@ evidence inside NUTS. pyrox-ssm's tests import nothing from pyrox-gp, and
 
 from __future__ import annotations
 
+import equinox as eqx
 import gaussx_infer
 import jax
 import jax.numpy as jnp
@@ -22,17 +23,19 @@ import numpyro.distributions as dist
 import pytest
 from numpyro import handlers
 from numpyro.infer import MCMC, NUTS
-from pyrox.likelihoods import DistLikelihood
+from pyrox.likelihoods import DistLikelihood, GaussianLikelihood, Likelihood
 from pyrox_ssm import (
     ExpectationPropagationMarkov,
     LaplaceMarkovInference,
     MarkovGPPrior,
     MaternSDE,
     PosteriorLinearizationMarkov,
+    SparseMarkovGPPrior,
     markov_laplace_factor,
+    sparse_markov_elbo,
 )
 from pyrox_ssm._markov_sites import _cavity_site_derivatives, as_gaussx_likelihood
-from ssm_reference import BernoulliLikelihood, PoissonLikelihood
+from ssm_reference import BernoulliLikelihood, FullRankGuide, PoissonLikelihood
 
 
 RTOL = 1e-10
@@ -185,3 +188,92 @@ def test_zero_inflated_poisson_markov_laplace_runs_100_nuts_draws() -> None:
     assert jnp.sum(mcmc.get_extra_fields()["diverging"]) <= 5
     # The gate's posterior mean lies near the true 0.3 (40 counts: loose).
     assert 0.1 < float(jnp.mean(samples["pi"])) < 0.55
+
+
+# gh-809: one scale or noise value per reading.
+
+
+class _StudentT(Likelihood):
+    """A likelihood through ``log_prob`` alone, with a scale per reading."""
+
+    _site_fields = ("scale",)
+
+    scale: jax.Array
+
+    def log_prob(self, f, y, X=None):
+        return dist.StudentT(4.0, f, self.scale).log_prob(y).sum()
+
+
+def test_a_scale_per_reading_goes_to_its_own_site():
+    y, f = jnp.array([0.3, -1.0, 2.0, 0.1]), jnp.array([0.0, 0.5, 1.0, -0.2])
+    scale = jnp.array([0.1, 0.6, 0.2, 2.0])
+    site_lik = as_gaussx_likelihood(_StudentT(scale), y)
+    g, _ = site_lik.site_derivatives(f)
+    want = jax.grad(lambda f: _StudentT(scale).log_prob(f, y))(f)
+    assert jnp.allclose(site_lik.log_prob(f), _StudentT(scale).log_prob(f, y))
+    assert jnp.allclose(g, want, rtol=RTOL)
+
+    observed = jnp.array([True, False, True, True])
+    masked = as_gaussx_likelihood(_StudentT(scale), y, mask=observed)
+    assert jnp.allclose(masked.site_derivatives(f)[0], want * observed, rtol=RTOL)
+
+    with pytest.raises(ValueError, match="one value per reading"):
+        as_gaussx_likelihood(_StudentT(jnp.ones(3)), y)
+
+
+@pytest.mark.slow
+def test_markov_ep_takes_a_scale_per_reading():
+    times = jnp.linspace(0.0, 6.0, 20)
+    y = jnp.sin(times) + 0.1 * jnp.cos(17.0 * times)
+    prior = MarkovGPPrior(MaternSDE(1.0, 1.0, order=1), times)
+    ep = ExpectationPropagationMarkov(damping=0.5)
+    shared = ep.fit(prior, _StudentT(jnp.asarray(0.1)), y)
+    repeated = ep.fit(prior, _StudentT(0.1 * jnp.ones(20)), y)
+    assert jnp.allclose(repeated.predict(times)[1], shared.predict(times)[1])
+    # Readings 0.6 apart in scale: the band is wider at the vague ones
+    scale = jnp.where(jnp.arange(20) % 2 == 0, 0.1, 0.6)
+    _, var = ep.fit(prior, _StudentT(scale), y).predict(times)
+    assert jnp.all(var[2:18:2] < var[3:19:2])
+
+
+@pytest.mark.parametrize("masked", [False, True])
+def test_sparse_markov_bound_takes_a_noise_value_per_reading(masked):
+    times = jnp.linspace(0.0, 6.0, 12)
+    noise = jnp.linspace(0.05, 0.8, 12)
+    y = jnp.sin(times)
+    prior = SparseMarkovGPPrior(MaternSDE(1.0, 1.0, order=1), times[::3])
+    guide = FullRankGuide.init(4)
+    mask = jnp.arange(12) != 5 if masked else None
+    whole = sparse_markov_elbo(
+        prior, guide, GaussianLikelihood(noise), times, y, mask=mask
+    )
+    # The same bound, one reading at a time: only the KL is shared
+    alone = [
+        sparse_markov_elbo(
+            prior, guide, GaussianLikelihood(noise[n]), times[n : n + 1], y[n : n + 1]
+        )
+        for n in range(12)
+        if not (masked and n == 5)
+    ]
+    kl = guide.kl_divergence(prior.inducing_operator())
+    assert whole.shape == ()
+    assert jnp.allclose(whole + kl, sum(alone) + len(alone) * kl, rtol=1e-4)
+
+
+def test_a_masked_reading_may_have_a_nan_error():
+    times = jnp.linspace(0.0, 6.0, 12)
+    mask = jnp.arange(12) != 5
+    y = jnp.sin(times).at[5].set(jnp.nan)
+    scale = (0.2 * jnp.ones(12)).at[5].set(jnp.nan)
+    site_lik = as_gaussx_likelihood(_StudentT(scale), y, mask=mask)
+    grad = jax.grad(lambda f: site_lik.log_prob(f))(jnp.zeros(12))
+    assert jnp.all(jnp.isfinite(grad)) and grad[5] == 0.0
+
+    prior = SparseMarkovGPPrior(MaternSDE(1.0, 1.0, order=1), times[::3])
+
+    def bound(mean):
+        guide = eqx.tree_at(lambda g: g.mean, FullRankGuide.init(4), mean)
+        noise = GaussianLikelihood(scale**2)
+        return sparse_markov_elbo(prior, guide, noise, times, y, mask=mask)
+
+    assert jnp.all(jnp.isfinite(jax.grad(bound)(jnp.zeros(4))))

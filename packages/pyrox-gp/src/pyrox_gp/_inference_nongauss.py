@@ -74,12 +74,12 @@ from gaussx_linalg import (
 )
 from jaxtyping import Array, Bool, Float, Int, PyTree
 from pyrox._core import call_context
-from pyrox.likelihoods import AbstractObservation
+from pyrox.likelihoods import AbstractObservation, _at_site, _site_parameters
 
 from pyrox_gp._inference import _check_scalar_latent, _per_site_expectation
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import try_freeze_kernel
-from pyrox_gp._likelihoods import _site_log_prob
+from pyrox_gp._likelihoods import _observation_sites, _site_log_prob
 from pyrox_gp._protocols import Kernel, Likelihood
 from pyrox_gp._solvers import compose_solver_fields
 
@@ -475,13 +475,14 @@ def _site_data(
 ) -> PyTree:
     """The per-site data `_log_prob_per_point_factory`'s function reads.
 
-    ``(y, {"X": X})`` for an observation model, whose `build` reads its
-    inputs from ``data["X"]``; ``y`` alone for any other `Likelihood`,
-    whose ``log_prob`` these strategies never hand ``X``.
+    Those of `_observation_sites` for an observation model, whose `build`
+    reads its inputs from ``data["X"]``; ``y`` for any other `Likelihood`,
+    whose ``log_prob`` these strategies never hand ``X``. Both come with the
+    parameters that hold one value per reading (`_site_parameters`).
     """
     if isinstance(lik, AbstractObservation):
-        return (y, {"X": X})
-    return y
+        return _observation_sites(lik, y, {"X": X})
+    return _site_parameters(lik, y), y
 
 
 def _log_prob_per_point_factory(
@@ -499,13 +500,13 @@ def _log_prob_per_point_factory(
         observation = lik
 
         def per_one(f_n: Float[Array, ""], site: PyTree) -> Float[Array, ""]:
-            y_n, data_n = site
-            return _site_log_prob(observation, f_n, y_n, data_n)
+            return _site_log_prob(observation, f_n, site)
 
     else:
 
         def per_one(f_n: Float[Array, ""], site: PyTree) -> Float[Array, ""]:
-            return lik.log_prob(f_n[None], site[None])
+            parameters_n, y_n = site
+            return _at_site(lik, parameters_n).log_prob(f_n[None], y_n[None])
 
     def per_point(f: Float[Array, " N"], sites: PyTree) -> Float[Array, " N"]:
         return jax.vmap(per_one)(f, sites)

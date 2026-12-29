@@ -28,7 +28,6 @@ import jax.numpy as jnp
 from functax.basis.features import rff_forward
 from gaussx_infer import (
     AbstractIntegrator as GaussxIntegrator,
-    variational_elbo_gaussian,
 )
 from jax.scipy.special import logsumexp
 from jax.typing import DTypeLike
@@ -37,7 +36,12 @@ from pyrox.likelihoods import GaussianLikelihood
 
 from pyrox_gp._basis import draw_rff_cosine_basis
 from pyrox_gp._guides import WhitenedGuide
-from pyrox_gp._inference import _batch_scale, _check_scalar_latent, _ell_numerical
+from pyrox_gp._inference import (
+    _batch_scale,
+    _check_scalar_latent,
+    _ell_gaussian,
+    _ell_numerical,
+)
 from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._protocols import Kernel, Likelihood
 from pyrox_gp._sparse import SparseGPPrior
@@ -487,16 +491,7 @@ def deep_gp_elbo(
     )
     mean, var = _single_output(*deep.propagate(X, noise))
     if isinstance(likelihood, GaussianLikelihood):
-        noise_var = likelihood.noise_var
-        ells = jax.vmap(
-            lambda m, v: variational_elbo_gaussian(
-                y,
-                m,
-                v,
-                noise_var,  # ty: ignore[invalid-argument-type]
-                jnp.zeros((), m.dtype),
-            )
-        )(mean, var)
+        ells = jax.vmap(lambda m, v: _ell_gaussian(likelihood, y, m, v))(mean, var)
     elif integrator is None:
         raise ValueError(
             "Non-conjugate likelihoods require an integrator "

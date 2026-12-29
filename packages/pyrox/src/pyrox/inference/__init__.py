@@ -17,6 +17,10 @@
 * `ensemble_vi` — fit mean-field VI in one call
 * `ensemble_predict` — vmap a predictive over the ensemble axis
 
+**Checks before a fit:**
+
+* `unsampled_params` — the parameters that MCMC would hold at their start value
+
 **Optimizer helpers:**
 
 * `param_group_optimizer` — different optax optimizers (typically
@@ -27,6 +31,7 @@ import importlib
 import warnings
 from typing import Any
 
+from pyrox.inference._checks import unsampled_params
 from pyrox.inference._ensemble import (
     EnsembleMAP,
     EnsembleResult,
@@ -54,6 +59,7 @@ __all__ = [
     "ensemble_step",
     "ensemble_vi",
     "param_group_optimizer",
+    "unsampled_params",
 ]
 
 

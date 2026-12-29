@@ -31,17 +31,21 @@ observation models over gaussx it is ``build(y, {}, {"X": X}).log_prob(f)``.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import ClassVar
 
 import equinox as eqx
 import gaussx_infer
 import jax.numpy as jnp
-from jaxtyping import Array, ArrayLike, Float, Int
+import numpyro.distributions as nd
+from jaxtyping import Array, ArrayLike, Float, Int, PyTree
 from numpyro.distributions.transforms import SoftplusTransform
 from pyrox.likelihoods import (
     AbstractObservation,
     DistLikelihood,
     GaussianLikelihood as _CoreGaussianLikelihood,
+    _at_site,
     _observation_site_log_prob,
+    _site_parameters,
 )
 
 from pyrox_gp._protocols import Likelihood
@@ -105,18 +109,29 @@ def _gaussx_likelihood(
     return built
 
 
+def _observation_sites(
+    observation: AbstractObservation, y: Float[Array, " N"], data: Mapping[str, Array]
+) -> PyTree:
+    """The per-site data `_site_log_prob` reads, a leading site axis on every leaf.
+
+    ``(parameters, y, data)``, where ``parameters`` holds the observation model's
+    parameters that have one value per reading (`_site_parameters`).
+    """
+    return _site_parameters(observation, y), y, data
+
+
 def _site_log_prob(
-    observation: AbstractObservation,
-    f_i: Float[Array, ""],
-    y_i: Array,
-    data_i: Mapping[str, Array],
+    observation: AbstractObservation, f_i: Float[Array, ""], site: PyTree
 ) -> Float[Array, ""]:
     r"""$\log p(y_i \mid f_i)$ at one site, from the gaussx likelihood `build` gives.
 
     `pyrox.likelihoods._observation_site_log_prob`, the adapter pyrox-ssm
     shares, with `_gaussx_likelihood` as its ``build`` so a `DistLikelihood`
-    is wrapped into `gaussx_infer.CallableLikelihood`.
+    is wrapped into `gaussx_infer.CallableLikelihood`. ``site`` is one site's slice
+    of `_observation_sites`.
     """
+    parameters, y_i, data_i = site
+    observation = _at_site(observation, parameters)
     return _observation_site_log_prob(
         observation,
         f_i,
@@ -126,52 +141,72 @@ def _site_log_prob(
     )
 
 
+def _gaussian_site_log_density(
+    f_i: Float[Array, ""], site: Mapping[str, Float[Array, ""]]
+) -> Float[Array, ""]:
+    r"""$\log N(y_i; f_i, \sigma_i^2)$ at one site."""
+    scale = jnp.sqrt(site["noise_var"])
+    return jnp.asarray(nd.Normal(f_i, scale).log_prob(site["y"]))
+
+
 class GaussianLikelihood(_GPObservation, _CoreGaussianLikelihood):
     r"""Gaussian observation model $p(y \mid f) = N(y \mid f, \sigma^2)$, over
-    `gaussx_infer.GaussianLikelihood`.
+        `gaussx_infer.GaussianLikelihood`.
 
-    The only likelihood with a closed-form expected log-likelihood, so
-    `svgp_elbo` and `ConjugateVI` take the analytical Titsias path for it. It
-    subclasses `pyrox.likelihoods.GaussianLikelihood`, so every closed-form
-    path that dispatches on the core class takes it too.
+        The only likelihood with a closed-form expected log-likelihood, so
+        `svgp_elbo` and `ConjugateVI` take the analytical Titsias path for it. It
+        subclasses `pyrox.likelihoods.GaussianLikelihood`, so every closed-form
+        path that dispatches on the core class takes it too.
 
-    Attributes:
-        noise_var: Observation noise variance $\sigma^2$.
+        Attributes:
+            noise_var: Observation noise variance $\sigma^2$: a scalar, or one value
+                per reading.
 
-    Examples:
-        >>> import jax.numpy as jnp
-        >>> from pyrox_gp import GaussianLikelihood
-        >>> lik = GaussianLikelihood(noise_var=1.0)
-        >>> type(lik.build(jnp.zeros(2), {}, {})).__name__
-        'GaussianLikelihood'
-        >>> float(lik.log_prob(jnp.zeros(1), jnp.zeros(1)))
-        -0.918...
+        Examples:
+            >>> import jax.numpy as jnp
+    import numpyro.distributions as nd
+            >>> from pyrox_gp import GaussianLikelihood
+            >>> lik = GaussianLikelihood(noise_var=1.0)
+            >>> type(lik.build(jnp.zeros(2), {}, {})).__name__
+            'GaussianLikelihood'
+            >>> float(lik.log_prob(jnp.zeros(1), jnp.zeros(1)))
+            -0.918...
     """
 
     name: str = eqx.field(static=True, default="gaussian", repr=False, kw_only=True)
 
     def build(
         self, y: Array, theta: dict[str, Array], data: Mapping[str, ArrayLike]
-    ) -> gaussx_infer.GaussianLikelihood:
-        """`gaussx_infer.GaussianLikelihood` holding ``y`` at ``noise_var``."""
+    ) -> gaussx_infer.GaussianLikelihood | gaussx_infer.CallableLikelihood:
+        """`gaussx_infer.GaussianLikelihood` holding ``y`` at ``noise_var``.
+
+        That class takes one noise value, so with one per reading it is a
+        `gaussx_infer.CallableLikelihood` over the same density.
+        """
+        parameters = _site_parameters(self, y)
+        if parameters:
+            return gaussx_infer.CallableLikelihood(
+                _gaussian_site_log_density, {"y": y, **parameters}
+            )
         return gaussx_infer.GaussianLikelihood(y, self.noise_var)  # ty: ignore[invalid-argument-type]
 
 
 class BernoulliLikelihood(_GPObservation):
     r"""Binary classification likelihood with logit link, over
-    `gaussx_infer.BernoulliLikelihood`.
+        `gaussx_infer.BernoulliLikelihood`.
 
-    $p(y \mid f) = \mathrm{Bernoulli}(\sigma(f))$ where $\sigma$ is the
-    logistic function. Targets ``y`` are ``{0, 1}`` valued. Scalar latent
-    (``latent_dim = 1``).
+        $p(y \mid f) = \mathrm{Bernoulli}(\sigma(f))$ where $\sigma$ is the
+        logistic function. Targets ``y`` are ``{0, 1}`` valued. Scalar latent
+        (``latent_dim = 1``).
 
-    Examples:
-        >>> import jax.numpy as jnp
-        >>> from pyrox_gp import BernoulliLikelihood
-        >>> lik = BernoulliLikelihood()
-        >>> site = lik.build(jnp.array([1.0, 0.0]), {}, {})
-        >>> bool(jnp.allclose(site.log_prob(jnp.zeros(2)), 2.0 * jnp.log(0.5)))
-        True
+        Examples:
+            >>> import jax.numpy as jnp
+    import numpyro.distributions as nd
+            >>> from pyrox_gp import BernoulliLikelihood
+            >>> lik = BernoulliLikelihood()
+            >>> site = lik.build(jnp.array([1.0, 0.0]), {}, {})
+            >>> bool(jnp.allclose(site.log_prob(jnp.zeros(2)), 2.0 * jnp.log(0.5)))
+            True
     """
 
     name: str = eqx.field(static=True, default="bernoulli", repr=False, kw_only=True)
@@ -186,14 +221,15 @@ class BernoulliLikelihood(_GPObservation):
 class PoissonLikelihood(_GPObservation):
     r"""Count likelihood with log link, over `gaussx_infer.PoissonLikelihood`.
 
-    $p(y \mid f) = \mathrm{Poisson}(\exp(f))$. Targets ``y`` are non-negative
-    integers. Scalar latent (``latent_dim = 1``).
+        $p(y \mid f) = \mathrm{Poisson}(\exp(f))$. Targets ``y`` are non-negative
+        integers. Scalar latent (``latent_dim = 1``).
 
-    Examples:
-        >>> import jax.numpy as jnp
-        >>> from pyrox_gp import PoissonLikelihood
-        >>> float(PoissonLikelihood().log_prob(jnp.zeros(3), jnp.zeros(3)))
-        -3.0
+        Examples:
+            >>> import jax.numpy as jnp
+    import numpyro.distributions as nd
+            >>> from pyrox_gp import PoissonLikelihood
+            >>> float(PoissonLikelihood().log_prob(jnp.zeros(3), jnp.zeros(3)))
+            -3.0
     """
 
     name: str = eqx.field(static=True, default="poisson", repr=False, kw_only=True)
@@ -207,28 +243,32 @@ class PoissonLikelihood(_GPObservation):
 
 class StudentTLikelihood(_GPObservation):
     r"""Heavy-tailed regression $p(y \mid f) = \mathrm{StudentT}(\nu, f, \sigma)$, over
-    `gaussx_infer.StudentTLikelihood`.
+        `gaussx_infer.StudentTLikelihood`.
 
-    Robust to outliers — the heavier-than-Gaussian tails downweight
-    observations that are far from the latent. Scalar latent
-    (``latent_dim = 1``). Both ``df`` and ``scale`` are positive.
+        Robust to outliers — the heavier-than-Gaussian tails downweight
+        observations that are far from the latent. Scalar latent
+        (``latent_dim = 1``). Both ``df`` and ``scale`` are positive.
 
-    Attributes:
-        df: Degrees of freedom $\nu > 0$. Smaller values give
-            heavier tails. ``df -> infinity`` recovers the Gaussian.
-        scale: Scale parameter $\sigma > 0$.
+        Attributes:
+            df: Degrees of freedom $\nu > 0$, a scalar or one value per reading.
+                Smaller values give heavier tails. ``df -> infinity`` recovers the
+                Gaussian.
+            scale: Scale parameter $\sigma > 0$: a scalar, or one value per reading.
 
-    Examples:
-        >>> import jax.numpy as jnp
-        >>> from pyrox_gp import StudentTLikelihood
-        >>> lik = StudentTLikelihood(df=1.0, scale=1.0)
-        >>> lp = lik.log_prob(jnp.zeros(1), jnp.zeros(1))
-        >>> bool(jnp.allclose(lp, -jnp.log(jnp.pi)))
-        True
+        Examples:
+            >>> import jax.numpy as jnp
+    import numpyro.distributions as nd
+            >>> from pyrox_gp import StudentTLikelihood
+            >>> lik = StudentTLikelihood(df=1.0, scale=1.0)
+            >>> lp = lik.log_prob(jnp.zeros(1), jnp.zeros(1))
+            >>> bool(jnp.allclose(lp, -jnp.log(jnp.pi)))
+            True
     """
 
-    df: float | Float[Array, ""]
-    scale: float | Float[Array, ""]
+    _site_fields: ClassVar[tuple[str, ...]] = ("df", "scale")
+
+    df: float | Float[Array, ""] | Float[Array, " N"]
+    scale: float | Float[Array, ""] | Float[Array, " N"]
     name: str = eqx.field(static=True, default="student_t", repr=False, kw_only=True)
 
     def build(
@@ -240,31 +280,32 @@ class StudentTLikelihood(_GPObservation):
 
 class SoftmaxLikelihood(_GPObservation):
     r"""Multi-class classification likelihood with softmax link, over
-    `gaussx_infer.SoftmaxLikelihood`.
+        `gaussx_infer.SoftmaxLikelihood`.
 
-    Each observation has one latent function value per class:
-    ``f`` has shape ``(N, num_classes)`` and
-    $p(y_n \mid f_n) = \mathrm{Categorical}(\mathrm{softmax}(f_n))$.
-    Targets ``y`` are integer class indices in ``[0, num_classes)``. The
-    gaussx likelihood takes the latents flattened site by site
-    (``f.reshape(-1)``).
+        Each observation has one latent function value per class:
+        ``f`` has shape ``(N, num_classes)`` and
+        $p(y_n \mid f_n) = \mathrm{Categorical}(\mathrm{softmax}(f_n))$.
+        Targets ``y`` are integer class indices in ``[0, num_classes)``. The
+        gaussx likelihood takes the latents flattened site by site
+        (``f.reshape(-1)``).
 
-    Multi-latent (``latent_dim = num_classes``). Every inference routine of
-    the package is over one latent function and rejects it (pyrox#48); use
-    ``log_prob`` in a NumPyro model with one `gp_sample` site per class.
+        Multi-latent (``latent_dim = num_classes``). Every inference routine of
+        the package is over one latent function and rejects it (pyrox#48); use
+        ``log_prob`` in a NumPyro model with one `gp_sample` site per class.
 
-    Attributes:
-        num_classes: Number of output classes $C \geq 2$.
+        Attributes:
+            num_classes: Number of output classes $C \geq 2$.
 
-    Examples:
-        >>> import jax.numpy as jnp
-        >>> from pyrox_gp import SoftmaxLikelihood
-        >>> lik = SoftmaxLikelihood(num_classes=3)
-        >>> lik.latent_dim
-        3
-        >>> lp = lik.log_prob(jnp.zeros((2, 3)), jnp.array([0, 2]))
-        >>> bool(jnp.allclose(lp, 2.0 * jnp.log(1.0 / 3.0)))
-        True
+        Examples:
+            >>> import jax.numpy as jnp
+    import numpyro.distributions as nd
+            >>> from pyrox_gp import SoftmaxLikelihood
+            >>> lik = SoftmaxLikelihood(num_classes=3)
+            >>> lik.latent_dim
+            3
+            >>> lp = lik.log_prob(jnp.zeros((2, 3)), jnp.array([0, 2]))
+            >>> bool(jnp.allclose(lp, 2.0 * jnp.log(1.0 / 3.0)))
+            True
     """
 
     num_classes: int = eqx.field(static=True)
@@ -298,28 +339,29 @@ class SoftmaxLikelihood(_GPObservation):
 
 class HeteroscedasticGaussianLikelihood(_GPObservation):
     r"""Gaussian regression with input-dependent noise, over
-    `gaussx_infer.HeteroscedasticGaussianLikelihood`.
+        `gaussx_infer.HeteroscedasticGaussianLikelihood`.
 
-    Each observation consumes two latents — the mean and the
-    log-noise-standard-deviation:
-    $p(y_n | f_n^{(0)}, f_n^{(1)}) = N(y_n | f_n^{(0)}, e^{2 f_n^{(1)}})$.
+        Each observation consumes two latents — the mean and the
+        log-noise-standard-deviation:
+        $p(y_n | f_n^{(0)}, f_n^{(1)}) = N(y_n | f_n^{(0)}, e^{2 f_n^{(1)}})$.
 
-    gaussx's likelihood takes the noise standard deviation as
-    $\mathrm{softplus}(g_n)$ and the two latent columns concatenated, so the
-    second column enters it as $g_n = \mathrm{softplus}^{-1}(e^{f_n^{(1)}})$:
-    the same density, with gaussx's numerics.
+        gaussx's likelihood takes the noise standard deviation as
+        $\mathrm{softplus}(g_n)$ and the two latent columns concatenated, so the
+        second column enters it as $g_n = \mathrm{softplus}^{-1}(e^{f_n^{(1)}})$:
+        the same density, with gaussx's numerics.
 
-    Multi-latent (``latent_dim = 2``). Every inference routine of the package
-    is over one latent function and rejects it (pyrox#48); use ``log_prob`` in
-    a NumPyro model with two `gp_sample` sites.
+        Multi-latent (``latent_dim = 2``). Every inference routine of the package
+        is over one latent function and rejects it (pyrox#48); use ``log_prob`` in
+        a NumPyro model with two `gp_sample` sites.
 
-    Examples:
-        >>> import jax.numpy as jnp
-        >>> from pyrox_gp import HeteroscedasticGaussianLikelihood
-        >>> lik = HeteroscedasticGaussianLikelihood()
-        >>> lp = lik.log_prob(jnp.zeros((1, 2)), jnp.zeros(1))
-        >>> bool(jnp.allclose(lp, -0.5 * jnp.log(2.0 * jnp.pi)))
-        True
+        Examples:
+            >>> import jax.numpy as jnp
+    import numpyro.distributions as nd
+            >>> from pyrox_gp import HeteroscedasticGaussianLikelihood
+            >>> lik = HeteroscedasticGaussianLikelihood()
+            >>> lp = lik.log_prob(jnp.zeros((1, 2)), jnp.zeros(1))
+            >>> bool(jnp.allclose(lp, -0.5 * jnp.log(2.0 * jnp.pi)))
+            True
     """
 
     latent_dim: int = eqx.field(static=True, default=2)
