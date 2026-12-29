@@ -194,6 +194,8 @@ for inducing-grid scalability, the [sparse Markov GP](#sparse-markov-gp).
 
 ::: pyrox_ssm.MarkovGPPrior
 ::: pyrox_ssm.ConditionedMarkovGP
+::: pyrox_ssm.markov_gp_factor
+::: pyrox_ssm.markov_gp_sample
 
 ### Joint draws from any fitted model
 
@@ -205,8 +207,6 @@ Every `Conditioned…` result has `sample`, which draws whole paths. A season's 
 | `ConditionedMarkovGPSites` | paths of every site, `(n_paths, S, M)` |
 | `ConditionedSharedPlusSiteMarkovGP` | the shared signal `(n_paths, M)` and the sites' own `(n_paths, M, S)`, drawn together |
 | `ConditionedLinearGaussianSSM`, `ConditionedNonlinearGaussianSSM` | paths of the state, `(n_paths, T, D)` |
-::: pyrox_ssm.markov_gp_factor
-::: pyrox_ssm.markov_gp_sample
 
 ### Averages over time windows
 
