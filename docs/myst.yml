@@ -353,6 +353,12 @@ project:
           title: "Contents: the whole plan"
         - file: xtreme/extremes.md
           title: Overview of pyrox-xtreme
+        - title: I · The whole path
+          children:
+            - title: "1 · One extreme, start to finish"
+              children:
+                - file: xtreme/xev_hottest_day.md
+                  title: "1.1 Seville's hottest day: maxima, GEV, return level"
         - title: II · Getting the extremes out
           children:
             - title: "3 · Thresholds and clusters"
