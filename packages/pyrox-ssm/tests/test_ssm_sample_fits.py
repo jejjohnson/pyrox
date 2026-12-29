@@ -183,13 +183,22 @@ def test_shared_draws_on_the_grid_need_no_test_times():
         cond.sample(jr.key(7), 3, jnp.zeros((2, 2)))
 
 
-@pytest.mark.parametrize(
-    "kernel",
-    [
-        pytest.param(KERNEL, marks=pytest.mark.slow),
-        IntegratedWienerSDE(0.4, P_0=jnp.eye(2)),
-    ],
-)
+def test_windowed_draws_keep_the_readings():
+    """With almost no noise, the average of every draw over a window is its reading."""
+    # The second window opens with the first, the case RTS sampling fails on
+    starts, ends = jnp.array([0.0, 0.0]), jnp.array([1.0, 2.0])
+    y, sensor = jnp.array([0.3, -0.4]), jnp.array([0, 1])
+    prior = WindowedMarkovGPPrior(KERNEL, starts, ends, sensor=sensor, mean_fn=_mean)
+    cond = _condition(prior, y, jnp.full(2, 1e-10))
+    # Midpoints of 100 cells per window, error O(1/50²)
+    cells = (jnp.arange(100) + 0.5) / 100
+    draws = _sample(cond, jr.key(12), jnp.concatenate([cells, 2 * cells]), 3)
+    averages = draws.reshape(3, 2, 100).mean(axis=-1)
+    assert jnp.allclose(averages, y, atol=1e-3)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("kernel", [KERNEL, IntegratedWienerSDE(0.4, P_0=jnp.eye(2))])
 def test_the_average_of_a_windowed_draw_has_the_law_of_the_average(kernel):
     # Two sensors whose windows open together: the case RTS sampling fails on
     starts, ends = jnp.array([0.0, 0.0, 1.0, 2.0]), jnp.array([1.0, 2.0, 2.0, 3.0])
