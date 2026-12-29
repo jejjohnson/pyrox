@@ -41,7 +41,9 @@ from pyrox.likelihoods import (
     AbstractObservation,
     DistLikelihood,
     Likelihood,
+    _at_site,
     _observation_site_log_prob,
+    _site_parameters,
     likelihood_accepts_inputs,
 )
 
@@ -94,19 +96,22 @@ class _SiteLogDensity(eqx.Module):
     with_inputs: bool = eqx.field(static=True)
 
     def __call__(self, f_i: Float[Array, ""], site: PyTree) -> Float[Array, ""]:
+        parameters_i, y_i, x_i = site
+        likelihood = _at_site(self.likelihood, parameters_i)
         if self.with_inputs:
-            y_i, x_i = site
             # ℓ(fᵢ, (yᵢ, Xᵢ)) = log p(yᵢ ∣ fᵢ, Xᵢ)
-            return self.likelihood.log_prob(f_i[None], y_i[None], x_i)
+            return likelihood.log_prob(f_i[None], y_i[None], x_i)
         # ℓ(fᵢ, yᵢ) = log p(yᵢ ∣ fᵢ)
-        return self.likelihood.log_prob(f_i[None], site[None])
+        return likelihood.log_prob(f_i[None], y_i[None])
 
 
 class _ObservationSiteLogDensity(eqx.Module):
     r"""One site's $\ell(f_i, d_i)$ from the gaussx likelihood an observation builds.
 
-    Site $i$'s data is $(y_i, \mathrm{data}_i)$, where $\mathrm{data}_i$ is
-    its slice of the ``data`` mapping (``{"X": X}`` or empty), evaluated by
+    Site $i$'s data is $(\theta_i, y_i, \mathrm{data}_i)$, where $\theta_i$
+    holds the parameters that have one value per reading
+    (`pyrox.likelihoods._site_parameters`) and $\mathrm{data}_i$ is its slice
+    of the ``data`` mapping (``{"X": X}`` or empty), evaluated by
     `pyrox.likelihoods._observation_site_log_prob`, the adapter pyrox-gp's
     inference shares.
 
@@ -117,9 +122,10 @@ class _ObservationSiteLogDensity(eqx.Module):
     observation: AbstractObservation
 
     def __call__(self, f_i: Float[Array, ""], site: PyTree) -> Float[Array, ""]:
-        y_i, data_i = site
+        parameters_i, y_i, data_i = site
+        observation = _at_site(self.observation, parameters_i)
         # ℓ(fᵢ, (yᵢ, dᵢ)) = build(yᵢ, ∅, dᵢ).log_prob(fᵢ)
-        return _observation_site_log_prob(self.observation, f_i, y_i, data_i)
+        return _observation_site_log_prob(observation, f_i, y_i, data_i)
 
 
 class _MaskedSiteLogDensity(eqx.Module):
@@ -139,6 +145,25 @@ class _MaskedSiteLogDensity(eqx.Module):
         # oᵢ ℓ(fᵢ, dᵢ)
         value = self.site_log_density(f_i, data)
         return jnp.where(observed, value, jnp.zeros((), dtype=value.dtype))
+
+
+def _observed_parameters(
+    lik: Likelihood, y: Float[Array, " N"], mask: Bool[Array, " N"] | None
+) -> dict[str, Float[Array, " N"]]:
+    """The parameters with one value per reading; masked entries may be ``NaN``.
+
+    A missing retrieval has no error estimate either, so a masked entry takes the
+    value of the first observed one, as ``y`` does in `as_gaussx_likelihood`.
+    """
+    parameters = _site_parameters(lik, y)
+    if mask is None:
+        return parameters
+    observed = jnp.asarray(mask).astype(bool)
+    first = jnp.argmax(observed)
+    return {
+        name: jnp.where(observed, values, values[first])
+        for name, values in parameters.items()
+    }
 
 
 def as_gaussx_likelihood(
@@ -178,10 +203,11 @@ def as_gaussx_likelihood(
 
     Args:
         lik: A scalar-latent observation model or pyrox likelihood.
-        y: The observations, one per site. Masked entries may be ``NaN``:
-            they are replaced by the first observed value before ``lik``
-            sees them (zero can lie outside a likelihood's support), so no
-            ``NaN`` reaches a derivative.
+        y: The observations, one per site. Masked entries may be ``NaN``, and
+            so may their noise or scale when it is given per reading: they are
+            replaced by the first observed value before ``lik`` sees them (zero
+            can lie outside a likelihood's support), so no ``NaN`` reaches a
+            derivative.
         X: The inputs, one row per site, for an input-dependent likelihood.
         mask: Optional boolean mask, ``True`` where a site is observed.
 
@@ -221,14 +247,15 @@ def as_gaussx_likelihood(
         site_log_density = _ObservationSiteLogDensity(lik)
 
         def site_data(y: Float[Array, " N"]) -> PyTree:
-            return (y, inputs)
+            return (_observed_parameters(lik, y, mask), y, inputs)
 
     else:
         with_inputs = X is not None and likelihood_accepts_inputs(lik)
         site_log_density = _SiteLogDensity(lik, with_inputs=with_inputs)
 
         def site_data(y: Float[Array, " N"]) -> PyTree:
-            return (y, X) if with_inputs else y
+            parameters = _observed_parameters(lik, y, mask)
+            return (parameters, y, X if with_inputs else None)
 
     if mask is None:
         return CallableLikelihood(site_log_density, site_data(y))

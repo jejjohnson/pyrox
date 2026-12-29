@@ -31,17 +31,21 @@ observation models over gaussx it is ``build(y, {}, {"X": X}).log_prob(f)``.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import ClassVar
 
 import equinox as eqx
 import gaussx_infer
 import jax.numpy as jnp
-from jaxtyping import Array, ArrayLike, Float, Int
+import numpyro.distributions as nd
+from jaxtyping import Array, ArrayLike, Float, Int, PyTree
 from numpyro.distributions.transforms import SoftplusTransform
 from pyrox.likelihoods import (
     AbstractObservation,
     DistLikelihood,
     GaussianLikelihood as _CoreGaussianLikelihood,
+    _at_site,
     _observation_site_log_prob,
+    _site_parameters,
 )
 
 from pyrox_gp._protocols import Likelihood
@@ -105,18 +109,29 @@ def _gaussx_likelihood(
     return built
 
 
+def _observation_sites(
+    observation: AbstractObservation, y: Float[Array, " N"], data: Mapping[str, Array]
+) -> PyTree:
+    """The per-site data `_site_log_prob` reads, a leading site axis on every leaf.
+
+    ``(parameters, y, data)``, where ``parameters`` holds the observation model's
+    parameters that have one value per reading (`_site_parameters`).
+    """
+    return _site_parameters(observation, y), y, data
+
+
 def _site_log_prob(
-    observation: AbstractObservation,
-    f_i: Float[Array, ""],
-    y_i: Array,
-    data_i: Mapping[str, Array],
+    observation: AbstractObservation, f_i: Float[Array, ""], site: PyTree
 ) -> Float[Array, ""]:
     r"""$\log p(y_i \mid f_i)$ at one site, from the gaussx likelihood `build` gives.
 
     `pyrox.likelihoods._observation_site_log_prob`, the adapter pyrox-ssm
     shares, with `_gaussx_likelihood` as its ``build`` so a `DistLikelihood`
-    is wrapped into `gaussx_infer.CallableLikelihood`.
+    is wrapped into `gaussx_infer.CallableLikelihood`. ``site`` is one site's slice
+    of `_observation_sites`.
     """
+    parameters, y_i, data_i = site
+    observation = _at_site(observation, parameters)
     return _observation_site_log_prob(
         observation,
         f_i,
@@ -124,6 +139,14 @@ def _site_log_prob(
         data_i,
         build=lambda y, theta, data: _gaussx_likelihood(observation, y, theta, data),
     )
+
+
+def _gaussian_site_log_density(
+    f_i: Float[Array, ""], site: Mapping[str, Float[Array, ""]]
+) -> Float[Array, ""]:
+    r"""$\log N(y_i; f_i, \sigma_i^2)$ at one site."""
+    scale = jnp.sqrt(site["noise_var"])
+    return jnp.asarray(nd.Normal(f_i, scale).log_prob(site["y"]))
 
 
 class GaussianLikelihood(_GPObservation, _CoreGaussianLikelihood):
@@ -136,7 +159,8 @@ class GaussianLikelihood(_GPObservation, _CoreGaussianLikelihood):
     path that dispatches on the core class takes it too.
 
     Attributes:
-        noise_var: Observation noise variance $\sigma^2$.
+        noise_var: Observation noise variance $\sigma^2$: a scalar, or one value
+            per reading.
 
     Examples:
         >>> import jax.numpy as jnp
@@ -152,8 +176,17 @@ class GaussianLikelihood(_GPObservation, _CoreGaussianLikelihood):
 
     def build(
         self, y: Array, theta: dict[str, Array], data: Mapping[str, ArrayLike]
-    ) -> gaussx_infer.GaussianLikelihood:
-        """`gaussx_infer.GaussianLikelihood` holding ``y`` at ``noise_var``."""
+    ) -> gaussx_infer.GaussianLikelihood | gaussx_infer.CallableLikelihood:
+        """`gaussx_infer.GaussianLikelihood` holding ``y`` at ``noise_var``.
+
+        That class takes one noise value, so with one per reading it is a
+        `gaussx_infer.CallableLikelihood` over the same density.
+        """
+        parameters = _site_parameters(self, y)
+        if parameters:
+            return gaussx_infer.CallableLikelihood(
+                _gaussian_site_log_density, {"y": y, **parameters}
+            )
         return gaussx_infer.GaussianLikelihood(y, self.noise_var)  # ty: ignore[invalid-argument-type]
 
 
@@ -214,9 +247,10 @@ class StudentTLikelihood(_GPObservation):
     (``latent_dim = 1``). Both ``df`` and ``scale`` are positive.
 
     Attributes:
-        df: Degrees of freedom $\nu > 0$. Smaller values give
-            heavier tails. ``df -> infinity`` recovers the Gaussian.
-        scale: Scale parameter $\sigma > 0$.
+        df: Degrees of freedom $\nu > 0$, a scalar or one value per reading.
+            Smaller values give heavier tails. ``df -> infinity`` recovers the
+            Gaussian.
+        scale: Scale parameter $\sigma > 0$: a scalar, or one value per reading.
 
     Examples:
         >>> import jax.numpy as jnp
@@ -227,8 +261,10 @@ class StudentTLikelihood(_GPObservation):
         True
     """
 
-    df: float | Float[Array, ""]
-    scale: float | Float[Array, ""]
+    _site_fields: ClassVar[tuple[str, ...]] = ("df", "scale")
+
+    df: float | Float[Array, ""] | Float[Array, " N"]
+    scale: float | Float[Array, ""] | Float[Array, " N"]
     name: str = eqx.field(static=True, default="student_t", repr=False, kw_only=True)
 
     def build(

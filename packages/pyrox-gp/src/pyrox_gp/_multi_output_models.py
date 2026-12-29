@@ -58,7 +58,6 @@ from gaussx_infer import (
     predict_covariance,
     predict_mean,
     predict_variance,
-    variational_elbo_gaussian,
 )
 from gaussx_linalg import (
     AbstractLogdetStrategy,
@@ -72,10 +71,10 @@ from gaussx_linalg import (
     sum_operator,
 )
 from jaxtyping import Array, Bool, Float
-from pyrox.likelihoods import GaussianLikelihood
+from pyrox.likelihoods import GaussianLikelihood, _at_site
 from pyrox_gauss import MultivariateNormal
 
-from pyrox_gp._inference import _check_scalar_latent, _ell_numerical
+from pyrox_gp._inference import _check_scalar_latent, _ell_gaussian, _ell_numerical
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._masks import check_mask, keep_observed, missing_constant, noise_shift
@@ -138,6 +137,26 @@ def _flatten_outputs(Y: Float[Array, "N P"]) -> Float[Array, " PN"]:
 def _unflatten_outputs(v: Float[Array, " PN"], num_outputs: int) -> Float[Array, "N P"]:
     """Invert `_flatten_outputs` back to the ``(N, P)`` layout."""
     return einx.id("(p n) -> n p", v, p=num_outputs)
+
+
+def _flatten_likelihood(likelihood: Likelihood, Y: Float[Array, "N P"]) -> Likelihood:
+    """The likelihood with its per-reading parameters in `_flatten_outputs`' order.
+
+    Raises:
+        ValueError: If a parameter is neither a scalar nor shaped like ``Y``.
+    """
+    flat = {}
+    for name in getattr(likelihood, "_site_fields", ()):
+        value = jnp.asarray(getattr(likelihood, name))
+        if value.ndim == 0:
+            continue
+        if value.shape != Y.shape:
+            raise ValueError(
+                f"{type(likelihood).__name__}.{name} must be a scalar or hold one "
+                f"value per reading, the shape {Y.shape} of Y; got {value.shape}."
+            )
+        flat[name] = _flatten_outputs(value)
+    return _at_site(likelihood, flat)
 
 
 def _validate_targets(Y: Float[Array, "N P"], num_outputs: int) -> None:
@@ -879,7 +898,9 @@ def mo_svgp_elbo(
     Args:
         prior: Sparse multi-output GP prior.
         guide: Variational guide sized ``num_inducing = prior.num_inducing``.
-        likelihood: Observation model applied point-wise per ``(n, p)``.
+        likelihood: Observation model applied point-wise per ``(n, p)``. A
+            parameter with one value per reading, such as ``noise_var``, has
+            the shape of ``Y``.
         X: Training inputs, shape ``(N, D)``.
         Y: Training targets, shape ``(N, P)``.
         integrator: gaussx integrator for the per-point ELL. Required
@@ -903,15 +924,10 @@ def mo_svgp_elbo(
 
     kl = guide.kl_divergence(K_uu_op)  # ty: ignore[unresolved-attribute]
     y = _flatten_outputs(Y)
+    likelihood = _flatten_likelihood(likelihood, Y)
 
     if isinstance(likelihood, GaussianLikelihood):
-        return variational_elbo_gaussian(
-            y,
-            f_loc,
-            f_var,
-            likelihood.noise_var,  # ty: ignore[invalid-argument-type]
-            kl,
-        )
+        return _ell_gaussian(likelihood, y, f_loc, f_var) - kl
 
     if integrator is None:
         raise ValueError(
