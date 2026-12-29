@@ -885,38 +885,54 @@ class ConditionedMarkovGP(eqx.Module):
             >>> paths.shape
             (32, 7)
         """
-        prior = self.prior
-        _F, _L, H, _Qc, _P_inf = prior.sde_kernel.sde_params()
-        times = prior.times
-        if t_star is None:
-            lgssm = prior.as_lgssm(self.noise_var)
-            state = lgssm.filter(self.y, mask=self.mask)
-            states = gaussx_infer.rts_sample(state, lgssm.transition, key, n_paths)
-            # f(t) = H x(t) + μ(t)
-            return einx.dot("s n d, o d -> s n o", states, H)[..., 0] + prior.mean(
-                times
-            )
+        R = jnp.broadcast_to(self.prior._R(self.noise_var), self.prior.times.shape)
+        return _sample_latent_paths(
+            self.prior, self.y, R, self.mask, key, n_paths, t_star
+        )
 
-        t_star = jnp.asarray(t_star)
-        n_train, n_test = times.shape[0], t_star.shape[0]
-        merged = jnp.concatenate([times, t_star])
-        # Stable sort: a test time equal to a training time sorts after it.
-        order = jnp.argsort(merged, stable=True)
-        observed = jnp.ones(n_train, dtype=bool) if self.mask is None else self.mask
-        merged_mask = jnp.concatenate([observed, jnp.zeros(n_test, dtype=bool)])[order]
-        merged_y = jnp.concatenate([self.y, jnp.zeros(n_test, dtype=self.y.dtype)])[
-            order
-        ]
-        # tree_at skips __init__, whose strictly-increasing check a test time
-        # equal to a training time would fail; a zero step is A = I, Q = 0.
-        merged_prior = eqx.tree_at(lambda p: p.times, prior, merged[order])
-        lgssm = merged_prior.as_lgssm(self.noise_var)
-        state = lgssm.filter(merged_y, mask=merged_mask)
-        states = gaussx_infer.rts_sample(state, lgssm.transition, key, n_paths)
-        test_rows = jnp.argsort(order, stable=True)[n_train:]
-        # f(t_*) = H x(t_*) + μ(t_*)
-        f_test = einx.dot("s m d, o d -> s m o", states[:, test_rows], H)[..., 0]
-        return f_test + prior.mean(t_star)
+
+def _sample_latent_paths(
+    prior: MarkovGPPrior,
+    y: Float[Array, " N"],
+    noise: Float[Array, " N"],
+    mask: Bool[Array, " N"] | None,
+    key: PRNGKeyArray,
+    n_paths: int,
+    t_star: Float[Array, " M"] | None,
+) -> Float[Array, "S M"]:
+    r"""Joint draws of $f$ given $y_n \sim \mathcal{N}(f(t_n), R_n)$.
+
+    The filter runs over the merged grid ``sort(times ∪ t_star)`` with the
+    test times unobserved, `gaussx_infer.rts_sample` walks back through it, and
+    $f(t) = H x(t) + \mu(t)$ is read off at the test times, or at the training
+    times when ``t_star`` is ``None``.
+    """
+    times = prior.times
+    extra = times[:0] if t_star is None else jnp.asarray(t_star)
+    n_train, n_test = times.shape[0], extra.shape[0]
+    merged = jnp.concatenate([times, extra])
+    # Stable sort: a test time equal to a training time sorts after it.
+    order = jnp.argsort(merged, stable=True)
+    observed = jnp.ones(n_train, dtype=bool) if mask is None else mask
+    merged_mask = jnp.concatenate([observed, jnp.zeros(n_test, dtype=bool)])[order]
+    merged_y = jnp.concatenate([y, jnp.zeros(n_test, dtype=y.dtype)])[order]
+    # The unit noise of a test time is never used: its step has no update.
+    merged_noise = jnp.concatenate([noise, jnp.ones(n_test, dtype=noise.dtype)])[order]
+    # tree_at skips __init__, whose strictly-increasing check a test time
+    # equal to a training time would fail; a zero step is A = I, Q = 0.
+    merged_prior = eqx.tree_at(lambda p: p.times, prior, merged[order])
+    lgssm = eqx.tree_at(
+        lambda m: m.obs_noise,
+        merged_prior.as_lgssm(jnp.ones((), dtype=noise.dtype)),
+        einx.id("n -> n 1 1", merged_noise),
+    )
+    state = lgssm.filter(merged_y, mask=merged_mask)
+    states = gaussx_infer.rts_sample(state, lgssm.transition, key, n_paths)
+    rows = jnp.argsort(order, stable=True)
+    rows = rows[:n_train] if t_star is None else rows[n_train:]
+    # f(t) = H x(t) + μ(t)
+    f = einx.dot("s m d, o d -> s m o", states[:, rows], lgssm.obs_model)[..., 0]
+    return f + prior.mean(times if t_star is None else extra)
 
 
 def markov_gp_factor(
