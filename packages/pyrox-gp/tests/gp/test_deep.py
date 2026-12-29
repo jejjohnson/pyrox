@@ -17,14 +17,17 @@ from pyrox_gp import (
     DeepGP,
     DeepPathwiseSampler,
     DistLikelihood,
+    FunctionLayer,
     GaussianLikelihood,
     InducingLayer,
+    ParallelLayer,
     Periodic,
     RandomFeatureLayer,
     SigmaPoints,
     SparseGPPrior,
     WhitenedGuide,
     deep_gp_elbo,
+    deep_gp_predictive_objective,
     deep_sigma_point_objective,
     svgp_elbo,
 )
@@ -291,7 +294,7 @@ def test_single_precision_stays_single():
 def _joint_draws(layer: InducingLayer, h: jax.Array, eps: jax.Array) -> jax.Array:
     """Exact joint draws of a one-output layer at ``(N, 1)`` inputs, by hand."""
     kernel, Z = layer.prior.kernel, layer.prior.Z
-    K_zz = kernel(Z, Z) + layer.prior.jitter * jnp.eye(len(Z))
+    K_zz = layer.prior.inducing_operator().as_matrix()
     U = jnp.linalg.solve(jnp.linalg.cholesky(K_zz), kernel(Z, h)).T
     root = layer.guide.scale_tril[0]
     cov = kernel(h, h) - U @ U.T + U @ root @ root.T @ U.T
@@ -365,7 +368,7 @@ def test_draws_take_a_feature_map_per_layer():
     draws = maps(jr.key(0), jnp.concatenate([X, X + 1.0]), 5)
     np.testing.assert_allclose(draws[:, :7], draws[:, 7:], atol=1e-10)
     with pytest.raises(ValueError, match="one entry per layer"):
-        DeepPathwiseSampler(deep, features=(None,))
+        DeepPathwiseSampler(deep, features=(None,)).sample_paths(jr.key(0))
 
 
 def test_draws_share_the_settings_of_a_shared_kernel():
@@ -391,3 +394,182 @@ def test_draws_stay_in_single_precision():
         jr.key(0), X.astype(jnp.float32), 2
     )
     assert draws.dtype == jnp.float32
+
+
+def _two_outputs() -> DeepGP:
+    first, second = jr.split(jr.key(10))
+    return DeepGP([_inducing(first, linear=jnp.eye(1)), _inducing(second, 2)])
+
+
+Y2 = jnp.stack([Y, jnp.cos(2.0 * X[:, 0])], axis=-1)
+
+
+def test_bound_of_two_outputs_adds_their_fits():
+    deep = _two_outputs()
+
+    def one(p: int) -> DeepGP:
+        last = deep.layers[1]
+        guide = WhitenedGuide(
+            last.guide.mean[p : p + 1], last.guide.scale_tril[p : p + 1]
+        )
+        return DeepGP([deep.layers[0], InducingLayer(last.prior, guide)])
+
+    args = dict(num_samples=3, num_data=14)
+    both = deep_gp_elbo(deep, NOISE, X, Y2, jr.key(0), **args)
+    each = [deep_gp_elbo(one(p), NOISE, X, Y2[:, p], jr.key(0), **args) for p in (0, 1)]
+    # the hidden layer is in both of the single bounds
+    np.testing.assert_allclose(both, sum(each) + deep.layers[0].kl_divergence())
+    quadrature = deep_gp_elbo(
+        deep,
+        DistLikelihood(lambda f: dist.Normal(f, jnp.sqrt(0.1))),
+        X,
+        Y2,
+        jr.key(0),
+        integrator=GaussHermiteIntegrator(order=10),
+        **args,
+    )
+    np.testing.assert_allclose(quadrature, both)
+
+
+def test_log_predictive_multiplies_the_outputs_inside_of_the_mixture():
+    deep = _two_outputs()
+    noise = jr.normal(jr.key(1), (5, 7, 1))
+    mean, var = deep.propagate(X, noise)
+    density = jnp.exp(dist.Normal(mean, jnp.sqrt(var + 0.1)).log_prob(Y2))
+    by_hand = jnp.log(density.prod(-1).mean(0))
+    np.testing.assert_allclose(deep.log_predictive(X, Y2, noise, NOISE), by_hand)
+
+
+def test_readings_must_fit_the_outputs():
+    noise = jnp.zeros((2, 7, 1))
+    one, two = _two_layers(), _two_outputs()
+    flat = one.log_predictive(X, Y, noise, NOISE)
+    np.testing.assert_allclose(one.log_predictive(X, Y[:, None], noise, NOISE), flat)
+    # one noise level per reading, as a single output always took it
+    by_reading = GaussianLikelihood(jnp.full(7, 0.1))
+    np.testing.assert_allclose(one.log_predictive(X, Y, noise, by_reading), flat)
+    for deep, y in [(two, Y), (two, Y2.T), (one, Y2)]:
+        with pytest.raises(ValueError, match="needs shape"):
+            deep.log_predictive(X, y, noise, NOISE)
+
+
+def test_parallel_layers_put_their_outputs_side_by_side():
+    layer = _inducing(jr.key(11), 2)
+    split = ParallelLayer(
+        [
+            InducingLayer(
+                layer.prior,
+                WhitenedGuide(
+                    layer.guide.mean[p][None], layer.guide.scale_tril[p][None]
+                ),
+            )
+            for p in (0, 1)
+        ]
+    )
+    assert split.out_features == 2
+    np.testing.assert_allclose(split.kl_divergence(), layer.kl_divergence())
+    for ours, exact in zip(split(X), layer(X), strict=True):
+        np.testing.assert_allclose(ours, exact)
+    with pytest.raises(ValueError, match="at least one"):
+        ParallelLayer([])
+
+
+def test_parallel_layers_share_the_settings_of_a_shared_kernel():
+    kernel = RBF()
+    kernel.set_prior("lengthscale", dist.LogNormal(0.0, 1.0))
+    layer = InducingLayer.init(SparseGPPrior(kernel, Z=X), 1)
+    deep = DeepGP(
+        [
+            ParallelLayer([layer, layer]),
+            RandomFeatureLayer.init(jr.key(0), kl.RBF(), 2, 1, num_features=3),
+        ]
+    )
+    with handlers.seed(rng_seed=0), handlers.trace() as trace:
+        deep.propagate(X, jnp.zeros((1, 1, 2)))
+    assert [n for n, site in trace.items() if site["type"] == "sample"] == [
+        "RBF.lengthscale"
+    ]
+
+
+def test_a_network_can_be_a_layer():
+    network = eqx.nn.MLP(1, 2, 8, 1, key=jr.key(12))
+    front = FunctionLayer(jax.vmap(network), out_features=2)
+    deep = DeepGP([front, _features(jr.key(13), 2, 1)])
+    mean, var = front(X)
+    np.testing.assert_allclose(mean, jax.vmap(network)(X))
+    assert not jnp.any(var)
+    grads = eqx.filter_grad(lambda d: deep_gp_elbo(d, NOISE, X, Y, jr.key(0)))(deep)
+    weights = jax.tree.leaves(eqx.filter(grads.layers[0], eqx.is_array))
+    assert weights and all(jnp.all(jnp.isfinite(w)) and jnp.any(w) for w in weights)
+    with pytest.raises(ValueError, match="expected"):
+        FunctionLayer(lambda h: h, out_features=2)(X)
+
+
+def test_whole_maps_through_every_kind_of_layer():
+    linear = jnp.eye(1)
+    middle = ParallelLayer(
+        [_inducing(jr.key(14), linear=linear), _features(jr.key(15), 1, 1)]
+    )
+    deep = DeepGP(
+        [FunctionLayer(jnp.tanh, out_features=1), middle, _features(jr.key(16), 2, 1)]
+    )
+    maps = DeepPathwiseSampler(deep, n_features=16).sample_paths(jr.key(0), 3)
+    full = maps(X)
+    assert full.shape == (3, 7, 1)
+    np.testing.assert_allclose(maps(X[2:5]), full[:, 2:5], atol=1e-12)
+    # the paths differ, and the first layer is the same function for all
+    assert full.std(0).min() > 0
+    np.testing.assert_allclose(
+        maps.layers[0](jnp.stack([X, X])), jnp.tanh(jnp.stack([X, X]))
+    )
+
+
+def test_predictive_objective_against_its_neighbours():
+    deep = _two_layers()
+    args = dict(num_samples=6, num_data=14)
+    ours = deep_gp_predictive_objective(deep, NOISE, X, Y, jr.key(0), **args)
+    # Jensen: the logarithm of an average is at least the average of logarithms
+    assert ours > deep_gp_elbo(deep, NOISE, X, Y, jr.key(0), **args)
+    less = deep_gp_predictive_objective(deep, NOISE, X, Y, jr.key(0), beta=0.5, **args)
+    np.testing.assert_allclose(less - ours, 0.5 * deep.kl_divergence())
+    one = DeepGP([_inducing(jr.key(17))])
+    np.testing.assert_allclose(
+        deep_gp_predictive_objective(one, NOISE, X, Y, jr.key(0)),
+        deep_sigma_point_objective(
+            one, SigmaPoints(jnp.zeros((2, 0)), jnp.zeros(2)), NOISE, X, Y
+        ),
+    )
+
+
+@pytest.mark.parametrize("hidden", [(3,), (2, 2), (5,), ()])
+def test_from_data_passes_the_input_on(hidden):
+    # most of the variance is in two directions
+    data = jr.normal(jr.key(18), (60, 3)) * jnp.array([1.0, 0.8, 0.05])
+    kernels = [kl.RBF()] * (len(hidden) + 1)
+    deep = DeepGP.from_data(
+        data, kernels, hidden=hidden, num_inducing=10, key=jr.key(0), out_features=2
+    )
+    assert [layer.out_features for layer in deep.layers] == [*hidden, 2]
+    assert all(layer.prior.Z.shape[0] == 10 for layer in deep.layers)
+    h = data
+    for layer in deep.layers[:-1]:
+        mean, _ = layer(h)
+        np.testing.assert_allclose(mean, h @ layer.linear, atol=1e-12)
+        h = mean
+    if hidden:
+        # distances between the places survive, up to the direction left out
+        def distances(points):
+            return jnp.sqrt(((points[:, None] - points[None]) ** 2).sum(-1))
+
+        assert jnp.abs(distances(h) - distances(data)).max() < 0.35
+    y = data[:, :2]
+    value, grads = eqx.filter_value_and_grad(
+        lambda d: deep_gp_elbo(d, NOISE, data, y, jr.key(1))
+    )(deep)
+    assert jnp.isfinite(value)
+    assert all(jnp.all(jnp.isfinite(g)) for g in jax.tree.leaves(grads))
+
+
+def test_from_data_counts_the_kernels():
+    with pytest.raises(ValueError, match="1 hidden layers need 2 kernels, got 1"):
+        DeepGP.from_data(X, [RBF()], hidden=[1], num_inducing=3, key=jr.key(0))

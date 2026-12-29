@@ -61,12 +61,16 @@ import warnings
 
 from pyrox_gp._deep import (
     DeepGP,
+    DeepLayer,
     DeepPathwiseFunction,
     DeepPathwiseSampler,
+    FunctionLayer,
     InducingLayer,
+    ParallelLayer,
     RandomFeatureLayer,
     SigmaPoints,
     deep_gp_elbo,
+    deep_gp_predictive_objective,
     deep_sigma_point_objective,
 )
 from pyrox_gp._derivative import (
@@ -295,6 +299,7 @@ __all__ = [
     "DecoupledInducingFeatures",
     "DecoupledPathwiseSampler",
     "DeepGP",
+    "DeepLayer",
     "DeepPathwiseFunction",
     "DeepPathwiseSampler",
     "DeltaGuide",
@@ -303,6 +308,7 @@ __all__ = [
     "ExpectationPropagation",
     "FourierInducingFeatures",
     "FullRankGuide",
+    "FunctionLayer",
     "GPPrior",
     "GaussNewtonInference",
     "GaussianLikelihood",
@@ -331,6 +337,7 @@ __all__ = [
     "NaturalGuide",
     "OILMMGPPrior",
     "OILMMKernel",
+    "ParallelLayer",
     "PathwiseFunction",
     "PathwiseSampler",
     "Periodic",
@@ -360,6 +367,7 @@ __all__ = [
     "collapsed_lfr_log_prob",
     "decoder_posterior",
     "deep_gp_elbo",
+    "deep_gp_predictive_objective",
     "deep_sigma_point_objective",
     "derivative_mean",
     "derivative_noise",
