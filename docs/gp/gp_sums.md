@@ -560,6 +560,8 @@ error = s["noise"] ** 2 * K_fast @ V
 # the parts add up to the readings
 print(jnp.abs(trend + season + weather + error - Y).max())
 ```
+
+This code uses the two products. Without a full grid, `GPPrior(trend + season + weather, X).condition(y, noise)` does the same: `predict_component(X_star, 0)` reads the trend, and `predict_components(X_star, cov=True)` reads all the parts and what they trade with each other in the next step ([`ConditionedGP`](xref:api#pyrox_gp.ConditionedGP)).
 ::::
 
 (gp-sums-step-6)=

@@ -74,6 +74,8 @@ training inputs, integrate the per-point log-likelihood under
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 import einx
 import jax
 import jax.numpy as jnp
@@ -83,6 +85,7 @@ from gaussx_infer import (
     gaussian_kl,
     gaussian_log_prob,
     natural_to_mean_cov,
+    sparse_conditional,
     whitened_svgp_predict,
 )
 from gaussx_linalg import (
@@ -229,6 +232,31 @@ def _svgp_predict_with_solver(
     return mean, jnp.maximum(variance, 0.0)
 
 
+def _svgp_predict_joint(
+    K_xz: Float[Array, "N M"],
+    K_zz_op: lx.AbstractLinearOperator,
+    K_xx: Float[Array, "N N"],
+    u_mean: Float[Array, " M"],
+    u_cov: Float[Array, "M M"] | None,
+    solver: AbstractSolverStrategy | None,
+) -> tuple[Float[Array, " N"], Float[Array, "N N"]]:
+    r"""Joint predictive moments of an unwhitened guide.
+
+    With $B = K_{ZZ}^{-1} K_{ZX}$, the mean is $B^\top m$ and the covariance
+    $K_{XX} - K_{XZ} B + B^\top S B$, without the last term for a point mass
+    (``u_cov=None``).
+    """
+    B = solve_matrix(
+        K_zz_op, einx.id("n m -> m n", K_xz), solver=_resolve_solver(solver)
+    )
+    covariance = K_xx - einx.dot("i m, m j -> i j", K_xz, B)
+    if u_cov is not None:
+        covariance = covariance + einx.dot(
+            "m i, m j -> i j", B, einx.dot("m k, k j -> m j", u_cov, B)
+        )
+    return einx.dot("m n, m -> n", B, u_mean), symmetrize(covariance)
+
+
 class FullRankGuide(Guide):
     r"""Full-rank Gaussian variational posterior over inducing values ``u``.
 
@@ -327,6 +355,16 @@ class FullRankGuide(Guide):
         u_cov = einx.dot("i j, k j -> i k", self.scale_tril, self.scale_tril)
         return _svgp_predict_unwhitened(K_xz, K_zz_op, K_xx_diag, self.mean, u_cov)
 
+    def predict_joint(
+        self,
+        K_xz: Float[Array, "N M"],
+        K_zz_op: lx.AbstractLinearOperator,
+        K_xx: Float[Array, "N N"],
+    ) -> tuple[Float[Array, " N"], Float[Array, "N N"]]:
+        """Predictive mean and covariance between the points; see ``predict``."""
+        u_cov = einx.dot("i j, k j -> i k", self.scale_tril, self.scale_tril)
+        return _svgp_predict_joint(K_xz, K_zz_op, K_xx, self.mean, u_cov, self.solver)
+
 
 class MeanFieldGuide(Guide):
     r"""Diagonal Gaussian variational posterior over inducing values ``u``.
@@ -411,6 +449,16 @@ class MeanFieldGuide(Guide):
             )
         u_cov = jnp.diag(self.scale**2)
         return _svgp_predict_unwhitened(K_xz, K_zz_op, K_xx_diag, self.mean, u_cov)
+
+    def predict_joint(
+        self,
+        K_xz: Float[Array, "N M"],
+        K_zz_op: lx.AbstractLinearOperator,
+        K_xx: Float[Array, "N N"],
+    ) -> tuple[Float[Array, " N"], Float[Array, "N N"]]:
+        """Predictive mean and covariance between the points; see ``predict``."""
+        u_cov = jnp.diag(self.scale**2)
+        return _svgp_predict_joint(K_xz, K_zz_op, K_xx, self.mean, u_cov, self.solver)
 
 
 class WhitenedGuide(Guide):
@@ -519,6 +567,17 @@ class WhitenedGuide(Guide):
         """
         return whitened_svgp_predict(
             K_zz_op, K_xz, self.mean, self.scale_tril, K_xx_diag
+        )
+
+    def predict_joint(
+        self,
+        K_xz: Float[Array, "N M"],
+        K_zz_op: lx.AbstractLinearOperator,
+        K_xx: Float[Array, "N N"],
+    ) -> tuple[Float[Array, " N"], Float[Array, "N N"]]:
+        """Predictive mean and covariance between the points; see ``predict``."""
+        return sparse_conditional(
+            K_zz_op, K_xz, K_xx, self.mean, q_sqrt=self.scale_tril, white=True
         )
 
 
@@ -665,6 +724,16 @@ class NaturalGuide(Guide):
         """Predictive ``(mean, variance)`` at points with cross-cov ``K_xz``."""
         m, cov = self._moments()
         return _svgp_predict_unwhitened(K_xz, K_zz_op, K_xx_diag, m, cov)
+
+    def predict_joint(
+        self,
+        K_xz: Float[Array, "N M"],
+        K_zz_op: lx.AbstractLinearOperator,
+        K_xx: Float[Array, "N N"],
+    ) -> tuple[Float[Array, " N"], Float[Array, "N N"]]:
+        """Predictive mean and covariance between the points; see ``predict``."""
+        m, cov = self._moments()
+        return _svgp_predict_joint(K_xz, K_zz_op, K_xx, m, cov, None)
 
     def natural_update(
         self,
@@ -823,6 +892,15 @@ class DeltaGuide(Guide):
         zero_chol = jnp.zeros((m_size, m_size), dtype=self.loc.dtype)
         return whitened_svgp_predict(K_zz_op, K_xz, u_mean_white, zero_chol, K_xx_diag)
 
+    def predict_joint(
+        self,
+        K_xz: Float[Array, "N M"],
+        K_zz_op: lx.AbstractLinearOperator,
+        K_xx: Float[Array, "N N"],
+    ) -> tuple[Float[Array, " N"], Float[Array, "N N"]]:
+        """Predictive mean and covariance between the points; see ``predict``."""
+        return _svgp_predict_joint(K_xz, K_zz_op, K_xx, self.loc, None, self.solver)
+
 
 class DecoupledGuide(Guide):
     r"""Many inducing values for the mean, few of them for the covariance.
@@ -927,12 +1005,33 @@ class DecoupledGuide(Guide):
         K_xx_diag: Float[Array, " N"],
     ) -> tuple[Float[Array, " N"], Float[Array, " N"]]:
         """Predictive ``(mean, variance)``: ``base``'s, with the mean moved."""
+        K_cc, K_xc, shift = self._mean_shift(K_xz, K_zz_op)
+        mean, variance = self.base.predict(K_xc, K_cc, K_xx_diag)  # ty: ignore[unresolved-attribute]
+        return mean + shift, variance
+
+    def _mean_shift(
+        self, K_xz: Float[Array, "N M"], K_zz_op: lx.AbstractLinearOperator
+    ) -> tuple[lx.AbstractLinearOperator, Float[Array, "N C"], Float[Array, " N"]]:
+        """``K_cc``, ``K_xc`` and what the weights add to the mean."""
         K_cc, K_ce, _ = self._split(K_zz_op)
         num_cov = K_cc.in_size()
         K_xc, K_xe = K_xz[:, :num_cov], K_xz[:, num_cov:]
-        mean, variance = self.base.predict(K_xc, K_cc, K_xx_diag)  # ty: ignore[unresolved-attribute]
         # (K_xe − K_xc K_cc⁻¹ K_ce) a, with one solve
         shift = einx.dot("c e, e -> c", K_ce, self.weights)
         back = solve(K_cc, shift, solver=self.solver)
         moved = einx.dot("n e, e -> n", K_xe, self.weights)
-        return mean + moved - einx.dot("n c, c -> n", K_xc, back), variance
+        return K_cc, K_xc, moved - einx.dot("n c, c -> n", K_xc, back)
+
+    def predict_joint(
+        self,
+        K_xz: Float[Array, "N M"],
+        K_zz_op: lx.AbstractLinearOperator,
+        K_xx: Float[Array, "N N"],
+    ) -> tuple[Float[Array, " N"], Float[Array, "N N"]]:
+        """Predictive mean and covariance between the points; see ``predict``."""
+        base = self.base
+        if not hasattr(base, "predict_joint"):
+            raise NotImplementedError(f"{type(base).__name__} has no predict_joint.")
+        K_cc, K_xc, shift = self._mean_shift(K_xz, K_zz_op)
+        mean, covariance = cast(Any, base).predict_joint(K_xc, K_cc, K_xx)
+        return mean + shift, covariance

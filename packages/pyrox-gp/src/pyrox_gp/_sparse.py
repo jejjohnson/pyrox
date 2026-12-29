@@ -27,9 +27,11 @@ assembles the ELBO in their NumPyro model from
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
+import einx
 import equinox as eqx
+import jax
 import jax.numpy as jnp
 import lineax as lx
 from gaussx_infer import (
@@ -45,7 +47,8 @@ from pyrox_gauss import MultivariateNormal
 
 from pyrox_gp._inducing import InducingFeatures
 from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._kernel_operator import composite_call_context
+from pyrox_gp._kernel_operator import composite_call_context, weighted_cross
+from pyrox_gp._models import draw_joint, posterior_normal, sum_terms, term_positions
 from pyrox_gp._protocols import Guide, Kernel
 from pyrox_gp._solvers import compose_solver_fields
 
@@ -373,3 +376,182 @@ class ConditionedSparseGP(eqx.Module):
         K_zz_op, K_xz, K_xx_diag = self.prior.predictive_blocks(X_star)
         mean, var = self.guide.predict(K_xz, K_zz_op, K_xx_diag)  # ty: ignore[unresolved-attribute]
         return mean + self.prior.mean(X_star), var
+
+    def _guide_joint(
+        self,
+        K_xz: Float[Array, "N Z"],
+        K_zz_op: lx.AbstractLinearOperator,
+        K_xx: Float[Array, "N N"],
+    ) -> tuple[Float[Array, " N"], Float[Array, "N N"]]:
+        joint = getattr(self.guide, "predict_joint", None)
+        if joint is None:
+            raise NotImplementedError(
+                f"{type(self.guide).__name__} has no predict_joint(K_xz, K_zz_op, "
+                "K_xx), so only the variance at each point is known."
+            )
+        return joint(K_xz, K_zz_op, K_xx)
+
+    def predict_joint(self, X_star: Float[Array, "M D"]) -> MultivariateNormal:
+        r"""The joint posterior of ``f`` over the test points.
+
+        $$
+        \Sigma_* = K_{**} - K_{*Z} K_{ZZ}^{-1} K_{Z*}
+          + K_{*Z} K_{ZZ}^{-1} S_q K_{ZZ}^{-1} K_{Z*}
+        $$
+
+        with the prior's ``jitter`` on the diagonal. It holds $M^2$ numbers; see
+        `pyrox_gp.ConditionedGP.predict_joint`.
+
+        Args:
+            X_star: Test inputs, shape ``(M, D)``.
+
+        Returns:
+            A `pyrox_gauss.MultivariateNormal` over ``M`` values.
+
+        Raises:
+            NotImplementedError: For a guide without ``predict_joint``.
+        """
+        with composite_call_context(self.prior.kernel):
+            K_zz_op, K_xz, _ = self.prior.predictive_blocks(X_star)
+            K_star = self.prior.kernel(X_star, X_star)
+        mean, covariance = self._guide_joint(K_xz, K_zz_op, K_star)
+        jitter = resolve_jitter(self.prior.jitter, jnp.diagonal(K_star))
+        covariance = covariance.at[jnp.diag_indices_from(covariance)].add(jitter)
+        return posterior_normal(
+            mean + self.prior.mean(X_star), covariance, jnp.diagonal(K_star)
+        )
+
+    def predict_linear(
+        self, X_star: Float[Array, "M D"], weights: Float[Array, "J M"]
+    ) -> MultivariateNormal:
+        r"""The joint posterior of $J$ weighted sums over the test points.
+
+        That of `predict_joint` under the weights, without the ``(M, M)`` matrix;
+        see `pyrox_gp.ConditionedGP.predict_linear`.
+
+        Args:
+            X_star: Test inputs, shape ``(M, D)``.
+            weights: One row per sum, shape ``(J, M)``.
+
+        Returns:
+            A `pyrox_gauss.MultivariateNormal` over the ``J`` sums.
+
+        Raises:
+            NotImplementedError: For a guide without ``predict_joint``.
+        """
+        with composite_call_context(self.prior.kernel):
+            K_zz_op, K_xz, K_diag = self.prior.predictive_blocks(X_star)
+            # A K_**, (J, M)
+            half = weighted_cross(self.prior.kernel, weights, X_star, X_star)
+        jitter = resolve_jitter(self.prior.jitter, K_diag)
+        # A (K_** + jitter I) Aᵀ, (J, J)
+        prior_covariance = einx.dot("i m, j m -> i j", half + jitter * weights, weights)
+        mean, covariance = self._guide_joint(
+            einx.dot("j m, m z -> j z", weights, K_xz), K_zz_op, prior_covariance
+        )
+        return posterior_normal(
+            mean + weights @ self.prior.mean(X_star),
+            covariance,
+            jnp.diagonal(prior_covariance),
+        )
+
+    def sample(
+        self,
+        key: Array,
+        X_star: Float[Array, "M D"],
+        n_samples: int = 1,
+        *,
+        joint: bool = True,
+    ) -> Float[Array, "S M"]:
+        """Posterior draws of ``f`` at the test points, shape ``(S, M)``.
+
+        Args:
+            key: PRNG key.
+            X_star: Test inputs, shape ``(M, D)``.
+            n_samples: The number of draws ``S``.
+            joint: ``True`` (the default) draws from `predict_joint`; ``False``
+                draws every point on its own, which gives sums over the points
+                an error that is too small. For a large map see
+                `pyrox_gp.DecoupledPathwiseSampler`.
+        """
+        if joint:
+            return draw_joint(key, self.predict_joint(X_star), n_samples)
+        mean, var = self.predict(X_star)
+        eps = jax.random.normal(key, (n_samples, mean.shape[0]), dtype=mean.dtype)
+        return einx.multiply("m, s m -> s m", jnp.sqrt(var.clip(min=0.0)), eps) + mean
+
+    def _term_blocks(
+        self, X_star: Float[Array, "M D"], entry: str
+    ) -> tuple[lx.AbstractLinearOperator, Float[Array, "C M Z"], Float[Array, "C M"]]:
+        """``K_zz`` of the whole kernel, ``K^(c)_*Z`` and ``diag K^(c)_**`` per term."""
+        prior = self.prior
+        if prior.Z is None:
+            raise NotImplementedError(
+                f"{entry} needs inducing points (Z=...): the features of an "
+                "inducing= prior belong to the whole kernel, not to its terms."
+            )
+        with composite_call_context(prior.kernel):
+            terms = sum_terms(prior.kernel, entry)
+            K_zz_op, _, _ = prior.predictive_blocks(X_star)
+            K_xz = jnp.stack([term(X_star, prior.Z) for term in terms])
+            K_diag = jnp.stack([term.diag(X_star) for term in terms])
+        return K_zz_op, K_xz, K_diag
+
+    def predict_component(
+        self, X_star: Float[Array, "M D"], component: int | Sequence[int]
+    ) -> tuple[Float[Array, " M"], Float[Array, " M"]]:
+        """Posterior of one part of a sum of kernels, or of a few parts together.
+
+        See `pyrox_gp.ConditionedGP.predict_component`. The mean function belongs
+        to no part.
+
+        Args:
+            X_star: Test inputs, shape ``(M, D)``.
+            component: The position of the term in the sum, or several.
+
+        Returns:
+            The mean and the variance, each of shape ``(M,)``.
+
+        Raises:
+            ValueError: If the kernel is not a sum at its top level.
+            NotImplementedError: For a prior on inducing features.
+        """
+        K_zz_op, K_xz, K_diag = self._term_blocks(X_star, "predict_component")
+        chosen = jnp.asarray(term_positions(K_xz.shape[0], component))
+        return self.guide.predict(  # ty: ignore[unresolved-attribute]
+            K_xz[chosen].sum(axis=0), K_zz_op, K_diag[chosen].sum(axis=0)
+        )
+
+    def predict_components(
+        self, X_star: Float[Array, "M D"], *, cov: bool = False
+    ) -> tuple[Float[Array, "C M"], Float[Array, "C M"] | Float[Array, "C C M"]]:
+        """Posterior of every part of a sum of kernels.
+
+        See `pyrox_gp.ConditionedGP.predict_components`.
+
+        Args:
+            X_star: Test inputs, shape ``(M, D)``.
+            cov: ``True`` gives the covariance between the parts at each test
+                point, which needs a guide with ``predict_joint``.
+
+        Returns:
+            The means, shape ``(C, M)``, and the variances, shape ``(C, M)``, or
+            with ``cov=True`` the covariances, shape ``(C, C, M)``.
+
+        Raises:
+            ValueError: If the kernel is not a sum at its top level.
+            NotImplementedError: For a prior on inducing features, or, with
+                ``cov=True``, for a guide without ``predict_joint``.
+        """
+        K_zz_op, K_xz, K_diag = self._term_blocks(X_star, "predict_components")
+        if cov:
+            # one small joint per test point; K_zz is outside the vmap
+            return jax.vmap(
+                lambda cross, prior: self._guide_joint(cross, K_zz_op, jnp.diag(prior)),
+                in_axes=(1, 1),
+                out_axes=(1, 2),
+            )(K_xz, K_diag)
+        mean, var = self.guide.predict(  # ty: ignore[unresolved-attribute]
+            einx.id("c m z -> (c m) z", K_xz), K_zz_op, K_diag.reshape(-1)
+        )
+        return mean.reshape(K_diag.shape), var.reshape(K_diag.shape)

@@ -53,6 +53,29 @@ For a non-Gaussian likelihood, `gp_laplace_factor(name, prior, likelihood, y)` r
 
 The conditioned results (`ConditionedGP`, `ConditionedMultiOutputGP`, `ConditionedOILMMGP`) predict the latent function by default; `predict(X_star, include_noise=True)` adds the noise variance they were conditioned on, for a band on a new observation.
 
+### Averages, draws and parts
+
+The error of an average depends on how the errors at the test points move together, so it can't be computed from the variance at each point. Which method gives it depends on the question and on the number of test points $T$:
+
+| You want | Use | It holds |
+| --- | --- | --- |
+| the mean over a basin, or another sum, with its error | `posterior.predict_linear(X_star, weights)`, one row of weights per sum | $J (N + T)$ numbers for $J$ sums |
+| joint draws, or the whole covariance | `posterior.sample(key, X_star, n, joint=True)`, `posterior.predict_joint(X_star)` | $T^2$ numbers, 800 MB for 10,000 points in float64 |
+| joint draws over a large map | `PathwiseSampler(posterior)`, whose prior part is approximate | one number per point and draw |
+
+`sample` without `joint=` still draws every point on its own, with a `DeprecationWarning`: the next minor release draws jointly. `ConditionedSparseGP`, `ConditionedMultiOutputGP` and, for `sample`, `ConditionedOILMMGP` have the same methods.
+
+For a kernel that is a sum, `posterior.predict_component(X_star, 0)` gives the mean and variance of its first term (the trend in `trend + season`), and `posterior.predict_components(X_star, cov=True)` gives every term with the covariances between them. Two terms with similar length scales can't be told apart: each then has a large variance, and their sum a small one.
+
+### Missing, new and held-out readings
+
+- **Missing.** `mask=` on `condition`, `log_marginal`, `gp_factor` and their multi-output versions is `True` where a reading exists. The result is that of the observed readings alone, and the arrays keep their shape for `jit` and `vmap`. The missing values may be NaN. If shapes don't matter, drop the rows instead, which is faster.
+- **New.** `posterior.condition_on(X_new, y_new, noise_new)` adds readings to the Cholesky factor in $O(N^2 J)$. With `prior.condition(y, noise, capacity=n_max)` the arrays have their final size from the start, so it works inside `jit` and `lax.scan`. The hyperparameters stay as they were.
+- **Held out.** `posterior.loo(blocks)` predicts every block of readings, such as one satellite pass, from the other blocks, without fitting again. `gp_loo_factor` registers the score as an objective. Leave out what will be missing in use.
+- **Unequal.** `noise_var` can hold one variance per reading, also with `matrix_free=True`.
+
+### Other exact and nearly exact priors
+
 For readings on a grid with holes (satellite images under clouds, sensors that fail now and then), `KroneckerGPPrior(kernels, axes, mask, solver=...)` takes one kernel per axis and a mask. An iterative solver then multiplies with the small matrix of each axis and never writes out the covariance of the readings, and `condition(y, noise_var)` gives the exact posterior in every cell: `mean_on_grid()` and `sample_on_grid(key, n_samples)`.
 
 For many scattered readings in two or three dimensions, `VecchiaGPPrior(kernel, X, neighbors)` lets each reading depend on a few earlier ones only. It is a simpler model than `GPPrior`, whose score is a sum of small solves with no iterative solver. Order the readings with `gaussx_linalg.maximin_ordering` and find the neighbours with `gaussx_linalg.vecchia_neighbors` first; `condition(y, noise_var)` then gives `predict(X_star)` place by place and joint draws with `sample(key, X_star, n_samples)`.
@@ -110,6 +133,7 @@ Which of these to pick for a given size and kernel, with the errors and times me
 ::: pyrox_gp.Windows
 ::: pyrox_gp.LocalGP
 ::: pyrox_gp.gp_factor
+::: pyrox_gp.gp_loo_factor
 ::: pyrox_gp.gp_laplace_factor
 ::: pyrox_gp.gp_sample
 ::: pyrox_gp.matfree_solver

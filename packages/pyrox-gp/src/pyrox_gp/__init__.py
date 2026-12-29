@@ -153,6 +153,7 @@ from pyrox_gp._models import (
     GPPrior,
     GradientPosterior,
     gp_factor,
+    gp_loo_factor,
     gp_sample,
 )
 from pyrox_gp._multi_output import (
@@ -364,6 +365,7 @@ __all__ = [
     "funk_hecke_coefficients",
     "gp_factor",
     "gp_laplace_factor",
+    "gp_loo_factor",
     "gp_sample",
     "init_inducing",
     "latent_init",

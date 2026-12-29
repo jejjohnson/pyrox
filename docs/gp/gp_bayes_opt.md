@@ -267,7 +267,7 @@ How do we find the largest EI in four dimensions? It has many small hills, and b
 
 :::{dropdown} Code: the emulator, the rule and the loop
 
-pyrox has the GP. The rule is two lines. There is one trick: a run that we haven't done yet is a run with an enormous noise. Then all arrays keep their size, and JAX compiles only once.
+pyrox has the GP. The rule is two lines. There is one trick: all 40 runs have a place in the arrays from the start, and a mask says which ones we have done (`mask=`, `True` for a run that exists). Then all arrays keep their size, and JAX compiles only once.
 
 ```python
 def gp(s, X):
@@ -277,17 +277,17 @@ def gp(s, X):
 
 @jax.jit
 @jax.value_and_grad
-def loss(s, X, y, blank):
+def loss(s, X, y, done):
     prior, noise = gp(s, X)
     doubt = jnp.r_[(s[:4] + 0.7) / 0.7, s[4], s[5] + 5]  # priors of the settings, in units of their spread
-    return 0.5 * doubt @ doubt - prior.log_marginal(y, noise + blank)
+    return 0.5 * doubt @ doubt - prior.log_marginal(y, noise, mask=done)
 
 
-def emulator(X, y, blank=0.0):
-    blank = blank + np.zeros(len(y))
-    s = minimize(loss, [-0.7] * 4 + [0, -5], args=(X, y, blank), jac=True, method="L-BFGS-B").x
+def emulator(X, y, done=None):
+    done = np.ones(len(y), bool) if done is None else done
+    s = minimize(loss, [-0.7] * 4 + [0, -5], args=(X, y, done), jac=True, method="L-BFGS-B").x
     prior, noise = gp(jnp.asarray(s), jnp.asarray(X))
-    return prior.condition(jnp.asarray(y), noise + jnp.asarray(blank))
+    return prior.condition(jnp.asarray(y), noise, mask=jnp.asarray(done))
 
 
 @jax.jit
@@ -307,9 +307,8 @@ def search(worth, runs=40, first=8, seed=0):
     y[:first] = [missed(u) for u in X[:first]]
     for n in range(first, runs):
         shift, scale, best = y[:n].mean(), y[:n].std(), y[:n].min()
-        # a run that isn't there yet is one with an enormous noise: so all arrays keep their size, and JAX compiles once
-        there = np.arange(runs) < n
-        model = emulator(X, np.where(there, (y - shift) / scale, 0), np.where(there, 0, 1e8))
+        # the runs that aren't there yet are masked: so all arrays keep their size, and JAX compiles once
+        model = emulator(X, (y - shift) / scale, np.arange(runs) < n)
         near = [X[y[:n].argmin()] + w * rng.normal(size=(300, 4)) for w in (0.03, 0.1)]
         at = np.concatenate([rng.random((1000, 4)), *near]).clip(0, 1)
         X[n] = at[int(jnp.argmax(worth(model, at, (best - shift) / scale, jax.random.key(n))))]
