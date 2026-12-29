@@ -255,6 +255,7 @@ def test_matrix_free_exact_variance_never_forms_n_by_n() -> None:
 # --- EP's own evidence -----------------------------------------------------
 
 
+@pytest.mark.slow
 def test_ep_evidence_is_the_marginal_likelihood_for_gaussian_noise():
     """With Gaussian noise the sites are the readings, so EP is exact."""
     X = jnp.linspace(-2.0, 2.0, 9)[:, None]
@@ -271,6 +272,7 @@ def test_ep_evidence_is_the_marginal_likelihood_for_gaussian_noise():
     np.testing.assert_allclose(fit.log_marginal_approx, expected, rtol=1e-6)
 
 
+@pytest.mark.slow
 def test_ep_evidence_is_exact_for_one_reading():
     """One reading: the cavity is the prior, so the evidence is one integral."""
     prior = GPPrior(kernel=RBF(init_variance=4.0), X=jnp.zeros((1, 1)), jitter=0.0)
@@ -288,6 +290,7 @@ def test_ep_evidence_is_exact_for_one_reading():
     np.testing.assert_array_equal(fits["ep"].q_mean, fits["laplace"].q_mean)
 
 
+@pytest.mark.slow
 def test_ep_evidence_is_closer_to_a_brute_force_integral():
     """Two correlated labels, against a fine grid over both latents."""
     X = jnp.array([[0.0], [0.6]])

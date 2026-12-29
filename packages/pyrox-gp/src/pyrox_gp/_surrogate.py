@@ -185,6 +185,10 @@ def surrogate_fit(
         y = jnp.asarray(y)
         dtype = jnp.result_type(X, y, jnp.float32)
 
+        # The costs are standardised, so a fixed number has a meaning. The default
+        # grows with the fitted variance and blurs a flat minimum; float32 needs it.
+        jitter = 1e-6 if jnp.finfo(dtype).bits >= 64 else None
+
         # --- scale X to the unit box, standardise y ---
         x_offset = einx.min("[n] d", X)
         x_range = einx.max("[n] d", X) - x_offset
@@ -221,7 +225,9 @@ def surrogate_fit(
             del args
             params, noise = constrained(u)
             with numpyro.handlers.substitute(data=params):
-                log_marginal = GPPrior(kernel, Z).log_marginal(y_tilde, noise)
+                log_marginal = GPPrior(kernel, Z, jitter=jitter).log_marginal(
+                    y_tilde, noise
+                )
             return -log_marginal / n_runs
 
         # --- restart from lengthscales spread over the box ---
@@ -253,7 +259,7 @@ def surrogate_fit(
         params, noise = constrained(best)
         with numpyro.handlers.substitute(data=params):
             fitted_kernel = freeze(kernel)
-        gp = GPPrior(fitted_kernel, Z).condition(y_tilde, noise)
+        gp = GPPrior(fitted_kernel, Z, jitter=jitter).condition(y_tilde, noise)
         return SurrogateGP(
             gp=gp,
             params=params,
