@@ -26,6 +26,7 @@ private `_*.py` modules, grouped by concept in `docs/capabilities.md`):
 | Non-Gaussian inference | `_inference_nongauss.py` | `LaplaceInference` |
 | Sparse / inducing | `_sparse.py`, `_inducing.py`, `_inducing_waves.py`, `_inducing_init.py`, `_preconditioned.py` | `FourierInducingFeatures` |
 | Multi-output | `_multi_output.py`, `_multi_output_models.py` | `ICMKernel`, `MultiOutputGPPrior` |
+| Warped readings | `_warped_gp.py` (a flowjax bijection in front of any prior with `log_marginal` and `condition`; the pull-back is `warp_to_base`) | `WarpedGPPrior` |
 | Latent factor | `_latent_factor.py`, `_latent_factor_models.py`, `_latent_init.py` | — |
 | Pathwise | `_pathwise.py` | `PathwiseSampler` |
 | Uncertain inputs | `_uncertain.py` (moved from gaussx; the Ψ statistics from `integrix.expect.kernel_expectations`) | `uncertain_gp_predict` |
