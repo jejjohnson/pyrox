@@ -17,6 +17,7 @@ x64 (the observed gap is ~1e-15).
 
 from __future__ import annotations
 
+import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -86,11 +87,10 @@ def test_mask_none_is_the_unmasked_filter_bit_for_bit() -> None:
     """
     times, y = _series()
     prior = _prior(times)
-    F, _L, H, _Qc, _P = prior.sde_kernel.sde_params()
+    H = prior.sde_kernel.measurement_row()
     A_seq, Q_seq = prior.sde_kernel.discretise_sequence(_build_dt_full(times))
     R_seq = jnp.broadcast_to(prior._R(NOISE), times.shape)
     reference = _kalman_filter(
-        F,
         H,
         prior.initial_covariance(),
         A_seq,
@@ -124,7 +124,7 @@ def test_mask_none_is_the_unmasked_filter_bit_for_bit() -> None:
             GaussNewtonMarkovInference(max_iter=5), id="gauss-newton", marks=SLOW
         ),
         pytest.param(PosteriorLinearizationMarkov(max_iter=5), id="pl", marks=SLOW),
-        pytest.param(ExpectationPropagationMarkov(max_iter=5), id="ep"),
+        pytest.param(ExpectationPropagationMarkov(max_iter=5), id="ep", marks=SLOW),
     ],
 )
 def test_mask_none_and_all_true_match_the_unmasked_strategy(strategy) -> None:
@@ -147,6 +147,22 @@ def test_mask_none_and_all_true_match_the_unmasked_strategy(strategy) -> None:
         assert jnp.array_equal(cond.n_iter, unmasked.n_iter)
         for a, b in zip(cond.predict(t_star), unmasked.predict(t_star), strict=True):
             assert jnp.array_equal(a, b)
+
+
+def test_an_all_true_mask_changes_nothing_under_jit() -> None:
+    """The quick form of the test above, which compares bit for bit without jit."""
+    times, y = _series()
+    prior, yb = _prior(times), (y > 0).astype(jnp.float64)
+    strategy = ExpectationPropagationMarkov(max_iter=5)
+
+    @eqx.filter_jit
+    def fit(mask):
+        cond = strategy.fit(prior, BernoulliLikelihood(), yb, mask=mask)
+        return cond.site_nat1, cond.site_nat2, cond.log_marginal_approx
+
+    # Two compiled programs: equal up to round-off
+    for a, b in zip(fit(jnp.ones(N, dtype=bool)), fit(None), strict=True):
+        assert jnp.allclose(a, b, rtol=1e-10, atol=1e-10)
 
 
 def test_mask_none_matches_the_unmasked_sparse_elbo() -> None:
