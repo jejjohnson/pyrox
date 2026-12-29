@@ -276,7 +276,7 @@ def test_matrix_free_operator_is_a_noise_sum():
     assert isinstance(K_op, KernelOperator)
     # the scalar of K_op + s I, not a vector: the Gaussian-noise path
     assert jnp.ndim(diagonal) == 0
-    np.testing.assert_allclose(diagonal, 0.04 + noisy.jitter)
+    np.testing.assert_allclose(diagonal, 0.04 + 1e-6)
     np.testing.assert_allclose(lx.diagonal(K_op), jnp.diag(K_op.as_matrix()))
     assert _split_system(dense._noisy_operator(0.04)) is None
     np.testing.assert_allclose(

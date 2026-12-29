@@ -9,6 +9,7 @@ values keep their sites separate so stacked kernels compose cleanly.
 
 from __future__ import annotations
 
+import jax
 import jax.numpy as jnp
 import kernellib as kl
 import numpyro.distributions as dist
@@ -19,12 +20,16 @@ from pyrox_gp import (
     RBF,
     Constant,
     Cosine,
+    GPPrior,
     Kernel,
     Linear,
     Matern,
     Periodic,
+    Periodised,
     Polynomial,
     RationalQuadratic,
+    VecchiaGPPrior,
+    VIFGPPrior,
     White,
 )
 
@@ -43,6 +48,7 @@ X = jnp.array([[0.0], [0.5], [1.0], [1.5]])
         Matern(nu=1.5),
         Matern(nu=2.5),
         Periodic(),
+        Periodised(),
         Linear(),
         RationalQuadratic(),
         Polynomial(degree=2),
@@ -142,6 +148,7 @@ def test_constant_matches_primitive():
         RBF(),
         Matern(),
         Periodic(),
+        Periodised(),
         Linear(),
         RationalQuadratic(),
         Polynomial(),
@@ -403,3 +410,74 @@ def test_funk_hecke_rejects_ard_kernels():
     iso = RBF(pyrox_name="RBF_iso_zonal")
     with iso._get_context():
         assert kl.funk_hecke_coefficients(freeze(iso), l_max=3).shape == (4,)
+
+
+# --- Periodic kernels and the number of columns ---------------------------
+
+
+@pytest.mark.parametrize("jit", [False, True])
+@pytest.mark.parametrize("cls", [Periodic, Cosine])
+def test_wave_of_the_distance_refuses_two_columns(cls, jit):
+    # the kernel matrix has negative eigenvalues there (pyrox#773)
+    gram = jax.jit(cls()) if jit else cls()
+    with pytest.raises(ValueError, match="one input column only"):
+        gram(jnp.ones((4, 2)), jnp.ones((3, 2)))
+
+
+@pytest.mark.parametrize("cls", [Periodic, Cosine])
+@pytest.mark.parametrize("model", ["matrix_free", "vecchia", "vif"])
+def test_models_on_the_frozen_kernel_refuse_two_columns(model, cls):
+    X = jax.random.uniform(jax.random.PRNGKey(0), (6, 2))
+    neighbors = jnp.array([[-1], [0], [1], [2], [3], [4]])
+    prior = {
+        "matrix_free": lambda: GPPrior(cls(), X, matrix_free=True),
+        "vecchia": lambda: VecchiaGPPrior(cls(), X, neighbors),
+        "vif": lambda: VIFGPPrior(cls(), X, X[:2], neighbors),
+    }[model]()
+    with pytest.raises(ValueError, match="one input column only"):
+        prior.log_marginal(jnp.ones(6), jnp.asarray(0.1))
+
+
+@pytest.mark.parametrize("num_columns", [1, 2, 3])
+def test_periodised_is_a_covariance_with_a_period_per_column(num_columns):
+    periods = (1.0, 0.7, 2.5)[:num_columns]
+    lengthscales = (0.8, 1.5, 0.6)[:num_columns]
+    kernel = Periodised(
+        init_variance=1.7,
+        init_lengthscale=lengthscales,
+        init_period=periods,
+        input_dim=num_columns,
+    )
+    X = 3.0 * jax.random.uniform(jax.random.PRNGKey(0), (40, num_columns))
+    K = kernel(X, X)
+    assert jnp.linalg.eigvalsh(K).min() > -1e-10 * K.shape[0]
+    # the product of one-dimensional periodic kernels
+    product = 1.7 * jnp.prod(
+        jnp.stack(
+            [
+                Periodic(init_lengthscale=ell, init_period=period)(X[:, [d]], X[:, [d]])
+                for d, (ell, period) in enumerate(
+                    zip(lengthscales, periods, strict=True)
+                )
+            ]
+        ),
+        axis=0,
+    )
+    assert jnp.allclose(K, product)
+    for d, period in enumerate(periods):
+        assert jnp.allclose(kernel(X, X.at[:, d].add(period)), K)
+
+
+def test_periodised_takes_a_prior_on_each_parameter():
+    kernel = Periodised(pyrox_name="cycle", input_dim=2)
+    for name in ("variance", "lengthscale", "period"):
+        prior = dist.LogNormal(0.0, 1.0)
+        shape = () if name == "variance" else (2,)
+        kernel.set_prior(name, prior.expand(shape).to_event(len(shape)))
+    with handlers.trace() as tr, handlers.seed(rng_seed=0):
+        kernel(jnp.ones((3, 2)), jnp.zeros((4, 2)))
+    assert {n: s["value"].shape for n, s in tr.items() if s["type"] == "sample"} == {
+        "cycle.variance": (),
+        "cycle.lengthscale": (2,),
+        "cycle.period": (2,),
+    }

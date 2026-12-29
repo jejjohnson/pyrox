@@ -76,7 +76,8 @@ from jaxtyping import Array, Bool, Float, Int, PyTree
 from pyrox._core import call_context
 from pyrox.likelihoods import AbstractObservation
 
-from pyrox_gp._inference import _per_site_expectation
+from pyrox_gp._inference import _check_scalar_latent, _per_site_expectation
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import try_freeze_kernel
 from pyrox_gp._likelihoods import _site_log_prob
 from pyrox_gp._protocols import Kernel, Likelihood
@@ -393,18 +394,6 @@ class ConditionedNonGaussGP(eqx.Module):
 # --- helpers -------------------------------------------------------------
 
 
-def _check_scalar_latent(lik: Likelihood) -> None:
-    latent_dim = getattr(lik, "latent_dim", 1)
-    if latent_dim != 1:
-        msg = (
-            f"{type(lik).__name__} declares latent_dim={latent_dim}; the "
-            "scalar-latent advanced inference strategies (Laplace, GN, EP, "
-            "PL, QN) do not yet support multi-latent likelihoods. Use SVGP "
-            "or wait for the multi-latent inference follow-up."
-        )
-        raise ValueError(msg)
-
-
 _MATRIX_FREE_EPIC = "https://github.com/jejjohnson/pyrox/issues/353"
 
 
@@ -431,7 +420,9 @@ def _reject_matrix_free(prior: GPPrior) -> None:
 def _prior_K(prior: GPPrior) -> Float[Array, "N N"]:
     with call_context(prior.kernel):
         K = prior.kernel(prior.X, prior.X)
-    return K.at[jnp.diag_indices_from(K)].add(prior.jitter)
+    return K.at[jnp.diag_indices_from(K)].add(
+        resolve_jitter(prior.jitter, jnp.diagonal(K))
+    )
 
 
 def _one_site(site: PyTree) -> PyTree:

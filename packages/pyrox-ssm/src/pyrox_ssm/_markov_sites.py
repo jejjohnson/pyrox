@@ -19,9 +19,10 @@ model (`pyrox.likelihoods.AbstractObservation`, such as pyrox-gp's
 builds; the core `pyrox.likelihoods.DistLikelihood` through the per-site log
 density its `build` returns; any other `pyrox.likelihoods.Likelihood`
 through its ``log_prob`` on one point.
-`_check_scalar_latent` and `_require_gauss_hermite` are copies of the checks
-in `pyrox_gp._inference_nongauss`, and `_pushforward_moments` a copy of the
-one in `pyrox_gp._warped` (no gaussx function computes it yet).
+`_check_scalar_latent` is a copy of the check in `pyrox_gp._inference`,
+`_require_gauss_hermite` of the one in `pyrox_gp._inference_nongauss`, and
+`_pushforward_moments` of the one in `pyrox_gp._warped` (no gaussx function computes
+it yet).
 """
 
 from __future__ import annotations
@@ -49,10 +50,10 @@ def _check_scalar_latent(lik: Likelihood) -> None:
     latent_dim = getattr(lik, "latent_dim", 1)
     if latent_dim != 1:
         msg = (
-            f"{type(lik).__name__} declares latent_dim={latent_dim}; the "
-            "scalar-latent advanced inference strategies (Laplace, GN, EP, "
-            "PL, QN) do not yet support multi-latent likelihoods. Use SVGP "
-            "or wait for the multi-latent inference follow-up."
+            f"{type(lik).__name__} reads {latent_dim} latent functions per "
+            "reading (latent_dim), but this posterior is over one. No inference "
+            "routine takes a multi-latent likelihood yet; see "
+            "https://github.com/jejjohnson/pyrox/issues/48."
         )
         raise ValueError(msg)
 

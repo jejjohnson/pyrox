@@ -97,6 +97,7 @@ from jaxtyping import Array, Float
 from numpyro import distributions as dist
 from pyrox._core import call_contexts
 
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._latent_factor import (
     collapsed_lfr_log_prob,
     decoder_posterior,
@@ -188,14 +189,16 @@ class LatentFactorGPPrior(eqx.Module):
         latent_noise: Model nugget added to each latent GP covariance. A
             modelling choice that controls how tightly the latent GP
             interpolates the MAP factors — distinct from ``jitter``.
-        jitter: Numerical diagonal regularization for Cholesky stability.
+        jitter: Numerical diagonal regularization for Cholesky stability. ``None``,
+            the default, is $10^{-6}$ in float64 and $10^{-4}$ in float32, times the
+            mean diagonal of the kernel matrix.
     """
 
     kernels: tuple[Kernel, ...]
     X: Float[Array, "N D"]
     warp: AbstractBijection | None = None
     latent_noise: float = 1e-3
-    jitter: float = 1e-6
+    jitter: float | None = None
 
     def __check_init__(self) -> None:
         if not self.kernels:
@@ -227,12 +230,15 @@ class LatentFactorGPPrior(eqx.Module):
         n = self.X.shape[0]
         eye = jnp.eye(n, dtype=self.X.dtype)
         with call_contexts(self.kernels):
-            covs = jnp.stack(
-                [
-                    k(self.X, self.X) + (self.latent_noise + self.jitter) * eye
-                    for k in self.kernels
-                ]
-            )
+            grams = [k(self.X, self.X) for k in self.kernels]
+        covs = jnp.stack(
+            [
+                gram
+                + (self.latent_noise + resolve_jitter(self.jitter, jnp.diagonal(gram)))
+                * eye
+                for gram in grams
+            ]
+        )
         return jnp.linalg.cholesky(covs)
 
     def condition(

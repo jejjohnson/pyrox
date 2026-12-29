@@ -56,6 +56,7 @@ from jaxtyping import Array, Float, Int, PRNGKeyArray
 from pyrox._core import call_context, freeze
 
 from pyrox_gp._basis._spectral_density import _isotropic_spectral_density
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._kernels import RBF, Matern
 from pyrox_gp._protocols import Kernel
@@ -405,7 +406,9 @@ class SlepianInducingFeatures(eqx.Module):
         )
         return a[jnp.asarray(harmonic_degrees(self.l_max))]
 
-    def K_uu(self, kernel: Kernel, *, jitter: float = 1e-6) -> lx.MatrixLinearOperator:
+    def K_uu(
+        self, kernel: Kernel, *, jitter: float | None = None
+    ) -> lx.MatrixLinearOperator:
         """Dense Slepian inducing covariance with diagonal jitter."""
         a_per_feature = self._per_feature_coeffs(kernel)
         # Scale each feature row by its Funk-Hecke coefficient, then form the
@@ -414,7 +417,7 @@ class SlepianInducingFeatures(eqx.Module):
             "f m, f -> f m", self.basis.coeffs, a_per_feature
         )
         K = einx.dot("f i, f j -> i j", self.basis.coeffs, weighted_coeffs)
-        K = K.at[jnp.diag_indices_from(K)].add(jitter)
+        K = K.at[jnp.diag_indices_from(K)].add(resolve_jitter(jitter, jnp.diagonal(K)))
         return lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag)
 
     def k_ux(
@@ -674,7 +677,9 @@ class ProjectedInducingFeatures(eqx.Module):
     def num_features(self) -> int:
         return self.nodes.shape[0]
 
-    def K_uu(self, kernel: Kernel, *, jitter: float = 1e-6) -> lx.MatrixLinearOperator:
+    def K_uu(
+        self, kernel: Kernel, *, jitter: float | None = None
+    ) -> lx.MatrixLinearOperator:
         """Covariance between the weighted sums, dense, with diagonal jitter."""
         with composite_call_context(kernel):
             plain = freeze_kernel(kernel)
@@ -688,7 +693,7 @@ class ProjectedInducingFeatures(eqx.Module):
         K, _ = jax.lax.scan(add, self._empty(self.nodes[:, 0], plain), by_node)
         # symmetric up to rounding
         K = 0.5 * (K + K.T)
-        K = K.at[jnp.diag_indices_from(K)].add(jitter)
+        K = K.at[jnp.diag_indices_from(K)].add(resolve_jitter(jitter, jnp.diagonal(K)))
         return lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag)
 
     def k_ux(self, x: Float[Array, "N D"], kernel: Kernel) -> Float[Array, "N M"]:

@@ -153,6 +153,7 @@ ALLOWED_SHARED_NAMES: dict[str, str] = {
             "Linear",
             "Matern",
             "Periodic",
+            "Periodised",
             "Polynomial",
             "RBF",
             "RationalQuadratic",

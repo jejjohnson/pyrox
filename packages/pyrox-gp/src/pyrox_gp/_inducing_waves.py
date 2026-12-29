@@ -250,13 +250,17 @@ class KroneckerInducingFeatures(eqx.Module):
         )
 
     def K_uu(
-        self, kernel: Kernel, *, jitter: float = 1e-6
+        self, kernel: Kernel, *, jitter: float | None = None
     ) -> lx.AbstractLinearOperator:
-        """Kronecker product of the two covariances, each with its own jitter."""
+        """Kronecker product of the two covariances, each with its own jitter.
+
+        With ``None`` each factor adds its own default.
+        """
+        added = {} if jitter is None else {"jitter": jitter}
         k_s, k_t = self._factors(kernel)
         with composite_call_context(kernel):
-            K_s = self.space.K_uu(k_s, jitter=jitter)
-            K_t = self.time.K_uu(k_t, jitter=jitter)
+            K_s = self.space.K_uu(k_s, **added)
+            K_t = self.time.K_uu(k_t, **added)
         if isinstance(K_s, lx.DiagonalLinearOperator) and isinstance(
             K_t, lx.DiagonalLinearOperator
         ):

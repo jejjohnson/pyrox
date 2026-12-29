@@ -259,7 +259,9 @@ def test_ep_evidence_is_the_marginal_likelihood_for_gaussian_noise():
     """With Gaussian noise the sites are the readings, so EP is exact."""
     X = jnp.linspace(-2.0, 2.0, 9)[:, None]
     y = jnp.sin(X[:, 0]) + 0.3
-    prior = GPPrior(kernel=RBF(init_lengthscale=0.8, init_variance=1.3), X=X)
+    prior = GPPrior(
+        kernel=RBF(init_lengthscale=0.8, init_variance=1.3), X=X, jitter=1e-6
+    )
     fit = ExpectationPropagation(evidence="ep", max_iter=100).fit(
         prior, GaussianLikelihood(noise_var=0.2), y
     )
@@ -289,7 +291,7 @@ def test_ep_evidence_is_exact_for_one_reading():
 def test_ep_evidence_is_closer_to_a_brute_force_integral():
     """Two correlated labels, against a fine grid over both latents."""
     X = jnp.array([[0.0], [0.6]])
-    prior = GPPrior(kernel=RBF(init_variance=9.0), X=X)
+    prior = GPPrior(kernel=RBF(init_variance=9.0), X=X, jitter=1e-6)
     y = jnp.array([1.0, 0.0])
     grid = jnp.linspace(-25.0, 25.0, 1001)
     f = jnp.stack(jnp.meshgrid(grid, grid, indexing="ij"), -1).reshape(-1, 2)

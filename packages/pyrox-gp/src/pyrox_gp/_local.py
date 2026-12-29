@@ -46,6 +46,7 @@ from jax.flatten_util import ravel_pytree
 from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 
 from pyrox_gp._guides import _resolve_solver
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._protocols import Kernel
 
@@ -247,7 +248,9 @@ class LocalGP(eqx.Module):
         solver: Any ``gaussx_linalg.AbstractSolverStrategy`` for the windows'
             systems. ``None`` is `gaussx_linalg.DenseSolver`.
         stacked: Whether ``kernel`` holds one set of parameters per window.
-        jitter: Diagonal regularisation, added to the noise.
+        jitter: Diagonal regularisation, added to the noise. ``None``,
+            the default, is $10^{-6}$ in float64 and $10^{-4}$ in float32, times the
+            mean diagonal of the kernel matrix.
 
     Examples:
         >>> import jax.numpy as jnp
@@ -277,7 +280,7 @@ class LocalGP(eqx.Module):
     loc: Float[Array, " J"] | Float[Array, ""] | float = 0.0
     solver: AbstractSolverStrategy | None = None
     stacked: bool = eqx.field(static=True, default=False)
-    jitter: float = 1e-6
+    jitter: float | None = None
 
     def _settings(self) -> tuple[Any, Any, Float[Array, " J"], Float[Array, " J"]]:
         """The kernel's arrays per window, its static part, the noise and mean."""
@@ -305,7 +308,9 @@ class LocalGP(eqx.Module):
         """A_jj, where an empty seat is a row of the identity."""
         X = self.X[rows]
         identity = jnp.eye(X.shape[0], dtype=X.dtype)
-        covariance = kernel(X, X) + (noise + self.jitter) * identity
+        gram = kernel(X, X)
+        jitter = resolve_jitter(self.jitter, jnp.diagonal(gram))
+        covariance = gram + (noise + jitter) * identity
         return masked_obs_covariance(
             lx.MatrixLinearOperator(covariance, lx.positive_semidefinite_tag), known
         )

@@ -29,9 +29,9 @@ def _kernels():
     ]
 
 
-def _prior(**fields):
+def _prior(jitter=1e-6, **fields):
     return KroneckerGPPrior(
-        kernels=_kernels(), axes=[DAYS, PLACES], mask=SEEN, **fields
+        kernels=_kernels(), axes=[DAYS, PLACES], mask=SEEN, jitter=jitter, **fields
     )
 
 

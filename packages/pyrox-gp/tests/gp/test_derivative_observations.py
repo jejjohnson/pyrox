@@ -151,7 +151,7 @@ def test_factor_with_noise_per_row_matches_a_dense_density():
     kernel = DerivativeIndexed(RBF(init_lengthscale=0.3))
     noise_var = derivative_noise(rows, 0.01, 0.2)
     mean_fn = derivative_mean(lambda X: 0.5 + X[:, 0])
-    prior = GPPrior(kernel, rows, mean_fn=mean_fn)
+    prior = GPPrior(kernel, rows, mean_fn=mean_fn, jitter=1e-6)
     with handlers.trace() as trace:
         gp_factor("y", prior, y, noise_var)
     K = kernel(rows, rows) + jnp.diag(noise_var + prior.jitter)
