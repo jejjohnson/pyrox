@@ -318,7 +318,7 @@ After fitting a guide over the inducing values (`svgp_factor`, `svgp_elbo` or `C
 
 ## Deep GPs
 
-A `DeepGP` is a stack of layers, each a vector of GPs that share a kernel. A layer is written with inducing inputs (`InducingLayer`) or with random Fourier features (`RandomFeatureLayer`), and the two can be mixed. `DeepGP.propagate` sends points through the inner layers on given standard normal numbers. With fresh numbers for each point these are samples, and `deep_gp_elbo` is a random, unbiased estimate of the bound of [Salimbeni & Deisenroth (2017)](https://arxiv.org/abs/1705.08933). With a few `SigmaPoints` shared by all points the prediction is a finite mixture, and `deep_sigma_point_objective` fits it by maximum likelihood as in [Jankowiak et al. (2020)](https://arxiv.org/abs/2002.09112). This is a model of its own and not a better approximation of the deep GP. `pyrox_nn.DeepVSSGP` is the version of the random-feature stack whose weights and frequencies are NumPyro sample sites.
+A `DeepGP` is a stack of layers, each a vector of GPs that share a kernel. A layer is written with inducing inputs (`InducingLayer`) or with random Fourier features (`RandomFeatureLayer`), and the two can be mixed. `ParallelLayer` puts layers side by side, for a kernel per output, and `FunctionLayer` holds a map without error bars, such as a change of coordinates or a network. Any module with the members of `DeepLayer` will do. `DeepGP.propagate` sends points through the inner layers on given standard normal numbers. With fresh numbers for each point these are samples, and `deep_gp_elbo` is a random, unbiased estimate of the bound of [Salimbeni & Deisenroth (2017)](https://arxiv.org/abs/1705.08933). With a few `SigmaPoints` shared by all points the prediction is a finite mixture, and `deep_sigma_point_objective` fits it by maximum likelihood as in [Jankowiak et al. (2020)](https://arxiv.org/abs/2002.09112). This is a model of its own and not a better approximation of the deep GP. `deep_gp_predictive_objective` puts the logarithm outside of the average over random samples instead, which lets the ways through the stack disagree, as they must on either side of a front. `pyrox_nn.DeepVSSGP` is the version of the random-feature stack whose weights and frequencies are NumPyro sample sites.
 
 To fit a stack as one pytree, give it kernels from kernellib: a `Parameterized` kernel such as `pyrox_gp.RBF` loses its registry when `jax.grad` rebuilds it. Positive settings (lengths, variances) need a transform of your own, for example a function that builds the stack from logarithms.
 
@@ -329,6 +329,8 @@ deep  = DeepGP([inner, InducingLayer.init(prior, out_features=1)])
 
 loss = lambda deep, key: -deep_gp_elbo(deep, GaussianLikelihood(0.01), X, y, key)
 ```
+
+`DeepGP.from_data(X, kernels, hidden=[2], num_inducing=100, key=key)` builds such a stack with start values that keep the input. The last layer can have several outputs, with readings of shape `(N, P)`: the outputs share the hidden layers and the noise level.
 
 The random numbers of `propagate` belong to points, so its samples can't be averaged over a map. `DeepPathwiseSampler` draws one function per layer and composes them, by the decoupled rule of [Wilson et al. (2020)](https://arxiv.org/abs/2002.09309). Each draw is a map, and the spread of a sum over it is the error bar of that sum.
 
@@ -341,10 +343,14 @@ area = einx.dot("s n, n -> s", ice, cell_area)   # one total per draw
 ::: pyrox_gp.DeepGP
 ::: pyrox_gp.InducingLayer
 ::: pyrox_gp.RandomFeatureLayer
+::: pyrox_gp.ParallelLayer
+::: pyrox_gp.FunctionLayer
+::: pyrox_gp.DeepLayer
 ::: pyrox_gp.SigmaPoints
 ::: pyrox_gp.DeepPathwiseSampler
 ::: pyrox_gp.DeepPathwiseFunction
 ::: pyrox_gp.deep_gp_elbo
+::: pyrox_gp.deep_gp_predictive_objective
 ::: pyrox_gp.deep_sigma_point_objective
 
 ## Variational guides

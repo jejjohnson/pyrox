@@ -58,7 +58,7 @@ L1    sentence                Extremes and events (103)   ★ core path (32)   �
                               I · The whole path (2)
 L1    sentence                └── 1 One extreme, start to finish
 L1  ✓ sentence     model          ├── ★ 1.1 Seville's hottest day: maxima, GEV, return level  [Seville]
-L2  ○ noun                        └── ★ 1.2 Why the mean and the normal fail in the tail  [Valencia]
+L2  ✓ noun                        └── ★ 1.2 Why the mean and the normal fail in the tail  [Valencia]
 
                               II · Getting the extremes out (7)
 L2    verb                    ├── 2 Block maxima
@@ -294,7 +294,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1.1 ★ | Seville's hottest day: maxima, GEV, return level | sentence | `GeneralizedExtremeValueDistribution` (model) | Seville | annual maxima, a GEV fit, a 100-year return level | exists, [Seville's hottest day](#xev-hottest-day) |
-| 1.2 ★ | Why the mean and the normal fail in the tail | noun | — | Valencia | tails, the normal distribution, extrapolation | new |
+| 1.2 ★ | Why the mean and the normal fail in the tail | noun | — | Valencia | tails, the normal distribution, extrapolation | exists, [the mean, the normal and the tail](#xev-normal-tail) |
 
 (xev-part-2)=
 ## Part II · Getting the extremes out

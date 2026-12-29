@@ -18,23 +18,24 @@ Either way the numbers belong to points. `DeepPathwiseSampler` draws the layers'
 functions instead, and composes them into one function that can be evaluated
 anywhere: use it for a map, or for a sum over one.
 
-The second objective is the maximum-likelihood fit of a finite mixture, a
-parametric model of its own and not a tighter bound for the deep GP.
+`deep_sigma_point_objective` is the maximum-likelihood fit of a finite mixture,
+a parametric model of its own and not a tighter bound for the deep GP.
+`deep_gp_predictive_objective` puts the logarithm outside of the average in the
+same way, over random samples.
 """
 
 from __future__ import annotations
 
 import dataclasses
 from collections.abc import Callable, Sequence
+from typing import Any, Protocol
 
 import einx
 import equinox as eqx
 import jax
 import jax.numpy as jnp
 from functax.basis.features import rff_forward
-from gaussx_infer import (
-    AbstractIntegrator as GaussxIntegrator,
-)
+from gaussx_infer import AbstractIntegrator as GaussxIntegrator
 from jax.scipy.special import logsumexp
 from jax.typing import DTypeLike
 from jaxtyping import Array, Float
@@ -43,12 +44,8 @@ from pyrox.likelihoods import GaussianLikelihood
 
 from pyrox_gp._basis import draw_rff_cosine_basis
 from pyrox_gp._guides import WhitenedGuide
-from pyrox_gp._inference import (
-    _batch_scale,
-    _check_scalar_latent,
-    _ell_gaussian,
-    _ell_numerical,
-)
+from pyrox_gp._inducing_init import init_inducing
+from pyrox_gp._inference import _batch_scale, _check_scalar_latent, _ell_numerical
 from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._pathwise import (
     PathwiseFunction,
@@ -57,6 +54,35 @@ from pyrox_gp._pathwise import (
 )
 from pyrox_gp._protocols import Kernel, Likelihood
 from pyrox_gp._sparse import SparseGPPrior
+
+
+class DeepLayer(Protocol):
+    """What `DeepGP` asks of a layer; any module with these members will do.
+
+    `InducingLayer`, `RandomFeatureLayer`, `ParallelLayer` and `FunctionLayer`
+    are such layers. ``sample_paths`` is only needed by `DeepPathwiseSampler`.
+    """
+
+    @property
+    def out_features(self) -> int:
+        """Number of outputs ``P``."""
+        ...
+
+    def __call__(
+        self, h: Float[Array, "N D"]
+    ) -> tuple[Float[Array, "N P"], Float[Array, "N P"]]:
+        """Mean and variance of each output at each input."""
+        ...
+
+    def kl_divergence(self) -> Float[Array, ""]:
+        """The layer's penalty in the objectives."""
+        ...
+
+    def sample_paths(
+        self, key: Array, n_paths: int = 1, *, n_features: int = 512, features: Any
+    ) -> Callable[[Float[Array, "S N D"]], Float[Array, "S N P"]]:
+        """Draw the layer's functions, path ``s`` at its own inputs."""
+        ...
 
 
 def _whitened_guides(
@@ -399,7 +425,194 @@ class RandomFeatureLayer(eqx.Module):
         return _FeaturePaths(self, _weight_draws(self.guide, key, n_paths))
 
 
-GPLayer = InducingLayer | RandomFeatureLayer
+class _ParallelPaths(eqx.Module):
+    paths: tuple[Callable[[Float[Array, "S N D"]], Float[Array, "S N _"]], ...]
+
+    def __call__(self, h: Float[Array, "S N D"]) -> Float[Array, "S N P"]:
+        return jnp.concatenate([path(h) for path in self.paths], axis=-1)
+
+
+class ParallelLayer(eqx.Module):
+    r"""Several layers on the same input, their outputs side by side.
+
+    With one `InducingLayer` per output, each output has its own kernel and its
+    own inducing inputs: a warp of longitude over hundreds of kilometres next to
+    a warp of depth over tens of metres. The layers can be of different kinds.
+
+    Attributes:
+        layers: The layers, in the order of their outputs.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from pyrox_gp import RBF, InducingLayer, ParallelLayer, SparseGPPrior
+        >>> Z = jnp.linspace(-1.0, 1.0, 5)[:, None]
+        >>> slow = InducingLayer.init(SparseGPPrior(RBF(init_lengthscale=2.0), Z=Z), 1)
+        >>> fast = InducingLayer.init(SparseGPPrior(RBF(init_lengthscale=0.1), Z=Z), 1)
+        >>> mean, var = ParallelLayer([slow, fast])(jnp.zeros((4, 1)))
+        >>> mean.shape
+        (4, 2)
+    """
+
+    layers: tuple[DeepLayer, ...]
+
+    def __init__(self, layers: Sequence[DeepLayer]):
+        if not layers:
+            raise ValueError("ParallelLayer needs at least one layer.")
+        self.layers = tuple(layers)
+
+    @property
+    def out_features(self) -> int:
+        """Number of outputs ``P`` of all layers together."""
+        return sum(layer.out_features for layer in self.layers)
+
+    def kl_divergence(self) -> Float[Array, ""]:
+        """The sum of the layers' penalties."""
+        return jnp.sum(jnp.stack([layer.kl_divergence() for layer in self.layers]))
+
+    def __call__(
+        self, h: Float[Array, "N D"]
+    ) -> tuple[Float[Array, "N P"], Float[Array, "N P"]]:
+        """Mean and variance of each output at each input."""
+        # sublayers that share a kernel share one draw of its settings
+        with composite_call_context(_layer_kernels(self.layers)):
+            moments = [layer(h) for layer in self.layers]
+        mean = jnp.concatenate([mean for mean, _ in moments], axis=-1)
+        var = jnp.concatenate([var for _, var in moments], axis=-1)
+        return mean, var
+
+    def sample_paths(
+        self,
+        key: Array,
+        n_paths: int = 1,
+        *,
+        n_features: int = 512,
+        features: Sequence[Any] | None = None,
+    ) -> Callable[[Float[Array, "S N D"]], Float[Array, "S N P"]]:
+        """Draw the functions of every layer.
+
+        Args:
+            key: PRNG key.
+            n_paths: Number of draws ``S``.
+            n_features: Passed on to the layers.
+            features: One entry per layer, or ``None``.
+
+        Returns:
+            A function of ``(S, N, D)`` inputs, path ``s`` at its own inputs.
+        """
+        with composite_call_context(_layer_kernels(self.layers)):
+            paths = _draw_layers(
+                self.layers, key, n_paths, n_features=n_features, features=features
+            )
+        return _ParallelPaths(paths)
+
+
+class _FunctionPaths(eqx.Module):
+    function: Callable[[Float[Array, "N D"]], Float[Array, "N P"]]
+
+    def __call__(self, h: Float[Array, "S N D"]) -> Float[Array, "S N P"]:
+        values = self.function(einx.id("s n d -> (s n) d", h))
+        return einx.id("(s n) p -> s n p", values, s=h.shape[0])
+
+
+class FunctionLayer(eqx.Module):
+    """A known or learned map without error bars, as a layer of a `DeepGP`.
+
+    For a change of coordinates, such as longitude and latitude to a point on the
+    sphere, or for a network. The arrays in ``function`` are trained with the rest
+    of the stack. Batch a network with ``equinox.filter_vmap(network)``:
+    ``jax.vmap(network)`` hides its arrays, and they would silently stay as they
+    are. They have no penalty, so a prior on them is yours to add to the
+    objective. Behind the first layer, `DeepGP.propagate` still moves the outputs
+    by its least standard deviation, 1e-6.
+
+    Attributes:
+        function: Takes ``(N, D)`` inputs to ``(N, P)`` outputs.
+        out_features: Number of outputs ``P``.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from pyrox_gp import FunctionLayer
+        >>> def circle(day):
+        ...     angle = 2 * jnp.pi * day / 365.25
+        ...     return jnp.concatenate([jnp.cos(angle), jnp.sin(angle)], axis=-1)
+        >>> mean, var = FunctionLayer(circle, out_features=2)(jnp.zeros((4, 1)))
+        >>> mean.shape, float(var.max())
+        ((4, 2), 0.0)
+    """
+
+    function: Callable[[Float[Array, "N D"]], Float[Array, "N P"]]
+    out_features: int = eqx.field(static=True)
+
+    def kl_divergence(self) -> Float[Array, ""]:
+        """Zero: the map has no weights with a prior."""
+        return jnp.asarray(0.0)  # weakly typed, so float32 stays float32
+
+    def __call__(
+        self, h: Float[Array, "N D"]
+    ) -> tuple[Float[Array, "N P"], Float[Array, "N P"]]:
+        """The map's values, with variance zero."""
+        mean = self.function(h)
+        if mean.shape != (h.shape[0], self.out_features):
+            raise ValueError(
+                f"function returned shape {mean.shape}, expected "
+                f"{(h.shape[0], self.out_features)}."
+            )
+        return mean, jnp.zeros_like(mean)
+
+    def sample_paths(
+        self,
+        key: Array,
+        n_paths: int = 1,
+        *,
+        n_features: int = 512,
+        features: AbstractFeatureMap | None = None,
+    ) -> Callable[[Float[Array, "S N D"]], Float[Array, "S N P"]]:
+        """The map itself, the same for every path. No argument has an effect."""
+        return _FunctionPaths(self.function)
+
+
+def _draw_layers(
+    layers: tuple[DeepLayer, ...],
+    key: Array,
+    n_paths: int,
+    *,
+    n_features: int,
+    features: Sequence[Any] | None,
+) -> tuple[Callable[[Float[Array, "S N D"]], Float[Array, "S N P"]], ...]:
+    """The drawn functions of each layer, with an entry of ``features`` for each."""
+    maps = (None,) * len(layers) if features is None else tuple(features)
+    if len(maps) != len(layers):
+        raise ValueError(
+            f"features needs one entry per layer ({len(layers)}), got {len(maps)}."
+        )
+    return tuple(
+        layer.sample_paths(layer_key, n_paths, n_features=n_features, features=fmap)
+        for layer, fmap, layer_key in zip(
+            layers, maps, jax.random.split(key, len(layers)), strict=True
+        )
+    )
+
+
+def _layer_kernels(layers: Sequence[DeepLayer]) -> tuple[Kernel, ...]:
+    """The kernels of the inducing layers, inside of `ParallelLayer` too."""
+    kernels: list[Kernel] = []
+    for layer in layers:
+        if isinstance(layer, InducingLayer):
+            kernels.append(layer.prior.kernel)
+        elif isinstance(layer, ParallelLayer):
+            kernels.extend(_layer_kernels(layer.layers))
+    return tuple(kernels)
+
+
+def _pass_on(h: Float[Array, "N D"], width: int) -> Float[Array, "D W"]:
+    """A linear map that keeps as much of ``h`` as ``width`` columns can hold."""
+    depth = h.shape[1]
+    if width >= depth:
+        return jnp.eye(depth, width, dtype=h.dtype)
+    # fewer columns: the directions in which the data vary most, a (D, D) problem
+    centred = h - h.mean(0)
+    _, directions = jnp.linalg.eigh(einx.dot("n i, n j -> i j", centred, centred))
+    return directions[:, ::-1][:, :width]
 
 
 class SigmaPoints(eqx.Module):
@@ -452,7 +665,8 @@ class DeepGP(eqx.Module):
     r"""A stack of GP layers, $f(x) = f_L(\ldots f_1(x))$.
 
     Attributes:
-        layers: `InducingLayer` and `RandomFeatureLayer` in any order.
+        layers: `InducingLayer`, `RandomFeatureLayer`, `ParallelLayer`,
+            `FunctionLayer` or any other `DeepLayer`, in any order.
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
@@ -467,12 +681,88 @@ class DeepGP(eqx.Module):
         (10, 4, 1)
     """
 
-    layers: tuple[GPLayer, ...]
+    layers: tuple[DeepLayer, ...]
 
-    def __init__(self, layers: Sequence[GPLayer]):
+    def __init__(self, layers: Sequence[DeepLayer]):
         if not layers:
             raise ValueError("DeepGP needs at least one layer.")
         self.layers = tuple(layers)
+
+    @classmethod
+    def from_data(
+        cls,
+        X: Float[Array, "N D"],
+        kernels: Sequence[Kernel],
+        *,
+        hidden: Sequence[int],
+        num_inducing: int,
+        key: Array,
+        out_features: int = 1,
+        inner_scale: float = 1e-2,
+    ) -> DeepGP:
+        r"""A stack of `InducingLayer` with start values that training can use.
+
+        The inner layers start as linear maps $h^\top A_l$ that keep the input,
+        with a small error bar (Salimbeni & Deisenroth, 2017): $A_l = I$ for as
+        many outputs as inputs, the leading principal directions for fewer, and
+        $[I, 0]$ for more. The inducing inputs of a layer are rows of the data,
+        sent through the linear maps before it and picked by `init_inducing`.
+        The last layer starts at its prior.
+
+        Standardise the columns of ``X`` first: the principal directions depend
+        on the units, and the linear maps have no offset. Picking costs
+        $O(N M^2)$ per layer, so pass a subset of a large data set. A kernel with
+        priors on its settings draws them for the picking: build the stack once,
+        outside of the model and under a ``numpyro.handlers.seed``.
+
+        Args:
+            X: Inputs, or a representative subset of them.
+            kernels: One kernel per layer, ``len(hidden) + 1`` of them. Kernel
+                ``l`` reads the outputs of layer ``l - 1``.
+            hidden: Number of outputs of each inner layer; empty for one layer.
+            num_inducing: Inducing inputs ``M`` of each layer.
+            key: PRNG key of the inducing inputs.
+            out_features: Number of outputs of the last layer.
+            inner_scale: Standard deviation of the inner layers' weights.
+
+        Raises:
+            ValueError: If the number of kernels does not fit ``hidden``.
+
+        Examples:
+            >>> import jax.random as jr
+            >>> from pyrox_gp import RBF, DeepGP
+            >>> X = jr.normal(jr.key(0), (200, 3))
+            >>> deep = DeepGP.from_data(
+            ...     X, [RBF(), RBF()], hidden=[2], num_inducing=20, key=jr.key(1)
+            ... )
+            >>> [layer.out_features for layer in deep.layers]
+            [2, 1]
+        """
+        if len(kernels) != len(hidden) + 1:
+            raise ValueError(
+                f"{len(hidden)} hidden layers need {len(hidden) + 1} kernels, "
+                f"got {len(kernels)}."
+            )
+        keys = jax.random.split(key, len(kernels))
+        layers = []
+        h = X
+        with composite_call_context(tuple(kernels)):
+            for kernel, width, layer_key in zip(
+                kernels, (*hidden, None), keys, strict=True
+            ):
+                Z = init_inducing(h, num_inducing, kernel=kernel, key=layer_key)
+                prior = SparseGPPrior(kernel, Z=Z)
+                if width is None:
+                    layers.append(InducingLayer.init(prior, out_features))
+                else:
+                    linear = _pass_on(h, width)
+                    layers.append(
+                        InducingLayer.init(
+                            prior, width, linear=linear, scale=inner_scale
+                        )
+                    )
+                    h = h @ linear
+        return cls(layers)
 
     @property
     def hidden_width(self) -> int:
@@ -512,7 +802,7 @@ class DeepGP(eqx.Module):
         h = jnp.broadcast_to(x, (ways, *x.shape))
         start = 0
         # layers that share a kernel share one draw of its settings
-        with composite_call_context(self._kernels()):
+        with composite_call_context(_layer_kernels(self.layers)):
             for layer in self.layers[:-1]:
                 stop = start + layer.out_features
                 mean, var = self._layer(layer, h, ways, num)
@@ -522,16 +812,9 @@ class DeepGP(eqx.Module):
                 start = stop
             return self._layer(self.layers[-1], h, ways, num)
 
-    def _kernels(self) -> tuple[Kernel, ...]:
-        return tuple(
-            layer.prior.kernel
-            for layer in self.layers
-            if isinstance(layer, InducingLayer)
-        )
-
     @staticmethod
     def _layer(
-        layer: GPLayer, h: Float[Array, "S N D"], ways: int, num: int
+        layer: DeepLayer, h: Float[Array, "S N D"], ways: int, num: int
     ) -> tuple[Float[Array, "S N P"], Float[Array, "S N P"]]:
         """One layer on all ways at once, so that its matrices are built once."""
         mean, var = layer(h.reshape(ways * num, -1))
@@ -544,7 +827,7 @@ class DeepGP(eqx.Module):
     def log_predictive(
         self,
         x: Float[Array, "N D"],
-        y: Float[Array, " N"],
+        y: Float[Array, " N"] | Float[Array, "N P"],
         noise: Float[Array, "S _ W"],
         likelihood: GaussianLikelihood,
         *,
@@ -553,20 +836,25 @@ class DeepGP(eqx.Module):
         r"""Log-density of each reading under the mixture over the ways through.
 
         $$
-        \log \sum_s w_s \, \mathcal{N}(y_n; \mu_s(x_n),
-          \sigma_s^2(x_n) + \sigma_\varepsilon^2)
+        \log \sum_s w_s \prod_p \mathcal{N}(y_{np}; \mu_{sp}(x_n),
+          \sigma_{sp}^2(x_n) + \sigma_\varepsilon^2)
         $$
+
+        Several outputs are independent for one way through, and depend on each
+        other in the mixture, because they share the hidden layers.
 
         Args:
             x: Inputs.
-            y: One reading per input.
+            y: One reading per input, or one per input and output.
             noise: As in `propagate`.
             likelihood: The noise of a reading.
             log_weights: Log-weights of the ways; equal ones when ``None``.
         """
-        mean, var = _single_output(*self.propagate(x, noise))
-        total = var + likelihood.noise_var
+        mean, var = self.propagate(x, noise)
+        y = _readings(y, mean)
+        total = var + _noise_columns(likelihood)
         each = -0.5 * (jnp.log(2 * jnp.pi * total) + (y - mean) ** 2 / total)
+        each = einx.sum("s n [p]", each)
         if log_weights is None:
             log_weights = jnp.full(each.shape[0], -jnp.log(each.shape[0]))
         return logsumexp(each + log_weights[:, None], axis=0)
@@ -613,8 +901,9 @@ class DeepPathwiseSampler(eqx.Module):
         deep: The stack.
         n_features: Random cosines of the prior paths of the inducing layers.
         features: For each layer a kernellib feature map to use instead, or
-            ``None``. Needed where the kernel has no spectral sampler, such as a
-            season or a kernel on the sphere; see `PathwiseSampler`.
+            ``None``; for a `ParallelLayer` again one entry per layer. Needed
+            where the kernel has no spectral sampler, such as a season or a
+            kernel on the sphere; see `PathwiseSampler`.
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
@@ -633,14 +922,7 @@ class DeepPathwiseSampler(eqx.Module):
 
     deep: DeepGP
     n_features: int = eqx.field(static=True, default=512)
-    features: tuple[AbstractFeatureMap | None, ...] | None = None
-
-    def __check_init__(self) -> None:
-        if self.features is not None and len(self.features) != len(self.deep.layers):
-            raise ValueError(
-                f"features needs one entry per layer ({len(self.deep.layers)}), "
-                f"got {len(self.features)}."
-            )
+    features: tuple[Any, ...] | None = None
 
     def sample_paths(self, key: Array, n_paths: int = 1) -> DeepPathwiseFunction:
         """Draw ``n_paths`` functions, which take ``(N, D)`` inputs.
@@ -648,15 +930,13 @@ class DeepPathwiseSampler(eqx.Module):
         A kernel with priors on its settings draws them once for all paths.
         """
         layers = self.deep.layers
-        maps = self.features or (None,) * len(layers)
-        with composite_call_context(self.deep._kernels()):
-            drawn = tuple(
-                layer.sample_paths(
-                    layer_key, n_paths, n_features=self.n_features, features=fmap
-                )
-                for layer, fmap, layer_key in zip(
-                    layers, maps, jax.random.split(key, len(layers)), strict=True
-                )
+        with composite_call_context(_layer_kernels(layers)):
+            drawn = _draw_layers(
+                layers,
+                key,
+                n_paths,
+                n_features=self.n_features,
+                features=self.features,
             )
         return DeepPathwiseFunction(layers=drawn, n_paths=n_paths)
 
@@ -667,21 +947,35 @@ class DeepPathwiseSampler(eqx.Module):
         return self.sample_paths(key, n_paths)(X_star)
 
 
-def _single_output(
-    mean: Float[Array, "S N P"], var: Float[Array, "S N P"]
-) -> tuple[Float[Array, "S N"], Float[Array, "S N"]]:
-    if mean.shape[-1] != 1:
+def _noise_columns(
+    likelihood: GaussianLikelihood,
+) -> Float[Array, ""] | Float[Array, "N 1"]:
+    """The noise variance, one or one per input, against ``(S, N, P)`` moments."""
+    noise_var = jnp.asarray(likelihood.noise_var)
+    return einx.id("n -> n 1", noise_var) if noise_var.ndim == 1 else noise_var
+
+
+def _readings(
+    y: Float[Array, " N"] | Float[Array, "N P"], mean: Float[Array, "S N P"]
+) -> Float[Array, "N P"]:
+    """``y`` with an axis for the outputs, checked against the last layer."""
+    outputs = mean.shape[1:]
+    columns = einx.id("n -> n 1", y) if y.ndim == 1 else y
+    if columns.shape != outputs:
         raise ValueError(
-            f"The last layer needs one output for a likelihood, got {mean.shape[-1]}."
+            f"The last layer gives {outputs[1]} outputs for {outputs[0]} inputs, so "
+            f"y needs shape {outputs}"
+            + (", or (N,) for one output" if y.ndim == 1 else "")
+            + f"; got {y.shape}."
         )
-    return mean[..., 0], var[..., 0]
+    return columns
 
 
 def deep_gp_elbo(
     deep: DeepGP,
     likelihood: Likelihood,
     X: Float[Array, "N D"],
-    y: Float[Array, " N"],
+    y: Float[Array, " N"] | Float[Array, "N P"],
     key: Array,
     *,
     num_samples: int = 1,
@@ -700,10 +994,11 @@ def deep_gp_elbo(
     random, and unbiased for the bound and its gradient.
 
     Args:
-        deep: The stack; its last layer has one output.
+        deep: The stack.
         likelihood: Observation model.
         X: Inputs, all of them or a random batch.
-        y: One reading per input.
+        y: One reading per input, or ``(N, P)`` for a last layer with ``P``
+            outputs, which share the likelihood: scale them alike.
         key: PRNG key of the samples between the layers.
         num_samples: Samples per input.
         num_data: Size $N$ of the whole data set when ``X``, ``y`` are a batch.
@@ -721,19 +1016,84 @@ def deep_gp_elbo(
     noise = jax.random.normal(
         key, (num_samples, X.shape[0], deep.hidden_width), dtype=X.dtype
     )
-    mean, var = _single_output(*deep.propagate(X, noise))
+    mean, var = deep.propagate(X, noise)
+    y = _readings(y, mean)
     if isinstance(likelihood, GaussianLikelihood):
-        ells = jax.vmap(lambda m, v: _ell_gaussian(likelihood, y, m, v))(mean, var)
+        # E log 𝒩(y; f, σ²) = log 𝒩(y; μ, σ²) − v / 2σ²
+        noise_var = _noise_columns(likelihood)
+        each = -0.5 * (
+            jnp.log(2 * jnp.pi * noise_var) + ((y - mean) ** 2 + var) / noise_var
+        )
+        ells = einx.sum("s [n p]", jnp.broadcast_to(each, mean.shape))
     elif integrator is None:
         raise ValueError(
             "Non-conjugate likelihoods require an integrator "
             "(e.g. gaussx_infer.GaussHermiteIntegrator)."
         )
     else:
-        ells = jax.vmap(
-            lambda m, v: _ell_numerical(likelihood, y, m, v, integrator, X)
-        )(mean, var)
+        per_output = jax.vmap(
+            lambda y_p, m, v: _ell_numerical(likelihood, y_p, m, v, integrator, X),
+            in_axes=-1,
+        )
+        ells = jax.vmap(lambda m, v: per_output(y, m, v).sum())(mean, var)
     return _batch_scale(num_data, y.shape[0]) * ells.mean() - deep.kl_divergence()
+
+
+def deep_gp_predictive_objective(
+    deep: DeepGP,
+    likelihood: GaussianLikelihood,
+    X: Float[Array, "N D"],
+    y: Float[Array, " N"] | Float[Array, "N P"],
+    key: Array,
+    *,
+    num_samples: int = 8,
+    beta: float = 1.0,
+    num_data: int | None = None,
+) -> Float[Array, ""]:
+    r"""Fits a deep GP for its predictions: the logarithm of the average.
+
+    $$
+    \frac{N}{B} \sum_n \log \frac{1}{S} \sum_s \mathcal{N}\!\left(y_n;
+      \mu_s(x_n), \sigma_s^2(x_n) + \sigma_\varepsilon^2 \right)
+      - \beta \sum_l \mathrm{KL}[q(w_l) \Vert p(w_l)]
+    $$
+
+    `deep_gp_elbo` averages the logarithms over the samples $s$ between the
+    layers, and so punishes every difference between them. Here two samples may
+    disagree, on either side of a front for example, as long as one explains the
+    reading. The hidden layers then learn an uncertainty that `deep_gp_elbo`
+    trains away.
+
+    Three things to know:
+
+    * It is not a bound on the evidence. Don't choose kernels by it.
+    * Give the noise a least value or a prior. Without one the fit can shrink it
+      to nothing and is then too sure of itself.
+    * The logarithm of a sample average is biased low, by $O(1/S)$, so
+      ``num_samples`` is part of the objective. From 4 to 8 on it hardly matters.
+
+    `deep_sigma_point_objective` does the same with a few learned points in place
+    of random samples.
+
+    Args:
+        deep: The stack.
+        likelihood: Gaussian noise; the average has no closed form otherwise.
+        X: Inputs, all of them or a random batch.
+        y: One reading per input, or ``(N, P)`` for a last layer with ``P``
+            outputs, which share the likelihood: scale them alike.
+        key: PRNG key of the samples between the layers.
+        num_samples: Samples $S$ per input.
+        beta: Weight of the penalty.
+        num_data: Size $N$ of the whole data set when ``X``, ``y`` are a batch.
+
+    Returns:
+        A scalar (higher is better).
+    """
+    noise = jax.random.normal(
+        key, (num_samples, X.shape[0], deep.hidden_width), dtype=X.dtype
+    )
+    fit = deep.log_predictive(X, y, noise, likelihood).sum()
+    return _batch_scale(num_data, y.shape[0]) * fit - beta * deep.kl_divergence()
 
 
 def deep_sigma_point_objective(
@@ -741,7 +1101,7 @@ def deep_sigma_point_objective(
     sigma: SigmaPoints,
     likelihood: GaussianLikelihood,
     X: Float[Array, "N D"],
-    y: Float[Array, " N"],
+    y: Float[Array, " N"] | Float[Array, "N P"],
     *,
     beta: float = 1.0,
     num_data: int | None = None,
@@ -760,11 +1120,12 @@ def deep_sigma_point_objective(
     on, and it is the parametric GP regression of Jankowiak et al. (2020b).
 
     Args:
-        deep: The stack; its last layer has one output.
+        deep: The stack.
         sigma: Points and weights, with ``width=deep.hidden_width``.
         likelihood: Gaussian noise; the mixture has no closed form otherwise.
         X: Inputs, all of them or a random batch.
-        y: One reading per input.
+        y: One reading per input, or ``(N, P)`` for a last layer with ``P``
+            outputs, which share the likelihood: scale them alike.
         beta: Weight of the penalty.
         num_data: Size $N$ of the whole data set when ``X``, ``y`` are a batch.
 
@@ -779,11 +1140,15 @@ def deep_sigma_point_objective(
 
 __all__ = [
     "DeepGP",
+    "DeepLayer",
     "DeepPathwiseFunction",
     "DeepPathwiseSampler",
+    "FunctionLayer",
     "InducingLayer",
+    "ParallelLayer",
     "RandomFeatureLayer",
     "SigmaPoints",
     "deep_gp_elbo",
+    "deep_gp_predictive_objective",
     "deep_sigma_point_objective",
 ]
