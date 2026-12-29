@@ -40,6 +40,9 @@ the package whose inference recurses in time. ``pyrox_ssm`` never imports
   possibly time-varying, mix of independent Markov GPs (a tide whose strength
   drifts, several sensors of one signal). `ConditionedWeightedMarkovGP` is its
   conditioned form and `weighted_markov_gp_factor` its NumPyro factor.
+* Noise that changes: `NoisyMarkovGPPrior` gives the log noise variance its own
+  Markov GP. `ConditionedNoisyMarkovGP` is the fitted pair and
+  `noisy_markov_gp_factor` adds the bound to a NumPyro model.
 * The gaussx SDE kernels (`MaternSDE`, `SumSDE`, …) and the `SDEKernel`
   protocol, re-exported for convenience.
 
@@ -105,6 +108,11 @@ from pyrox_ssm._markov import (
     markov_gp_innovations_sample,
     markov_gp_sample,
 )
+from pyrox_ssm._noisy import (
+    ConditionedNoisyMarkovGP,
+    NoisyMarkovGPPrior,
+    noisy_markov_gp_factor,
+)
 from pyrox_ssm._nonlinear import (
     ConditionedNonlinearGaussianSSM,
     NonlinearGaussianSSMPrior,
@@ -164,6 +172,7 @@ __all__ = [
     "ConditionedLinearGaussianSSM",
     "ConditionedMarkovGP",
     "ConditionedMarkovGPSites",
+    "ConditionedNoisyMarkovGP",
     "ConditionedNonGaussMarkovGP",
     "ConditionedNonlinearGaussianSSM",
     "ConditionedSharedPlusSiteMarkovGP",
@@ -181,6 +190,7 @@ __all__ = [
     "MarkovGPPrior",
     "MarkovGPSitesPrior",
     "MaternSDE",
+    "NoisyMarkovGPPrior",
     "NonlinearGaussianSSMPrior",
     "PeriodicSDE",
     "PosteriorLinearizationMarkov",
@@ -203,6 +213,7 @@ __all__ = [
     "markov_gp_sites_factor",
     "markov_implicit_adjoint",
     "markov_laplace_factor",
+    "noisy_markov_gp_factor",
     "noncentred_log_normal",
     "nonlinear_ssm_factor",
     "pad_sites",

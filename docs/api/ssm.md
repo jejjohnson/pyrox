@@ -207,6 +207,7 @@ Every `Conditioned…` result has `sample`, which draws whole paths. A season's 
 | `ConditionedMarkovGPSites` | paths of every site, `(n_paths, S, M)` |
 | `ConditionedSharedPlusSiteMarkovGP` | the shared signal `(n_paths, M)` and the sites' own `(n_paths, M, S)`, drawn together |
 | `ConditionedWeightedMarkovGP` | paths of every mixed GP, `(n_paths, M, J)` |
+| `ConditionedNoisyMarkovGP` | the signal and the log noise variance, `(n_paths, M)` each |
 | `ConditionedLinearGaussianSSM`, `ConditionedNonlinearGaussianSSM` | paths of the state, `(n_paths, T, D)` |
 
 ### Averages over time windows
@@ -389,6 +390,26 @@ amplitude, _ = cond.predict_latents(t_star)                               # (S, 
 ::: pyrox_ssm.WeightedMarkovGPPrior
 ::: pyrox_ssm.ConditionedWeightedMarkovGP
 ::: pyrox_ssm.weighted_markov_gp_factor
+
+### Noise that changes with time
+
+The scatter of a record often changes: rough seas, a dirty sensor, fewer looks per cell. `NoisyMarkovGPPrior` gives the log of the noise variance its own Markov GP, `y_k = f(t_k) + eps_k` with `eps_k ~ N(0, exp(g(t_k)))`. `condition` alternates two Kalman smoothers, one for the signal and one for the log noise, until they settle, and returns a bound on the evidence to fit the hyperparameters with:
+
+```python
+signal = pss.MarkovGPPrior(pss.MaternSDE(1.0, 2.0, order=1), times)
+log_noise = pss.MarkovGPPrior(                        # typical noise variance e^-2
+    pss.MaternSDE(1.0, 10.0, order=1), times, mean_fn=lambda t: jnp.full_like(t, -2.0)
+)
+cond = pss.NoisyMarkovGPPrior(signal, log_noise).condition(y, mask=~jnp.isnan(y))
+mean, var = cond.predict(t_star, include_noise=True)  # narrow when calm, wide when rough
+log_var, _ = cond.predict_noise(t_star)
+```
+
+The fit treats the signal and the noise as independent given the readings, so both are a little too certain.
+
+::: pyrox_ssm.NoisyMarkovGPPrior
+::: pyrox_ssm.ConditionedNoisyMarkovGP
+::: pyrox_ssm.noisy_markov_gp_factor
 
 ## Normalizing Kalman Filter
 
