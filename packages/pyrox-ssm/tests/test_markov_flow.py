@@ -9,9 +9,7 @@ observed entries; the NumPyro/factor/EnsembleMAP integration works with
 no flow dependencies; and ``predict`` returns the quadrature pushforward
 ``E[G(z)]`` rather than ``G(E[z])``.
 
-Tests that construct a warp need ``gauss_flows`` (a non-``None`` warp
-requires the ``flows`` extra even for flowjax-only bijections) and skip
-when it is absent; the rest run on the base install.
+The tests that build a gauss_flows warp skip when ``gauss_flows`` is absent.
 
 The 1e-13 agreements against dense references need float64 to be on
 *before* ``gaussx`` is first imported, since its Gaussian log-density
@@ -365,14 +363,8 @@ def test_predict_is_pushforward_mean_not_warp_of_mean():
 # --- optional dependency boundary --------------------------------------
 
 
-def test_unwarped_path_works_without_gauss_flows(monkeypatch):
-    """With ``gauss_flows`` absent, the unwarped model constructs and
-    fits normally; only passing a warp raises with the install hint.
-
-    Runs on the base install too: the warp used for the raise check is a
-    plain flowjax ``Affine`` (flowjax comes with ``pyrox_ssm.flows``), and
-    ``gauss_flows`` is blocked via ``sys.modules`` either way.
-    """
+def test_a_flowjax_warp_works_without_gauss_flows(monkeypatch):
+    """Any flowjax bijection is a warp; ``gauss_flows`` is not imported."""
     from flowjax.bijections import Affine
 
     warp = Affine(loc=jnp.zeros(M), scale=jnp.ones(M))
@@ -383,14 +375,15 @@ def test_unwarped_path_works_without_gauss_flows(monkeypatch):
         monkeypatch.delitem(sys.modules, name)
     monkeypatch.setitem(sys.modules, "gauss_flows", None)
 
-    prior = NormalizingKalmanPrior(base)  # constructs fine
-    assert jnp.isfinite(prior.log_marginal(y))
+    prior = NormalizingKalmanPrior(base, warp=warp)
+    want = NormalizingKalmanPrior(base).log_marginal(y)
+    assert jnp.abs(prior.log_marginal(y) - want) < 1e-12
+    mask = jnp.ones((T, M), dtype=bool).at[2, 1].set(False)
+    want = NormalizingKalmanPrior(base).log_marginal(y, mask)
+    assert jnp.abs(prior.log_marginal(y, mask) - want) < 1e-12
     mean, var = prior.condition(y).predict(n_ahead=2)
     assert mean.shape == (T + 2, M)
     assert jnp.all(jnp.isfinite(mean)) and jnp.all(jnp.isfinite(var))
-
-    with pytest.raises(ImportError, match=r"pyrox-ssm\[flows\]"):
-        NormalizingKalmanPrior(base, warp=warp)
 
 
 # --- input validation ---------------------------------------------------
@@ -447,8 +440,10 @@ def test_predict_rejects_channel_mixing_warps():
     want = _dense_log_marginal(base, jax.vmap(mixing.inverse)(y))
     assert jnp.abs(got - want) < 1e-13
 
-    with pytest.raises(ValueError, match="elementwise warp"):
+    with pytest.raises(RuntimeError, match="mixes the outputs"):
         prior.condition(y).predict()
+    with pytest.raises(RuntimeError, match="mixes the outputs"):
+        prior.log_marginal(y, jnp.ones((T, M), dtype=bool))
 
     # An elementwise warp of the same event shape is still accepted.
     warp = _exp_warp()
@@ -576,3 +571,44 @@ def test_the_deprecated_prior_predict_warns_and_equals_condition_predict(n_ahead
         mean_old, var_old = prior.predict(y, n_ahead=n_ahead)
     mean, var = prior.condition(y).predict(n_ahead=n_ahead)
     assert jnp.array_equal(mean_old, mean) and jnp.array_equal(var_old, var)
+
+
+@pytest.mark.parametrize("numerical", ["inverse", "transform"])
+def test_masked_gradients_of_a_warp_found_by_bisection(numerical):
+    """The gradients match finite differences whichever direction is numerical."""
+    gauss_flows = pytest.importorskip("gauss_flows")
+    from flowjax.bijections import Invert
+
+    warp = gauss_flows.MixtureGaussianCDF(3, (M,))
+    warp = warp if numerical == "inverse" else Invert(warp)
+    base = _base()
+    # 0.3 times a draw keeps G(z) away from the ends of a CDF's range
+    y = jax.vmap(warp.transform)(0.3 * base.sample(jr.key(30)))
+    mask = jnp.ones((T, M), dtype=bool).at[2, 1].set(False).at[5].set(False)
+    params, static = eqx.partition(warp, eqx.is_inexact_array)
+    flat, unravel = jax.flatten_util.ravel_pytree((params, y))
+
+    def value(v):
+        params, y = unravel(v)
+        prior = NormalizingKalmanPrior(base, warp=eqx.combine(params, static))
+        return prior.log_marginal(y, mask)
+
+    direction = jr.normal(jr.key(31), flat.shape)
+    step = 1e-5
+    want = (value(flat + step * direction) - value(flat - step * direction)) / (
+        2 * step
+    )
+    got = jnp.vdot(jax.grad(value)(flat), direction)
+    # the central difference is off by O(step²), the bisection by about 1e-9/step
+    assert jnp.allclose(got, want, rtol=1e-4, atol=1e-4)
+
+
+def test_a_reading_outside_the_range_of_the_warp_has_zero_density():
+    from flowjax.bijections import Exp, Vmap
+
+    prior = NormalizingKalmanPrior(_base(), warp=Vmap(Exp(), axis_size=M))
+    y = jnp.ones((T, M)).at[1, 0].set(-1.0)
+    assert prior.log_marginal(y) == -jnp.inf
+    assert prior.log_marginal(y, jnp.ones((T, M), dtype=bool)) == -jnp.inf
+    # a missing reading may hold anything
+    assert jnp.isfinite(prior.log_marginal(y, y > 0.0))

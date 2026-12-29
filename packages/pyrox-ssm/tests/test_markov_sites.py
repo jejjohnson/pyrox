@@ -17,7 +17,6 @@ import pytest
 from pyrox.likelihoods import GaussianLikelihood, Likelihood
 from pyrox_ssm._markov_sites import (
     _cavity_site_derivatives,
-    _pushforward_moments,
     as_gaussx_likelihood,
 )
 from ssm_reference import (
@@ -162,14 +161,3 @@ def test_cavity_site_derivatives_match_the_per_site_expectations(name, rule) -> 
     g, h = _cavity_site_derivatives(as_gaussx_likelihood(lik, y), F, VAR, rule)
     assert jnp.allclose(g, g_ref, rtol=1e-6, atol=1e-12)
     assert jnp.allclose(h, h_ref, rtol=1e-6, atol=1e-12)
-
-
-def test_pushforward_moments_match_the_lognormal() -> None:
-    mean = jnp.array([[-0.5, 0.2], [1.0, 3.0]])
-    var = jnp.array([[0.3, 1.0], [0.01, 2.0]])
-    got = _pushforward_moments(jnp.exp, mean, var, order=30)
-    # exp(f) for f ~ N(μ, σ²) is lognormal: mean e^{μ+σ²/2}, var (e^{σ²}−1) e^{2μ+σ²}
-    expected_mean = jnp.exp(mean + var / 2)
-    expected_var = jnp.expm1(var) * jnp.exp(2 * mean + var)
-    assert jnp.allclose(got[0], expected_mean, rtol=1e-10)
-    assert jnp.allclose(got[1], expected_var, rtol=1e-10)

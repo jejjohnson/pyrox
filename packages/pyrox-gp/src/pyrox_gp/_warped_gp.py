@@ -21,9 +21,14 @@ import jax.numpy as jnp
 from flowjax.bijections import AbstractBijection
 from jax.scipy.special import ndtri
 from jaxtyping import Array, Bool, Float
+from pyrox_gauss._warp import (
+    _masked_warp_to_base,
+    _push,
+    _pushforward_moments,
+    _require_elementwise,
+)
 
 from pyrox_gp._latent_factor import warp_to_base
-from pyrox_gp._warped import _apply_warp, _pushforward_moments
 
 
 class _ConjugatePrior(Protocol):
@@ -32,56 +37,6 @@ class _ConjugatePrior(Protocol):
     def log_marginal(self, y: Any, *args: Any, **kwargs: Any) -> Array: ...
 
     def condition(self, y: Any, *args: Any, **kwargs: Any) -> Any: ...
-
-
-def _push(warp: AbstractBijection, z: Float[Array, " *batch"]) -> Array:
-    """``G`` on every value (event shape ``()``) or on every row (``(P,)``)."""
-    if warp.shape == ():
-        return _apply_warp(warp, z)
-    rows = z.reshape(-1, *warp.shape)
-    return jax.vmap(warp.transform)(rows).reshape(z.shape)
-
-
-def _require_elementwise(
-    warp: AbstractBijection, value: Float[Array, " *batch"]
-) -> Array:
-    """Return ``value``, or raise at run time if the warp mixes the outputs.
-
-    A Jacobian ``J`` is diagonal if and only if ``J v = v * (J 1)`` for a
-    vector ``v`` in general position. It is tested at one point.
-    """
-    if warp.shape == ():
-        return value
-    index = jnp.arange(1, warp.shape[0] + 1, dtype=value.dtype)
-    point, tangent = jnp.sin(index), jnp.cos(jnp.sqrt(2.0) * index)
-    _, push = jax.linearize(warp.transform, point)
-    slopes = push(jnp.ones_like(point))
-    gap = jnp.max(jnp.abs(push(tangent) - tangent * slopes))
-    tol = jnp.sqrt(jnp.finfo(value.dtype).eps) * jnp.max(jnp.abs(slopes))
-    return eqx.error_if(
-        value,
-        ~(gap < tol),
-        "This warp mixes the outputs, so its moments, intervals and masked "
-        "likelihood are not per-output quantities. Use sample, or put the "
-        "mixing in the prior (OILMMKernel with mixing_from_rotation).",
-    )
-
-
-def _masked_warp_to_base(
-    warp: AbstractBijection,
-    y: Float[Array, " *shape"],
-    mask: Bool[Array, " *shape"],
-) -> tuple[Float[Array, " *shape"], Float[Array, ""]]:
-    """`warp_to_base` over the observed readings; the others may be NaN."""
-    # a missing reading gets a value inside the warp's support
-    y = jnp.where(mask, y, _push(warp, jnp.zeros_like(y)))
-    y = _require_elementwise(warp, y)
-    z, _ = warp_to_base(warp, y)
-    # The slopes of G at z, not those of G⁻¹ at y: an inverse found by bisection
-    # is right to first order only, and training differentiates the slopes.
-    _, slopes = jax.jvp(lambda base: _push(warp, base), (z,), (jnp.ones_like(z),))
-    # log |∂G⁻¹/∂y| = −log |∂G/∂z|, summed over the observed readings
-    return z, -jnp.sum(jnp.where(mask, jnp.log(jnp.abs(slopes)), 0.0))
 
 
 class WarpedGPPrior(eqx.Module):

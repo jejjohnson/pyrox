@@ -21,7 +21,7 @@ One facade, `pyrox_ssm` (`__init__.py` re-exports; implementation in private `_*
 | Outputs that are known mixes of independent Markov GPs (block-diagonal LGSSM, time-varying rows) | `_weighted.py` | `WeightedMarkovGPPrior`, `ConditionedWeightedMarkovGP`, `weighted_markov_gp_factor` |
 | Mean function driven by a known input through the kernel's drift | `_forcing.py` | `ForcedMean` |
 | Space × time maps: a product kernel filtered in time on spatial features (one block of state per feature, the lost variance added back) | `_space_time.py` | `SpaceTimeMarkovGPPrior`, `ConditionedSpaceTimeMarkovGP`, `PlaceFeatures`, `space_time_markov_gp_factor` |
-| Per-site numerics (private) | `_markov_sites.py` | `as_gaussx_likelihood`, `_cavity_site_derivatives`, `_check_scalar_latent`, `_require_gauss_hermite`, `_pushforward_moments` |
+| Per-site numerics (private) | `_markov_sites.py` | `as_gaussx_likelihood`, `_cavity_site_derivatives`, `_check_scalar_latent`, `_require_gauss_hermite` |
 | Normalizing Kalman filter (`[flows]`) | `flows/_markov_flow.py` | `pyrox_ssm.flows.NormalizingKalmanPrior`, `ConditionedNormalizingKalman`, `normalizing_kalman_factor` |
 | Ensemble Kalman log likelihood of a filterax run (`[ensemble]`) | `ensemble.py` | `pyrox_ssm.ensemble.ensemble_factor` |
 | Particle filter log-evidence of a filterax state-space model (`[ensemble]`) | `particle.py` | `pyrox_ssm.particle.particle_factor` |
@@ -34,7 +34,7 @@ One facade, `pyrox_ssm` (`__init__.py` re-exports; implementation in private `_*
 - **Never import pyrox-gp, pyrox-lgm or pyrox-nn** (`tests/test_ssm_import_guard.py`: an AST scan plus a subprocess import check). Shared code lives in `pyrox` or gaussx. Likelihoods are any `pyrox.likelihoods.Likelihood` or `pyrox.likelihoods.AbstractObservation` and the sparse guides any `pyrox.likelihoods.Guide` with `predict(K_xz, K_zz_op, K_xx_diag)` and `kl_divergence(prior_cov_op)`, so callers pass pyrox-gp's likelihoods and guides unchanged.
 - **Linear algebra goes through gaussx** (`kalman_filter`, `rts_smoother`, Gaussian densities); never `jnp.linalg` on a covariance.
 - **Per-site likelihood numerics** go through `_markov_sites.as_gaussx_likelihood` and gaussx (`site_derivatives`, `expected_log_likelihood`): it wraps the `(log_density, data)` pair that `pyrox.likelihoods.DistLikelihood.build` returns into a `gaussx_infer.CallableLikelihood`, calls `build` on one site for any other `AbstractObservation` and `log_prob` on one point for any other `Likelihood`; a check pyrox-gp also needs is copied into `_markov_sites.py`, never imported.
-- **`pyrox_ssm.flows` needs the `[flows]` extra**: importing it needs `flowjax`, and a non-`None` warp needs `gauss_flows` (imported lazily by `_require_flows`). `pyrox_ssm` itself never imports `flows`.
+- **`pyrox_ssm.flows` needs the `[flows]` extra**: importing it needs `flowjax`. `gauss_flows` only supplies warps; the warp numerics are in `pyrox_gauss._warp`, shared with pyrox-gp. `pyrox_ssm` itself never imports `flows`.
 - **`pyrox_ssm.ensemble` needs the `[ensemble]` extra** (filterax). It and `pyrox_ssm.particle` are the only modules that import filterax, and `pyrox_ssm` itself never imports either, so `import pyrox_ssm` works without filterax (`tests/test_ssm_import_guard.py`). The root `dev` group installs `pyrox-ssm[ensemble]`, so its tests run in CI.
 
 ## Docs and tests
@@ -43,4 +43,4 @@ One facade, `pyrox_ssm` (`__init__.py` re-exports; implementation in private `_*
 - `uv run pytest --no-cov packages/pyrox-ssm/tests`.
 - `tests/test_ssm_public_api.py` checks every `__all__` name exists and none is duplicated; `tests/test_ssm_docstrings.py` rejects Sphinx markup in the source.
 - The tests import nothing from pyrox-gp or kernellib: `tests/ssm_reference.py` holds the closed-form Matérn kernel, test-local Bernoulli / Poisson / Student-t likelihoods, a full-rank guide and a per-site Gaussian expectation. Dense references use the closed-form Gram or `gaussx_infer.sde_autocovariance` with `jnp.linalg` (fine in tests), at 1e-10 for exact equivalences under x64.
-- Test file basenames must be unique across the workspace (`tests/` has no `__init__.py`); the flows tests skip without `gauss_flows`.
+- Test file basenames must be unique across the workspace (`tests/` has no `__init__.py`); the flows tests that build a `gauss_flows` warp skip without it.
