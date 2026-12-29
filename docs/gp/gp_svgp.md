@@ -740,6 +740,8 @@ The number of places controls the error, and it also changes the settings.
 
 This is the most important warning of this page. With 50 places, the bound explains the sea with a reach of 15,000 km and calls everything else noise (0.41 °C instead of 0.23). It has a good reason. Every detail that the places can't hold is lost variance, and the bound pays a fine for it. So it prefers a prior that has no details. From 50 to 800 places the gap closes from 1,317 to 269 nats, and the settings walk towards the exact ones, but with 800 places for 4,000 readings they are still not there. The runs in [Step 4](#gp-svgp-step-4) show the same walk. So if you want to read something out of the settings (e.g. how large the eddies are), check that they stand still when you add places.
 
+**If you can't add places and need the error bars.** The score asks how likely the readings are for a typical field from $q$, and so it only fines the variance. We can also ask for the density of the prediction itself, $\log \mathcal{N}(y_n; \mu_n, \sigma_n^2 + \sigma_\varepsilon^2)$. Then the lost variance helps to explain the misfit at a front, and the noise doesn't have to [@jankowiak2020parametric]. This is [`svgp_predictive_objective`](xref:api#pyrox_gp.svgp_predictive_objective), with the same arguments. The error bars get better. But it's no bound any more, so it can't compare kernels, the mean can get a bit worse, and its noise is not the one of the instrument.
+
 (gp-svgp-solved)=
 ### Running example: How cold, how large, how long?
 

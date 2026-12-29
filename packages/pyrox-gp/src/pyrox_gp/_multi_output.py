@@ -22,6 +22,7 @@ import einx
 import equinox as eqx
 import jax
 import jax.numpy as jnp
+import kernellib as kl
 import lineax as lx
 import numpy as np
 from gaussx_infer import oilmm_back_project, oilmm_project
@@ -344,11 +345,11 @@ class ICMKernel(eqx.Module):
 
     def coregionalization_matrix(self) -> Float[Array, "P P"]:
         """Return ``B = W W^T + diag(kappa)``."""
-        # B = W Wᵀ: contract the shared latent axis q.
-        B = einx.dot("p q, r q -> p r", self.mixing, self.mixing)
-        if self.kappa is None:
-            return B
-        return B + jnp.diag(self.kappa)
+        # B = W Wᵀ + diag(κ), the matrix that `Index` looks up reading by reading
+        kappa = self.kappa
+        if kappa is None:
+            kappa = jnp.zeros(self.num_outputs, self.mixing.dtype)
+        return kl.Index(self.mixing, kappa).covariance()
 
     def kronecker_factors(
         self,

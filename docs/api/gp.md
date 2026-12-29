@@ -249,7 +249,7 @@ $\sigma^2 / \ell^2$).
 
 ## Surrogates for Bayesian optimisation
 
-`surrogate_fit(kernel)` returns the `fit(X, y)` that `argminax.bayesopt.BayesOpt` takes. Each call scales the runs to the unit box, standardises the costs, fits the kernel's hyperparameters and the noise by maximising the log marginal likelihood (BFGS from several lengthscales), and conditions on the kernel frozen at the fit. The `SurrogateGP` it returns has the `predict(X) → (mean, variance)` that argminax's `Surrogate` protocol asks for, in the original units.
+`surrogate_fit(kernel)` returns the `fit(X, y)` that `argminax.bayesopt.BayesOpt` takes. Each call scales the runs to the unit box, standardises the costs, fits the kernel's hyperparameters and the noise by maximising the log marginal likelihood, plus the log density of the priors that the kernel has (BFGS from several lengthscales), and conditions on the kernel frozen at the fit. The `SurrogateGP` it returns has the `predict(X) → (mean, variance)` that argminax's `Surrogate` protocol asks for, in the original units.
 
 ```python
 import pyrox_gp as px
@@ -263,7 +263,10 @@ loop = BayesOpt(
 result = loop.run(cost, 20, key=key)
 ```
 
+With few runs and many inputs, give the lengthscales a prior: `dimension_scaled_lengthscale_prior(D)` for the parameters of a simulator, and one in your own units for space and time.
+
 ::: pyrox_gp.surrogate_fit
+::: pyrox_gp.dimension_scaled_lengthscale_prior
 ::: pyrox_gp.SurrogateGP
 
 ## Concrete kernels
@@ -288,6 +291,8 @@ shows when to use which, and how to choose and check the priors.
 ::: pyrox_gp.Cosine
 ::: pyrox_gp.White
 ::: pyrox_gp.Constant
+::: pyrox_gp.Index
+::: pyrox_gp.SpectralMixture
 
 ## Inducing-point initialisation
 
@@ -339,6 +344,14 @@ After fitting a guide over the inducing values (`svgp_factor`, `svgp_elbo` or `C
 
 ::: pyrox_gp.SparseGPPrior
 ::: pyrox_gp.ConditionedSparseGP
+
+## Known features
+
+When the kernel is a sum over known functions (tides, spherical harmonics, random Fourier features, the sines of a Hilbert-space basis), the posterior lives in the space of their weights. `FeatureGPPrior` adds up what it needs to know about the readings file by file, in linear time, and then solves one system of the size of the features.
+
+::: pyrox_gp.FeatureGPPrior
+::: pyrox_gp.FeatureStatistics
+::: pyrox_gp.ConditionedFeatureGP
 
 ## Deep GPs
 
@@ -463,7 +476,12 @@ NumPyro registration (`svgp_factor`), and the natural-gradient / CVI
 update loop (`ConjugateVI`) that exploits the `NaturalGuide`
 parameterization for conjugate-style coordinate ascent.
 
+`svgp_predictive_objective` takes the same arguments and fits the density of the predictions. Which one? Use `svgp_elbo` for the best mean, to compare kernels, and if the noise has to be that of the instrument. Try the predictive objective when there are too few inducing points for the field and the error bars are part of your product, e.g. wide at a front and narrow in calm water. Then compare the held-out log score of both.
+
+For several fields, `mo_svgp_elbo` also takes readings that are of one field each (`output=`), random batches (`num_data=`), and a tuple with one guide per latent function.
+
 ::: pyrox_gp.svgp_elbo
+::: pyrox_gp.svgp_predictive_objective
 ::: pyrox_gp.svgp_factor
 ::: pyrox_gp.ConjugateVI
 

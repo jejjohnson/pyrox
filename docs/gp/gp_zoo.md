@@ -526,6 +526,51 @@ shares = jax.nn.softmax(L @ mode.value, 1)
 ```
 :::
 
+There is also a way around the search. @milios2018 replace each class by one Gaussian reading per field, with a known noise that is large where the class was **not** seen. With $\alpha_{nc} = \alpha_0 + 1$ for the class that was seen, and $\alpha_{nc} = \alpha_0$ for the others, field $c$ gets
+
+$$
+\sigma_{nc}^2 = \log\left(1 + \frac{1}{\alpha_{nc}}\right), \qquad
+\tilde{y}_{nc} = \log \alpha_{nc} - \tfrac{1}{2} \sigma_{nc}^2
+$$ (gp-zoo-eq-dirichlet)
+
+Then all that we know about regression works for classes too: a grid, a chain in time, neighbours, a solver. Take it for such a prior, not for speed or for a better score:
+
+:::{dropdown} Code: classes as readings, and what they cost
+
+```python
+import jax.random as jr
+
+seen = jax.nn.one_hot(jnp.asarray(kind), 5)
+# a class that was seen counts α₀ + 1, the others α₀
+counts = 0.1 + seen
+noise = jnp.log1p(1 / counts)
+readings = jnp.log(counts) - noise / 2
+offset = readings.mean(0)
+
+
+def field(reading, noise_var):
+    """The mean and the variance of one field at the bottles."""
+    prior = pg.GPPrior(kernel, X, jitter=1e-5)
+    return prior.condition(reading, noise_var).predict(X)
+
+
+mean, var = jax.vmap(field, 1, 1)(readings - offset, noise)
+draws = jr.normal(jr.key(0), (1000, *mean.shape))
+# the chance of each category, averaged over the fields, (N, 5)
+by_regression = jax.nn.softmax(offset + mean + jnp.sqrt(var) * draws, -1).mean(0)
+```
+
+We compared it on simulated maps, with whole blocks hidden. The score is the log of the chance given to the right class, averaged over the hidden pixels, so higher is better:
+
+| Pixels, classes | Regression, $\alpha_0 = 0.1$ | SVGP, 200 points | Laplace |
+|:--|--:|--:|--:|
+| 2,000, two (5 maps) | −0.553, 4 s | −0.561, 9 s | −0.551, 13 s |
+| 20,000, two (2 maps) | −0.539, 34 s | −0.536, 13 s | — |
+| 2,000, three | −0.787 | −0.834 | — |
+
+The small number $\alpha_0$ matters. It was best at 0.1 every time. With 0.01, 0.001 or 0.0001 the score falls to between −0.66 and −0.69, because the readings of a class that was not seen are pushed too far down.
+:::
+
 (gp-zoo-step-6)=
 ### Step 6: Bad readings
 

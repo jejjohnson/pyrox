@@ -131,7 +131,42 @@ So how many hidden maps do we need? We can ask the score. If the temperature has
 You can rotate the hidden maps and rotate $\mat{H}$ back, and no reading will notice if the kernels are the same. So do not read the maps as "the warm map" or "the salty map". If you need them to be unique, then fix some entries of $\mat{H}$ as we did, or ask for orthogonal columns, which also makes the hidden maps independent after the data came in (`OILMMKernel` in pyrox).
 :::
 
-In pyrox this is `LMCKernel`, or `ICMKernel` when all hidden maps share a kernel. For the theory and many more variants see [@alvarez2012].
+In pyrox this is `LMCKernel`, or `ICMKernel` when all hidden maps share a kernel. For the theory and many more variants see [@alvarez2012]. Both want every quantity at every place, though, and our buoys never meet a satellite track. When each reading is of one quantity at a place of its own, put the number of the quantity in a column and use `Index`: it looks up $\mathrm{Cov}[f_p, f_{p'}']$ by that column, and it takes priors on the weights.
+
+:::{dropdown} Code: two quantities, each at its own places
+
+```python
+import jax.numpy as jnp
+import kernellib as kl
+import numpyro.distributions as dist
+import pyrox_gp as pg
+
+# Shapes: N = 5 readings, 3 heights along a track and 2 temperatures of buoys
+# column 0 is the quantity (0 = height, 1 = temperature), then the place in km
+X = jnp.array([[0, 10], [0, 40], [0, 70], [1, 25], [1, 95]], dtype=float)
+y = jnp.array([0.9, 0.4, -0.2, 0.8, -0.5])
+
+# B = W Wᵀ + diag(κ), with priors on both
+quantity = pg.Index(num_outputs=2, rank=1)
+quantity.set_prior("weights", dist.Normal(0.0, 1.0).expand((2, 1)).to_event(2))
+quantity.set_prior("diagonal", dist.HalfNormal(0.5).expand((2,)).to_event(1))
+
+# Cov[f_p(s), f_p′(s′)] = B_pp′ k(s, s′), and k has the variance 1
+place = kl.Matern(lengthscale=50.0)
+kernel = kl.ActiveDims(quantity, (0,)) * kl.ActiveDims(place, (1,))
+
+# one noise variance per quantity
+# (N,)
+noise_var = jnp.array([0.01, 0.04])[X[:, 0].astype(int)]
+
+
+# the weights are drawn once, and the score follows
+def model():
+    pg.gp_factor("y", pg.GPPrior(kernel, X), y, noise_var)
+```
+
+Give this model to NUTS or SVI. The weights can change sign together, so look at `quantity.covariance()` and not at them. In our own problem the link goes through the currents too, and Step 3 wrote it by hand.
+:::
 
 (gp-many-step-5)=
 ### Step 5: What sharing can't buy
