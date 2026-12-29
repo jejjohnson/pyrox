@@ -1,4 +1,4 @@
-"""The GP walkthroughs in ``docs/gp/`` ask only for figures that their modules hold.
+"""The walkthroughs in ``docs/gp/`` and ``docs/xtreme/`` ask only for figures they have.
 
 A page names its figures in the JSON of an ``{anywidget}`` block, and the docs build
 does not look inside it, so a wrong name would leave an empty box on the site.
@@ -18,6 +18,7 @@ import pytest
 pytestmark = pytest.mark.docs
 
 GP = Path(__file__).resolve().parents[1] / "docs/gp"
+XTREME = GP.with_name("xtreme")
 # tutorials whose module is written by hand, in geobench
 WRITTEN = (
     "start",
@@ -83,6 +84,8 @@ WRITTEN = (
     "bayes_opt",
     "sensors",
 )
+# the same for the extremes series, `docs/xtreme/xev_<name>*.md`
+EXTREMES = ("hottest_day",)
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN
 )
@@ -126,13 +129,12 @@ def test_every_figure_on_the_pages_is_in_the_module(form: str) -> None:
     assert shown
 
 
-@pytest.mark.parametrize("name", WRITTEN)
-def test_a_tutorial_and_its_module_hold_the_same_figures(name: str) -> None:
-    module = (GP / "figures" / f"{name}.mjs").read_text(encoding="utf-8")
+def _holds_the_same_figures(folder: Path, pages: str, name: str) -> None:
+    module = (folder / "figures" / f"{name}.mjs").read_text(encoding="utf-8")
     listed = re.search(r"^const FIGURES = \{(.*?)\};$", module, re.MULTILINE)
     assert listed is not None
     asked = set()
-    for page in GP.glob(f"gp_{name}*.md"):
+    for page in folder.glob(pages):
         text = page.read_text(encoding="utf-8")
         blocks = WIDGET.findall(text)
         assert len(blocks) == text.count("{anywidget}"), page.name
@@ -142,3 +144,13 @@ def test_a_tutorial_and_its_module_hold_the_same_figures(name: str) -> None:
             assert figure["alt"], page.name
             asked.add(figure["figure"])
     assert asked == {one.strip() for one in listed[1].split(",")}
+
+
+@pytest.mark.parametrize("name", WRITTEN)
+def test_a_tutorial_and_its_module_hold_the_same_figures(name: str) -> None:
+    _holds_the_same_figures(GP, f"gp_{name}*.md", name)
+
+
+@pytest.mark.parametrize("name", EXTREMES)
+def test_an_extremes_tutorial_and_its_module_hold_the_same_figures(name: str) -> None:
+    _holds_the_same_figures(XTREME, f"xev_{name}*.md", name)

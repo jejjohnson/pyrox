@@ -23,7 +23,7 @@ A chapter is one subject and a notebook is one sitting with one idea. Each chapt
 
 **What the letters mean.** [One table](#xev-symbols) holds the symbols that every chapter shares, and each chapter adds its own before its equations.
 
-**Status.** *New* means the notebook has not been written. *Rework* means that a notebook in these docs already does part of it, and moves into the series. A ⚒ marks a notebook that needs code we don't have yet, and [the list at the end](#xev-build-list) says what is missing. Every number under *Where it breaks* was measured, on a small made-up version of the problem it names.
+**Status.** *Exists* means that the notebook is written, and links to it. *New* means that it has not been written. *Rework* means that a notebook in these docs already does part of it, and moves into the series. A ⚒ marks a notebook that needs code we don't have yet, and [the list at the end](#xev-build-list) says what is missing. Every number under *Where it breaks* was measured, on a small made-up version of the problem it names.
 
 (xev-levels-roles)=
 ## Levels and roles
@@ -50,14 +50,14 @@ Most chapters are nouns, because most of the modelling here is a choice of what 
 
 The name in brackets is the [system](#xev-systems) the notebook runs on.
 
-The columns on the left are the level, the status, the role and the rung of what you call: ◐ a notebook in these docs already does part of it, ○ it is still to be written.
+The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook of the series that is written, ◐ a notebook in these docs already does part of it, ○ it is still to be written.
 
 ```text
 L1    sentence                Extremes and events (103)   ★ core path (32)   ⚒ needs new code (6)
 
                               I · The whole path (2)
 L1    sentence                └── 1 One extreme, start to finish
-L1  ◐ sentence     model          ├── ★ 1.1 Seville's hottest day: maxima, GEV, return level  [Seville]
+L1  ✓ sentence     model          ├── ★ 1.1 Seville's hottest day: maxima, GEV, return level  [Seville]
 L2  ○ noun                        └── ★ 1.2 Why the mean and the normal fail in the tail  [Valencia]
 
                               II · Getting the extremes out (7)
@@ -287,13 +287,13 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.extraction.temporal_block_maxima` keeps the maxima, `pyrox_xtreme.distributions.GeneralizedExtremeValueDistribution` is the NumPyro likelihood, and `pyrox_xtreme.primitives.gev_return_level` computes $z_T$.
 
-**Read more.** [GEV on block maxima](notebooks/evt_gevd_block_maxima.ipynb) and [a GEV at one station](tutorials/spatial_extremes/01_evt_foundations/02_gev_one_station.ipynb).
+**Read more.** [GEV on block maxima](notebooks/evt_gevd_block_maxima.ipynb), [a GEV at one station](tutorials/spatial_extremes/01_evt_foundations/02_gev_one_station.ipynb) and [return levels](tutorials/spatial_extremes/01_evt_foundations/03_return_levels.ipynb).
 
 **Where it breaks.** Draw 40 years of maxima from a GEV with a heavy tail ($\xi = 0.15$, like daily rain) and estimate the 100-year level. A normal fit to the maxima comes out 23% low on a typical draw, and a GEV fit 1% low. The normal distribution's tail falls too fast, and it does so exactly where the question is.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1.1 ★ | Seville's hottest day: maxima, GEV, return level | sentence | `GeneralizedExtremeValueDistribution` (model) | Seville | annual maxima, a GEV fit, a 100-year return level | rework, [a GEV at one station](tutorials/spatial_extremes/01_evt_foundations/02_gev_one_station.ipynb), [return levels](tutorials/spatial_extremes/01_evt_foundations/03_return_levels.ipynb) |
+| 1.1 ★ | Seville's hottest day: maxima, GEV, return level | sentence | `GeneralizedExtremeValueDistribution` (model) | Seville | annual maxima, a GEV fit, a 100-year return level | exists, [Seville's hottest day](#xev-hottest-day) |
 | 1.2 ★ | Why the mean and the normal fail in the tail | noun | — | Valencia | tails, the normal distribution, extrapolation | new |
 
 (xev-part-2)=
