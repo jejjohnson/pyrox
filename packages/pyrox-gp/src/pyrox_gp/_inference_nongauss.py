@@ -37,7 +37,7 @@ updates, GGN curvature, Cholesky solves — comes from
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Literal
 
 import einx
@@ -75,7 +75,11 @@ from gaussx_linalg import (
 from jaxtyping import Array, Bool, Float, Int, PyTree
 from pyrox.likelihoods import AbstractObservation, _at_site, _site_parameters
 
-from pyrox_gp._inference import _check_scalar_latent, _per_site_expectation
+from pyrox_gp._inference import (
+    _check_scalar_latent,
+    _per_site_expectation,
+    _site_inputs,
+)
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context, try_freeze_kernel
 from pyrox_gp._likelihoods import _observation_sites, _site_log_prob
@@ -470,17 +474,22 @@ def _psd_safe_cholesky(M: Float[Array, "N N"]) -> Float[Array, "N N"]:
 
 
 def _site_data(
-    lik: Likelihood, y: Float[Array, " N"], X: Float[Array, "N D"]
+    lik: Likelihood,
+    y: Float[Array, " N"],
+    X: Float[Array, "N D"],
+    data: Mapping[str, Array] | None = None,
 ) -> PyTree:
     """The per-site data `_log_prob_per_point_factory`'s function reads.
 
     Those of `_observation_sites` for an observation model, whose `build`
-    reads its inputs from ``data["X"]``; ``y`` for any other `Likelihood`,
-    whose ``log_prob`` these strategies never hand ``X``. Both come with the
-    parameters that hold one value per reading (`_site_parameters`).
+    reads its inputs from ``data["X"]``, beside the caller's extra arrays; ``y``
+    for any other `Likelihood`, whose ``log_prob`` these strategies never hand
+    ``X``. Both come with the parameters that hold one value per reading
+    (`_site_parameters`).
     """
+    inputs = _site_inputs(lik, X, data, y)
     if isinstance(lik, AbstractObservation):
-        return _observation_sites(lik, y, {"X": X})
+        return _observation_sites(lik, y, inputs)
     return _site_parameters(lik, y), y
 
 
@@ -552,6 +561,7 @@ def _newton_fit(
     likelihood: Likelihood,
     y: Float[Array, " N"],
     key: Array | None,
+    data: Mapping[str, Array] | None,
 ) -> ConditionedNonGaussGP:
     """Damped Newton to the Laplace mode, on `argminax.solve.laplace_mode_covariance`.
 
@@ -574,7 +584,7 @@ def _newton_fit(
         kernel = _fitted_kernel(prior)
     marginal_variance = _marginal_variance(strategy, solver, prior_cov, key)
     log_prob_per_point = _log_prob_per_point_factory(likelihood)
-    site_data = _site_data(likelihood, y, prior.X)
+    site_data = _site_data(likelihood, y, prior.X, data)
     fit = laplace_mode_covariance(
         prior_cov,
         prior_mean,
@@ -712,6 +722,7 @@ class LaplaceInference(eqx.Module):
         y: Float[Array, " N"],
         *,
         key: Array | None = None,
+        data: Mapping[str, Array] | None = None,
     ) -> ConditionedNonGaussGP:
         r"""Fit the Laplace approximation at the mode of $p(f \mid y)$.
 
@@ -724,6 +735,8 @@ class LaplaceInference(eqx.Module):
                 own seed. Ignored by an exact log-determinant. Stochastic
                 marginal variances use ``fold_in(key, 1)``, and without a
                 key `ConditionedNonGaussGP.q_var` raises for them.
+            data: Extra arrays with one row per reading, which an observation
+                model reads as ``data[key]``: an exposure, an instrument.
 
         Returns:
             The `ConditionedNonGaussGP` at the mode.
@@ -749,7 +762,7 @@ class LaplaceInference(eqx.Module):
             ...     )
             ... )(y)
         """
-        return _newton_fit(self, prior, likelihood, y, key)
+        return _newton_fit(self, prior, likelihood, y, key, data)
 
 
 # --- Gauss-Newton --------------------------------------------------------
@@ -816,6 +829,7 @@ class GaussNewtonInference(eqx.Module):
         y: Float[Array, " N"],
         *,
         key: Array | None = None,
+        data: Mapping[str, Array] | None = None,
     ) -> ConditionedNonGaussGP:
         """Fit the Gauss-Newton approximation; as `LaplaceInference.fit`.
 
@@ -826,11 +840,13 @@ class GaussNewtonInference(eqx.Module):
             key: PRNG key of a stochastic log-determinant in the evidence,
                 ignored by an exact one, and of stochastic marginal
                 variances, as in `LaplaceInference.fit`.
+            data: Extra arrays with one row per reading, which an observation
+                model reads as ``data[key]``: an exposure, an instrument.
 
         Returns:
             The `ConditionedNonGaussGP` at the mode.
         """
-        return _newton_fit(self, prior, likelihood, y, key)
+        return _newton_fit(self, prior, likelihood, y, key, data)
 
 
 # --- Posterior linearization and EP: the site loop ------------------------
@@ -861,6 +877,7 @@ def _fit_cavity_sites(
     likelihood: Likelihood,
     y: Float[Array, " N"],
     key: Array | None,
+    data: Mapping[str, Array] | None,
 ) -> ConditionedNonGaussGP:
     """The fit PL and EP share; they differ only in ``strategy._update``.
 
@@ -893,7 +910,7 @@ def _fit_cavity_sites(
             "fit(..., key=...), or variance='exact', which costs N solves per "
             "iteration in batches of batch_size."
         )
-    site_data = _site_data(likelihood, y, prior.X)
+    site_data = _site_data(likelihood, y, prior.X, data)
     dtype = prior_cov.in_structure().dtype
     # [K]ₙₙ: the first cavities, and the floor of a stochastic variance. In
     # the operator's dtype: lineax gives the jitter's I a default-float
@@ -1117,6 +1134,7 @@ class PosteriorLinearization(eqx.Module):
         y: Float[Array, " N"],
         *,
         key: Array | None = None,
+        data: Mapping[str, Array] | None = None,
     ) -> ConditionedNonGaussGP:
         r"""Fit the sites by posterior linearisation.
 
@@ -1128,6 +1146,8 @@ class PosteriorLinearization(eqx.Module):
                 (for example `gaussx_linalg.BBMMSolver`) and, as
                 ``fold_in(key, 1)``, of stochastic marginal variances, one
                 key for every iteration; ignored otherwise.
+            data: Extra arrays with one row per reading, which an observation
+                model reads as ``data[key]``: an exposure, an instrument.
 
         Returns:
             The `ConditionedNonGaussGP` of the fitted sites.
@@ -1157,7 +1177,7 @@ class PosteriorLinearization(eqx.Module):
             >>> q_mean.shape
             (10,)
         """
-        return _fit_cavity_sites(self, prior, likelihood, y, key)
+        return _fit_cavity_sites(self, prior, likelihood, y, key, data)
 
 
 # --- Expectation propagation --------------------------------------------
@@ -1392,6 +1412,7 @@ class ExpectationPropagation(eqx.Module):
         y: Float[Array, " N"],
         *,
         key: Array | None = None,
+        data: Mapping[str, Array] | None = None,
     ) -> ConditionedNonGaussGP:
         r"""Fit the sites by parallel expectation propagation.
 
@@ -1403,6 +1424,8 @@ class ExpectationPropagation(eqx.Module):
                 (for example `gaussx_linalg.BBMMSolver`) and, as
                 ``fold_in(key, 1)``, of stochastic marginal variances, one
                 key for every iteration; ignored otherwise.
+            data: Extra arrays with one row per reading, which an observation
+                model reads as ``data[key]``: an exposure, an instrument.
 
         Returns:
             The `ConditionedNonGaussGP` of the fitted sites.
@@ -1430,7 +1453,7 @@ class ExpectationPropagation(eqx.Module):
             >>> q_means.shape
             (2, 10)
         """
-        return _fit_cavity_sites(self, prior, likelihood, y, key)
+        return _fit_cavity_sites(self, prior, likelihood, y, key, data)
 
 
 # --- Quasi-Newton --------------------------------------------------------
@@ -1483,6 +1506,7 @@ class QuasiNewtonInference(eqx.Module):
         y: Float[Array, " N"],
         *,
         key: Array | None = None,
+        data: Mapping[str, Array] | None = None,
     ) -> ConditionedNonGaussGP:
         """Fit by L-BFGS to the mode, then the Laplace Gaussian there.
 
@@ -1493,6 +1517,8 @@ class QuasiNewtonInference(eqx.Module):
             key: Accepted so that every strategy takes the keyword of
                 `GPPrior.condition_nongauss`; the evidence here is exact,
                 so it is ignored.
+            data: Extra arrays with one row per reading, which an observation
+                model reads as ``data[key]``: an exposure, an instrument.
 
         Returns:
             The `ConditionedNonGaussGP` at the mode.
@@ -1509,7 +1535,7 @@ class QuasiNewtonInference(eqx.Module):
             prior_mean = jnp.asarray(prior.mean(prior.X))
             kernel = _fitted_kernel(prior)
         log_prob_per_point = _log_prob_per_point_factory(likelihood)
-        sites = _site_data(likelihood, y, prior.X)
+        sites = _site_data(likelihood, y, prior.X, data)
         L_K = _psd_safe_cholesky(K)
 
         def latent(v: Float[Array, " N"]) -> Float[Array, " N"]:
@@ -1568,6 +1594,7 @@ def gp_laplace_factor(
     *,
     strategy: LaplaceInference | GaussNewtonInference | None = None,
     key: Array | None = None,
+    data: Mapping[str, Array] | None = None,
 ) -> None:
     r"""Register the Laplace approximate GP evidence with NumPyro.
 
@@ -1605,6 +1632,7 @@ def gp_laplace_factor(
         strategy: `LaplaceInference` (the default) or `GaussNewtonInference`.
         key: PRNG key of a stochastic log-determinant in the evidence,
             passed to ``strategy.fit``; ``None`` uses the solver's own seed.
+        data: Extra arrays with one row per reading, passed to ``strategy.fit``.
 
     Examples:
         >>> import jax.numpy as jnp
@@ -1623,5 +1651,5 @@ def gp_laplace_factor(
         ['RBF.lengthscale', 'RBF.variance', 'y']
     """
     strategy = LaplaceInference() if strategy is None else strategy
-    fit = strategy.fit(prior, likelihood, y, key=key)
+    fit = strategy.fit(prior, likelihood, y, key=key, data=data)
     numpyro.factor(name, fit.log_marginal_approx)

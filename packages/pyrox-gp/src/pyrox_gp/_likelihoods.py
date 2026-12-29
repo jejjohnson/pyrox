@@ -31,11 +31,12 @@ observation models over gaussx it is ``build(y, {}, {"X": X}).log_prob(f)``.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 import equinox as eqx
 import gaussx_infer
 import jax.numpy as jnp
+import jax.scipy as jsp
 import numpyro.distributions as nd
 from jaxtyping import Array, ArrayLike, Float, Int, PyTree
 from numpyro.distributions.transforms import SoftplusTransform
@@ -190,13 +191,27 @@ class GaussianLikelihood(_GPObservation, _CoreGaussianLikelihood):
         return gaussx_infer.GaussianLikelihood(y, self.noise_var)  # ty: ignore[invalid-argument-type]
 
 
+def _probit_site_log_density(
+    f_i: Float[Array, ""], site: Mapping[str, Float[Array, ""]]
+) -> Float[Array, ""]:
+    r"""$\log \Phi(s_i f_i)$ with $s_i = 2 y_i - 1$ at one site."""
+    return jsp.special.log_ndtr((2.0 * site["y"] - 1.0) * f_i)
+
+
 class BernoulliLikelihood(_GPObservation):
-    r"""Binary classification likelihood with logit link, over
-    `gaussx_infer.BernoulliLikelihood`.
+    r"""Binary classification likelihood with a logit or a probit link.
 
     $p(y \mid f) = \mathrm{Bernoulli}(\sigma(f))$ where $\sigma$ is the
-    logistic function. Targets ``y`` are ``{0, 1}`` valued. Scalar latent
-    (``latent_dim = 1``).
+    logistic function (over `gaussx_infer.BernoulliLikelihood`), or the standard
+    normal distribution function $\Phi$ for ``link="probit"``. Targets ``y`` are
+    ``{0, 1}`` valued. Scalar latent (``latent_dim = 1``).
+
+    The probit is computed as $\log \Phi(s f)$ with $s = 2y - 1$, whose value stays
+    right far in the tails. ``Bernoulli(probs=cdf(f))`` does not: NumPyro clips the
+    probability, so at $f = 40$ with $y = 0$ it gives $-36$ instead of $-804.6$.
+
+    Attributes:
+        link: ``"logit"`` (the default) or ``"probit"``.
 
     Examples:
         >>> import jax.numpy as jnp
@@ -205,15 +220,42 @@ class BernoulliLikelihood(_GPObservation):
         >>> site = lik.build(jnp.array([1.0, 0.0]), {}, {})
         >>> bool(jnp.allclose(site.log_prob(jnp.zeros(2)), 2.0 * jnp.log(0.5)))
         True
+        >>> probit = BernoulliLikelihood(link="probit")
+        >>> float(probit.log_prob(jnp.array([40.0]), jnp.array([0.0])))
+        -804.6...
     """
 
+    link: Literal["logit", "probit"] = eqx.field(static=True, default="logit")
     name: str = eqx.field(static=True, default="bernoulli", repr=False, kw_only=True)
+
+    def __check_init__(self) -> None:
+        if self.link not in ("logit", "probit"):
+            raise ValueError(f"link must be 'logit' or 'probit', got {self.link!r}.")
 
     def build(
         self, y: Array, theta: dict[str, Array], data: Mapping[str, ArrayLike]
-    ) -> gaussx_infer.BernoulliLikelihood:
-        """`gaussx_infer.BernoulliLikelihood` holding ``y``."""
+    ) -> gaussx_infer.BernoulliLikelihood | gaussx_infer.CallableLikelihood:
+        """The gaussx likelihood holding ``y``.
+
+        `gaussx_infer.BernoulliLikelihood` for the logit, and a
+        `gaussx_infer.CallableLikelihood` for the probit, which gaussx has no
+        class for.
+        """
+        if self.link == "probit":
+            return gaussx_infer.CallableLikelihood(_probit_site_log_density, {"y": y})
         return gaussx_infer.BernoulliLikelihood(y)
+
+    def site_distribution(
+        self,
+        eta: Float[Array, " N"],
+        theta: dict[str, Array],
+        data: Mapping[str, ArrayLike],
+    ) -> nd.Distribution:
+        """`numpyro.distributions.Bernoulli` at the link of ``eta``."""
+        if self.link == "probit":
+            # logit Φ(f) = log Φ(f) − log Φ(−f), right in both tails
+            eta = jsp.special.log_ndtr(eta) - jsp.special.log_ndtr(-eta)
+        return nd.Bernoulli(logits=eta)
 
 
 class PoissonLikelihood(_GPObservation):
@@ -236,6 +278,15 @@ class PoissonLikelihood(_GPObservation):
     ) -> gaussx_infer.PoissonLikelihood:
         """`gaussx_infer.PoissonLikelihood` holding ``y``."""
         return gaussx_infer.PoissonLikelihood(y)
+
+    def site_distribution(
+        self,
+        eta: Float[Array, " N"],
+        theta: dict[str, Array],
+        data: Mapping[str, ArrayLike],
+    ) -> nd.Distribution:
+        """`numpyro.distributions.Poisson` with rate ``exp(eta)``."""
+        return nd.Poisson(jnp.exp(eta))
 
 
 class StudentTLikelihood(_GPObservation):
@@ -272,6 +323,15 @@ class StudentTLikelihood(_GPObservation):
     ) -> gaussx_infer.StudentTLikelihood:
         """`gaussx_infer.StudentTLikelihood` holding ``y`` at ``df`` and ``scale``."""
         return gaussx_infer.StudentTLikelihood(y, self.df, self.scale)  # ty: ignore[invalid-argument-type]
+
+    def site_distribution(
+        self,
+        eta: Float[Array, " N"],
+        theta: dict[str, Array],
+        data: Mapping[str, ArrayLike],
+    ) -> nd.Distribution:
+        """`numpyro.distributions.StudentT` centred at ``eta``."""
+        return nd.StudentT(self.df, eta, self.scale)
 
 
 class SoftmaxLikelihood(_GPObservation):

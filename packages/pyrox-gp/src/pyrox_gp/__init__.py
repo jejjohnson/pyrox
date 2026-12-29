@@ -59,6 +59,7 @@ with a `DeprecationWarning`, and are the same class objects.
 
 import warnings
 
+from pyrox_gp._cox import cox_elbo, cox_factor
 from pyrox_gp._deep import (
     DeepGP,
     DeepLayer,
@@ -106,6 +107,7 @@ from pyrox_gp._inducing_waves import (
 from pyrox_gp._inference import (
     ConjugateVI,
     svgp_elbo,
+    svgp_expected_log_likelihood,
     svgp_factor,
     svgp_predictive_objective,
 )
@@ -190,6 +192,7 @@ from pyrox_gp._pathwise import (
     PathwiseFunction,
     PathwiseSampler,
 )
+from pyrox_gp._predictive import predict_readings, predictive_log_density
 from pyrox_gp._protocols import (
     Guide,
     Kernel,
@@ -388,6 +391,8 @@ __all__ = [
     "__version__",
     "bbmm_solver",
     "collapsed_lfr_log_prob",
+    "cox_elbo",
+    "cox_factor",
     "decoder_posterior",
     "deep_gp_elbo",
     "deep_gp_predictive_objective",
@@ -413,9 +418,12 @@ __all__ = [
     "mo_svgp_factor",
     "oilmm_factor",
     "preconditioned_cg_solver",
+    "predict_readings",
+    "predictive_log_density",
     "refresh_neighbors",
     "surrogate_fit",
     "svgp_elbo",
+    "svgp_expected_log_likelihood",
     "svgp_factor",
     "svgp_predictive_objective",
     "uncertain_bgplvm_predict",

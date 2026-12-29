@@ -19,7 +19,8 @@ All Gaussian linear algebra delegates to ``gaussx``.
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from typing import TypeVar, cast
 
 import einx
 import jax
@@ -29,7 +30,9 @@ import numpyro
 import numpyro.distributions as dist
 from gaussx_infer import (
     AbstractIntegrator as GaussxIntegrator,
+    GaussHermiteIntegrator,
     GaussianState,
+    mean_chol_to_natural,
     mean_expectation,
     moment_match,
     variational_elbo_gaussian,
@@ -43,14 +46,20 @@ from gaussx_linalg import (
 from jaxtyping import Array, Float, PyTree
 from pyrox.likelihoods import (
     AbstractObservation,
+    DistLikelihood,
     GaussianLikelihood,
     _at_site,
+    _LatentOnly,
     _site_parameters,
 )
 
-from pyrox_gp._guides import NaturalGuide
+from pyrox_gp._guides import NaturalGuide, WhitenedGuide
 from pyrox_gp._kernel_operator import composite_call_context
-from pyrox_gp._likelihoods import _observation_sites, _site_log_prob
+from pyrox_gp._likelihoods import (
+    _GPObservation,
+    _observation_sites,
+    _site_log_prob,
+)
 from pyrox_gp._protocols import Guide, Likelihood, likelihood_accepts_inputs
 from pyrox_gp._sparse import SparseGPPrior
 
@@ -130,9 +139,62 @@ def _check_scalar_latent(likelihood: Likelihood) -> None:
         )
 
 
-def _input_data(X: Float[Array, "N D"] | None) -> dict[str, Array]:
-    """The ``data`` an observation model's `build` reads its inputs from."""
-    return {} if X is None else {"X": X}
+_StepGuide = TypeVar("_StepGuide", NaturalGuide, WhitenedGuide)
+
+
+def _reads_data(likelihood: Likelihood) -> bool:
+    """Whether the likelihood can read extra arrays; the built-in ones can't."""
+    if isinstance(likelihood, DistLikelihood):
+        return not isinstance(likelihood.make_dist, _LatentOnly)
+    return isinstance(likelihood, AbstractObservation) and not isinstance(
+        likelihood, _GPObservation
+    )
+
+
+def _site_inputs(
+    likelihood: Likelihood,
+    X: Float[Array, "N D"] | None,
+    data: Mapping[str, Array] | None,
+    y: Float[Array, " N"],
+) -> dict[str, Array]:
+    """The ``data`` an observation model's `build` reads, one row per reading.
+
+    Args:
+        likelihood: The observation model.
+        X: The inputs, which it finds in ``data["X"]``.
+        data: The caller's extra arrays, such as an exposure.
+        y: The readings. Floating arrays of ``data`` are cast to their dtype, so
+            float64 exposures from a file don't promote a float32 fit.
+
+    Raises:
+        ValueError: If an extra array has no row per reading, or is named "X".
+        TypeError: If the likelihood would ignore them.
+    """
+    inputs = {} if X is None else {"X": X}
+    if not data:
+        return inputs
+    if not _reads_data(likelihood):
+        raise TypeError(
+            f"{type(likelihood).__name__} would ignore data=. Read extra arrays in a "
+            "DistLikelihood(lambda f, theta, data: ...) or in the build of your own "
+            "observation model."
+        )
+    y = jnp.asarray(y)
+    num_sites = y.shape[0]
+    extra = {}
+    for key, value in data.items():
+        shape = jnp.shape(value)
+        if key == "X":
+            raise ValueError('data["X"] is taken by the inputs; use another name.')
+        if not shape or shape[0] != num_sites:
+            raise ValueError(
+                f"data[{key!r}] needs one row per reading, {num_sites} of them, "
+                f"but has shape {shape}."
+            )
+        value = jnp.asarray(value)
+        floating = all(jnp.issubdtype(a.dtype, jnp.floating) for a in (value, y))
+        extra[key] = value.astype(y.dtype) if floating else value
+    return {**inputs, **extra}
 
 
 def _ell_gaussian(
@@ -159,29 +221,36 @@ def _ell_gaussian(
     return jax.vmap(one_site)(y, f_loc, f_var, parameters["noise_var"]).sum()
 
 
-def _site_function(
-    lik: Likelihood, y: Float[Array, " N"], X: Float[Array, "N D"] | None
+def _site_log_density(
+    lik: Likelihood,
+    y: Float[Array, " N"],
+    X: Float[Array, "N D"] | None = None,
+    data: Mapping[str, Array] | None = None,
 ) -> tuple[Callable[[Float[Array, ""], PyTree], Float[Array, ""]], PyTree]:
-    r"""$\log p(y_n \mid f_n)$ as a function of one $f_n$ and the site's data.
+    r"""$\log p(y_n \mid f_n)$ as a function of one site, and the sites it reads.
 
     An observation model (`pyrox.likelihoods.AbstractObservation`, such as
-    `pyrox_gp.BernoulliLikelihood`) is read through the one-site gaussx
-    likelihood it builds, with ``X`` in ``data["X"]`` (`_site_log_prob`).
-    Any other `Likelihood` goes through ``log_prob``: ``X`` is consumed only
-    by likelihoods whose parameters depend on the input (see
+    `pyrox_gp.BernoulliLikelihood`) is evaluated through the one-site gaussx
+    likelihood it builds, with ``X`` in ``data["X"]`` beside the caller's ``data``
+    (`_site_log_prob`). Any other `Likelihood` goes through ``log_prob``: ``X`` is
+    consumed only by likelihoods whose parameters depend on the input (see
     `pyrox_gp.WarpedGaussianLikelihood` with a conditional warp), and a
     `Likelihood` written against the pre-gh-204 ``log_prob(f, y)``
     signature is never handed the third argument -- it could not consume
-    it, and passing it would raise ``TypeError`` at the first quadrature
-    evaluation.
+    it, and passing it would raise ``TypeError`` at the first evaluation.
+
+    Returns:
+        ``(log_density, sites)``: ``log_density(f_n, site_n)`` is a scalar, and
+        every leaf of ``sites`` has a leading site axis.
     """
-    parameters = _site_parameters(lik, y)
+    inputs = _site_inputs(lik, X, data, y)
     if isinstance(lik, AbstractObservation):
         observation = lik
         return (
             lambda f_n, site: _site_log_prob(observation, f_n, site),
-            _observation_sites(observation, y, _input_data(X)),
+            _observation_sites(observation, y, inputs),
         )
+    parameters = _site_parameters(lik, y)
     if X is not None and likelihood_accepts_inputs(lik):
         return (
             lambda f_n, site: _at_site(lik, site[0]).log_prob(
@@ -195,6 +264,51 @@ def _site_function(
     )
 
 
+def _ell_numerical(
+    lik: Likelihood,
+    y: Float[Array, " N"],
+    f_loc: Float[Array, " N"],
+    f_var: Float[Array, " N"],
+    integrator: GaussxIntegrator,
+    X: Float[Array, "N D"] | None = None,
+    data: Mapping[str, Array] | None = None,
+) -> Float[Array, ""]:
+    r"""Per-point numerical ELL for non-conjugate likelihoods.
+
+    Integrates $\mathbb{E}_{q(f_n)}[\log p(y_n \mid f_n)]$
+    for each data point via the gaussx integrator, then sums. The integrand is
+    `_site_log_density`'s.
+    """
+    log_density, sites = _site_log_density(lik, y, X, data)
+    return _per_site_expectation(integrator, log_density, f_loc, f_var, sites).sum()
+
+
+def _log_expected_density(
+    likelihood: Likelihood,
+    y: Float[Array, " N"],
+    f_loc: Float[Array, " N"],
+    f_var: Float[Array, " N"],
+    integrator: GaussxIntegrator,
+    X: Float[Array, "N D"] | None = None,
+    data: Mapping[str, Array] | None = None,
+) -> Float[Array, " N"]:
+    r"""$\log \mathbb{E}_{q(f_n)}[p(y_n \mid f_n)]$ per reading, by quadrature."""
+    # a likelihood narrower than q(fₙ) falls between points that don't adapt
+    adaptive = isinstance(integrator, GaussHermiteIntegrator)
+    log_density, sites = _site_log_density(likelihood, y, X, data)
+    # the search for the peak of p(y ∣ f) q(f) divides by the variance of q
+    f_var = jnp.maximum(f_var, jnp.finfo(f_var.dtype).eps ** 1.5)
+
+    def one_place(mean_n, var_n, site):
+        state = GaussianState(mean_n[None], lx.DiagonalLinearOperator(var_n[None]))
+        # log ∫ p(y ∣ f) q(f) df
+        return moment_match(
+            lambda f: log_density(f[0], site), state, integrator, adaptive=adaptive
+        ).log_Z
+
+    return jax.vmap(one_place)(f_loc, f_var, sites)
+
+
 def _need_integrator(integrator: GaussxIntegrator | None) -> GaussxIntegrator:
     if integrator is None:
         raise ValueError(
@@ -205,61 +319,41 @@ def _need_integrator(integrator: GaussxIntegrator | None) -> GaussxIntegrator:
     return integrator
 
 
-def _ell_numerical(
-    lik: Likelihood,
-    y: Float[Array, " N"],
-    f_loc: Float[Array, " N"],
-    f_var: Float[Array, " N"],
-    integrator: GaussxIntegrator,
-    X: Float[Array, "N D"] | None = None,
-) -> Float[Array, ""]:
-    r"""Per-point numerical ELL for non-conjugate likelihoods.
-
-    Integrates $\mathbb{E}_{q(f_n)}[\log p(y_n \mid f_n)]$
-    for each data point via the gaussx integrator, then sums. How the
-    likelihood is read, and when it sees ``X``, is in `_site_function`.
-    """
-    fn, sites = _site_function(lik, y, X)
-    return _per_site_expectation(integrator, fn, f_loc, f_var, sites).sum()
-
-
-def _log_predictive_numerical(
-    lik: Likelihood,
-    y: Float[Array, " N"],
-    f_loc: Float[Array, " N"],
-    f_var: Float[Array, " N"],
-    integrator: GaussxIntegrator,
-    X: Float[Array, "N D"] | None = None,
-) -> Float[Array, ""]:
-    r"""$\sum_n \log \mathbb{E}_{q(f_n)}[p(y_n \mid f_n)]$, by quadrature in logs."""
-    fn, sites = _site_function(lik, y, X)
-
-    def one(mean_n: Array, var_n: Array, site: PyTree) -> Float[Array, ""]:
-        cov = lx.MatrixLinearOperator(var_n[None, None], lx.positive_semidefinite_tag)
-        state = GaussianState(mean=mean_n[None], cov=cov)
-        # adaptive: a likelihood narrower than q(fₙ) falls between fixed points
-        return moment_match(
-            lambda f: fn(f[0], site), state, integrator, adaptive=True
-        ).log_Z
-
-    return jax.vmap(one)(f_loc, f_var, sites).sum()
-
-
 def _batch_scale(num_data: int | None, batch: int) -> float:
     """How many readings each one of the batch stands for, $N / B$."""
     return 1.0 if num_data is None else num_data / batch
 
 
-def _marginals_and_kl(
+def _svgp_marginals(
     prior: SparseGPPrior, guide: Guide, likelihood: Likelihood, X: Float[Array, "N D"]
-) -> tuple[Float[Array, " N"], Float[Array, " N"], Float[Array, ""]]:
-    """Mean and variance of ``q(f)`` at ``X``, and the KL term, from one context."""
+) -> tuple[Float[Array, " N"], Float[Array, " N"], lx.AbstractLinearOperator]:
+    r"""Mean and variance of $q(f)$ at ``X``, and the $K_{ZZ}$ they used."""
     _check_scalar_latent(likelihood)
     with composite_call_context(prior.kernel):
         K_zz_op, K_xz, K_xx_diag = prior.predictive_blocks(X)
     f_loc, f_var = guide.predict(K_xz, K_zz_op, K_xx_diag)  # ty: ignore[unresolved-attribute]
-    kl = guide.kl_divergence(K_zz_op)  # ty: ignore[unresolved-attribute]
-    return f_loc + prior.mean(X), f_var, kl
+    return f_loc + prior.mean(X), f_var, K_zz_op
+
+
+def _svgp_terms(
+    prior: SparseGPPrior,
+    guide: Guide,
+    likelihood: Likelihood,
+    X: Float[Array, "N D"],
+    y: Float[Array, " N"],
+    integrator: GaussxIntegrator | None,
+    num_data: int | None,
+    data: Mapping[str, Array] | None,
+) -> tuple[Float[Array, ""], lx.AbstractLinearOperator]:
+    r"""The scaled expected log-likelihood and the $K_{ZZ}$ it was computed with."""
+    f_loc, f_var, K_zz_op = _svgp_marginals(prior, guide, likelihood, X)
+    if isinstance(likelihood, GaussianLikelihood):
+        _site_inputs(likelihood, X, data, y)  # shape check
+        ell = _ell_gaussian(likelihood, y, f_loc, f_var)
+    else:
+        rule = _need_integrator(integrator)
+        ell = _ell_numerical(likelihood, y, f_loc, f_var, rule, X, data)
+    return _batch_scale(num_data, y.shape[0]) * ell, K_zz_op
 
 
 def svgp_elbo(
@@ -272,6 +366,7 @@ def svgp_elbo(
     integrator: GaussxIntegrator | None = None,
     num_data: int | None = None,
     beta: float = 1.0,
+    data: Mapping[str, Array] | None = None,
 ) -> Float[Array, ""]:
     r"""Structured SVGP ELBO as a differentiable scalar.
 
@@ -322,23 +417,74 @@ def svgp_elbo(
             random batch of it. ``None`` when they are all of it.
         beta: Weight of the KL term. Below 1 the guide follows the data more
             closely, and the value is no bound any more.
+        data: Extra arrays with one row per reading, which an observation model
+            reads as ``data[key]``: an exposure, an error, an instrument. For a
+            random batch, pass the batch's rows.
 
     Returns:
         Scalar ELBO value (higher is better).
 
     Raises:
         ValueError: If a non-conjugate likelihood is used without an
-            integrator, or the likelihood reads several latent functions
-            (``latent_dim > 1``).
+            integrator, the likelihood reads several latent functions
+            (``latent_dim > 1``), or an array of ``data`` has another number
+            of rows than ``y``.
     """
-    f_loc, f_var, kl = _marginals_and_kl(prior, guide, likelihood, X)
-    if isinstance(likelihood, GaussianLikelihood):
-        ell = _ell_gaussian(likelihood, y, f_loc, f_var)
-    else:
-        ell = _ell_numerical(
-            likelihood, y, f_loc, f_var, _need_integrator(integrator), X
-        )
-    return _batch_scale(num_data, y.shape[0]) * ell - beta * kl
+    ell, K_zz_op = _svgp_terms(
+        prior, guide, likelihood, X, y, integrator, num_data, data
+    )
+    return ell - beta * guide.kl_divergence(K_zz_op)  # ty: ignore[unresolved-attribute]
+
+
+def svgp_expected_log_likelihood(
+    prior: SparseGPPrior,
+    guide: Guide,
+    likelihood: Likelihood,
+    X: Float[Array, "N D"],
+    y: Float[Array, " N"],
+    *,
+    integrator: GaussxIntegrator | None = None,
+    num_data: int | None = None,
+    data: Mapping[str, Array] | None = None,
+) -> Float[Array, ""]:
+    r"""The likelihood term of `svgp_elbo`, without the KL.
+
+    $$
+    \sum_n \mathbb{E}_{q(f_n)}[\log p(y_n \mid f_n)]
+    $$
+
+    `svgp_elbo` is this value minus $\mathrm{KL}[q(u) \| p(u)]$. On its own it is
+    what NUTS over the whitened inducing values needs (Hensman et al., 2015): the
+    prior of those values is in the model already, and a `WhitenedGuide` with a
+    zero ``scale_tril`` says where they are. It checks a fit whose posterior may
+    not be Gaussian:
+
+    ```python
+    def model():
+        v = numpyro.sample("v", dist.Normal(0, 1).expand([M]).to_event(1))
+        guide = WhitenedGuide(mean=v, scale_tril=jnp.zeros((M, M)))
+        ell = svgp_expected_log_likelihood(prior, guide, lik, X, y, integrator=rule)
+        numpyro.factor("ell", ell)
+    ```
+
+    Args:
+        prior: Sparse GP prior (kernel + inducing inputs).
+        guide: Variational guide over inducing values.
+        likelihood: Observation model.
+        X: Training inputs, shape ``(N, D)``.
+        y: Training targets, shape ``(N,)``.
+        integrator: As in `svgp_elbo`.
+        num_data: As in `svgp_elbo`.
+        data: As in `svgp_elbo`.
+
+    Returns:
+        The expected log-likelihood, a scalar.
+
+    Raises:
+        ValueError: As `svgp_elbo`.
+    """
+    ell, _ = _svgp_terms(prior, guide, likelihood, X, y, integrator, num_data, data)
+    return ell
 
 
 def svgp_predictive_objective(
@@ -351,6 +497,7 @@ def svgp_predictive_objective(
     beta: float = 1.0,
     integrator: GaussxIntegrator | None = None,
     num_data: int | None = None,
+    data: Mapping[str, Array] | None = None,
 ) -> Float[Array, ""]:
     r"""The log-density of a sparse GP's predictions, less the KL term.
 
@@ -394,6 +541,7 @@ def svgp_predictive_objective(
             are not Gaussian.
         num_data: Size $N$ of the whole data set when ``X``, ``y`` are a
             random batch of it.
+        data: As in `svgp_elbo`.
 
     Returns:
         A scalar (higher is better), at least `svgp_elbo` with the same ``beta``.
@@ -412,15 +560,16 @@ def svgp_predictive_objective(
         >>> bool(value >= px.svgp_elbo(prior, guide, noise, X, y, beta=0.2))
         True
     """
-    f_loc, f_var, kl = _marginals_and_kl(prior, guide, likelihood, X)
+    f_loc, f_var, K_zz_op = _svgp_marginals(prior, guide, likelihood, X)
     if isinstance(likelihood, GaussianLikelihood):
+        _site_inputs(likelihood, X, data, y)  # shape check
         noise = _site_parameters(likelihood, y).get("noise_var", likelihood.noise_var)
         spread = jnp.sqrt(f_var + noise)
         fit = dist.Normal(f_loc, spread).log_prob(y).sum()
     else:
-        fit = _log_predictive_numerical(
-            likelihood, y, f_loc, f_var, _need_integrator(integrator), X
-        )
+        rule = _need_integrator(integrator)
+        fit = _log_expected_density(likelihood, y, f_loc, f_var, rule, X, data).sum()
+    kl = guide.kl_divergence(K_zz_op)  # ty: ignore[unresolved-attribute]
     return _batch_scale(num_data, y.shape[0]) * fit - beta * kl
 
 
@@ -435,6 +584,7 @@ def svgp_factor(
     integrator: GaussxIntegrator | None = None,
     num_data: int | None = None,
     beta: float = 1.0,
+    data: Mapping[str, Array] | None = None,
 ) -> None:
     """Register the structured SVGP ELBO as a NumPyro factor site.
 
@@ -465,6 +615,7 @@ def svgp_factor(
             integrator=integrator,
             num_data=num_data,
             beta=beta,
+            data=data,
         ),
     )
 
@@ -515,6 +666,25 @@ def _positive_definite_step(
     return nat1, -0.5 * stepped
 
 
+def _natural_to_whitened(natural: NaturalGuide, guide: WhitenedGuide) -> WhitenedGuide:
+    r"""``guide`` with the mean and the covariance factor of ``natural``.
+
+    One factorisation, of $\Lambda$ with rows and columns reversed. It gives
+    $\Lambda = U U^\top$ with $U$ upper triangular, and $L_v = U^{-\top}$ is
+    the lower Cholesky factor of $\Lambda^{-1}$.
+    """
+    precision = symmetrize(-2.0 * natural.nat2)
+    reversed_op = lx.MatrixLinearOperator(
+        precision[::-1, ::-1], lx.positive_semidefinite_tag
+    )
+    upper = cholesky(reversed_op).as_matrix()[::-1, ::-1]
+    lower_op = lx.MatrixLinearOperator(upper.T, lx.lower_triangular_tag)
+    scale_tril = solve_matrix(lower_op, jnp.eye(upper.shape[0], dtype=upper.dtype))
+    # m = Λ⁻¹ η₁ = L_v L_vᵀ η₁
+    mean = einx.dot("m k, n k, n -> m", scale_tril, scale_tril, natural.nat1)
+    return dataclasses.replace(guide, mean=mean, scale_tril=scale_tril)
+
+
 class ConjugateVI:
     r"""Natural-gradient / CVI update for sparse variational GPs.
 
@@ -535,6 +705,12 @@ class ConjugateVI:
     for epoch in range(100):
         guide = cvi.step(prior, guide, GaussianLikelihood(0.1), X, y)
     ```
+
+    While the kernel's settings are trained between the steps, pass a
+    `WhitenedGuide` instead. A `NaturalGuide` holds the posterior of the inducing
+    values themselves, which no longer fits after the prior has moved. The whitened
+    values $v = L^{-1} u$, with $K_{ZZ} = L L^\top$, move with it. For fixed
+    settings both give the same steps.
 
     Attributes:
         damping: Learning rate / damping factor $\rho \in (0, 1]$.
@@ -560,13 +736,14 @@ class ConjugateVI:
     def step(
         self,
         prior: SparseGPPrior,
-        guide: NaturalGuide,
+        guide: _StepGuide,
         likelihood: Likelihood,
         X: Float[Array, "N D"],
         y: Float[Array, " N"],
         *,
         num_data: int | None = None,
-    ) -> NaturalGuide:
+        data: Mapping[str, Array] | None = None,
+    ) -> _StepGuide:
         r"""One CVI step: compute sites, project, update.
 
         1. Predict ``(f_loc, f_var) = guide.predict(...)``
@@ -611,21 +788,29 @@ class ConjugateVI:
 
         Args:
             prior: Sparse GP prior.
-            guide: Current natural-parameter guide.
+            guide: Current guide, a `NaturalGuide`, or a `WhitenedGuide` with an
+                invertible ``scale_tril``.
             likelihood: Observation model.
             X: Training inputs, shape ``(N, D)``.
             y: Training targets, shape ``(N,)``.
             num_data: Size $N$ of the whole data set when ``X``, ``y`` are a
                 random batch of it. ``None`` when they are all of it.
+            data: Extra arrays with one row per reading, as in `svgp_elbo`.
 
         Returns:
-            Updated `NaturalGuide`.
+            The updated guide, of the same class.
 
         Raises:
             ValueError: If the likelihood reads several latent functions, or a
                 non-conjugate one comes without an integrator.
+            TypeError: If the guide is of another class.
         """
         _check_scalar_latent(likelihood)
+        if not isinstance(guide, (NaturalGuide, WhitenedGuide)):
+            raise TypeError(
+                "ConjugateVI.step takes a NaturalGuide or a WhitenedGuide, not a "
+                f"{type(guide).__name__}."
+            )
         with composite_call_context(prior.kernel):
             K_zz_op, K_xz, K_xx_diag = prior.predictive_blocks(X)
 
@@ -634,24 +819,31 @@ class ConjugateVI:
         g_loc, f_var = guide.predict(K_xz, K_zz_op, K_xx_diag)
         f_loc = g_loc + prior.mean(X)
 
-        grad1, grad2 = self._site_gradients(likelihood, y, f_loc, f_var, X)
+        grad1, grad2 = self._site_gradients(likelihood, y, f_loc, f_var, X, data)
 
-        # B = K_zz^{-1} K_zx via gaussx_linalg.solve_matrix: one Cholesky
-        # factorization shared across the matrix RHS for dense PSD
-        # K_zz, structured dispatch (O(M) diagonal) otherwise, unless the
-        # prior sets a solver, which then does every solve (pyrox#560).
-        solver = _prior_solver(prior)
         K_zx = einx.id("n m -> m n", K_xz)  # (N, M) → (M, N)
-        B = solve_matrix(K_zz_op, K_zx, solver=solver)
-
-        # Prior natural parameters: p(u) = N(0, K_zz)
-        # => eta1_prior = 0, eta2_prior = -0.5 K_zz^{-1}
-        # K_zz^{-1} must be dense here (it seeds the dense nat2), so
-        # solve against I and re-symmetrize.
-        M = K_zz_op.in_size()
-        nat1_prior = jnp.zeros_like(guide.nat1)
-        eye = jnp.eye(M, dtype=guide.nat2.dtype)
-        nat2_prior = -0.5 * symmetrize(solve_matrix(K_zz_op, eye, solver=solver))
+        if isinstance(guide, WhitenedGuide):
+            # The step in v = L⁻¹ u: B = L⁻¹ K_zx and p(v) = N(0, I), so
+            # η₁ᵖʳⁱᵒʳ = 0 and η₂ᵖʳⁱᵒʳ = -½ I. The Cholesky factor defines v, so the
+            # prior's solver doesn't apply.
+            natural = NaturalGuide(*mean_chol_to_natural(guide.mean, guide._root()))
+            B = solve_matrix(cholesky(K_zz_op), K_zx)
+            nat2_prior = -0.5 * jnp.eye(K_zz_op.in_size(), dtype=natural.nat2.dtype)
+        else:
+            # B = K_zz^{-1} K_zx via gaussx_linalg.solve_matrix: one Cholesky
+            # factorization shared across the matrix RHS for dense PSD
+            # K_zz, structured dispatch (O(M) diagonal) otherwise, unless the
+            # prior sets a solver, which then does every solve (pyrox#560).
+            natural = guide
+            solver = _prior_solver(prior)
+            B = solve_matrix(K_zz_op, K_zx, solver=solver)
+            # Prior natural parameters: p(u) = N(0, K_zz)
+            # => eta1_prior = 0, eta2_prior = -0.5 K_zz^{-1}
+            # K_zz^{-1} must be dense here (it seeds the dense nat2), so
+            # solve against I and re-symmetrize.
+            eye = jnp.eye(K_zz_op.in_size(), dtype=natural.nat2.dtype)
+            nat2_prior = -0.5 * symmetrize(solve_matrix(K_zz_op, eye, solver=solver))
+        nat1_prior = jnp.zeros_like(natural.nat1)
 
         # Project per-point site natural parameters into inducing
         # space. The site λ₁ = grad1 - g_loc * grad2 (not just grad1);
@@ -668,17 +860,20 @@ class ConjugateVI:
         scaled_B = einx.multiply("n, m n -> m n", 0.5 * scale * grad2, B)
         nat2_hat = nat2_prior + einx.dot("m n, k n -> m k", scaled_B, B)
 
-        plain = guide.natural_update(nat1_hat, nat2_hat, rho=self.damping)
+        plain = natural.natural_update(nat1_hat, nat2_hat, rho=self.damping)
         # Only a site with a positive second derivative can make −2 η̂₂ indefinite.
         nat1_safe, nat2_safe = _positive_definite_step(
-            guide, nat1_hat, nat2_hat, self.damping
+            natural, nat1_hat, nat2_hat, self.damping
         )
         convex = jnp.any(grad2 > 0)
-        return dataclasses.replace(
+        updated = dataclasses.replace(
             plain,
             nat1=jnp.where(convex, nat1_safe, plain.nat1),
             nat2=jnp.where(convex, nat2_safe, plain.nat2),
         )
+        if isinstance(guide, WhitenedGuide):
+            return cast(_StepGuide, _natural_to_whitened(updated, guide))
+        return cast(_StepGuide, updated)
 
     def _site_gradients(
         self,
@@ -687,6 +882,7 @@ class ConjugateVI:
         f_loc: Float[Array, " N"],
         f_var: Float[Array, " N"],
         X: Float[Array, "N D"] | None = None,
+        data: Mapping[str, Array] | None = None,
     ) -> tuple[Float[Array, " N"], Float[Array, " N"]]:
         r"""Per-point ELL gradients w.r.t. the marginal mean.
 
@@ -701,6 +897,7 @@ class ConjugateVI:
         gaussx likelihood it builds (``X`` in ``data["X"]``), any other
         `Likelihood`'s from ``log_prob`` without ``X``.
         """
+        inputs = _site_inputs(likelihood, X, data, y)
         if isinstance(likelihood, GaussianLikelihood):
             _site_parameters(likelihood, y)  # shape check
             noise_var = likelihood.noise_var
@@ -717,7 +914,7 @@ class ConjugateVI:
         lik = likelihood
         if isinstance(lik, AbstractObservation):
             observation = lik
-            sites: PyTree = _observation_sites(observation, y, _input_data(X))
+            sites: PyTree = _observation_sites(observation, y, inputs)
 
             def site_log_prob(f_n: Float[Array, ""], site: PyTree) -> Float[Array, ""]:
                 return _site_log_prob(observation, f_n, site)
