@@ -359,6 +359,8 @@ project:
               children:
                 - file: xtreme/xev_hottest_day.md
                   title: "1.1 Seville's hottest day: maxima, GEV, return level"
+                - file: xtreme/xev_normal_tail.md
+                  title: "1.2 Why the mean and the normal fail in the tail"
         - title: II · Getting the extremes out
           children:
             - title: "3 · Thresholds and clusters"
