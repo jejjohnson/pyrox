@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import jax
 import jax.numpy as jnp
+import kernellib as kl
 import pytest
 
 
@@ -411,3 +412,64 @@ def test_decoupled_pathwise_inducing_jitter_makes_paths_match_guide_predict():
     # Match guide.predict's analytic SVGP variance — only correct once
     # the prior_inducing draw is augmented to cov K_zz + jitter I.
     assert jnp.allclose(empirical_var, svgp_var, atol=0.15, rtol=0.15)
+
+
+_SEASON = (kl.Periodic(period=1.0), kl.PeriodicFeatures(16))
+_GLOBE = (kl.SphereHeat(0.3), kl.SphericalHarmonicFeatures(12))
+
+
+def _places(name: str, n: int, key: int) -> jnp.ndarray:
+    if name == "season":
+        return jax.random.uniform(jax.random.key(key), (n, 1), maxval=3.0)
+    points = jax.random.normal(jax.random.key(key), (n, 3))
+    return points / jnp.linalg.norm(points, axis=1, keepdims=True)
+
+
+@pytest.mark.parametrize("name", ["season", "globe"])
+@pytest.mark.parametrize("sparse", [False, True])
+def test_any_feature_map_gives_the_exact_moments(name, sparse):
+    kernel, fmap = _SEASON if name == "season" else _GLOBE
+    X, X_star = _places(name, 6, 0), _places(name, 4, 1)
+    y = jnp.sin(4.0 * X[:, 0])
+    S = 8000
+    if sparse:
+        prior = SparseGPPrior(kernel=kernel, Z=X, jitter=1e-6)
+        guide = WhitenedGuide(0.5 * y, 0.6 * jnp.eye(6))
+        with pytest.raises(NotImplementedError, match="features="):
+            DecoupledPathwiseSampler(prior, guide).sample_paths(jax.random.key(2))
+        sampler = DecoupledPathwiseSampler(prior, guide, features=fmap)
+        K_zz, K_xz, K_xx = prior.predictive_blocks(X_star)
+        mean, var = guide.predict(K_xz, K_zz, K_xx)
+    else:
+        posterior = GPPrior(kernel=kernel, X=X).condition(y, jnp.array(0.05))
+        with pytest.raises(NotImplementedError, match="features="):
+            PathwiseSampler(posterior).sample_paths(jax.random.key(2))
+        sampler = PathwiseSampler(posterior, features=fmap)
+        mean, cov = _exact_posterior_moments(posterior, X_star)
+        var = jnp.diagonal(cov)
+        draws = sampler(jax.random.key(3), X_star, n_paths=S)
+        # the covariance too: an entry is off by at most sqrt(2 v_i v_j / S)
+        bound = 5 * jnp.sqrt(2 * jnp.outer(var, var) / S)
+        assert jnp.all(jnp.abs(jnp.cov(draws.T) - cov) < bound)
+    draws = sampler(jax.random.key(3), X_star, n_paths=S)
+    # five standard errors of a Gaussian's mean and variance; the maps' own
+    # truncation is below 1e-6 here
+    assert jnp.all(jnp.abs(draws.mean(0) - mean) < 5 * jnp.sqrt(var / S))
+    assert jnp.all(jnp.abs(draws.var(0) - var) < 5 * var * jnp.sqrt(2 / S))
+
+
+def test_feature_map_paths_are_functions_and_keep_float32():
+    kernel, fmap = _SEASON
+    kernel = jax.tree.map(lambda leaf: leaf.astype(jnp.float32), kernel)
+    X = _places("season", 6, 0).astype(jnp.float32)
+    posterior = GPPrior(kernel=kernel, X=X).condition(
+        X[:, 0], jnp.array(0.05, jnp.float32)
+    )
+    paths = PathwiseSampler(posterior, features=fmap).sample_paths(
+        jax.random.key(0), n_paths=2
+    )
+    assert paths(X).dtype == jnp.float32
+    # the same function one season later
+    assert jnp.allclose(paths(X), paths(X + 1.0), atol=1e-4)
+    halves = jnp.concatenate([paths(X[:3]), paths(X[3:])], axis=1)
+    assert jnp.allclose(halves, paths(X), atol=1e-5)

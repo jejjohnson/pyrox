@@ -15,6 +15,7 @@ from numpyro import handlers
 from pyrox_gp import (
     RBF,
     DeepGP,
+    DeepPathwiseSampler,
     DistLikelihood,
     GaussianLikelihood,
     InducingLayer,
@@ -285,3 +286,108 @@ def test_single_precision_stays_single():
     noise = GaussianLikelihood(jnp.float32(0.1))
     assert deep_gp_elbo(deep, noise, x, Y.astype("float32"), key).dtype == "float32"
     assert SigmaPoints.init(key, 3, 1, dtype="float32").points.dtype == "float32"
+
+
+def _joint_draws(layer: InducingLayer, h: jax.Array, eps: jax.Array) -> jax.Array:
+    """Exact joint draws of a one-output layer at ``(N, 1)`` inputs, by hand."""
+    kernel, Z = layer.prior.kernel, layer.prior.Z
+    K_zz = kernel(Z, Z) + layer.prior.jitter * jnp.eye(len(Z))
+    U = jnp.linalg.solve(jnp.linalg.cholesky(K_zz), kernel(Z, h)).T
+    root = layer.guide.scale_tril[0]
+    cov = kernel(h, h) - U @ U.T + U @ root @ root.T @ U.T
+    mean = U @ layer.guide.mean[0]
+    if layer.linear is not None:
+        mean = mean + (h @ layer.linear)[:, 0]
+    return mean + jnp.linalg.cholesky(cov + 1e-9 * jnp.eye(len(h))) @ eps
+
+
+def test_a_drawn_function_is_one_function():
+    maps = DeepPathwiseSampler(_two_layers(), n_features=32).sample_paths(
+        jr.key(0), n_paths=3
+    )
+    all_at_once = maps(X)
+    assert all_at_once.shape == (3, 7, 1)
+    np.testing.assert_allclose(maps(X[::-1])[:, ::-1], all_at_once, atol=1e-12)
+    halves = jnp.concatenate([maps(X[:3]), maps(X[3:])], axis=1)
+    np.testing.assert_allclose(halves, all_at_once, atol=1e-12)
+
+
+@pytest.mark.parametrize("kind", ["inducing", "features"])
+def test_drawn_layer_has_the_moments_of_the_layer(kind):
+    linear = jnp.array([[0.5, -1.0]])
+    layer = (
+        _inducing(jr.key(1), 2, linear=linear)
+        if kind == "inducing"
+        else _features(jr.key(1), 1, 2, linear=linear)
+    )
+    S = 4000
+    draws = DeepPathwiseSampler(DeepGP([layer]), n_features=128)(jr.key(2), X, S)
+    mean, var = layer(X)
+    # five standard errors of a Gaussian's mean and variance; the frequencies are
+    # redrawn for every path, so they add no error of their own
+    assert jnp.all(jnp.abs(draws.mean(0) - mean) < 5 * jnp.sqrt(var / S))
+    assert jnp.all(jnp.abs(draws.var(0) - var) < 5 * var * jnp.sqrt(3 / S))
+    # the outputs are independent GPs
+    a, b = (draws - draws.mean(0)).transpose(2, 0, 1)
+    corr = (a * b).mean(0) / (a.std(0) * b.std(0))
+    assert jnp.all(jnp.abs(corr) < 5 / jnp.sqrt(S))
+
+
+def test_average_over_a_map_has_its_exact_error_bar():
+    first, second = jr.split(jr.key(3))
+    deep = DeepGP([_inducing(first, linear=jnp.eye(1)), _inducing(second)])
+    S = 4000
+    draws = DeepPathwiseSampler(deep, n_features=128)(jr.key(4), X, S)
+    eps = jr.normal(jr.key(5), (S, 2, len(X)))
+    exact = jax.lax.map(
+        lambda e: _joint_draws(
+            deep.layers[1], _joint_draws(deep.layers[0], X, e[0])[:, None], e[1]
+        ),
+        eps,
+    )
+    ours, truth = draws[..., 0].mean(1).std(), exact.mean(1).std()
+    # a standard deviation from S draws is off by about 1/√(2S) = 1.1 %, two of them
+    # by 1.6 %; five of those
+    np.testing.assert_allclose(ours, truth, rtol=0.08)
+    # numbers of their own for each point lose most of it
+    mean, var = deep.propagate(X, eps[:, 0, :, None])
+    points = mean + jnp.sqrt(var) * eps[:, 1, :, None]
+    assert points[..., 0].mean(1).std() < 0.75 * truth
+
+
+def test_draws_take_a_feature_map_per_layer():
+    prior = SparseGPPrior(kl.Periodic(period=1.0), Z=jnp.linspace(0.0, 0.8, 4)[:, None])
+    season = InducingLayer(prior, _guides(jr.key(6), 1, 4))
+    deep = DeepGP([season, _features(jr.key(7), 1, 1)])
+    with pytest.raises(NotImplementedError, match="features="):
+        DeepPathwiseSampler(deep).sample_paths(jr.key(0))
+    maps = DeepPathwiseSampler(deep, features=(kl.PeriodicFeatures(12), None))
+    draws = maps(jr.key(0), jnp.concatenate([X, X + 1.0]), 5)
+    np.testing.assert_allclose(draws[:, :7], draws[:, 7:], atol=1e-10)
+    with pytest.raises(ValueError, match="one entry per layer"):
+        DeepPathwiseSampler(deep, features=(None,))
+
+
+def test_draws_share_the_settings_of_a_shared_kernel():
+    kernel = RBF()
+    kernel.set_prior("lengthscale", dist.LogNormal(0.0, 1.0))
+    prior = SparseGPPrior(kernel, Z=X)
+    layer = InducingLayer.init(prior, 1)
+    deep = DeepGP([layer, layer])
+    with handlers.seed(rng_seed=0), handlers.trace() as trace:
+        maps = DeepPathwiseSampler(deep, n_features=8).sample_paths(jr.key(0))
+    sites = [name for name, site in trace.items() if site["type"] == "sample"]
+    assert sites == ["RBF.lengthscale"]
+    # drawn once and kept: no site, and the same values, outside of the handler
+    np.testing.assert_allclose(maps(X), maps(X))
+
+
+def test_draws_stay_in_single_precision():
+    deep = jax.tree.map(
+        lambda leaf: leaf.astype(jnp.float32) if eqx.is_inexact_array(leaf) else leaf,
+        DeepGP([_inducing(jr.key(8), linear=jnp.eye(1)), _features(jr.key(9), 1, 1)]),
+    )
+    draws = DeepPathwiseSampler(deep, n_features=16)(
+        jr.key(0), X.astype(jnp.float32), 2
+    )
+    assert draws.dtype == jnp.float32

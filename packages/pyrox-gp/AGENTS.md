@@ -18,7 +18,7 @@ private `_*.py` modules, grouped by concept in `docs/capabilities.md`):
 | Grid with holes | `_grid.py` (one kernel per axis and a mask, over `gaussx_linalg.MaskedOperator` of a `Kronecker`) | `KroneckerGPPrior` |
 | A few neighbours | `_vecchia.py` (over `gaussx_linalg.vecchia_factors`) | `VecchiaGPPrior` |
 | One GP per window of a map | `_local.py` (padded seats, the exact solve per window through gaussx, no joint distribution) | `LocalGP`, `Windows` |
-| Deep GPs | `_deep.py` (layers of whitened weights over `SparseGPPrior` or functax's random features; samples or sigma points between them) | `DeepGP`, `InducingLayer` |
+| Deep GPs | `_deep.py` (layers of whitened weights over `SparseGPPrior` or functax's random features; samples or sigma points between them; whole functions through `_pathwise.py`) | `DeepGP`, `InducingLayer` |
 | Derivative observations | `_derivative.py` (over `kernellib.derivative_inputs` rows) | `DerivativeIndexed` |
 | Guides | `_guides.py` | `FullRankGuide`, `WhitenedGuide`, `NaturalGuide` |
 | Likelihoods | `_likelihoods.py`, `_warped.py` | `PoissonLikelihood`, `StudentTLikelihood`, `WarpedGaussianLikelihood` |
