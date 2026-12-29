@@ -44,13 +44,10 @@ def test_a_log_noise_without_variance_is_an_ordinary_markov_gp():
     noise = jnp.asarray(0.2)
     cond = _condition(_prior(1e-10, mean=jnp.log(noise)), Y, mask=MASK)
     plain = cond.signal.prior.condition(Y, noise, mask=MASK)
+    predict = eqx.filter_jit(lambda c: c.predict(T_STAR, include_noise=True))
     # First order in the 1e-10 variance of the log noise
     assert jnp.allclose(cond.elbo, plain.log_marginal, atol=1e-8)
-    for got, want in zip(
-        cond.predict(T_STAR, include_noise=True),
-        plain.predict(T_STAR, include_noise=True),
-        strict=True,
-    ):
+    for got, want in zip(predict(cond), predict(plain), strict=True):
         assert jnp.allclose(got, want, atol=1e-8)
 
 
@@ -130,7 +127,9 @@ def test_draws_match_the_predictions():
     cond = _condition(_prior(), Y, mask=MASK)
     n = 20_000
     paths = eqx.filter_jit(cond.sample)(jr.key(1), n, T_STAR)
-    moments = (cond.predict(T_STAR), cond.predict_noise(T_STAR))
+    moments = eqx.filter_jit(lambda c: (c.predict(T_STAR), c.predict_noise(T_STAR)))(
+        cond
+    )
     for draws, (mean, var) in zip(paths, moments, strict=True):
         assert jnp.all(jnp.abs(draws.mean(0) - mean) < 7 * jnp.sqrt(var / n))
         assert jnp.all(jnp.abs(draws.var(0) - var) < 7 * var * jnp.sqrt(2 / n))

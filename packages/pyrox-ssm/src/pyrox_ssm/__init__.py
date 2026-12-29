@@ -43,6 +43,10 @@ the package whose inference recurses in time. ``pyrox_ssm`` never imports
 * Noise that changes: `NoisyMarkovGPPrior` gives the log noise variance its own
   Markov GP. `ConditionedNoisyMarkovGP` is the fitted pair and
   `noisy_markov_gp_factor` adds the bound to a NumPyro model.
+* Maps over space and time: `SpaceTimeMarkovGPPrior` filters scattered readings
+  pass by pass on a few features of space, such as the values at some places
+  (`PlaceFeatures`). `ConditionedSpaceTimeMarkovGP` predicts maps at any time and
+  `space_time_markov_gp_factor` adds the bound to a NumPyro model.
 * The gaussx SDE kernels (`MaternSDE`, `SumSDE`, …) and the `SDEKernel`
   protocol, re-exported for convenience.
 
@@ -125,6 +129,12 @@ from pyrox_ssm._sites import (
     noncentred_log_normal,
     pad_sites,
 )
+from pyrox_ssm._space_time import (
+    ConditionedSpaceTimeMarkovGP,
+    PlaceFeatures,
+    SpaceTimeMarkovGPPrior,
+    space_time_markov_gp_factor,
+)
 from pyrox_ssm._sparse_markov import (
     ConditionedSparseMarkovGP,
     SparseMarkovGPPrior,
@@ -176,6 +186,7 @@ __all__ = [
     "ConditionedNonGaussMarkovGP",
     "ConditionedNonlinearGaussianSSM",
     "ConditionedSharedPlusSiteMarkovGP",
+    "ConditionedSpaceTimeMarkovGP",
     "ConditionedSparseMarkovGP",
     "ConditionedWeightedMarkovGP",
     "ConditionedWindowedMarkovGP",
@@ -193,12 +204,14 @@ __all__ = [
     "NoisyMarkovGPPrior",
     "NonlinearGaussianSSMPrior",
     "PeriodicSDE",
+    "PlaceFeatures",
     "PosteriorLinearizationMarkov",
     "ProductSDE",
     "QuasiPeriodicSDE",
     "SDEKernel",
     "SDEParams",
     "SharedPlusSiteMarkovGPPrior",
+    "SpaceTimeMarkovGPPrior",
     "SparseMarkovGPPrior",
     "SumSDE",
     "WeightedMarkovGPPrior",
@@ -218,6 +231,7 @@ __all__ = [
     "nonlinear_ssm_factor",
     "pad_sites",
     "shared_plus_site_factor",
+    "space_time_markov_gp_factor",
     "sparse_markov_elbo",
     "sparse_markov_factor",
     "weighted_markov_gp_factor",
