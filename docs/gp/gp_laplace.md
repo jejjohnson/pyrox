@@ -619,6 +619,20 @@ assert quasi.converged and abs(quasi.q_mean - mode).max() < 1e-4
 It takes 125 steps. After the default of `max_iter=50` it is 0.0004 away from the mode here, but it says that it has not converged.
 :::
 
+:::{dropdown} More than some ten thousand readings: neighbours
+
+With the sparse precision of [Vecchia's neighbours](#gp-vecchia) the matrix of a Newton step is sparse too. We compared it on simulated maps with 20,000 readings, where some blocks were hidden, with [SVGP](#gp-svgp) and with the variational neighbours of @wu2022. The score is the average log density of the hidden readings, on two maps, so higher is better:
+
+| Readings, reach of the field | Laplace on neighbours | SVGP | Variational neighbours |
+|:--|--:|--:|--:|
+| counts, short | −1.397, −1.488 | −1.456, −1.523 | −1.704, −1.828 |
+| yes or no, short | −0.541, −0.549 | −0.561, −0.563 | −0.625, −0.626 |
+
+For a long reach the first two are equal. The variational neighbours found a reach that was 4 to 20 times too short. So part of this may be a search that didn't end, but they were also poor with the true settings. The 90 % bars for the average of a block hold 82 to 95 % for Laplace, and 67 to 92 % for SVGP.
+
+pyrox doesn't have this combination yet: `condition_nongauss` needs a dense prior.
+:::
+
 (gp-laplace-step-6)=
 ### Step 6: Average the curvature instead of taking it at the top
 

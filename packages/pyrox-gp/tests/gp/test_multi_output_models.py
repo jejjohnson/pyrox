@@ -12,6 +12,7 @@ import warnings
 import jax
 import jax.numpy as jnp
 import jax.random as jr
+import kernellib as kl
 import lineax as lx
 import numpyro.distributions as dist
 import pytest
@@ -625,3 +626,24 @@ def test_mo_svgp_elbo_shares_context_for_priored_tied_kernel():
         model()
     assert "RBF.variance" in tr
     assert "elbo" in tr
+
+
+def test_a_white_latent_is_an_error_that_the_outputs_share():
+    # w wᵀ + diag(σ²) is the covariance between the errors of one instrument
+    X, X_new = jnp.linspace(0.0, 3.0, 7)[:, None], jnp.array([[0.4], [2.2]])
+    Y, noise = jr.normal(jr.key(0), (7, 2)), jnp.array([0.05, 0.1])
+    B, w = jnp.array([[1.0, 0.3], [0.3, 0.8]]), jnp.array([0.5, 0.4])
+    mixing = jnp.column_stack([jnp.linalg.cholesky(B), w])
+    kernel = LMCKernel((kl.RBF(), kl.RBF(), kl.White()), mixing)
+    mean, variance = (
+        MultiOutputGPPrior(kernel, X, jitter=0.0).condition(Y, noise).predict(X_new)
+    )
+    errors = jnp.outer(w, w) + jnp.diag(noise)
+    A = jnp.kron(B, kl.RBF()(X, X)) + jnp.kron(errors, jnp.eye(7))
+    cross = jnp.kron(B, kl.RBF()(X_new, X))
+    want = cross @ jnp.linalg.solve(A, Y.T.reshape(-1))
+    left = 1.0 * jnp.kron(jnp.diag(B), jnp.ones(2))
+    left -= jnp.sum(cross * jnp.linalg.solve(A, cross.T).T, axis=1)
+    assert jnp.allclose(mean, want.reshape(2, 2).T, atol=1e-4)
+    # the variance of a new reading's shared error comes on top of the field's
+    assert jnp.allclose(variance - w**2, left.reshape(2, 2).T, atol=1e-4)

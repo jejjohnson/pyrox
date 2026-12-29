@@ -19,6 +19,7 @@ from pyrox_gp import (
     Periodised,
     Polynomial,
     RationalQuadratic,
+    SpectralMixture,
     White,
 )
 from pyrox_gp._basis import draw_rff_cosine_basis
@@ -43,6 +44,7 @@ X = jnp.linspace(-1.0, 1.0, 5)[:, None]
         (Cosine(), kl.Cosine),
         (White(), kl.White),
         (Constant(), kl.Constant),
+        (SpectralMixture(num_components=2), kl.SpectralMixture),
     ],
     ids=lambda v: getattr(v, "__name__", type(v).__name__),
 )
