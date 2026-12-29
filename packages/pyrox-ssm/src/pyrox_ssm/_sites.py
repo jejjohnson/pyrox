@@ -20,10 +20,11 @@ from typing import Any
 import equinox as eqx
 import jax
 import jax.numpy as jnp
+import jax.random as jr
 import numpyro
 import numpyro.distributions as dist
 from gaussx_infer import SDEKernel
-from jaxtyping import Array, Bool, Float
+from jaxtyping import Array, Bool, Float, PRNGKeyArray
 
 from pyrox_ssm._hierarchical import _site_axes
 from pyrox_ssm._markov import ConditionedMarkovGP, MarkovGPPrior, _observation_mask
@@ -498,21 +499,87 @@ class ConditionedMarkovGPSites(eqx.Module):
             >>> mean.shape
             (2, 7)
         """
-        prior = self.prior
+        t_star, t_axis = self._test_times(t_star)
+        return self._per_site(
+            lambda cond, ts: cond.predict(ts, include_noise=include_noise),
+            t_star,
+            t_axis,
+        )
+
+    def sample(
+        self,
+        key: PRNGKeyArray,
+        n_paths: int = 1,
+        t_star: Float[Array, " M"] | Float[Array, "S M"] | None = None,
+    ) -> Float[Array, "P S M"]:
+        r"""Joint draws of every site's latent path.
+
+        Site $s$ is drawn as `pyrox_ssm.ConditionedMarkovGP.sample` draws one
+        site, with a key of its own: the sites are independent given the
+        hyperparameters. Within a site a draw is a whole path, so a total or a
+        maximum over several times gets its joint uncertainty.
+
+        Args:
+            key: PRNG key.
+            n_paths: Number of joint draws $P$ per site.
+            t_star: Test times, ``(M,)`` for the same times at every site or
+                ``(S, M)`` for one row per site. ``None`` draws on the padded
+                training grid, where the entries of a padded step are draws
+                at its filler time.
+
+        Returns:
+            The paths, shaped ``(P, S, M)``, mean function included.
+
+        Raises:
+            ValueError: If ``t_star`` is neither ``(M,)`` nor ``(S, M)``.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import jax.random as jr
+            >>> import pyrox_ssm as pss
+            >>> t, y, mask = pss.pad_sites(
+            ...     [jnp.arange(5.0), jnp.arange(3.0)], [jnp.ones(5), jnp.zeros(3)]
+            ... )
+            >>> prior = pss.MarkovGPSitesPrior(pss.MaternSDE(1.0, 1.0), t, mask=mask)
+            >>> cond = prior.condition(y, jnp.asarray(0.1))
+            >>> cond.sample(jr.key(0), 16, jnp.linspace(0.0, 6.0, 7)).shape
+            (16, 2, 7)
+        """
+        keys = jr.split(key, self.prior.n_sites)
+        if t_star is None:
+            paths = self._per_site(lambda cond, k: cond.sample(k, n_paths), keys, 0)
+        else:
+            t_star, t_axis = self._test_times(t_star)
+            paths = self._per_site(
+                lambda cond, args: cond.sample(args[0], n_paths, args[1]),
+                (keys, t_star),
+                (0, t_axis),
+            )
+        return jnp.swapaxes(paths, 0, 1)
+
+    def _test_times(
+        self, t_star: Float[Array, " M"] | Float[Array, "S M"]
+    ) -> tuple[Array, int | None]:
+        """The test times and the axis that holds the sites, if there is one."""
         t_star = jnp.asarray(t_star)
         if t_star.ndim == 1:
-            t_axis = None
-        elif t_star.ndim == 2 and t_star.shape[0] == prior.n_sites:
-            t_axis = 0
-        else:
-            raise ValueError(
-                f"t_star must be (M,) or (S, M)=({prior.n_sites}, M), got shape "
-                f"{tuple(t_star.shape)!r}."
-            )
+            return t_star, None
+        if t_star.ndim == 2 and t_star.shape[0] == self.prior.n_sites:
+            return t_star, 0
+        raise ValueError(
+            f"t_star must be (M,) or (S, M)=({self.prior.n_sites}, M), got shape "
+            f"{tuple(t_star.shape)!r}."
+        )
+
+    def _per_site(self, fn: Callable[..., Any], args: Any, args_axes: Any) -> Any:
+        """Map ``fn(conditioned site, args)`` over the sites."""
+        prior = self.prior
         noise_axis = None if self.noise_var.ndim == 0 else 0
         mean_dynamic, mean_axes, mean_static = prior._mean_parts()
 
-        def site(kernel_s, mean_s, t_s, y_s, m_s, noise_s, m_smooth, P_smooth, lml, ts):
+        def site(
+            kernel_s, mean_s, t_s, y_s, m_s, noise_s, m_smooth, P_smooth, lml, args_s
+        ):
             site_prior = prior._site_prior(kernel_s, t_s, mean_s, mean_static)
             cond = ConditionedMarkovGP(
                 prior=site_prior,
@@ -523,7 +590,7 @@ class ConditionedMarkovGPSites(eqx.Module):
                 log_marginal=lml,
                 mask=None if m_s is None else _observation_mask(m_s, t_s),
             )
-            return cond.predict(ts, include_noise=include_noise)
+            return fn(cond, args_s)
 
         in_axes = (
             _site_axes(prior.sde_kernel, prior.n_sites),
@@ -535,7 +602,7 @@ class ConditionedMarkovGPSites(eqx.Module):
             0,
             0,
             0,
-            t_axis,
+            args_axes,
         )
         return jax.vmap(site, in_axes=in_axes)(
             prior.sde_kernel,
@@ -547,7 +614,7 @@ class ConditionedMarkovGPSites(eqx.Module):
             self.smoothed_means,
             self.smoothed_covs,
             self.site_log_marginals,
-            t_star,
+            args,
         )
 
 

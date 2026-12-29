@@ -117,3 +117,17 @@ def site_expectation(integrator, fn, mean, var, y):
         return out[0]
 
     return jax.vmap(one)(mean, var, y)
+
+
+def assert_moments(draws, mean, cov):
+    """Sample mean and covariance of ``draws`` (S, K) within 7σ of the truth."""
+    n = draws.shape[0]
+    centred = draws - draws.mean(axis=0)
+    sample_cov = centred.T @ centred / (n - 1)
+    diag = jnp.diag(cov)
+    mean_band = 7.0 * jnp.sqrt(diag / n)
+    cov_band = 7.0 * jnp.sqrt((jnp.outer(diag, diag) + cov**2) / n)
+    assert jnp.all(jnp.abs(draws.mean(axis=0) - mean) <= mean_band), (
+        draws.mean(axis=0) - mean
+    )
+    assert jnp.all(jnp.abs(sample_cov - cov) <= cov_band), sample_cov - cov

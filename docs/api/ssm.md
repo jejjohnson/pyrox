@@ -197,6 +197,17 @@ for inducing-grid scalability, the [sparse Markov GP](#sparse-markov-gp).
 ::: pyrox_ssm.markov_gp_factor
 ::: pyrox_ssm.markov_gp_sample
 
+### Joint draws from any fitted model
+
+Every `Conditioned…` result has `sample`, which draws whole paths. A season's total, the longest dry spell and the date of a maximum depend on how the errors at different times move together, and the variances of `predict` don't hold that. Models that hold a time grid take `sample(key, n_paths, t_star)` and draw on their grid without `t_star`. The sparse, inducing-state and windowed models take the times first, `sample(key, t_star, n_paths)`.
+
+| Result | What `sample` returns |
+| --- | --- |
+| `ConditionedMarkovGP`, `ConditionedNonGaussMarkovGP`, `ConditionedSparseMarkovGP`, `ConditionedInducingStates`, `ConditionedWindowedMarkovGP` | paths of $f$, `(n_paths, M)` |
+| `ConditionedMarkovGPSites` | paths of every site, `(n_paths, S, M)` |
+| `ConditionedSharedPlusSiteMarkovGP` | the shared signal `(n_paths, M)` and the sites' own `(n_paths, M, S)`, drawn together |
+| `ConditionedLinearGaussianSSM`, `ConditionedNonlinearGaussianSSM` | paths of the state, `(n_paths, T, D)` |
+
 ### Averages over time windows
 
 Many records are averages: a daily-mean mooring temperature, an 8-day chlorophyll composite. Putting an average at the middle of its window, as `MarkovGPPrior` has to, biases the lengthscale and the noise upwards once the window is not short against the lengthscale. `WindowedMarkovGPPrior` uses each average as what it is,
@@ -465,6 +476,8 @@ Fit a guide over the inducing values with `sparse_markov_factor` or `sparse_mark
 ### Inducing states
 
 `SparseMarkovGPPrior` keeps the *values* at the inducing times, so its cost grows like the cube of their number. `InducingStatesPrior` keeps the whole state there. A reading then depends only on the two states around it, and the cost is linear in the readings and in the states. It needs no guide: [`prior.condition(likelihood, times, y)`][pyrox_ssm.InducingStatesPrior.condition] finds the best Gaussian over the states, in one pass for Gaussian noise and by natural-gradient steps for any other likelihood. [Tutorial 10.6](https://jejjohnson.github.io/pyrox/gp-inducing-states/) builds it step by step and says when the plain filter is better.
+
+With an inducing time at every reading, nothing is lost to the states, and the bound is that of the full variational Gaussian posterior of the Markov GP. So plain variational inference for a non-Gaussian record needs no class of its own: pass `Z = times`. It costs $O(N d^3)$ per step, like the filter.
 
 ::: pyrox_ssm.InducingStatesPrior
 ::: pyrox_ssm.ConditionedInducingStates
