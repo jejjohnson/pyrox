@@ -333,6 +333,7 @@ def test_ep_evidence_has_the_gradient_of_its_differences():
     np.testing.assert_allclose(jax.grad(evidence)(0.2), numeric, rtol=1e-4)
 
 
+@pytest.mark.slow
 def test_ep_evidence_through_an_iterative_solver():
     """The same number from conjugate gradients on a matrix-free prior."""
     prior, y = _classification()

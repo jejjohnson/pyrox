@@ -34,6 +34,7 @@ def _local(X, margin=0.5, noise=NOISE, **kwargs):
     windows = px.Windows.tile(
         X[:, :2], 3.0, margin=margin, key=jr.key(2), origin=jnp.zeros(2)
     )
+    kwargs = {"jitter": 1e-6, **kwargs}  # as in `_exact`
     return px.LocalGP(_kernel(), X, windows, noise_var=noise, **kwargs)
 
 
