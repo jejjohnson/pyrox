@@ -18,6 +18,7 @@ All Gaussian linear algebra delegates to ``gaussx``.
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable
 
 import einx
@@ -33,6 +34,7 @@ from gaussx_infer import (
 )
 from gaussx_linalg import (
     AbstractSolverStrategy,
+    cholesky,
     solve_matrix,
     symmetrize,
 )
@@ -102,6 +104,23 @@ def _per_site_expectation(
     return jax.vmap(lambda m, v, d: _site_expectation(integrator, fn, m, v, d))(
         mean, var, y
     )
+
+
+def _check_scalar_latent(likelihood: Likelihood) -> None:
+    """Refuse a likelihood that reads more than one latent per reading.
+
+    The posterior here is over one function. Given one latent, gaussx's
+    heteroscedastic likelihood reads an empty noise latent and returns 0, so
+    without this check the readings would drop out silently (pyrox#770).
+    """
+    latent_dim = getattr(likelihood, "latent_dim", 1)
+    if latent_dim != 1:
+        raise ValueError(
+            f"{type(likelihood).__name__} reads {latent_dim} latent functions per "
+            "reading (latent_dim), but this posterior is over one. No inference "
+            "routine of pyrox_gp takes a multi-latent likelihood yet; see "
+            "https://github.com/jejjohnson/pyrox/issues/48."
+        )
 
 
 def _input_data(X: Float[Array, "N D"] | None) -> dict[str, Array]:
@@ -229,8 +248,10 @@ def svgp_elbo(
 
     Raises:
         ValueError: If a non-conjugate likelihood is used without an
-            integrator.
+            integrator, or the likelihood reads several latent functions
+            (``latent_dim > 1``).
     """
+    _check_scalar_latent(likelihood)
     with call_context(prior.kernel):
         K_zz_op, K_xz, K_xx_diag = prior.predictive_blocks(X)
 
@@ -309,6 +330,42 @@ def _prior_solver(prior: SparseGPPrior) -> AbstractSolverStrategy | None:
     return None if prior.solver is None else prior.solver_strategy()
 
 
+def _positive_definite_step(
+    guide: NaturalGuide,
+    nat1_hat: Float[Array, " M"],
+    nat2_hat: Float[Array, "M M"],
+    damping: float,
+) -> tuple[Float[Array, " M"], Float[Array, "M M"]]:
+    r"""The damped step with the second-order term that keeps it proper.
+
+    With $\Lambda = -2 \eta_2 = L L^\top$, $\Sigma = \Lambda^{-1}$,
+    $C = \Lambda - \hat\Lambda$ and damping $\rho$, the new precision is
+
+    $$
+    \Lambda - \rho C + \tfrac{\rho^2}{2} C \Sigma C
+        = \tfrac12 \Lambda + \tfrac12 G G^\top, \qquad
+    G = (I - \rho C \Sigma) L
+    $$
+
+    The right-hand side is a sum of two positive terms, so rounding can't
+    cancel them; `gaussx_infer.riemannian_psd_correction` returns the left-hand
+    one, which loses definiteness in float32. The extra precision is centred on
+    the guide's mean $m$: it slows the step and does not pull the mean to zero.
+    """
+    mean, _ = guide._moments()
+    precision, target = -2.0 * guide.nat2, -2.0 * nat2_hat
+    tril_op = cholesky(lx.MatrixLinearOperator(precision, lx.positive_semidefinite_tag))
+    tril = tril_op.as_matrix()
+    # G = L - ρ C L⁻ᵀ, from Σ L = L⁻ᵀ
+    curved = solve_matrix(tril_op, precision - target)
+    factor = tril - damping * curved.T
+    stepped = 0.5 * symmetrize(precision + einx.dot("m r, k r -> m k", factor, factor))
+    # η₁ = Λ_new m + ρ (η̂₁ - Λ̂ m)
+    pull = nat1_hat - einx.dot("m k, k -> m", target, mean)
+    nat1 = einx.dot("m k, k -> m", stepped, mean) + damping * pull
+    return nat1, -0.5 * stepped
+
+
 class ConjugateVI:
     r"""Natural-gradient / CVI update for sparse variational GPs.
 
@@ -380,6 +437,24 @@ class ConjugateVI:
 
         4. Damped update via `NaturalGuide.natural_update`.
 
+        A likelihood that is not log-concave, such as `StudentTLikelihood`,
+        has $\Lambda_n^{(2)} > 0$ at readings far from the prediction, and the
+        target can then be indefinite. For such a step the update adds the
+        second-order term of Lin, Schmidt & Khan (2020), with
+        $\Lambda = -2 \eta_2$, $C = \Lambda - \hat\Lambda$ and damping $\rho$:
+
+        $$
+        \Lambda \leftarrow \Lambda - \rho C
+            + \tfrac{\rho^2}{2} C \Lambda^{-1} C,
+        $$
+
+        which is positive definite for every $\rho \le 1$ and has the same fixed
+        points. The extra precision is centred on the current mean. Such a
+        likelihood still needs a small damping to converge, about 0.1 when some
+        readings are tens of noise scales off. In float32 a full step can also
+        push the condition number of $\Lambda$ past the $10^7$ that the dtype
+        resolves.
+
         Both projections are sums over the data. On a random batch of $B$ out
         of $N$ observations they are scaled by $N / B$, which makes the step
         a stochastic natural gradient (Hoffman et al., 2013); it then needs a
@@ -396,7 +471,12 @@ class ConjugateVI:
 
         Returns:
             Updated `NaturalGuide`.
+
+        Raises:
+            ValueError: If the likelihood reads several latent functions, or a
+                non-conjugate one comes without an integrator.
         """
+        _check_scalar_latent(likelihood)
         with call_context(prior.kernel):
             K_zz_op, K_xz, K_xx_diag = prior.predictive_blocks(X)
 
@@ -439,7 +519,17 @@ class ConjugateVI:
         scaled_B = einx.multiply("n, m n -> m n", 0.5 * scale * grad2, B)
         nat2_hat = nat2_prior + einx.dot("m n, k n -> m k", scaled_B, B)
 
-        return guide.natural_update(nat1_hat, nat2_hat, rho=self.damping)
+        plain = guide.natural_update(nat1_hat, nat2_hat, rho=self.damping)
+        # Only a site with a positive second derivative can make −2 η̂₂ indefinite.
+        nat1_safe, nat2_safe = _positive_definite_step(
+            guide, nat1_hat, nat2_hat, self.damping
+        )
+        convex = jnp.any(grad2 > 0)
+        return dataclasses.replace(
+            plain,
+            nat1=jnp.where(convex, nat1_safe, plain.nat1),
+            nat2=jnp.where(convex, nat2_safe, plain.nat2),
+        )
 
     def _site_gradients(
         self,

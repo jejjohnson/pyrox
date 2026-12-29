@@ -183,9 +183,11 @@ def test_fitc_is_gaussx_fitc_at_drawn_training_inputs():
     np.testing.assert_allclose(pre.logdet(dense), expected.logdet(dense), rtol=1e-10)
     # a matrix-free prior is K_op + jitter I inside the site system: the
     # jitter stays on P's diagonal, so P still matches A there
-    prior_cov = GPPrior(KERNEL, X[:n], matrix_free=True)._prior_operator()
+    jitter = 1e-6
+    prior_cov = GPPrior(
+        KERNEL, X[:n], matrix_free=True, jitter=jitter
+    )._prior_operator()
     nested = lx.TaggedLinearOperator(prior_cov + shift, psd)
-    jitter = GPPrior(KERNEL, X[:n]).jitter
     np.testing.assert_allclose(
         pre.approximation(nested).as_matrix(),
         want + jitter * jnp.eye(n),

@@ -30,7 +30,7 @@ def build(num_neighbors, Z=Z, kernel=None, **options):
 
 @pytest.mark.slow
 def test_operators_are_the_ones_of_gaussx():
-    prior = build(4)
+    prior = build(4, jitter=1e-6)
     args = (prior.kernel.frozen(), X, Z, prior.neighbors)
     nugget = NOISE + prior.jitter
     expected = gaussx_linalg.vif_covariance(*args, nugget=nugget).as_matrix()

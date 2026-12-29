@@ -21,6 +21,7 @@ methods, feature maps and operators take.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, ClassVar
 
 import jax.numpy as jnp
@@ -42,9 +43,10 @@ class _ParameterizedKernel(Parameterized, Kernel):
     `frozen`.
     """
 
-    # The kernellib class `frozen` builds, the registered params it reads,
-    # and the static fields it copies. Field names match kernellib's.
-    _frozen_cls: ClassVar[type[kl.AbstractKernel] | None] = None
+    # The kernellib class (or a function that builds the kernel) for `frozen`,
+    # the registered params it reads, and the static fields it copies. Names
+    # match kernellib's.
+    _frozen_cls: ClassVar[Callable[..., kl.AbstractKernel] | None] = None
     _frozen_params: ClassVar[tuple[str, ...]] = ()
     _frozen_static: ClassVar[tuple[str, ...]] = ()
 
@@ -97,6 +99,50 @@ class _ParameterizedKernel(Parameterized, Kernel):
         """
         n = X.shape[0]
         return self.get_param("variance") * jnp.ones(n, dtype=X.dtype)
+
+
+def _require_one_column(name: str, *inputs: Float[Array, "*N D"]) -> None:
+    """Refuse inputs on which a wave of the distance is not a covariance."""
+    for X in inputs:
+        if X.shape[-1] != 1:
+            raise ValueError(
+                f"{name} is a covariance for one input column only: a wave of the "
+                f"distance between points in {X.shape[-1]} dimensions has negative "
+                "eigenvalues. Pick the column with "
+                f"kernellib.ActiveDims(kernellib.{name}(...), (0,)), or use "
+                "pyrox_gp.Periodised, which has a period per column."
+            )
+
+
+# What `Periodic` and `Cosine` freeze to: kernellib leaves the check of the input
+# dimension to its caller, and the matrix-free, Vecchia, VIF and local models see
+# only the frozen kernel.
+class _OneColumnPeriodic(kl.Periodic):
+    def pairwise(
+        self, x: Float[Array, " D"], y: Float[Array, " D"]
+    ) -> Float[Array, ""]:
+        _require_one_column("Periodic", x, y)
+        return super().pairwise(x, y)
+
+    def __call__(
+        self, X1: Float[Array, "N1 D"], X2: Float[Array, "N2 D"]
+    ) -> Float[Array, "N1 N2"]:
+        _require_one_column("Periodic", X1, X2)
+        return super().__call__(X1, X2)
+
+
+class _OneColumnCosine(kl.Cosine):
+    def pairwise(
+        self, x: Float[Array, " D"], y: Float[Array, " D"]
+    ) -> Float[Array, ""]:
+        _require_one_column("Cosine", x, y)
+        return super().pairwise(x, y)
+
+    def __call__(
+        self, X1: Float[Array, "N1 D"], X2: Float[Array, "N2 D"]
+    ) -> Float[Array, "N1 N2"]:
+        _require_one_column("Cosine", X1, X2)
+        return super().__call__(X1, X2)
 
 
 class RBF(_ParameterizedKernel):
@@ -197,9 +243,13 @@ class Matern(_ParameterizedKernel):
 
 
 class Periodic(_ParameterizedKernel):
-    """Periodic (MacKay) kernel."""
+    """Periodic (MacKay) kernel, for one input dimension only.
 
-    _frozen_cls = kl.Periodic
+    More than one column raises a ``ValueError``, because the kernel matrix
+    would not be positive semidefinite; use `Periodised` there.
+    """
+
+    _frozen_cls = _OneColumnPeriodic
     _frozen_params = ("variance", "lengthscale", "period")
 
     pyrox_name: str = "Periodic"
@@ -230,6 +280,7 @@ class Periodic(_ParameterizedKernel):
         X1: Float[Array, "N1 D"],
         X2: Float[Array, "N2 D"],
     ) -> Float[Array, "N1 N2"]:
+        _require_one_column("Periodic", X1, X2)
         return _k.periodic_kernel(
             X1,
             X2,
@@ -237,6 +288,83 @@ class Periodic(_ParameterizedKernel):
             self.get_param("lengthscale"),
             self.get_param("period"),
         )
+
+
+def _periodised_rbf(
+    variance: Float[Array, ""],
+    lengthscale: Float[Array, ""] | Float[Array, " D"],
+    period: Float[Array, ""] | Float[Array, " D"],
+) -> kl.Periodised:
+    # the sine and the cosine of a column share its length scale
+    if jnp.ndim(lengthscale) == 1:
+        lengthscale = jnp.concatenate([lengthscale, lengthscale])
+    return kl.Periodised(kl.RBF(variance=variance, lengthscale=lengthscale), period)
+
+
+class Periodised(_ParameterizedKernel):
+    r"""Periodic kernel for any number of input columns.
+
+    $$
+    k(x, x') = \sigma^2 \exp\left(-2 \sum_{d=1}^{D}
+        \frac{\sin^2(\pi (x_d - x'_d) / p_d)}{\ell_d^2}\right)
+    $$
+
+    Each column is wrapped onto its own circle, so the kernel is positive
+    semidefinite in every dimension. It is the product over the columns of
+    `Periodic` kernels, and equals `Periodic` for one column. An example is the
+    hour of the day and the day of the year, with periods 24 and 365.25.
+
+    ``variance``, ``lengthscale`` and ``period`` are registered as positive
+    parameters, so each accepts a prior.
+
+    Attributes:
+        pyrox_name: Scope of the parameter names.
+        init_variance: Initial variance $\sigma^2$.
+        init_lengthscale: Initial length scale(s) $\ell_d$, relative to the
+            circle and without a unit.
+        init_period: Initial period(s) $p_d$, in the units of the columns.
+        input_dim: The number of columns $D$, for one period and one length
+            scale per column. With ``None`` each is shared by the columns,
+            unless its initial value is a tuple.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from pyrox_gp import Periodised
+        >>> kernel = Periodised(init_period=(24.0, 365.25), input_dim=2)
+        >>> x = jnp.array([[6.0, 100.0]])
+        >>> next_day = x + jnp.array([[24.0, 0.0]])
+        >>> bool(jnp.allclose(kernel(x, next_day), 1.0))
+        True
+    """
+
+    _frozen_cls = staticmethod(_periodised_rbf)
+    _frozen_params = ("variance", "lengthscale", "period")
+
+    pyrox_name: str = "Periodised"
+    init_variance: float = 1.0
+    init_lengthscale: float | tuple[float, ...] = 1.0
+    init_period: float | tuple[float, ...] = 1.0
+    input_dim: int | None = None
+
+    def setup(self) -> None:
+        self.register_param(
+            "variance",
+            jnp.asarray(self.init_variance),
+            constraint=dist.constraints.positive,
+        )
+        for name in ("lengthscale", "period"):
+            init = jnp.asarray(getattr(self, f"init_{name}"))
+            if self.input_dim is not None:
+                init = jnp.broadcast_to(init, (self.input_dim,))
+            self.register_param(name, init, constraint=dist.constraints.positive)
+
+    @pyrox_method
+    def __call__(
+        self,
+        X1: Float[Array, "N1 D"],
+        X2: Float[Array, "N2 D"],
+    ) -> Float[Array, "N1 N2"]:
+        return self.frozen()(X1, X2)
 
 
 class Linear(_ParameterizedKernel):
@@ -387,9 +515,13 @@ class Polynomial(_ParameterizedKernel):
 
 
 class Cosine(_ParameterizedKernel):
-    """Cosine kernel ``sigma^2 cos(2 pi ||x - x'|| / period)``."""
+    """Cosine kernel ``sigma^2 cos(2 pi |x - x'| / period)``, in one dimension.
 
-    _frozen_cls = kl.Cosine
+    More than one column raises a ``ValueError``, because the kernel matrix
+    would not be positive semidefinite.
+    """
+
+    _frozen_cls = _OneColumnCosine
     _frozen_params = ("variance", "period")
 
     pyrox_name: str = "Cosine"
@@ -414,6 +546,7 @@ class Cosine(_ParameterizedKernel):
         X1: Float[Array, "N1 D"],
         X2: Float[Array, "N2 D"],
     ) -> Float[Array, "N1 N2"]:
+        _require_one_column("Cosine", X1, X2)
         return _k.cosine_kernel(
             X1, X2, self.get_param("variance"), self.get_param("period")
         )

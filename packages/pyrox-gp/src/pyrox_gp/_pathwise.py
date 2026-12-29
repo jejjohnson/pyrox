@@ -42,6 +42,7 @@ from pyrox_gp._basis._rff import (
     evaluate_rff_cosine_paths,
 )
 from pyrox_gp._guides import WhitenedGuide
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._models import ConditionedGP
 from pyrox_gp._protocols import Guide, Kernel
@@ -325,7 +326,7 @@ class PathwiseSampler(eqx.Module):
         # correction solve is inconsistent and paths are under-dispersed
         # (pronounced when jitter is bumped up for stability).
         noise_var = jnp.asarray(self.conditioned_gp.noise_var, dtype=X.dtype)
-        jitter = jnp.asarray(self.conditioned_gp.prior.jitter, dtype=X.dtype)
+        jitter = resolve_jitter(self.conditioned_gp.prior.jitter, kernel.diag(X))
         eps_var = noise_var + jitter
         noise = jnp.sqrt(eps_var) * jax.random.normal(
             noise_key, shape=(n_paths, X.shape[0]), dtype=X.dtype
@@ -412,7 +413,7 @@ def _decoupled_paths(
         inducing_op = prior.inducing_operator()
 
     # See docstring: u_tilde must have covariance K_zz + jitter I.
-    jitter = jnp.asarray(prior.jitter, dtype=Z.dtype)
+    jitter = resolve_jitter(prior.jitter, kernel.diag(Z))
     prior_inducing = prior_inducing + jnp.sqrt(jitter) * jax.random.normal(
         jitter_key, shape=prior_inducing.shape, dtype=Z.dtype
     )
