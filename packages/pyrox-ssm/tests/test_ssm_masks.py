@@ -86,11 +86,10 @@ def test_mask_none_is_the_unmasked_filter_bit_for_bit() -> None:
     """
     times, y = _series()
     prior = _prior(times)
-    F, _L, H, _Qc, _P = prior.sde_kernel.sde_params()
+    H = prior.sde_kernel.measurement_row()
     A_seq, Q_seq = prior.sde_kernel.discretise_sequence(_build_dt_full(times))
     R_seq = jnp.broadcast_to(prior._R(NOISE), times.shape)
     reference = _kalman_filter(
-        F,
         H,
         prior.initial_covariance(),
         A_seq,

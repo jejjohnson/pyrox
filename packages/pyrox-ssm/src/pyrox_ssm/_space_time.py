@@ -19,7 +19,6 @@ from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 
 from pyrox_ssm._lgssm import LinearGaussianSSMPrior
 from pyrox_ssm._markov import (
-    _build_dt_full,
     _increasing_times,
     _is_stationary,
     _merge_rows,
@@ -337,8 +336,8 @@ class SpaceTimeMarkovGPPrior(eqx.Module):
         r"""The amplitudes as a state-space model, with $H_k = \Phi_k \otimes H$."""
         n_rows, n_features = phi.shape[1:]
         eye = jnp.eye(n_features, dtype=phi.dtype)
-        A, noise = self.sde_kernel.discretise_sequence(_build_dt_full(times))
-        H = self.sde_kernel.sde_params().H
+        A, noise = self.sde_kernel.discretise_times(times)
+        H = self.sde_kernel.measurement_row()
         init_cov = jnp.kron(eye, self.sde_kernel.initial_covariance())
         stack = jax.vmap(lambda block: jnp.kron(eye, block))
         return LinearGaussianSSMPrior(
@@ -408,7 +407,7 @@ class ConditionedSpaceTimeMarkovGP(eqx.Module):
         means, covs, _ = lgssm.smooth(rows.y, mask=rows.observed)
         # E[w_j] and Cov[w_i, w_j]: H reads the value in each block of the state
         n_features = phi.shape[-1]
-        H = self.prior.sde_kernel.sde_params().H[0]
+        H = self.prior.sde_kernel.measurement_row()[0]
         blocks = means[test].reshape(-1, n_features, H.shape[0])
         w_mean = einx.dot("m q i, i -> m q", blocks, H)
         shape = (-1, n_features, H.shape[0], n_features, H.shape[0])
@@ -463,7 +462,7 @@ class ConditionedSpaceTimeMarkovGP(eqx.Module):
         lgssm, rows, test = self._merged(t_star)
         state = lgssm.filter(rows.y, mask=rows.observed)
         states = gaussx_infer.rts_sample(state, lgssm.transition, key, n_paths)
-        H = self.prior.sde_kernel.sde_params().H[0]
+        H = self.prior.sde_kernel.measurement_row()[0]
         blocks = states[:, test].reshape(n_paths, -1, phi.shape[-1], H.shape[0])
         return einx.dot("m l q, p m q i, i -> p m l", phi, blocks, H)
 

@@ -47,6 +47,8 @@ the package whose inference recurses in time. ``pyrox_ssm`` never imports
   pass by pass on a few features of space, such as the values at some places
   (`PlaceFeatures`). `ConditionedSpaceTimeMarkovGP` predicts maps at any time and
   `space_time_markov_gp_factor` adds the bound to a NumPyro model.
+* A known input: `ForcedMean` is the mean that a measured forcing drives through
+  the kernel's own drift, passed as the ``mean_fn`` of a Markov prior.
 * The gaussx SDE kernels (`MaternSDE`, `SumSDE`, …) and the `SDEKernel`
   protocol, re-exported for convenience.
 
@@ -68,6 +70,7 @@ import warnings
 # needs one import.
 from gaussx_infer import (
     RBFSDE,
+    ChangePointSDE,
     ConstantSDE,
     CosineSDE,
     IntegratedWienerSDE,
@@ -80,6 +83,7 @@ from gaussx_infer import (
     SumSDE,
 )
 
+from pyrox_ssm._forcing import ForcedMean
 from pyrox_ssm._hierarchical import (
     ConditionedSharedPlusSiteMarkovGP,
     SharedPlusSiteMarkovGPPrior,
@@ -178,6 +182,7 @@ def __getattr__(name: str):
 
 __all__ = [
     "RBFSDE",
+    "ChangePointSDE",
     "ConditionedInducingStates",
     "ConditionedLinearGaussianSSM",
     "ConditionedMarkovGP",
@@ -193,6 +198,7 @@ __all__ = [
     "ConstantSDE",
     "CosineSDE",
     "ExpectationPropagationMarkov",
+    "ForcedMean",
     "GaussNewtonMarkovInference",
     "InducingStatesPrior",
     "IntegratedWienerSDE",

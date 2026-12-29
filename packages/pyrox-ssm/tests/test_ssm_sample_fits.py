@@ -238,9 +238,23 @@ def test_nonlinear_draws_are_the_linear_ones_for_affine_maps(A, Q, P0):
         lambda x: A @ x, lambda x: H @ x, Q, R, m0, P0
     ).condition(y, mask=MASK)
     got, want = (_sample(c, jr.key(9), 5) for c in (nonlinear, linear))
-    # Where a state is known exactly, a draw is off by the root of a jitter, about
-    # 1e-4, until the gaussx pin holds gaussx#1069
-    assert jnp.allclose(got, want, atol=1e-3)
+    # Where a state is known exactly, its covariance is round-off, 1e-16, and the
+    # draw is off by the root of that
+    assert jnp.allclose(got, want, atol=1e-6)
+
+
+def test_a_draw_at_a_reading_time_has_a_gradient():
+    # A step of zero length: its conditional covariance is zero
+    @eqx.filter_jit
+    def total(lengthscale):
+        kernel = MaternSDE(1.0, lengthscale, order=0)
+        cond = MarkovGPPrior(kernel, TIMES).condition(Y, jnp.asarray(0.1), mask=MASK)
+        return cond.sample(jr.key(3), 2, TIMES[1:4]).sum()
+
+    x, h = jnp.asarray(0.8), 1e-5
+    slope = (total(x + h) - total(x - h)) / (2 * h)
+    # Central differences: O(h^2) plus round-off, 1e-8 / h through a root at zero
+    assert jnp.allclose(jax.grad(total)(x), slope, atol=1e-2)
 
 
 def test_nonlinear_draws_match_the_smoother():
