@@ -80,7 +80,6 @@ from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray, PyTree
 from pyrox.likelihoods import Likelihood
 
 from pyrox_ssm._markov import (
-    _build_dt_full,
     _is_stationary,
     _kalman_filter,
     _observation_mask,
@@ -118,21 +117,21 @@ def _prior_marginal_variance(prior: MarkovGPPrior) -> Float[Array, " N"]:
     stationary kernel, but the closed form is exact and free, so it is
     kept for the case that has one.
     """
-    _F, _L, H, _Qc, P_inf = prior.sde_kernel.sde_params()
+    H = prior.sde_kernel.measurement_row()
     if _is_stationary(prior.sde_kernel):
-        P_inf = _require_stationary(prior.sde_kernel, P_inf)
+        P_inf = _require_stationary(
+            prior.sde_kernel, prior.sde_kernel.sde_params().P_inf
+        )
         var0 = (H @ P_inf @ H.T)[0, 0]
         return jnp.broadcast_to(var0, prior.times.shape)
 
     times = prior.times
-    dt_full = _build_dt_full(times)
-    A_seq, Q_seq = prior.sde_kernel.discretise_sequence(dt_full)
+    A_seq, Q_seq = prior.sde_kernel.discretise_times(times)
     zeros = jnp.zeros_like(times)
     # mask = 0 everywhere: no update ever fires, so the filter propagates
     # the prior alone and the residual / R values below are inert. R must
     # still be finite to keep NaN out of the (skipped) update.
     _m_pred, P_pred, _m_filt, _P_filt, _ll = _kalman_filter(
-        _F,
         H,
         prior.initial_covariance(),
         A_seq,
@@ -180,18 +179,17 @@ def _markov_smoothed_posterior(
     with ``observed`` ``False`` runs the predict only; its zero site is
     replaced by a unit placeholder first, so no ``0 / 0`` is ever formed.
     """
-    F, _L, H, _Qc, _P_inf = prior.sde_kernel.sde_params()
+    H = prior.sde_kernel.measurement_row()
     init_cov = prior.initial_covariance()
     times = prior.times
-    dt_full = _build_dt_full(times)
-    A_seq, Q_seq = prior.sde_kernel.discretise_sequence(dt_full)
+    A_seq, Q_seq = prior.sde_kernel.discretise_times(times)
     observed = _observation_mask(None, times) if observed is None else observed
     site_prec = jnp.where(observed, nat2, jnp.ones((), dtype=nat2.dtype))
     R_seq = jnp.reciprocal(site_prec)
     pseudo_targets = nat1 / site_prec
     residual = pseudo_targets - prior.mean(times)
     m_pred, P_pred, m_filt, P_filt, log_marg = _kalman_filter(
-        F, H, init_cov, A_seq, Q_seq, residual, observed, R_seq, parallel=prior.parallel
+        H, init_cov, A_seq, Q_seq, residual, observed, R_seq, parallel=prior.parallel
     )
     m_smooth, P_smooth = _rts_smoother(m_pred, P_pred, m_filt, P_filt, A_seq)
     f_mean = (m_smooth @ H.T)[:, 0] + prior.mean(times)
@@ -331,10 +329,9 @@ class ConditionedNonGaussMarkovGP(eqx.Module):
         variances ``1/Λ_n`` on the training points and the test points
         masked out of the update step. Cost is $O((N + M)\,d^3)$.
         """
-        F, _L, H, _Qc, _P_inf = self.prior.sde_kernel.sde_params()
-        init_cov = self.prior.initial_covariance()
+        H = self.prior.sde_kernel.measurement_row()
         times = self.prior.times
-        t_star = jnp.asarray(t_star)
+        t_star = jnp.asarray(t_star, dtype=times.dtype)
 
         N = times.shape[0]
         M = t_star.shape[0]
@@ -364,10 +361,9 @@ class ConditionedNonGaussMarkovGP(eqx.Module):
         R_train = jnp.reciprocal(site_prec)
         R_full = jnp.concatenate([R_train, jnp.ones(M, dtype=self.y.dtype)])[order]
 
-        dt_full = _build_dt_full(merged_sorted)
-        A_seq, Q_seq = self.prior.sde_kernel.discretise_sequence(dt_full)
+        init_cov = self.prior.initial_covariance(merged_sorted[0])
+        A_seq, Q_seq = self.prior.sde_kernel.discretise_times(merged_sorted)
         m_pred, P_pred, m_filt, P_filt, _ = _kalman_filter(
-            F,
             H,
             init_cov,
             A_seq,

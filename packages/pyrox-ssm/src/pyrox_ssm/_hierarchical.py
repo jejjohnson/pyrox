@@ -36,12 +36,11 @@ from jaxtyping import Array, ArrayLike, Bool, Float, Int, PRNGKeyArray
 
 from pyrox_ssm._lgssm import LinearGaussianSSMPrior
 from pyrox_ssm._markov import (
-    _build_dt_full,
     _increasing_times,
-    _is_stationary,
     _kernel_initial_covariance,
     _merge_rows,
     _merge_times,
+    _reaches_back,
 )
 
 
@@ -442,14 +441,15 @@ class SharedPlusSiteMarkovGPPrior(eqx.Module):
             ((5, 8, 8), (3, 8))
         """
         n_sites = self.n_sites
-        dt = _build_dt_full(self.times)
-        A_g, Q_g = self.shared.discretise_sequence(dt)
-        P_g = _kernel_initial_covariance(self.shared)
-        H_g = self.shared.sde_params().H
+        times = self.times
+        A_g, Q_g = self.shared.discretise_times(times)
+        P_g = _kernel_initial_covariance(self.shared, times[0])
+        H_g = self.shared.measurement_row()
 
         def site_model(kernel: SDEKernel):
-            A_h, Q_h = kernel.discretise_sequence(dt)
-            return A_h, Q_h, _kernel_initial_covariance(kernel), kernel.sde_params().H
+            A_h, Q_h = kernel.discretise_times(times)
+            P_h = _kernel_initial_covariance(kernel, times[0])
+            return A_h, Q_h, P_h, kernel.measurement_row()
 
         A_h, Q_h, P_h, H_h = _per_site(site_model, self.site, n_sites)
         # (S, T, d, d) → (T, S, d, d): one block per site at every step
@@ -784,7 +784,7 @@ class ConditionedSharedPlusSiteMarkovGP(eqx.Module):
         merged_times, order, test_rows = _merge_times(
             model.times,
             t_star,
-            stationary=_is_stationary(model.shared) and _is_stationary(model.site),
+            stationary=_reaches_back(model.shared) and _reaches_back(model.site),
         )
         merged_mask = _merge_rows(model.mask, order)
         merged_y = _merge_rows(self.y, order)

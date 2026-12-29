@@ -358,7 +358,6 @@ def test_filter_stays_finite_when_masked_step_has_degenerate_S() -> None:
     from pyrox_ssm._markov import _kalman_filter
 
     d = 2
-    F = jnp.zeros((d, d))
     H = jnp.array([[1.0, 0.0]])
     P_inf = jnp.eye(d)
     A_seq = jnp.broadcast_to(jnp.eye(d), (3, d, d))
@@ -368,7 +367,7 @@ def test_filter_stays_finite_when_masked_step_has_degenerate_S() -> None:
     R_seq = jnp.zeros(3)  # forces S = 0 on every step
 
     _m_pred, _P_pred, m_filt, P_filt, ll = _kalman_filter(
-        F, H, P_inf, A_seq, Q_seq, residual, mask, R_seq
+        H, P_inf, A_seq, Q_seq, residual, mask, R_seq
     )
     assert jnp.all(jnp.isfinite(m_filt))
     assert jnp.all(jnp.isfinite(P_filt))
