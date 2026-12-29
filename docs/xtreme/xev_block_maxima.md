@@ -468,7 +468,7 @@ No. They make it worse in a way: the range for the whole record ends at 47.1 °C
 
 If you remember one thing: **count events, not days.** A narrower error bar isn't more knowledge if the new numbers say the same thing twice.
 
-Next in the plan are [maxima in space](#xev-ch2), where neighbours are a problem again, only now they're places.
+Next are [maxima in space](#xev-space-maxima), where neighbours are a problem again, only now they're places.
 
 (xev-block-maxima-words)=
 ## Words and symbols
