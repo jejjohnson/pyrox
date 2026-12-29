@@ -61,6 +61,7 @@ from pyrox_gp._kernel_operator import (
     matrix_free_operator,
     try_freeze_kernel,
     weighted_cross,
+    with_fitted_kernel,
 )
 from pyrox_gp._masks import (
     HALF_LOG_2PI,
@@ -480,9 +481,10 @@ class GPPrior(eqx.Module):
         capture share one kernel context, so for Pattern B/C
         kernels with priors the cached operator, the resolved
         hyperparameters and the frozen kernel on the returned
-        `ConditionedGP` come from the same draw. Downstream consumers (notably
-        `pyrox_gp.PathwiseSampler`) reuse those values to stay
-        consistent with the cached operator.
+        `ConditionedGP` come from the same draw. The posterior's ``prior.kernel``
+        is that frozen kernel, so ``predict`` draws nothing again, and the
+        posterior can be saved, returned from ``jit`` and cast to another dtype.
+        A kernel without a kernellib counterpart stays as it is.
         """
         mask = check_mask(mask, (self.X.shape[0],))
         if capacity is not None:
@@ -498,11 +500,12 @@ class GPPrior(eqx.Module):
             operator = self._noisy_operator(noise_var, mask)
             resolved_hyperparams = _resolve_kernel_hyperparams(self.kernel)
             frozen_kernel = try_freeze_kernel(self.kernel)
+            prior = with_fitted_kernel(self, frozen_kernel)
         cache = build_prediction_cache(
             operator, y - mean, solver=self._resolved_solver()
         )
         return ConditionedGP(
-            prior=self,
+            prior=prior,
             y=y,
             noise_var=noise_var,
             cache=cache,

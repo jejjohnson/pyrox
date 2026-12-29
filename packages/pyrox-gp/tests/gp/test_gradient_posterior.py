@@ -8,6 +8,8 @@ and a dense joint-Gaussian reference built from kernellib's
 
 from __future__ import annotations
 
+import dataclasses
+
 import einx
 import gaussx_infer
 import jax
@@ -349,8 +351,11 @@ def test_prior_hyperparameters_registered_once_and_shared():
     X, y, X_star = _data(2)
     kernel = px.RBF()
     kernel.set_prior("lengthscale", dist.LogNormal(jnp.log(0.5), 0.1))
+    prior = px.GPPrior(kernel, X, jitter=JITTER)
     with handlers.seed(rng_seed=1):
-        cond = px.GPPrior(kernel, X, jitter=JITTER).condition(y, jnp.asarray(NOISE))
+        cond = prior.condition(y, jnp.asarray(NOISE))
+    # the kernel with its priors, as a kernel that can't be frozen keeps them
+    cond = dataclasses.replace(cond, prior=prior)
 
     with handlers.trace() as tr, handlers.seed(rng_seed=0):
         cond.predict_gradient(X_star, cov="full")

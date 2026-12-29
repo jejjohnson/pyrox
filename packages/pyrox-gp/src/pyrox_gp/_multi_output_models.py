@@ -43,6 +43,7 @@ from __future__ import annotations
 import contextlib
 import warnings
 from collections.abc import Callable, Iterator
+from typing import Any, cast
 
 import einx
 import equinox as eqx
@@ -82,7 +83,11 @@ from pyrox_gp._inference import (
     _need_integrator,
 )
 from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._kernel_operator import composite_call_context
+from pyrox_gp._kernel_operator import (
+    composite_call_context,
+    try_freeze_kernel,
+    with_fitted_kernel,
+)
 from pyrox_gp._masks import check_mask, keep_observed, missing_constant, noise_shift
 from pyrox_gp._models import (
     ConditionedGP,
@@ -513,12 +518,13 @@ class MultiOutputGPPrior(eqx.Module):
             Y = jnp.where(mask, Y, mean)
         with _mo_kernel_context(self.kernel):
             operator = self._noisy_operator(noise_var, flat_mask)
+            prior = with_fitted_kernel(self, try_freeze_kernel(cast(Any, self.kernel)))
         residual = _flatten_outputs(Y - mean)
         cache = build_prediction_cache(
             operator, residual, solver=self._resolved_solver()
         )
         return ConditionedMultiOutputGP(
-            prior=self,
+            prior=prior,
             Y=Y,
             noise_var=jnp.asarray(noise_var),
             cache=cache,
@@ -935,7 +941,9 @@ class MultiOutputSparseGPPrior(eqx.Module):
             >>> mean.shape
             (2, 2)
         """
-        return ConditionedMultiOutputSparseGP(prior=self, guide=guide)
+        with composite_call_context(_latent_kernels(self.kernel)):
+            prior = with_fitted_kernel(self, try_freeze_kernel(cast(Any, self.kernel)))
+        return ConditionedMultiOutputSparseGP(prior=prior, guide=guide)
 
     def predict(
         self,

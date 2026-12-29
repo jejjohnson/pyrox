@@ -77,6 +77,7 @@ from __future__ import annotations
 from typing import Any, cast
 
 import einx
+import equinox as eqx
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -94,6 +95,7 @@ from gaussx_linalg import (
     cholesky,
     safe_cholesky,
     solve,
+    solve_columns,
     solve_matrix,
     symmetrize,
 )
@@ -133,6 +135,110 @@ def _diag_cov_operator(scale: Float[Array, " M"]) -> lx.AbstractLinearOperator:
     return lx.MatrixLinearOperator(cov, lx.positive_semidefinite_tag)
 
 
+class WhitenedMoments(eqx.Module):
+    r"""$q(v)$ of a fitted guide, with the factor that its values are whitened by.
+
+    With $K_{ZZ} = L L^\top$, $u = L v$ and $q(v) = \mathcal{N}(m, R R^\top)$, a
+    prediction needs $A = L^{-1} K_{ZX}$ and no other work on $K_{ZZ}$,
+
+    $$
+    \mu = A^\top m, \qquad
+    \Sigma = K_{XX} - A^\top A + (R^\top A)^\top R^\top A .
+    $$
+
+    `pyrox_gp.SparseGPPrior.condition` keeps one, so the $O(M^3)$ part of a sparse
+    prediction runs once per fit.
+
+    Attributes:
+        factor: The Cholesky factor $L$.
+        mean: $m$, shape ``(M,)``.
+        root: $R$, shape ``(M, M)``, or ``None`` for a point mass.
+        shift: Weights on ``K_xz`` that add to the mean (`DecoupledGuide`), one per
+            column, or ``None``. The factor then covers the first columns only.
+    """
+
+    factor: lx.AbstractLinearOperator
+    mean: Float[Array, " M"]
+    root: Float[Array, "M M"] | None
+    shift: Float[Array, " T"] | None = None
+
+    def _project(
+        self, K_xz: Float[Array, "N T"]
+    ) -> tuple[Float[Array, " N"], Float[Array, "M N"], Float[Array, "M N"] | None]:
+        """The mean, ``A`` and ``Rᵀ A``."""
+        K_xc = K_xz[:, : self.factor.in_size()]
+        # A = L⁻¹ K_ZX
+        A = solve_columns(self.factor, einx.id("n m -> m n", K_xc))
+        mean = einx.dot("m n, m -> n", A, self.mean)
+        if self.shift is not None:
+            mean = mean + einx.dot("n t, t -> n", K_xz, self.shift)
+        if self.root is None:
+            return mean, A, None
+        return mean, A, einx.dot("m r, m n -> r n", self.root, A)
+
+    def predict(
+        self, K_xz: Float[Array, "N T"], K_xx_diag: Float[Array, " N"]
+    ) -> tuple[Float[Array, " N"], Float[Array, " N"]]:
+        """The mean and the variance at each point."""
+        mean, A, projected = self._project(K_xz)
+        # kₙₙ − ‖aₙ‖² + ‖Rᵀ aₙ‖²
+        variance = K_xx_diag - einx.sum("[m] n", A**2)
+        if projected is not None:
+            variance = variance + einx.sum("[r] n", projected**2)
+        return mean, jnp.maximum(variance, 0.0)
+
+    def predict_joint(
+        self, K_xz: Float[Array, "N T"], K_xx: Float[Array, "N N"]
+    ) -> tuple[Float[Array, " N"], Float[Array, "N N"]]:
+        """The mean and the covariance between the points."""
+        mean, A, projected = self._project(K_xz)
+        covariance = K_xx - einx.dot("m i, m j -> i j", A, A)
+        if projected is not None:
+            covariance = covariance + einx.dot("r i, r j -> i j", projected, projected)
+        return mean, covariance
+
+
+def guide_moments(
+    guide: Guide, K_zz_op: lx.AbstractLinearOperator
+) -> WhitenedMoments | None:
+    """The guide's ``whitened_moments``, or ``None`` if it has to predict itself.
+
+    So does a guide without that method, and a subclass that changes ``predict`` or
+    ``predict_joint`` but inherits the moments of its parent.
+    """
+    order = type(guide).__mro__
+
+    def owner(name: str) -> int:
+        return next((i for i, c in enumerate(order) if name in vars(c)), len(order))
+
+    if owner("whitened_moments") > min(owner("predict"), owner("predict_joint")):
+        return None
+    return cast(Any, guide).whitened_moments(K_zz_op)
+
+
+def _whiten_moments(
+    K_zz_op: lx.AbstractLinearOperator,
+    u_mean: Float[Array, " M"],
+    u_cov: Float[Array, "M M"],
+) -> WhitenedMoments:
+    r"""``q(v)`` for $u = L_{ZZ} v$ from the moments of ``q(u)``.
+
+    ``m_v = L_{ZZ}^{-1} m`` and ``S_v = L_{ZZ}^{-1} S L_{ZZ}^{-T}``.
+    """
+    L_zz = cholesky(K_zz_op)
+    # m_v = L_zz^{-1} m
+    m_v = lx.linear_solve(L_zz, u_mean).value
+    # L_zz^{-1} S L_zz^{-T} via two solves
+    Sv_left = solve_columns(L_zz, u_cov)  # L_zz^{-1} S, shape (M, M)
+    # L_zz^{-1} S L_zz^{-T}, shape (M, M)
+    Sv = einx.id("i j -> j i", solve_columns(L_zz, einx.id("i j -> j i", Sv_left)))
+    # Cholesky via gaussx_linalg.safe_cholesky — adaptive jitter handles the
+    # near-singular S=0 case (DeltaGuide) and the float32 paths where a
+    # hard-coded jitter rounds to zero. Symmetrize first for numerics.
+    Lv = safe_cholesky(_possemi_cov_operator(symmetrize(Sv)))
+    return WhitenedMoments(factor=L_zz, mean=m_v, root=Lv)
+
+
 def _svgp_predict_unwhitened(
     K_xz: Float[Array, "N M"],
     K_zz_op: lx.AbstractLinearOperator,
@@ -153,32 +259,14 @@ def _svgp_predict_unwhitened(
     \end{aligned}
     $$
 
-    by reduction to the whitened SVGP predictive
-    (`gaussx_infer.whitened_svgp_predict`): if ``u = L_{ZZ} v`` with
-    ``v ~ q(v) = N(m_v, S_v)`` then ``m_v = L_{ZZ}^{-1} m`` and
+    by reduction to the whitened SVGP predictive (`WhitenedMoments`): if
+    ``u = L_{ZZ} v`` with ``v ~ q(v) = N(m_v, S_v)`` then ``m_v = L_{ZZ}^{-1} m`` and
     ``S_v = L_{ZZ}^{-1} S L_{ZZ}^{-T}``. The whitened predictive uses
     only ``L_{v} = chol(S_v)`` and is ``O(M^2 N)`` after the
     ``O(M^3)`` Cholesky. Doing the conversion once keeps the
     unwhitened predictive numerically equivalent to the whitened path.
     """
-    L_zz = cholesky(K_zz_op)
-    # m_v = L_zz^{-1} m
-    m_v = lx.linear_solve(L_zz, u_mean).value
-    # L_zz^{-1} S L_zz^{-T} via two solves
-    Sv_left = jax.vmap(
-        lambda col: lx.linear_solve(L_zz, col).value, in_axes=1, out_axes=1
-    )(u_cov)  # L_zz^{-1} S, shape (M, M)
-    Sv = einx.id(
-        "i j -> j i",
-        jax.vmap(lambda col: lx.linear_solve(L_zz, col).value, in_axes=1, out_axes=1)(
-            einx.id("i j -> j i", Sv_left)
-        ),
-    )  # L_zz^{-1} S L_zz^{-T}, shape (M, M)
-    # Cholesky via gaussx_linalg.safe_cholesky — adaptive jitter handles the
-    # near-singular S=0 case (DeltaGuide) and the float32 paths where a
-    # hard-coded jitter rounds to zero. Symmetrize first for numerics.
-    Lv = safe_cholesky(_possemi_cov_operator(symmetrize(Sv)))
-    return whitened_svgp_predict(K_zz_op, K_xz, m_v, Lv, K_xx_diag)
+    return _whiten_moments(K_zz_op, u_mean, u_cov).predict(K_xz, K_xx_diag)
 
 
 def _svgp_predict_with_solver(
@@ -355,6 +443,15 @@ class FullRankGuide(Guide):
         u_cov = einx.dot("i j, k j -> i k", self.scale_tril, self.scale_tril)
         return _svgp_predict_unwhitened(K_xz, K_zz_op, K_xx_diag, self.mean, u_cov)
 
+    def whitened_moments(
+        self, K_zz_op: lx.AbstractLinearOperator
+    ) -> WhitenedMoments | None:
+        """``None`` with a ``solver``: no root is formed; see `WhitenedMoments`."""
+        if self.solver is not None:
+            return None
+        u_cov = einx.dot("i j, k j -> i k", self.scale_tril, self.scale_tril)
+        return _whiten_moments(K_zz_op, self.mean, u_cov)
+
     def predict_joint(
         self,
         K_xz: Float[Array, "N M"],
@@ -449,6 +546,14 @@ class MeanFieldGuide(Guide):
             )
         u_cov = jnp.diag(self.scale**2)
         return _svgp_predict_unwhitened(K_xz, K_zz_op, K_xx_diag, self.mean, u_cov)
+
+    def whitened_moments(
+        self, K_zz_op: lx.AbstractLinearOperator
+    ) -> WhitenedMoments | None:
+        """``None`` with a ``solver``: no root is formed; see `WhitenedMoments`."""
+        if self.solver is not None:
+            return None
+        return _whiten_moments(K_zz_op, self.mean, jnp.diag(self.scale**2))
 
     def predict_joint(
         self,
@@ -573,6 +678,10 @@ class WhitenedGuide(Guide):
         """
         return whitened_svgp_predict(K_zz_op, K_xz, self.mean, self._root(), K_xx_diag)
 
+    def whitened_moments(self, K_zz_op: lx.AbstractLinearOperator) -> WhitenedMoments:
+        """``q(v)`` and the factor of ``K_zz_op``; see `WhitenedMoments`."""
+        return WhitenedMoments(cholesky(K_zz_op), self.mean, self._root())
+
     def predict_joint(
         self,
         K_xz: Float[Array, "N M"],
@@ -581,7 +690,7 @@ class WhitenedGuide(Guide):
     ) -> tuple[Float[Array, " N"], Float[Array, "N N"]]:
         """Predictive mean and covariance between the points; see ``predict``."""
         return sparse_conditional(
-            K_zz_op, K_xz, K_xx, self.mean, q_sqrt=self.scale_tril, white=True
+            K_zz_op, K_xz, K_xx, self.mean, q_sqrt=self._root(), white=True
         )
 
 
@@ -728,6 +837,10 @@ class NaturalGuide(Guide):
         """Predictive ``(mean, variance)`` at points with cross-cov ``K_xz``."""
         m, cov = self._moments()
         return _svgp_predict_unwhitened(K_xz, K_zz_op, K_xx_diag, m, cov)
+
+    def whitened_moments(self, K_zz_op: lx.AbstractLinearOperator) -> WhitenedMoments:
+        """``q(v)`` and the factor of ``K_zz_op``; see `WhitenedMoments`."""
+        return _whiten_moments(K_zz_op, *self._moments())
 
     def predict_joint(
         self,
@@ -896,6 +1009,15 @@ class DeltaGuide(Guide):
         zero_chol = jnp.zeros((m_size, m_size), dtype=self.loc.dtype)
         return whitened_svgp_predict(K_zz_op, K_xz, u_mean_white, zero_chol, K_xx_diag)
 
+    def whitened_moments(
+        self, K_zz_op: lx.AbstractLinearOperator
+    ) -> WhitenedMoments | None:
+        """``None`` with a ``solver``: no root is formed; see `WhitenedMoments`."""
+        if self.solver is not None:
+            return None
+        L_zz = cholesky(K_zz_op)
+        return WhitenedMoments(L_zz, lx.linear_solve(L_zz, self.loc).value, None)
+
     def predict_joint(
         self,
         K_xz: Float[Array, "N M"],
@@ -1025,6 +1147,26 @@ class DecoupledGuide(Guide):
         back = solve(K_cc, shift, solver=self.solver)
         moved = einx.dot("n e, e -> n", K_xe, self.weights)
         return K_cc, K_xc, moved - einx.dot("n c, c -> n", K_xc, back)
+
+    def whitened_moments(
+        self, K_zz_op: lx.AbstractLinearOperator
+    ) -> WhitenedMoments | None:
+        """``base``'s, if it has any, with what the weights add to the mean."""
+        K_cc, K_ce, _ = self._split(K_zz_op)
+        base = guide_moments(self.base, K_cc)
+        if base is None:
+            return None
+        # K_xe a − K_xc K_cc⁻¹ K_ce a, as weights on the columns of K_xz
+        shift = einx.dot("c e, e -> c", K_ce, self.weights)
+        back = solve(K_cc, shift, solver=self.solver)
+        return eqx.tree_at(
+            lambda moments: moments.shift,
+            base,
+            jnp.concatenate(
+                [-back if base.shift is None else base.shift - back, self.weights]
+            ),
+            is_leaf=lambda leaf: leaf is None,
+        )
 
     def predict_joint(
         self,
