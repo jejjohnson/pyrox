@@ -131,9 +131,9 @@ function lengths(box, alt) {
     const b = DATA.blocks[name], share = b.bars.map((v) => v / b.count), xs = range(LOW, HIGH, 0.1), ys = xs.map((x) => density(x, ...b.best)), peak = 1.15 * Math.max(...share, ...ys), H = 290;
     const f = frame(W, H, [LOW, HIGH], [0, peak], { yticks: [], left: 6, xticks: [10, 20, 30, 40, 50].map((v) => [v, String(v)]), x: "largest value of the block, °C", y: "share of the blocks" }); let s = f.s + `<line x1="${f.L}" x2="${W - f.R}" y1="${f.Y(0)}" y2="${f.Y(0)}" stroke="var(--rule)"/>`;
     share.forEach((v, i) => { s += `<rect x="${(f.X(b.low + i) + 0.8).toFixed(1)}" y="${f.Y(v).toFixed(1)}" width="${(f.X(1) - f.X(0) - 1.6).toFixed(1)}" height="${(f.Y(0) - f.Y(v)).toFixed(1)}" fill="var(--muted)" opacity="0.4"/>`; });
-    return [H, s + line(path(xs.map(f.X), ys.map(f.Y)), "f4", 2.4) + upright(f, H, f.X(b.level), "f1") + text(f.X(b.level) - 6, f.T + 12, "100-year level", "end", "ink")];
+    return [H, s + line(path(xs.map(f.X), ys.map(f.Y)), "f4", 2.4) + upright(f, H, f.X(b.level), "f1") + text(f.X(b.level) - 6, f.T + 12, `${DATA.period}-year level`, "end", "ink")];
   });
-  const out = quiet(box); key(box, [["muted", "the blocks", "band"], ["f4", "the GEV that fits them best"], ["f1", "100-year level it gives"]]);
+  const out = quiet(box); key(box, [["muted", "the blocks", "band"], ["f4", "the GEV that fits them best"], ["f1", `${DATA.period}-year level it gives`]]);
   const go = () => { p.redraw(); const b = DATA.blocks[name]; say(out, [`${count(b.count)} ${NAMES[name].toLowerCase()}`], ". The law through them says that every second year passes ", [degrees(b.typical)], `, and one in ${DATA.period} years `, [degrees(b.level)], `. In the record, every second year passes ${degrees(DATA.seen, 2)}.`); };
   show();
 }

@@ -397,7 +397,7 @@ The last column of the table is the first warning. Every second year in the reco
 
 {
   "figure": "levels",
-  "alt": "Return levels of the hottest day of the year. The curve from ten days a year starts almost one degree above the yearly maxima, crosses them near twenty years and ends below the dashed curve from one value a year. The curve from three spells a year follows the maxima. The bands of both are much narrower than the grey one"
+  "alt": "Return levels of the hottest day of the year. The curve from ten days a year starts more than one degree above the yearly maxima, crosses the dashed curve from one value a year near twenty years and ends below it. The curve from three spells a year follows the maxima. The bands of both are much narrower than the grey one"
 }
 :::
 
