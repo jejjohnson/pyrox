@@ -231,6 +231,19 @@ def test_log_marginals_leave_out_the_empty_seats():
         np.testing.assert_allclose(values[j], expected, rtol=1e-9)
 
 
+def test_an_empty_seat_does_not_set_the_jitter():
+    # the seats left over hold row 0, which is far away and has a large variance
+    X = jnp.array([[1e4, 0.0], [1.0, 0.5], [2.0, 0.5], [1e4, 1.0], [1e4, 2.0]])
+    y = jnp.array([1.0, 0.1, 0.2, 1.0, 1.0])
+    windows = px.Windows.tile(X, 100.0, margin=0.0, key=jr.key(0))
+    local = px.LocalGP(px.Linear(), X, windows, noise_var=0.01)
+    j = int(jnp.argmin(windows.known.sum(axis=1)))
+    own = np.asarray(X)[1:3]
+    A = own @ own.T + 0.01 * np.eye(2)
+    expected = stats.multivariate_normal.logpdf(np.asarray(y)[1:3], np.zeros(2), A)
+    np.testing.assert_allclose(local.log_marginals(y)[j], expected, rtol=1e-3)
+
+
 def test_own_mean_per_window():
     X, y = _ice()
     windows = _local(X).windows

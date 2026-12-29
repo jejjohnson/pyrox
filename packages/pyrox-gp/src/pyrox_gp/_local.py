@@ -309,7 +309,11 @@ class LocalGP(eqx.Module):
         X = self.X[rows]
         identity = jnp.eye(X.shape[0], dtype=X.dtype)
         gram = kernel(X, X)
-        jitter = resolve_jitter(self.jitter, jnp.diagonal(gram))
+        # an empty seat holds row 0 of X, which may be far from this window
+        diagonal = jnp.diagonal(gram)
+        seated = jnp.sum(jnp.where(known, diagonal, 0.0))
+        scale = seated / jnp.maximum(jnp.sum(known), 1)
+        jitter = resolve_jitter(self.jitter, jnp.where(known, diagonal, scale))
         covariance = gram + (noise + jitter) * identity
         return masked_obs_covariance(
             lx.MatrixLinearOperator(covariance, lx.positive_semidefinite_tag), known
