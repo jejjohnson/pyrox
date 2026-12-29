@@ -257,9 +257,10 @@ The reason is in the formulas. Far out, the chance that a year passes $y$ is
 
 :::{important} Two ways to become rare
 $$
-\underbrace{\Pr(y_n > y) \approx \frac{1}{z\sqrt{2\pi}} \, e^{-z^2/2}}_{\text{normal}, \; z = (y - m)/s}
-\qquad \text{and} \qquad
-\underbrace{\Pr(y_n > y) \approx \left[ 1 + \xi \, \frac{y - \mu}{\sigma} \right]^{-1/\xi}}_{\text{GEV}, \; \xi > 0}
+\begin{aligned}
+\text{normal:} \quad & \Pr(y_n > y) \approx \frac{1}{z\sqrt{2\pi}} \, e^{-z^2/2}, \quad z = \frac{y - m}{s} \\[0.6em]
+\text{GEV, } \xi > 0\text{:} \quad & \Pr(y_n > y) \approx \left[ 1 + \xi \, \frac{y - \mu}{\sigma} \right]^{-1/\xi}
+\end{aligned}
 $$ (xev-normal-tail-eq-tails)
 :::
 
