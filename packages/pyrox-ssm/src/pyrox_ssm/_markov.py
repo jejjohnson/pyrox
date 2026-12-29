@@ -35,7 +35,7 @@ import jax.numpy as jnp
 import lineax as lx
 import numpyro
 from gaussx_infer import FilterState, SDEKernel
-from jaxtyping import Array, Bool, Float, PRNGKeyArray
+from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 from numpyro import distributions as dist
 from pyrox.likelihoods import Likelihood
 
@@ -256,6 +256,58 @@ def _build_dt_full(times: Float[Array, " N"]) -> Float[Array, " N"]:
     """Pad ``diff(times)`` with a leading zero so step 0 is the prior."""
     dt = jnp.diff(times)
     return jnp.concatenate([jnp.zeros((1,), dtype=dt.dtype), dt], axis=0)
+
+
+def _merge_times(
+    times: Float[Array, " T"], t_star: Float[Array, " M"], *, stationary: bool
+) -> tuple[Float[Array, " TM"], Int[Array, " TM"], Int[Array, " M"]]:
+    """The sorted union of the grid and the test times.
+
+    Args:
+        times: The model's grid.
+        t_star: Test times, in any order.
+        stationary: Whether the prior has a law before the first grid time.
+
+    Returns:
+        The merged times, the order that sorts ``concatenate([times, t_star])``
+        into them, and the row of each test time.
+
+    Raises:
+        ValueError: If ``t_star`` is not 1-D.
+        EquinoxRuntimeError: If the prior is not stationary and a test time is
+            before the first grid time (checked at run time).
+    """
+    t_star = jnp.asarray(t_star, dtype=times.dtype)
+    if t_star.ndim != 1:
+        raise ValueError(f"t_star must be 1-D, got shape {tuple(t_star.shape)!r}")
+    if not stationary:
+        t_star = eqx.error_if(
+            t_star,
+            jnp.any(t_star < times[0]),
+            "predict cannot backcast before the first grid time with a "
+            "non-stationary kernel: its prior covariance starts there. "
+            "Build the model on a grid that starts earlier.",
+        )
+    merged = jnp.concatenate([times, t_star])
+    # Stable sort: a test time equal to a grid time sorts after it, so it
+    # sees that step's update.
+    order = jnp.argsort(merged, stable=True)
+    return merged[order], order, jnp.argsort(order, stable=True)[times.shape[0] :]
+
+
+def _increasing_times(times: Float[Array, " T"]) -> Float[Array, " T"]:
+    """``times`` as a 1-D float array, checked to increase where concrete."""
+    times = jnp.asarray(times, dtype=jnp.result_type(times, 0.0))
+    if times.ndim != 1:
+        raise ValueError(f"times must be 1-D, got shape {tuple(times.shape)!r}")
+    if times.shape[0] >= 2:
+        # Concrete times only; a tracer cannot be checked and is trusted.
+        try:
+            if not bool(jnp.all(jnp.diff(times) > 0)):
+                raise ValueError("times must be strictly increasing")
+        except jax.errors.TracerBoolConversionError:
+            pass
+    return times
 
 
 class MarkovGPPrior(eqx.Module):

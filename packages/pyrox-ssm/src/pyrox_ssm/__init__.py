@@ -36,6 +36,10 @@ the package whose inference recurses in time. ``pyrox_ssm`` never imports
   GP and one GP per site as one linear-Gaussian SSM on the merged time grid.
   `ConditionedSharedPlusSiteMarkovGP` is its conditioned form and
   `shared_plus_site_factor` its NumPyro factor.
+* Known mixtures: `WeightedMarkovGPPrior` reads each output as a known,
+  possibly time-varying, mix of independent Markov GPs (a tide whose strength
+  drifts, several sensors of one signal). `ConditionedWeightedMarkovGP` is its
+  conditioned form and `weighted_markov_gp_factor` its NumPyro factor.
 * The gaussx SDE kernels (`MaternSDE`, `SumSDE`, …) and the `SDEKernel`
   protocol, re-exported for convenience.
 
@@ -119,6 +123,11 @@ from pyrox_ssm._sparse_markov import (
     sparse_markov_elbo,
     sparse_markov_factor,
 )
+from pyrox_ssm._weighted import (
+    ConditionedWeightedMarkovGP,
+    WeightedMarkovGPPrior,
+    weighted_markov_gp_factor,
+)
 from pyrox_ssm._windows import (
     ConditionedWindowedMarkovGP,
     WindowedMarkovGPPrior,
@@ -159,6 +168,7 @@ __all__ = [
     "ConditionedNonlinearGaussianSSM",
     "ConditionedSharedPlusSiteMarkovGP",
     "ConditionedSparseMarkovGP",
+    "ConditionedWeightedMarkovGP",
     "ConditionedWindowedMarkovGP",
     "ConstantSDE",
     "CosineSDE",
@@ -181,6 +191,7 @@ __all__ = [
     "SharedPlusSiteMarkovGPPrior",
     "SparseMarkovGPPrior",
     "SumSDE",
+    "WeightedMarkovGPPrior",
     "WindowedMarkovGPPrior",
     "__version__",
     "inducing_states_factor",
@@ -198,6 +209,7 @@ __all__ = [
     "shared_plus_site_factor",
     "sparse_markov_elbo",
     "sparse_markov_factor",
+    "weighted_markov_gp_factor",
     "windowed_markov_gp_factor",
 ]
 """pyrox_ssm recurses in time and must not depend on its sibling packages."""

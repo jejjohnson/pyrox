@@ -206,6 +206,7 @@ Every `Conditioned…` result has `sample`, which draws whole paths. A season's 
 | `ConditionedMarkovGP`, `ConditionedNonGaussMarkovGP`, `ConditionedSparseMarkovGP`, `ConditionedInducingStates`, `ConditionedWindowedMarkovGP` | paths of $f$, `(n_paths, M)` |
 | `ConditionedMarkovGPSites` | paths of every site, `(n_paths, S, M)` |
 | `ConditionedSharedPlusSiteMarkovGP` | the shared signal `(n_paths, M)` and the sites' own `(n_paths, M, S)`, drawn together |
+| `ConditionedWeightedMarkovGP` | paths of every mixed GP, `(n_paths, M, J)` |
 | `ConditionedLinearGaussianSSM`, `ConditionedNonlinearGaussianSSM` | paths of the state, `(n_paths, T, D)` |
 
 ### Averages over time windows
@@ -368,6 +369,26 @@ g_mean, h_mean, g_var, h_var = cond.predict(t_star)                   # (M,), (M
 ::: pyrox_ssm.SharedPlusSiteMarkovGPPrior
 ::: pyrox_ssm.ConditionedSharedPlusSiteMarkovGP
 ::: pyrox_ssm.shared_plus_site_factor
+
+### Known mixes of independent GPs
+
+`WeightedMarkovGPPrior` covers the general case: each output is a known mix of independent Markov GPs, `y_i(t) = sum_j C(t)[i, j] g_j(t) + eps_i(t)`, and the weights may change with time. The weights hold what is known, and the GPs what drifts. In a tide gauge record the weights are the cosine and sine of the tidal phase, and the two GPs are the slow amplitudes of the tide, which change with the stratification:
+
+```python
+phase = omega * times
+weights = jnp.stack([jnp.cos(phase), jnp.sin(phase)], axis=-1)[:, None]   # (T, 1, 2)
+slow = pss.MaternSDE(variance=1.0, lengthscale=30.0, order=1)             # 30 days
+
+prior = pss.WeightedMarkovGPPrior((slow, slow), times, weights)
+cond = prior.condition(y[:, None], noise_var, mask=~jnp.isnan(y))
+amplitude, _ = cond.predict_latents(t_star)                               # (S, 2)
+```
+
+`predict(t_star, weights)` maps the GPs through any weights, so with weights that are functions of space it predicts at new places. Each pass costs `O(T (D^3 + M^3))`, with `D` the sum of the state sizes and `M` the number of outputs.
+
+::: pyrox_ssm.WeightedMarkovGPPrior
+::: pyrox_ssm.ConditionedWeightedMarkovGP
+::: pyrox_ssm.weighted_markov_gp_factor
 
 ## Normalizing Kalman Filter
 
