@@ -25,6 +25,7 @@ from pyrox_gp import (
     SparseGPPrior,
     WhitenedGuide,
 )
+from pyrox_gp._jitter import resolve_jitter
 
 
 def _toy_dataset(n: int = 6) -> tuple[jnp.ndarray, jnp.ndarray]:
@@ -41,7 +42,8 @@ def _exact_posterior_moments(
     prior = posterior.prior
     kernel = prior.kernel
     X = prior.X
-    K_xx = kernel(X, X) + (prior.jitter + posterior.noise_var) * jnp.eye(X.shape[0])
+    jitter = resolve_jitter(prior.jitter, kernel.diag(X))
+    K_xx = kernel(X, X) + (jitter + posterior.noise_var) * jnp.eye(X.shape[0])
     K_star_x = kernel(X_star, X)
     K_star_star = kernel(X_star, X_star)
     mean = posterior.predict_mean(X_star)

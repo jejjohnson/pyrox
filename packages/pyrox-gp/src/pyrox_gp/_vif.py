@@ -25,6 +25,7 @@ from gaussx_linalg import (
 )
 from jaxtyping import Array, Float, Int
 
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._protocols import Kernel
 
@@ -66,7 +67,9 @@ class VIFGPPrior(eqx.Module):
         mean_fn: Callable ``X -> (N,)`` or ``None`` for the zero mean.
         jitter: Diagonal regularization added to the noise variance. gaussx adds
             100 machine epsilons of the largest prior variance on top, which counts
-            in single precision only.
+            in single precision only. ``None``,
+            the default, is $10^{-6}$ in float64 and $10^{-4}$ in float32, times the
+            mean diagonal of the kernel matrix.
         chunk_size: Rows solved at a time. It changes the memory, not the result.
 
     Examples:
@@ -88,7 +91,7 @@ class VIFGPPrior(eqx.Module):
     Z: Float[Array, "M D"]
     neighbors: Int[Array, "N m"]
     mean_fn: Callable[[Float[Array, "N D"]], Float[Array, " N"]] | None = None
-    jitter: float = 1e-6
+    jitter: float | None = None
     chunk_size: int = eqx.field(static=True, default=1024)
 
     def __check_init__(self) -> None:
@@ -104,16 +107,23 @@ class VIFGPPrior(eqx.Module):
             return jnp.zeros(X.shape[0], dtype=X.dtype)
         return self.mean_fn(X)
 
+    def _nugget(
+        self, kernel: Kernel, noise_var: Float[Array, ""] | Float[Array, " N"] | float
+    ) -> Float[Array, ""] | Float[Array, " N"]:
+        """Jitter plus noise, with the jitter at the settings of ``kernel``."""
+        return resolve_jitter(self.jitter, kernel.diag(self.X)) + noise_var
+
     def covariance(
         self, noise_var: Float[Array, ""] | Float[Array, " N"] | float = 0.0
     ) -> lx.AbstractLinearOperator:
         r"""$\tilde A$ as `gaussx_linalg.vif_covariance`, with the noise inside."""
+        kernel = _plain(self.kernel)
         return vif_covariance(
-            _plain(self.kernel),
+            kernel,
             self.X,
             self.Z,
             self.neighbors,
-            nugget=self.jitter + noise_var,
+            nugget=self._nugget(kernel, noise_var),
             chunk_size=self.chunk_size,
         )
 
@@ -121,12 +131,13 @@ class VIFGPPrior(eqx.Module):
         self, noise_var: Float[Array, ""] | Float[Array, " N"] | float = 0.0
     ) -> lx.AbstractLinearOperator:
         r"""$\tilde A^{-1}$ as `gaussx_linalg.vif_precision`."""
+        kernel = _plain(self.kernel)
         return vif_precision(
-            _plain(self.kernel),
+            kernel,
             self.X,
             self.Z,
             self.neighbors,
-            nugget=self.jitter + noise_var,
+            nugget=self._nugget(kernel, noise_var),
             chunk_size=self.chunk_size,
         )
 
@@ -138,7 +149,7 @@ class VIFGPPrior(eqx.Module):
             self.X,
             self.Z,
             self.neighbors,
-            nugget=self.jitter + noise_var,
+            nugget=self._nugget(kernel, noise_var),
             chunk_size=self.chunk_size,
         )
 
@@ -221,7 +232,7 @@ class ConditionedVIFGP(eqx.Module):
         prior = self.prior
         if num_neighbors is None:
             num_neighbors = prior.neighbors.shape[1]
-        nugget = prior.jitter + self.noise_var
+        nugget = prior._nugget(self.kernel, self.noise_var)
         near = vif_neighbors(
             self.kernel,
             prior.X,
@@ -276,12 +287,13 @@ def refresh_neighbors(
     """
     if num_neighbors is None:
         num_neighbors = prior.neighbors.shape[1]
+    kernel = _plain(prior.kernel)
     neighbors = vif_neighbors(
-        _plain(prior.kernel),
+        kernel,
         prior.X,
         prior.Z,
         num_neighbors=num_neighbors,
-        nugget=prior.jitter + noise_var,
+        nugget=prior._nugget(kernel, noise_var),
     )
     # `eqx.tree_at` would rebuild the kernel and empty its parameter registry.
     return dataclasses.replace(prior, neighbors=neighbors)

@@ -16,6 +16,7 @@ from pyrox_gp import (
     Linear,
     Matern,
     Periodic,
+    Periodised,
     Polynomial,
     RationalQuadratic,
     White,
@@ -35,6 +36,7 @@ X = jnp.linspace(-1.0, 1.0, 5)[:, None]
         (RBF(init_lengthscale=0.4, init_variance=1.3), kl.RBF),
         (Matern(nu=1.5), kl.Matern),
         (Periodic(), kl.Periodic),
+        (Periodised(), kl.Periodised),
         (Linear(), kl.Linear),
         (RationalQuadratic(), kl.RationalQuadratic),
         (Polynomial(degree=3), kl.Polynomial),
@@ -46,7 +48,7 @@ X = jnp.linspace(-1.0, 1.0, 5)[:, None]
 )
 def test_frozen_matches_the_parameterized_kernel(kernel, expected):
     frozen = kernel.frozen()
-    assert type(frozen) is expected
+    assert isinstance(frozen, expected)
     assert jnp.allclose(frozen(X, X), kernel(X, X))
 
 

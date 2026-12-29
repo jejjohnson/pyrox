@@ -43,10 +43,12 @@ from gaussx_linalg import (
     AbstractSolverStrategy,
     Kronecker,
     MaskedOperator,
+    diag,
     sum_operator,
 )
 from jaxtyping import Array, Bool, Float
 
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._protocols import Kernel
 from pyrox_gp._solvers import compose_solver_fields
@@ -87,7 +89,9 @@ class KroneckerGPPrior(eqx.Module):
         solver: Any ``gaussx_linalg.AbstractSolverStrategy``. For a large grid
             use CG, with `pyrox_gp.matfree_solver` or
             ``gaussx_linalg.CGSolver``.
-        jitter: Diagonal regularisation, added to the noise of the readings.
+        jitter: Diagonal regularisation, added to the noise of the readings. ``None``,
+            the default, is $10^{-6}$ in float64 and $10^{-4}$ in float32, times the
+            mean diagonal of the kernel matrix.
         preconditioner: Optional ``gaussx_linalg.AbstractPreconditioner``,
             composed with ``solver`` (see `pyrox_gp.GPPrior`). Keyword only.
         logdet: Optional ``gaussx_linalg.AbstractLogdetStrategy`` in place of
@@ -134,7 +138,7 @@ class KroneckerGPPrior(eqx.Module):
     axes: tuple[Float[Array, "N_d P_d"], ...] = eqx.field(converter=tuple)
     mask: Bool[Array, "*grid"]
     solver: AbstractSolverStrategy | None = None
-    jitter: float = 1e-6
+    jitter: float | None = None
     preconditioner: AbstractPreconditioner | None = eqx.field(
         default=None, kw_only=True
     )
@@ -198,7 +202,9 @@ class KroneckerGPPrior(eqx.Module):
         seen = cast(Array, np.ravel(np.asarray(self.mask)))
         observed = MaskedOperator(grid_operator, seen, seen, tags=_PSD)
         structure = observed.in_structure()
-        shift = self.jitter + jnp.asarray(noise_var, dtype=structure.dtype)
+        shift = resolve_jitter(self.jitter, diag(grid_operator)) + jnp.asarray(
+            noise_var, dtype=structure.dtype
+        )
         noise = (
             shift * lx.IdentityLinearOperator(structure)
             if jnp.ndim(shift) == 0
@@ -353,7 +359,8 @@ class ConditionedKroneckerGP(eqx.Module):
         seen = np.flatnonzero(np.asarray(self.prior.mask))
         # with the jitter, which A holds as well: without it the draws are too narrow
         noise_std = jnp.sqrt(
-            self.prior.jitter + jnp.asarray(self.noise_var, dtype=structure.dtype)
+            resolve_jitter(self.prior.jitter, diag(self.grid_operator))
+            + jnp.asarray(self.noise_var, dtype=structure.dtype)
         )
         # ε₀ ~ 𝒩(0, (jitter + σ²) I)
         noise = noise_std * jr.normal(

@@ -20,8 +20,8 @@ Three kinds of likelihood ship in this module:
   core imports no gaussx; `_gaussx_likelihood` wraps them, so the inference
   strategies take its derivatives and expectations from gaussx too.
 * `SoftmaxLikelihood` and `HeteroscedasticGaussianLikelihood` are
-  multi-latent (``latent_dim > 1``); their ``log_prob`` works but the
-  scalar-latent advanced inference paths reject them with a clear error.
+  multi-latent (``latent_dim > 1``); their ``log_prob`` works, but every
+  inference routine is over one latent function and rejects them (pyrox#48).
 
 All of them satisfy the `pyrox_gp.Likelihood` protocol,
 ``log_prob(f, y, X=None) -> scalar``, summed over points; for the
@@ -249,10 +249,9 @@ class SoftmaxLikelihood(_GPObservation):
     gaussx likelihood takes the latents flattened site by site
     (``f.reshape(-1)``).
 
-    Multi-latent (``latent_dim = num_classes``). The scalar-latent
-    advanced inference strategies in `pyrox_gp._inference_nongauss`
-    reject this likelihood with a clear error; use SVGP / MAP for now,
-    or wait for the multi-latent inference follow-up.
+    Multi-latent (``latent_dim = num_classes``). Every inference routine of
+    the package is over one latent function and rejects it (pyrox#48); use
+    ``log_prob`` in a NumPyro model with one `gp_sample` site per class.
 
     Attributes:
         num_classes: Number of output classes $C \geq 2$.
@@ -310,8 +309,9 @@ class HeteroscedasticGaussianLikelihood(_GPObservation):
     second column enters it as $g_n = \mathrm{softplus}^{-1}(e^{f_n^{(1)}})$:
     the same density, with gaussx's numerics.
 
-    Multi-latent (``latent_dim = 2``). The scalar-latent advanced
-    inference strategies reject this likelihood; use SVGP for now.
+    Multi-latent (``latent_dim = 2``). Every inference routine of the package
+    is over one latent function and rejects it (pyrox#48); use ``log_prob`` in
+    a NumPyro model with two `gp_sample` sites.
 
     Examples:
         >>> import jax.numpy as jnp

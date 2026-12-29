@@ -66,6 +66,7 @@ from gaussx_linalg import (
     BlockDiag,
     DenseSolver,
     Kronecker,
+    diag,
     sum_operator,
 )
 from jaxtyping import Array, Float
@@ -73,7 +74,8 @@ from pyrox._core import call_contexts
 from pyrox.likelihoods import GaussianLikelihood
 from pyrox_gauss import MultivariateNormal
 
-from pyrox_gp._inference import _ell_numerical
+from pyrox_gp._inference import _check_scalar_latent, _ell_numerical
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._models import ConditionedGP, GPPrior
 from pyrox_gp._multi_output import (
     ICMKernel,
@@ -227,14 +229,16 @@ class MultiOutputGPPrior(eqx.Module):
             solver's own log-determinant. Keyword only.
         jitter: Diagonal regularization added to the prior covariance.
             Not a noise model — use ``noise_var`` on `condition`
-            for that.
+            for that. ``None``,
+            the default, is $10^{-6}$ in float64 and $10^{-4}$ in float32, times the
+            mean diagonal of the kernel matrix.
     """
 
     kernel: MultiOutputKernel
     X: Float[Array, "N D"]
     mean_fn: Callable[[Float[Array, "N D"]], Float[Array, "N P"]] | None = None
     solver: AbstractSolverStrategy | None = None
-    jitter: float = 1e-6
+    jitter: float | None = None
     # keyword only, so positional calls keep working
     preconditioner: AbstractPreconditioner | None = eqx.field(
         default=None, kw_only=True
@@ -285,7 +289,7 @@ class MultiOutputGPPrior(eqx.Module):
         K_op = self.kernel.full_covariance_operator(self.X)
         if isinstance(K_op, Kronecker):
             shift = _noise_shift_operator(
-                self.jitter + jnp.asarray(noise_var),
+                resolve_jitter(self.jitter, diag(K_op)) + jnp.asarray(noise_var),
                 num_points,
                 self.num_outputs,
                 K_op.in_structure().dtype,
@@ -293,7 +297,9 @@ class MultiOutputGPPrior(eqx.Module):
             return sum_operator(K_op, shift, tags=lx.positive_semidefinite_tag)
         K = K_op.as_matrix()
         noise = _flat_noise(noise_var, num_points, self.num_outputs)
-        K = K.at[jnp.diag_indices_from(K)].add(self.jitter + noise)
+        K = K.at[jnp.diag_indices_from(K)].add(
+            resolve_jitter(self.jitter, jnp.diagonal(K)) + noise
+        )
         return _psd_operator(K)
 
     def solver_strategy(self) -> AbstractSolverStrategy:
@@ -562,14 +568,16 @@ class MultiOutputSparseGPPrior(eqx.Module):
         solver: Any ``gaussx_linalg.AbstractSolverStrategy``. Defaults to
             ``gaussx_linalg.DenseSolver()``.
         jitter: Diagonal regularization added to every per-latent
-            ``K_zz`` block.
+            ``K_zz`` block. ``None``,
+            the default, is $10^{-6}$ in float64 and $10^{-4}$ in float32, times the
+            mean diagonal of the kernel matrix.
     """
 
     kernel: LMCKernel | ICMKernel
     inducing: SharedInducingPoints
     mean_fn: Callable[[Float[Array, "N D"]], Float[Array, "N P"]] | None = None
     solver: AbstractSolverStrategy | None = None
-    jitter: float = 1e-6
+    jitter: float | None = None
 
     def __check_init__(self) -> None:
         # Delegates kernel-family and ICM-kappa validation; constructing
@@ -624,7 +632,10 @@ class MultiOutputSparseGPPrior(eqx.Module):
             K_uu_blocks, K_uf_blocks = self.inducing.inducing_blocks(X, kernels)
             K_ff_diag = _flatten_outputs(self.kernel.diag(X))
         jittered = tuple(
-            B.at[jnp.diag_indices_from(B)].add(self.jitter) for B in K_uu_blocks
+            B.at[jnp.diag_indices_from(B)].add(
+                resolve_jitter(self.jitter, jnp.diagonal(B))
+            )
+            for B in K_uu_blocks
         )
         K_uu_op = BlockDiag(*(_psd_operator(B) for B in jittered))
         K_uf = iv._assemble_K_uf(K_uf_blocks)
@@ -761,9 +772,11 @@ def mo_svgp_elbo(
         Scalar ELBO value (higher is better).
 
     Raises:
-        ValueError: If ``Y`` has the wrong shape, or a non-conjugate
-            likelihood is used without an integrator.
+        ValueError: If ``Y`` has the wrong shape, a non-conjugate
+            likelihood is used without an integrator, or the likelihood reads
+            several latent functions.
     """
+    _check_scalar_latent(likelihood)
     _validate_targets(Y, prior.num_outputs)
     K_uu_op, K_fu, K_ff_diag = prior.predictive_blocks(X)
 
@@ -865,14 +878,16 @@ class OILMMGPPrior(eqx.Module):
             forwarded to the per-latent priors. Keyword only.
         logdet: Optional ``gaussx_linalg.AbstractLogdetStrategy``, forwarded to the
             per-latent priors. Keyword only.
-        jitter: Diagonal regularization forwarded to each latent prior.
+        jitter: Diagonal regularization forwarded to each latent prior. ``None``,
+            the default, is $10^{-6}$ in float64 and $10^{-4}$ in float32, times the
+            mean diagonal of the kernel matrix.
     """
 
     kernel: OILMMKernel
     X: Float[Array, "N D"]
     mean_fn: Callable[[Float[Array, "N D"]], Float[Array, "N P"]] | None = None
     solver: AbstractSolverStrategy | None = None
-    jitter: float = 1e-6
+    jitter: float | None = None
     # keyword only, so positional calls keep working
     preconditioner: AbstractPreconditioner | None = eqx.field(
         default=None, kw_only=True
@@ -896,13 +911,27 @@ class OILMMGPPrior(eqx.Module):
         return self.mean_fn(X)
 
     def latent_priors(self) -> tuple[GPPrior, ...]:
-        """Return one scalar `pyrox_gp.GPPrior` per latent process."""
+        """Return one scalar `pyrox_gp.GPPrior` per latent process.
+
+        They hold this prior's ``jitter`` field. The model's own computations
+        give a default jitter one value for all latents, from the mean output
+        variance, as the dense `MultiOutputGPPrior` does.
+        """
+        return self._latent_priors(self.jitter)
+
+    def _shared_jitter(self) -> Float[Array, ""]:
+        """One jitter for every latent, so the projection stays exact."""
+        return resolve_jitter(self.jitter, _flatten_outputs(self.kernel.diag(self.X)))
+
+    def _latent_priors(
+        self, jitter: float | Float[Array, ""] | None
+    ) -> tuple[GPPrior, ...]:
         return tuple(
             GPPrior(
                 kernel=kernel,
                 X=self.X,
                 solver=self.solver,
-                jitter=self.jitter,
+                jitter=jitter,  # ty: ignore[invalid-argument-type]
                 preconditioner=self.preconditioner,
                 logdet=self.logdet,
             )
@@ -918,11 +947,9 @@ class OILMMGPPrior(eqx.Module):
         """
         keys = jax.random.split(key, self.num_latents)
         with call_contexts(self.kernel.kernels):
+            priors = self._latent_priors(self._shared_jitter())
             latents = jnp.stack(
-                [
-                    prior.sample(k)
-                    for prior, k in zip(self.latent_priors(), keys, strict=True)
-                ],
+                [prior.sample(k) for prior, k in zip(priors, keys, strict=True)],
                 axis=-1,
             )
         # Mix latent draws into output space: f = g W^T.
@@ -988,15 +1015,16 @@ class OILMMGPPrior(eqx.Module):
         # T = R W, the projection onto the latent processes
         projected = einx.dot("n p, p q -> n q", residual, W)
         with call_contexts(self.kernel.kernels):
+            jitter = self._shared_jitter()
             latent = sum(
                 prior.log_marginal(projected[:, q], noise)
-                for q, prior in enumerate(self.latent_priors())
+                for q, prior in enumerate(self._latent_priors(jitter))
             )
         # R − R W Wᵀ, the part of the residuals no latent process explains
         complement = residual - einx.dot("n q, p q -> n p", projected, W)
         n_points, n_out = residual.shape
         n_latent = W.shape[1]
-        total_var = noise + self.jitter
+        total_var = noise + jitter
         complement_count = n_points * (n_out - n_latent)
         return (
             latent
@@ -1025,7 +1053,7 @@ class OILMMGPPrior(eqx.Module):
         with call_contexts(self.kernel.kernels):
             latents = tuple(
                 prior.condition(Y_latent[:, q], noise_latent[q])
-                for q, prior in enumerate(self.latent_priors())
+                for q, prior in enumerate(self._latent_priors(self._shared_jitter()))
             )
         return ConditionedOILMMGP(
             prior=self,
