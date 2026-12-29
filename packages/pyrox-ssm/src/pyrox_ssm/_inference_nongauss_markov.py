@@ -76,7 +76,7 @@ from gaussx_infer import (
     newton_update,
     site_evidence_correction,
 )
-from jaxtyping import Array, Bool, Float, Int, PyTree
+from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray, PyTree
 from pyrox.likelihoods import Likelihood
 
 from pyrox_ssm._markov import (
@@ -86,6 +86,7 @@ from pyrox_ssm._markov import (
     _observation_mask,
     _require_stationary,
     _rts_smoother,
+    _sample_latent_paths,
 )
 from pyrox_ssm._markov_sites import (
     _cavity_site_derivatives,
@@ -385,6 +386,66 @@ class ConditionedNonGaussMarkovGP(eqx.Module):
         means = (m_test_state @ H.T)[:, 0] + self.prior.mean(t_star)
         vars_ = jax.vmap(lambda P: (H @ P @ H.T)[0, 0])(P_test_state)
         return means, jnp.maximum(vars_, 0.0)
+
+    def sample(
+        self,
+        key: PRNGKeyArray,
+        n_paths: int = 1,
+        t_star: Float[Array, " M"] | None = None,
+    ) -> Float[Array, "S M"]:
+        r"""Joint draws of the latent path $f(t_*)$ from the Gaussian fit.
+
+        The fitted sites act as Gaussian observations, $\lambda_n / \Lambda_n$
+        with variance $1 / \Lambda_n$, and the draws walk back through their
+        filter as `pyrox_ssm.ConditionedMarkovGP.sample` does. Each draw is a
+        whole path, so a total or a maximum over several times gets its joint
+        uncertainty under the approximation, and the per-time moments converge
+        to `predict`'s. For observations, push the draws through the
+        likelihood.
+
+        Args:
+            key: PRNG key.
+            n_paths: Number of joint draws $S$.
+            t_star: Optional test times ``(M,)``, in any order; ``None``
+                draws at the training times.
+
+        Returns:
+            The paths, shaped ``(S, M)`` (``(S, N)`` at the training times),
+            mean function included.
+
+        Examples:
+            The expected number of events over six days, with its error bar:
+
+            >>> import jax.numpy as jnp
+            >>> import jax.random as jr
+            >>> import numpyro.distributions as dist
+            >>> import pyrox_ssm as pss
+            >>> from pyrox.likelihoods import DistLikelihood
+            >>> kernel = pss.MaternSDE(1.0, 2.0, order=1)
+            >>> prior = pss.MarkovGPPrior(kernel, jnp.arange(6.0))
+            >>> counts = DistLikelihood(lambda f: dist.Poisson(jnp.exp(f)))
+            >>> y = jnp.array([1.0, 3.0, 2.0, 0.0, 1.0, 0.0])
+            >>> laplace = pss.LaplaceMarkovInference()
+            >>> cond = prior.condition_nongauss(counts, y, strategy=laplace)
+            >>> paths = cond.sample(jr.key(0), n_paths=64)
+            >>> total = jnp.exp(paths).sum(axis=1)
+            >>> total.shape
+            (64,)
+        """
+        observed = _observation_mask(self.mask, self.prior.times)
+        # A masked site holds Λ = 0; a unit placeholder keeps λ / Λ finite.
+        precision = jnp.where(
+            observed, self.site_nat2, jnp.ones((), dtype=self.site_nat2.dtype)
+        )
+        return _sample_latent_paths(
+            self.prior,
+            self.site_nat1 / precision,
+            jnp.reciprocal(precision),
+            observed,
+            key,
+            n_paths,
+            t_star,
+        )
 
 
 # --- Laplace -------------------------------------------------------------

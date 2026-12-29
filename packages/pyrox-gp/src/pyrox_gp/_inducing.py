@@ -53,7 +53,7 @@ from functax.basis.fourier import fourier_basis, fourier_eigenvalues
 from functax.basis.slepian import SlepianCapBasis, slepian_cap_basis
 from functax.basis.sphere import harmonic_degrees, real_spherical_harmonics
 from jaxtyping import Array, Float, Int, PRNGKeyArray
-from pyrox._core import call_context, freeze
+from pyrox._core import freeze
 
 from pyrox_gp._basis._spectral_density import _isotropic_spectral_density
 from pyrox_gp._jitter import resolve_jitter
@@ -214,7 +214,7 @@ class FourierInducingFeatures(eqx.Module):
     ) -> lx.DiagonalLinearOperator:
         """Diagonal $K_{uu}$ — entries ``S(sqrt(lambda_j))`` plus jitter."""
         self._check_stationary(kernel)
-        with call_context(kernel):
+        with composite_call_context(kernel):
             lam = fourier_eigenvalues(self.num_basis_per_dim, self.L, self.in_features)
             S = _isotropic_spectral_density(kernel, lam, D=self.in_features)
         return _diagonal_with_jitter(S, jitter)
@@ -224,7 +224,7 @@ class FourierInducingFeatures(eqx.Module):
         self._check_stationary(kernel)
         if x.ndim != 2 or x.shape[-1] != self.in_features:
             raise ValueError(f"x must be (N, {self.in_features}); got shape {x.shape}.")
-        with call_context(kernel):
+        with composite_call_context(kernel):
             Phi, lam = fourier_basis(x, self.num_basis_per_dim, self.L)
             S = _isotropic_spectral_density(kernel, lam, D=self.in_features)
         return Phi * S[None, :]
@@ -462,7 +462,7 @@ def _graph_spectrum(
             "LaplacianInducingFeatures supports RBF (graph heat) and Matern "
             f"(graph Matérn) kernels; got {type(kernel).__name__}."
         )
-    with call_context(kernel):
+    with composite_call_context(kernel):
         frozen = kernel.frozen()
     if isinstance(kernel, Matern):
         return kl.functional.graph_matern_spectrum(

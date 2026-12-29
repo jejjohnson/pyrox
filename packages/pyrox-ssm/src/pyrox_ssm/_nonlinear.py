@@ -26,7 +26,7 @@ import lineax as lx
 import numpyro
 from gaussx_infer import AbstractIntegrator, FilterState
 from gaussx_linalg import AbstractSolverStrategy
-from jaxtyping import Array, Bool, Float
+from jaxtyping import Array, Bool, Float, PRNGKeyArray
 
 from pyrox_ssm._lgssm import _as_float
 
@@ -414,6 +414,57 @@ class ConditionedNonlinearGaussianSSM(eqx.Module):
             # diag(R_k): (M,) for one R or (T, M) for one per step; broadcasts.
             var = var + jnp.diagonal(jnp.asarray(R), axis1=-2, axis2=-1)
         return mean, var
+
+    def sample(self, key: PRNGKeyArray, n_paths: int = 1) -> Float[Array, "S T D"]:
+        r"""Joint draws of the state path from the moment-matched posterior.
+
+        Backward sampling with the gains of the smoother. At each filtered
+        Gaussian $\mathcal{N}(m_k, P_k)$ the dynamics are replaced by their
+        best linear fit, with matrix
+        $A_{k+1} = \operatorname{Cov}[f(x_k), x_k] P_k^{-1}$, and
+        `gaussx_infer.rts_sample` walks back through it. The per-step moments
+        of the draws converge to `smoothed_means` and `smoothed_covs`; for
+        affine $f$ the draws are exact, and
+        `pyrox_ssm.ConditionedLinearGaussianSSM.sample` gives the same law.
+        Push them through $h$ for paths of the observed quantity.
+
+        Args:
+            key: PRNG key.
+            n_paths: Number of joint draws $S$.
+
+        Returns:
+            The state paths, shaped ``(S, T, D)``.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import jax.random as jr
+            >>> import pyrox_ssm as pss
+            >>> prior = pss.NonlinearGaussianSSMPrior(
+            ...     jnp.sin, lambda x: x, 0.1 * jnp.eye(1), 0.2 * jnp.eye(1),
+            ...     jnp.zeros(1), jnp.eye(1),
+            ... )
+            >>> posterior = prior.condition(jnp.array([[0.1], [0.3], [0.2]]))
+            >>> posterior.sample(jr.key(0), n_paths=8).shape
+            (8, 3, 1)
+        """
+        state = self.prior.filter(self.y, mask=self.mask)
+        integrator = self.prior._integrator()
+
+        def matrix(m: Float[Array, " D"], P: Float[Array, "D D"]):
+            _, _, cross = gaussx_infer.moment_transform(
+                self.prior.dynamics, m, P, integrator=integrator
+            )
+            # A = Cov[f(x), x] P⁺. P is singular where a state is known exactly,
+            # and the sampler reads A only through P Aᵀ, where P P⁺ Cov[x, f(x)]
+            # is Cov[x, f(x)].
+            return cross.T @ jnp.linalg.pinv(P, hermitian=True)
+
+        later = jax.vmap(matrix)(state.filtered_means[:-1], state.filtered_covs[:-1])
+        # rts_sample reads the transitions into steps 2, …, T; the first is unused
+        transition = jnp.concatenate([jnp.zeros_like(state.filtered_covs[:1]), later])
+        return gaussx_infer.rts_sample(
+            state, transition, key, n_paths, solver=self.prior.solver
+        )
 
 
 def nonlinear_ssm_factor(

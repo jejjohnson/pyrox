@@ -37,13 +37,19 @@ import gaussx_infer
 import gaussx_linalg
 import jax
 import jax.numpy as jnp
+import jax.random as jr
 import lineax as lx
 import numpyro
 from gaussx_infer import AbstractIntegrator, GaussHermiteIntegrator, SDEKernel
-from jaxtyping import Array, Bool, Float, Int
+from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 from pyrox.likelihoods import GaussianLikelihood, Likelihood
 
-from pyrox_ssm._markov import _observation_mask, _require_stationary
+from pyrox_ssm._lgssm import _psd_root
+from pyrox_ssm._markov import (
+    MarkovGPPrior,
+    _observation_mask,
+    _require_stationary,
+)
 from pyrox_ssm._markov_sites import _cavity_site_derivatives, as_gaussx_likelihood
 from pyrox_ssm._sparse_markov import _psd_operator
 
@@ -90,7 +96,9 @@ class InducingStatesPrior(eqx.Module):
     `condition` finds the Gaussian $q(\mathbf{u})$ that maximises the bound on
     the log evidence, for any scalar-latent likelihood, and returns a
     `ConditionedInducingStates`. An inducing time at every reading gives the
-    exact Markov GP for Gaussian noise. As a rule of thumb, start with a spacing
+    exact Markov GP for Gaussian noise and, for any other likelihood, the full
+    variational fit $q(\mathbf{f}) \approx p(\mathbf{f} \mid \mathbf{y})$ with
+    nothing lost to the inducing states. As a rule of thumb, start with a spacing
     of a quarter of the lengthscale and add states until the bound stops rising.
     States very close to each other lose digits, since $Q_m$ shrinks like
     $\Delta^{2d-1}$ and the precision holds its inverse: in float64 keep at least
@@ -539,6 +547,109 @@ class ConditionedInducingStates(eqx.Module):
         )
         mean, var = _latent_marginals(self.prior.project(t_star), q)
         return mean + self.prior.mean(t_star), var
+
+    def sample(
+        self, key: PRNGKeyArray, t_star: Float[Array, " N_star"], n_paths: int = 1
+    ) -> Float[Array, "S N_star"]:
+        r"""Joint draws of the latent path $f(t_*)$, without the readings.
+
+        A draw of the inducing states $\mathbf{u}$ comes from the Markov chain
+        $q(\mathbf{u})$, and the path between them from the prior by
+        Matheron's rule,
+
+        $$
+        f(t_*) = \tilde f(t_*) + \mathbf{W}_* (\mathbf{u} - \tilde{\mathbf{u}}),
+        $$
+
+        with $(\tilde f, \tilde{\mathbf{u}})$ a joint draw of the prior and
+        $\mathbf{W}_*$ the weights of `InducingStatesPrior.project`. Test
+        times between the same two states therefore vary together as they
+        should, and the per-time moments converge to `predict`'s. Cost is
+        $O((M + N_*) d^3)$, then $O((M + N_*) d^2)$ per draw.
+
+        Args:
+            key: PRNG key.
+            t_star: Test times of shape ``(N_star,)``, in any order.
+            n_paths: Number of joint draws $S$.
+
+        Returns:
+            The paths, shaped ``(S, N_star)``, mean function included.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import jax.random as jr
+            >>> from pyrox.likelihoods import GaussianLikelihood
+            >>> from pyrox_ssm import InducingStatesPrior, MaternSDE
+            >>> times = jnp.linspace(0.0, 10.0, 100)
+            >>> prior = InducingStatesPrior(
+            ...     MaternSDE(1.0, 2.0, order=1), jnp.linspace(0.0, 10.0, 21)
+            ... )
+            >>> cond = prior.condition(GaussianLikelihood(0.1), times, jnp.sin(times))
+            >>> cond.sample(jr.key(0), jnp.array([3.3, 3.4, 11.0]), n_paths=8).shape
+            (8, 3)
+        """
+        prior = self.prior
+        t_star = jnp.asarray(t_star, dtype=prior.Z.dtype)
+        chain_key, prior_key = jr.split(key)
+        u = self._sample_states(chain_key, n_paths)
+
+        # A joint draw of the prior's states at Z and at the test times
+        merged = jnp.concatenate([prior.Z, t_star])
+        order = jnp.argsort(merged, stable=True)
+        rows = jnp.argsort(order, stable=True)
+        projection = prior.project(t_star)
+        chain = eqx.tree_at(
+            lambda p: p.times, MarkovGPPrior(prior.sde_kernel, prior.Z), merged[order]
+        ).as_lgssm(jnp.ones((), dtype=prior.Z.dtype))
+        states, _ = chain.sample(prior_key, n_paths)
+        states = states[:, rows]
+        u_prior, z_prior = (
+            states[:, : prior.num_inducing],
+            states[:, prior.num_inducing :],
+        )
+
+        # f̃ + wₙᵀ (u − ũ) on the two neighbouring states
+        gap = u - u_prior
+        pairs = jnp.concatenate([gap[:, :-1], gap[:, 1:]], axis=-1)
+        moved = einx.dot(
+            "n i, s n i -> s n", projection.weights, pairs[:, projection.index]
+        )
+        H = prior.sde_kernel.sde_params().H[0]
+        f = einx.dot("s n d, d -> s n", z_prior, H)
+        return f + moved + prior.mean(t_star)
+
+    def _sample_states(self, key: PRNGKeyArray, n_paths: int) -> Float[Array, "S M d"]:
+        r"""Draws of the inducing states from the Markov chain $q(\mathbf{u})$.
+
+        `pyrox_gauss.MarkovGaussian` is the same chain, but its Cholesky factors
+        fail where round-off leaves a conditional covariance singular, as between
+        close inducing times; the clipped symmetric root does not.
+        """
+        before, after = self.state_covs[:-1], self.state_covs[1:]
+        # Gₘ = Cov(uₘ₊₁, uₘ) Sₘ⁻¹
+        gain = jax.vmap(
+            lambda S, C: gaussx_linalg.solve_columns(_psd_operator(S), C.T).T
+        )(before, self.state_cross_covs)
+        # Sₘ₊₁ − Gₘ Cov(uₘ, uₘ₊₁)
+        spread = after - einx.dot("m i k, m j k -> m i j", gain, self.state_cross_covs)
+        roots = jax.vmap(_psd_root)(
+            jnp.concatenate(
+                [self.state_covs[:1], jax.vmap(gaussx_linalg.symmetrize)(spread)]
+            )
+        )
+        shape = (n_paths, *self.state_means.shape)
+        noise = einx.dot(
+            "m i j, s m j -> s m i",
+            roots,
+            jr.normal(key, shape, dtype=self.state_means.dtype),
+        )
+        # uₘ₊₁ − mₘ₊₁ = Gₘ (uₘ − mₘ) + εₘ₊₁, from u₁ − m₁ = ε₁
+        gain = jnp.concatenate([jnp.zeros_like(self.state_covs[:1]), gain])
+        start = jnp.zeros_like(self.state_means[0])
+        centred = jax.vmap(lambda eps: gaussx_infer.affine_recursion(gain, eps, start))(
+            noise
+        )
+        return self.state_means + centred
 
 
 def inducing_states_factor(

@@ -233,22 +233,20 @@ def test_gradient_entries_reject_algebra_outside_the_wrapper():
         cond.predict_var_gradient(star)
 
 
-def test_a_noise_variance_per_row_has_limits():
+def test_a_noise_variance_per_row_says_nothing_about_a_new_one():
     rows, y = _values_and_slopes(X1)
-    noise_var = derivative_noise(rows, 0.01, 0.1)
-    kernel = DerivativeIndexed(RBF())
+    posterior = GPPrior(DerivativeIndexed(RBF()), rows).condition(
+        y, derivative_noise(rows, 0.01, 0.1)
+    )
     with pytest.raises(ValueError, match="scalar noise_var"):
-        GPPrior(kernel, rows, solver=CGSolver(), matrix_free=True).log_marginal(
-            y, noise_var
-        )
-    with pytest.raises(ValueError, match="scalar noise_var"):
-        GPPrior(kernel, rows).condition(y, noise_var).predict(rows, include_noise=True)
+        posterior.predict(rows, include_noise=True)
 
 
-def test_matrix_free_matches_dense_with_scalar_noise():
+@pytest.mark.parametrize("per_row", [False, True])
+def test_matrix_free_matches_dense(per_row):
     rows, y = _values_and_slopes(X1)
     kernel = DerivativeIndexed(RBF(init_lengthscale=0.4))
-    noise_var = jnp.asarray(0.1)
+    noise_var = derivative_noise(rows, 0.05, 0.1) if per_row else jnp.asarray(0.1)
     matrix_free = GPPrior(
         kernel,
         rows,

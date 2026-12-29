@@ -25,7 +25,7 @@ from pyrox_ssm import (
     SumSDE,
     inducing_states_factor,
 )
-from ssm_reference import PoissonLikelihood
+from ssm_reference import PoissonLikelihood, matern_kernel
 
 
 NOISE = 0.1
@@ -178,6 +178,31 @@ def test_order_of_readings_does_not_matter_and_the_mean_is_added_back() -> None:
     assert jnp.allclose(
         plain.predict(t_star)[0] + 3.0, moved.predict(t_star)[0], atol=1e-9
     )
+
+
+def test_a_state_at_every_reading_is_the_full_variational_fit() -> None:
+    """At the optimum q(f) = N(m, (K⁻¹ + diag Λ)⁻¹) with the sites of its marginals.
+
+    For counts E_q[exp f] = exp(m + v/2) =: r, so Λ = r and the shift is
+    y − r + r m. The dense Gaussian built from them must give the same marginals
+    and the same bound, so nothing is lost to the states.
+    """
+    times = jnp.array([0.0, 0.3, 0.7, 1.6, 2.0, 2.9])
+    y = jnp.array([1.0, 2.0, 0.0, 3.0, 1.0, 0.0])
+    kernel = KERNELS["matern32"]
+    cond = eqx.filter_jit(InducingStatesPrior(kernel, times).condition)(
+        PoissonLikelihood(), times, y, max_iter=200, tol=1e-12
+    )
+    m, v = _predict(cond, times)
+    rate = jnp.exp(m + 0.5 * v)
+    K = matern_kernel(times[:, None], times[:, None], 1.3, 0.8, nu=1.5)
+    cov = jnp.linalg.inv(jnp.linalg.inv(K) + jnp.diag(rate))
+    mean = cov @ (y - rate + rate * m)
+    assert jnp.allclose(mean, m, atol=1e-7)
+    assert jnp.allclose(jnp.diag(cov), v, atol=1e-7)
+    ell = jnp.sum(y * m - rate - jax.scipy.special.gammaln(y + 1.0))
+    q, p = (dist.MultivariateNormal(a, b) for a, b in ((mean, cov), (0.0 * m, K)))
+    assert jnp.allclose(cond.bound, ell - dist.kl_divergence(q, p), atol=1e-7)
 
 
 @pytest.mark.slow

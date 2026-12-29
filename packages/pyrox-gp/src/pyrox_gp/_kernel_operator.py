@@ -7,8 +7,8 @@ $$
 $$
 
 a `lineax.AddLinearOperator` of the kernel operator below and a scaled
-identity. ``K`` is never formed: a matvec evaluates ``K`` one row block at
-a time,
+identity (a diagonal, when the noise differs between readings). ``K`` is never
+formed: a matvec evaluates ``K`` one row block at a time,
 
 $$
 (K v)_{b} = K(X_b, X)\,v , \qquad b = 1, \dots, \lceil n / B \rceil ,
@@ -39,9 +39,10 @@ import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
-from jaxtyping import Array, Float, Int
+from jaxtyping import Array, Bool, Float, Int
 from pyrox._core import call_contexts
 
+from pyrox_gp._masks import keep_observed
 from pyrox_gp._protocols import Kernel
 
 
@@ -101,14 +102,19 @@ class KernelOperator(lx.AbstractLinearOperator):
             array leaves are differentiable.
         X: Inputs, shape ``(N, D)``.
         block_size: Rows of ``K`` evaluated per step of the matvec.
+        mask: ``True`` for the rows that exist, or ``None`` for all of them. The
+            rows and columns of the others are zero, so the operator is ``M K M``.
     """
 
     kernel: Kernel
     X: Float[Array, "N D"]
     block_size: int = eqx.field(static=True, default=256)
+    mask: Bool[Array, " N"] | None = None
 
     def mv(self, vector: Float[Array, " N"]) -> Float[Array, " N"]:
         X = self.X
+        # M K M v
+        vector = keep_observed(vector, self.mask)
 
         # a hyperparameter of a frozen kernel can be a float64 scalar that
         # loses its weak type inside a lineax solve, so the row is cast to the
@@ -120,10 +126,12 @@ class KernelOperator(lx.AbstractLinearOperator):
             k_row = self.kernel(x[None, :], X)[0].astype(dtype)
             return einx.dot("n, n ->", k_row, vector)
 
-        return jax.lax.map(row, X, batch_size=min(self.block_size, X.shape[0]))
+        product = jax.lax.map(row, X, batch_size=min(self.block_size, X.shape[0]))
+        return keep_observed(product, self.mask)
 
     def as_matrix(self) -> Float[Array, "N N"]:
-        return self.kernel(self.X, self.X)
+        K = keep_observed(self.kernel(self.X, self.X), self.mask)
+        return K if self.mask is None else jnp.where(self.mask[:, None], K, 0.0)
 
     def transpose(self) -> KernelOperator:
         return self
@@ -152,7 +160,8 @@ lx.conj.register(KernelOperator)(lambda operator: operator)
 
 @lx.diagonal.register(KernelOperator)
 def _(operator: KernelOperator) -> Float[Array, " N"]:
-    return operator.kernel.diag(operator.X).astype(operator.X.dtype)
+    diagonal = operator.kernel.diag(operator.X).astype(operator.X.dtype)
+    return keep_observed(diagonal, operator.mask)
 
 
 @gaussx_linalg.submatrix.register(KernelOperator)
@@ -165,7 +174,11 @@ def _(
     if row_idx.shape[0] == 0 or col_idx.shape[0] == 0:
         # einx, inside the kernels, rejects zero-length axes
         return jnp.zeros((row_idx.shape[0], col_idx.shape[0]), X.dtype)
-    return operator.kernel(X[row_idx], X[col_idx]).astype(X.dtype)
+    block = operator.kernel(X[row_idx], X[col_idx]).astype(X.dtype)
+    if operator.mask is None:
+        return block
+    observed = operator.mask[row_idx][:, None] & operator.mask[col_idx][None, :]
+    return jnp.where(observed, block, 0.0)
 
 
 @lx.tridiagonal.register(KernelOperator)
@@ -179,30 +192,71 @@ def _(
 
     # K_{n, n+1} = k(x_n, x_{n+1}), O(N) kernel evaluations, never K itself
     off_diagonal = jax.vmap(pair)(X[:-1], X[1:])
+    if operator.mask is not None:
+        off_diagonal = keep_observed(
+            off_diagonal, operator.mask[:-1] & operator.mask[1:]
+        )
     # K is symmetric, so the lower and upper bands agree
-    return operator.kernel.diag(X), off_diagonal, off_diagonal
+    diagonal = keep_observed(operator.kernel.diag(X), operator.mask)
+    return diagonal, off_diagonal, off_diagonal
 
 
 def matrix_free_operator(
     kernel: Kernel,
     X: Float[Array, "N D"],
-    diagonal: Float[Array, ""],
+    diagonal: Float[Array, ""] | Float[Array, " N"],
     *,
     block_size: int = 256,
+    mask: Bool[Array, " N"] | None = None,
 ) -> lx.AbstractLinearOperator:
-    r"""$K_{\text{op}} + d\,I$ as a PSD-tagged `lineax.AddLinearOperator`.
+    r"""$K_{\text{op}} + \mathrm{diag}(d)$ as a PSD-tagged `lineax.AddLinearOperator`.
 
     Args:
         kernel: A kernel without NumPyro state (see `freeze_kernel`).
         X: Inputs, shape ``(N, D)``.
-        diagonal: The scalar $d$ on the diagonal, e.g. ``jitter + noise_var``.
+        diagonal: The numbers $d$ on the diagonal, e.g. ``jitter + noise_var``:
+            one scalar, or one per input.
         block_size: Rows of ``K`` per matvec step.
+        mask: ``True`` for the rows that exist (see `KernelOperator`); the
+            ``diagonal`` of the others should be 1.
 
     Returns:
-        ``TaggedLinearOperator(KernelOperator + d I, PSD)``;
+        ``TaggedLinearOperator(KernelOperator + diag(d), PSD)``;
         `gaussx_linalg.split_diagonal` inverts it.
     """
-    K_op = KernelOperator(kernel, X, block_size)
-    identity = lx.IdentityLinearOperator(K_op.in_structure())
-    scaled = identity * jnp.asarray(diagonal, dtype=X.dtype)
-    return lx.TaggedLinearOperator(K_op + scaled, _PSD_TAGS)
+    K_op = KernelOperator(kernel, X, block_size, mask)
+    shift = jnp.asarray(diagonal, dtype=X.dtype)
+    if shift.ndim == 0:
+        shift_op = lx.IdentityLinearOperator(K_op.in_structure()) * shift
+    else:
+        shift_op = lx.DiagonalLinearOperator(shift)
+    return lx.TaggedLinearOperator(K_op + shift_op, _PSD_TAGS)
+
+
+def weighted_cross(
+    kernel: Kernel,
+    weights: Float[Array, "J T"],
+    X_star: Float[Array, "T D"],
+    X: Float[Array, "N D"],
+    *,
+    block_size: int = 256,
+) -> Float[Array, "J N"]:
+    r"""$A\,K(X_*, X)$ for $J$ weighted sums over the rows of $X_*$.
+
+    The columns are evaluated in blocks, so the memory is ``block_size`` times
+    ``T`` and not ``T`` times ``N``. A kernel without a plain counterpart (see
+    `freeze_kernel`) can't be read inside the loop and is evaluated whole.
+    """
+    frozen = try_freeze_kernel(kernel)
+    if frozen is None:
+        return einx.dot("j t, t n -> j n", weights, kernel(X_star, X))
+    weights = weights.astype(X.dtype)
+
+    @jax.checkpoint
+    def column(x: Float[Array, " D"]) -> Float[Array, " J"]:
+        # A k(X_*, x)
+        cross = frozen(X_star, x[None, :])[:, 0].astype(X.dtype)
+        return einx.dot("j t, t -> j", weights, cross)
+
+    columns = jax.lax.map(column, X, batch_size=min(block_size, X.shape[0]))
+    return einx.id("n j -> j n", columns)

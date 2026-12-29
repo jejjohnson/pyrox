@@ -25,6 +25,8 @@ One facade, `pyrox_ssm` (`__init__.py` re-exports; implementation in private `_*
 
 ## Contracts
 
+- **Every `Conditioned…` result has `sample`**, joint draws whose moments match `predict` (`tests/test_ssm_sample_fits.py`). Draws at the training grid and the merged test grid go through `_markov._sample_latent_paths`.
+
 - **Never import pyrox-gp, pyrox-lgm or pyrox-nn** (`tests/test_ssm_import_guard.py`: an AST scan plus a subprocess import check). Shared code lives in `pyrox` or gaussx. Likelihoods are any `pyrox.likelihoods.Likelihood` or `pyrox.likelihoods.AbstractObservation` and the sparse guides any `pyrox.likelihoods.Guide` with `predict(K_xz, K_zz_op, K_xx_diag)` and `kl_divergence(prior_cov_op)`, so callers pass pyrox-gp's likelihoods and guides unchanged.
 - **Linear algebra goes through gaussx** (`kalman_filter`, `rts_smoother`, Gaussian densities); never `jnp.linalg` on a covariance.
 - **Per-site likelihood numerics** go through `_markov_sites.as_gaussx_likelihood` and gaussx (`site_derivatives`, `expected_log_likelihood`): it wraps the `(log_density, data)` pair that `pyrox.likelihoods.DistLikelihood.build` returns into a `gaussx_infer.CallableLikelihood`, calls `build` on one site for any other `AbstractObservation` and `log_prob` on one point for any other `Likelihood`; a check pyrox-gp also needs is copied into `_markov_sites.py`, never imported.

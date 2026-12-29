@@ -27,8 +27,8 @@ import numpy as np
 from gaussx_infer import oilmm_back_project, oilmm_project
 from gaussx_linalg import BlockDiag, Kronecker, sum_operator
 from jaxtyping import Array, Float
-from pyrox._core import call_context, call_contexts
 
+from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._protocols import Kernel
 
 
@@ -45,6 +45,10 @@ def _validate_kernel_count(kernels: tuple[Kernel, ...], num_latents: int) -> Non
             "kernels must contain exactly one kernel per latent process; "
             f"got {len(kernels)} kernels for {num_latents} latent processes."
         )
+
+
+def _has_scope(node: object) -> bool:
+    return hasattr(node, "_pyrox_scope_name")
 
 
 def _validate_kernel_scopes_unique(kernels: tuple[Kernel, ...]) -> None:
@@ -77,19 +81,18 @@ def _validate_kernel_scopes_unique(kernels: tuple[Kernel, ...]) -> None:
     """
     scope_to_owner: dict[str, tuple[int, int]] = {}  # scope -> (id, position)
     collisions: list[tuple[int, int, str]] = []  # (q1, q2, scope)
-    for q, kernel in enumerate(kernels):
-        scope_fn = getattr(kernel, "_pyrox_scope_name", None)
-        if scope_fn is None:
-            continue
-        scope = scope_fn()
-        prior = scope_to_owner.get(scope)
-        if prior is None:
-            scope_to_owner[scope] = (id(kernel), q)
-            continue
-        prior_id, prior_q = prior
-        if prior_id == id(kernel):
-            continue  # same instance — intentional tying
-        collisions.append((prior_q, q, scope))
+    # a latent kernel can be a sum or product, which holds its parts
+    parts = [
+        (q, part)
+        for q, kernel in enumerate(kernels)
+        for part in jax.tree.leaves(kernel, is_leaf=_has_scope)
+        if _has_scope(part)
+    ]
+    for q, part in parts:
+        scope = part._pyrox_scope_name()
+        prior_id, prior_q = scope_to_owner.setdefault(scope, (id(part), q))
+        if prior_id != id(part):  # else the same instance: intentional tying
+            collisions.append((prior_q, q, scope))
     if collisions:
         offenders = ", ".join(
             f"positions {q1} and {q2} share scope {scope!r}"
@@ -230,7 +233,7 @@ class LMCKernel(eqx.Module):
         unique kernel instance, so reusing the same kernel across latents
         (for hyperparameter tying) registers each sample site exactly once.
         """
-        with call_contexts(self.kernels):
+        with composite_call_context(self.kernels):
             return tuple(
                 (self.coregionalization_matrix(q), kernel(X1, X2))
                 for q, kernel in enumerate(self.kernels)
@@ -289,7 +292,7 @@ class LMCKernel(eqx.Module):
 
     def diag(self, X: Float[Array, "N D"]) -> Float[Array, "N P"]:
         """Return per-input, per-output marginal variances with shape ``(N, P)``."""
-        with call_contexts(self.kernels):
+        with composite_call_context(self.kernels):
             # Per-latent variance kₙ ⊗ wₚ² → (N, P), summed over latents.
             terms = [
                 einx.multiply(
@@ -353,7 +356,7 @@ class ICMKernel(eqx.Module):
         X2: Float[Array, "N2 D"],
     ) -> tuple[Float[Array, "P P"], Float[Array, "N1 N2"]]:
         """Return the shared ``(B, K(X1, X2))`` Kronecker factors."""
-        with call_context(self.kernel):
+        with composite_call_context(self.kernel):
             return self.coregionalization_matrix(), self.kernel(X1, X2)
 
     def output_covariance(
@@ -398,7 +401,7 @@ class ICMKernel(eqx.Module):
 
     def diag(self, X: Float[Array, "N D"]) -> Float[Array, "N P"]:
         """Return per-input, per-output marginal variances with shape ``(N, P)``."""
-        with call_context(self.kernel):
+        with composite_call_context(self.kernel):
             # kₙ ⊗ diag(B)ₚ → (N, P) marginal variances.
             return einx.multiply(
                 "n, p -> n p",
@@ -506,7 +509,7 @@ class OILMMKernel(eqx.Module):
         All latent kernel evaluations share one per-call context per
         unique kernel instance, mirroring `LMCKernel.kronecker_factors`.
         """
-        with call_contexts(self.kernels):
+        with composite_call_context(self.kernels):
             return tuple(
                 (
                     einx.dot("i, j -> i j", self.mixing[:, q], self.mixing[:, q]),
@@ -556,7 +559,7 @@ class OILMMKernel(eqx.Module):
 
     def diag(self, X: Float[Array, "N D"]) -> Float[Array, "N P"]:
         """Return per-input, per-output marginal signal variances."""
-        with call_contexts(self.kernels):
+        with composite_call_context(self.kernels):
             # Per-latent variance kₙ ⊗ wₚ² → (N, P), summed over latents.
             terms = [
                 einx.multiply(
@@ -592,7 +595,7 @@ class SharedInducingPoints(eqx.Module):
         if not kernels:
             raise ValueError("kernels must be non-empty.")
         _validate_kernel_scopes_unique(kernels)
-        with call_contexts(kernels):
+        with composite_call_context(kernels):
             return tuple(kernel(self.locations, self.locations) for kernel in kernels)
 
     def K_uu_operator(self, kernels: tuple[Kernel, ...]) -> BlockDiag:
@@ -604,7 +607,7 @@ class SharedInducingPoints(eqx.Module):
         if not kernels:
             raise ValueError("kernels must be non-empty.")
         _validate_kernel_scopes_unique(kernels)
-        with call_contexts(kernels):
+        with composite_call_context(kernels):
             blocks = tuple(
                 _psd_matrix_op(kernel(self.locations, self.locations))
                 for kernel in kernels
@@ -624,7 +627,7 @@ class SharedInducingPoints(eqx.Module):
         if not kernels:
             raise ValueError("kernels must be non-empty.")
         _validate_kernel_scopes_unique(kernels)
-        with call_contexts(kernels):
+        with composite_call_context(kernels):
             return tuple(kernel(self.locations, X) for kernel in kernels)
 
     def inducing_blocks(
@@ -647,7 +650,7 @@ class SharedInducingPoints(eqx.Module):
         if not kernels:
             raise ValueError("kernels must be non-empty.")
         _validate_kernel_scopes_unique(kernels)
-        with call_contexts(kernels):
+        with composite_call_context(kernels):
             K_uu_blocks = tuple(
                 kernel(self.locations, self.locations) for kernel in kernels
             )

@@ -21,7 +21,7 @@ from pyrox_ssm import (
     MaternSDE,
     markov_gp_from_innovations,
 )
-from ssm_reference import matern_kernel
+from ssm_reference import assert_moments, matern_kernel
 
 
 jax.config.update("jax_enable_x64", True)
@@ -38,20 +38,6 @@ def _prior(mean_fn=None) -> MarkovGPPrior:
     return MarkovGPPrior(
         MaternSDE(VARIANCE, LENGTHSCALE, order=1), TIMES, mean_fn=mean_fn
     )
-
-
-def _assert_moments(draws, mean, cov):
-    """Sample mean and covariance of ``draws`` (S, K) within 7σ of the truth."""
-    n = draws.shape[0]
-    centred = draws - draws.mean(axis=0)
-    sample_cov = centred.T @ centred / (n - 1)
-    diag = jnp.diag(cov)
-    mean_band = 7.0 * jnp.sqrt(diag / n)
-    cov_band = 7.0 * jnp.sqrt((jnp.outer(diag, diag) + cov**2) / n)
-    assert jnp.all(jnp.abs(draws.mean(axis=0) - mean) <= mean_band), (
-        draws.mean(axis=0) - mean
-    )
-    assert jnp.all(jnp.abs(sample_cov - cov) <= cov_band), sample_cov - cov
 
 
 def _dense_conditional(t_star, mean_fn=None):
@@ -74,7 +60,7 @@ def test_markov_gp_draws_have_the_dense_conditional_joint_moments():
     cond = _prior().condition(Y, jnp.asarray(NOISE), mask=MASK)
     draws = cond.sample(jr.key(0), n_paths=S, t_star=T_STAR)
     assert draws.shape == (S, T_STAR.shape[0])
-    _assert_moments(draws, *_dense_conditional(T_STAR))
+    assert_moments(draws, *_dense_conditional(T_STAR))
 
 
 def test_markov_gp_draws_match_predict_at_each_time_with_a_mean_function():
@@ -88,14 +74,14 @@ def test_markov_gp_draws_match_predict_at_each_time_with_a_mean_function():
     # joint covariance, whose diagonal is predict's variance.
     assert jnp.allclose(mean, dense_mean, rtol=1e-8, atol=1e-10)
     assert jnp.allclose(var, jnp.diag(dense_cov), rtol=1e-8, atol=1e-10)
-    _assert_moments(draws, mean, dense_cov)
+    assert_moments(draws, mean, dense_cov)
 
 
 def test_markov_gp_draws_at_the_training_times():
     cond = _prior().condition(Y, jnp.asarray(NOISE), mask=MASK)
     draws = cond.sample(jr.key(2), n_paths=S)
     assert draws.shape == (S, TIMES.shape[0])
-    _assert_moments(draws, *_dense_conditional(TIMES))
+    assert_moments(draws, *_dense_conditional(TIMES))
 
 
 def test_the_same_key_gives_the_same_draws():
@@ -124,7 +110,7 @@ def test_lgssm_state_draws_have_the_smoothed_moments_at_each_step():
     draws = cond.sample(jr.key(6), n_paths=S)
     assert draws.shape == (S, 6, 2)
     for t in range(6):
-        _assert_moments(draws[:, t], cond.smoothed_means[t], cond.smoothed_covs[t])
+        assert_moments(draws[:, t], cond.smoothed_means[t], cond.smoothed_covs[t])
 
 
 def test_lgssm_prior_draws_of_f_have_the_gp_prior_moments():
@@ -137,9 +123,9 @@ def test_lgssm_prior_draws_of_f_have_the_gp_prior_moments():
     assert y.shape == (S, TIMES.shape[0], 1)
     gram = matern_kernel(TIMES[:, None], TIMES[:, None], VARIANCE, LENGTHSCALE, nu=1.5)
     f = jnp.einsum("snd,od->sn", states, lgssm.obs_model) + mean_fn(TIMES)
-    _assert_moments(f, mean_fn(TIMES), gram)
+    assert_moments(f, mean_fn(TIMES), gram)
     # The observations add the noise variance on the diagonal.
-    _assert_moments(y[..., 0], mean_fn(TIMES), gram + NOISE * jnp.eye(TIMES.shape[0]))
+    assert_moments(y[..., 0], mean_fn(TIMES), gram + NOISE * jnp.eye(TIMES.shape[0]))
 
 
 def test_lgssm_prior_draws_match_markov_gp_from_innovations_in_moments():
@@ -153,5 +139,5 @@ def test_lgssm_prior_draws_match_markov_gp_from_innovations_in_moments():
     gram = matern_kernel(TIMES[:, None], TIMES[:, None], VARIANCE, LENGTHSCALE, nu=1.5)
     band = 7.0 * jnp.sqrt(2.0 * jnp.diag(gram) / S)
     assert jnp.all(jnp.abs(f.mean(axis=0) - f_ref.mean(axis=0)) <= band)
-    _assert_moments(f_ref, jnp.zeros(TIMES.shape[0]), gram)
-    _assert_moments(f, jnp.zeros(TIMES.shape[0]), gram)
+    assert_moments(f_ref, jnp.zeros(TIMES.shape[0]), gram)
+    assert_moments(f, jnp.zeros(TIMES.shape[0]), gram)
