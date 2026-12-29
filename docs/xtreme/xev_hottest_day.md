@@ -35,17 +35,17 @@ Seville is one of the hottest cities in Europe. The airport has measured since 1
 
 {
   "figure": "record",
-  "alt": "Dots from 1951 to 2022. The hottest day of each month goes up and down between 17 and 46 degrees. The hottest day of each year is a dark dot at the top, mostly between 40 and 45 degrees, and the highest one is 46.6 degrees in 1995"
+  "alt": "Dots from 1951 to 2022. The highest temperature of every day goes up and down with the seasons, between 4 and 46.6 degrees. The hottest day of each year is a dark dot at the top, mostly between 40 and 45 degrees, and the highest one is 46.6 degrees in 1995"
 }
 :::
 
-The hottest day of every month, and of every year. Point at a year to read it, then press "AEMET alone" and look at 1965.
+Every day in grey, and the hottest day of each year on top. Point at a year to read it, then press "AEMET alone" and look at 1965.
 ::::
 
 The highest value is 46.6 °C, on 23 July 1995. Is this the hundred-year temperature? We can't know from the number alone. It could be a day that comes every 40 years, or one that Seville was lucky to see at all.
 
 :::{aside}
-**Where the data is from.** AEMET gives the highest temperature of each month with its day. Four of the 864 months are empty, and we filled them from the daily record of the same station at NOAA [@menne2012]. In the 860 months that both have, they are equal.
+**Where the data is from.** AEMET gives the highest temperature of each month with its day. Four of the 864 months are empty, and we filled them from the daily record of the same station at NOAA [@menne2012]. In the 860 months that both have, they are equal. The grey dots of the figure are the days of NOAA.
 :::
 
 (xev-hottest-day-idea)=
