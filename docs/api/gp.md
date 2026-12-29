@@ -458,14 +458,69 @@ NumPyro registration (`svgp_factor`), and the natural-gradient / CVI
 update loop (`ConjugateVI`) that exploits the `NaturalGuide`
 parameterization for conjugate-style coordinate ascent.
 
+Counts per litre filtered, or retrievals from two instruments, need more than `y` for each reading. Pass such arrays as `data=`, one row per reading, to any of these, to `GPPrior.condition_nongauss` and to `gp_laplace_factor`. An observation model reads them by name:
+
+```python
+# y_n | f_n ~ Poisson(a_n exp(f_n)), a_n the area that was swept
+likelihood = DistLikelihood(lambda f, theta, d: dist.Poisson(d["area"] * jnp.exp(f)))
+elbo = svgp_elbo(prior, guide, likelihood, X, y, data={"area": area}, integrator=rule)
+```
+
+With two instruments, one that measures and one that only says yes or no, pick the density per reading. Feed the branch that is not used a harmless value, or its NaN gradient spoils the fit (here `y` is 0 or 1 in one branch and any number in the other, so nothing needs guarding):
+
+```python
+class TwoInstruments(dist.Distribution):
+    support = dist.constraints.real
+
+    def __init__(self, f, yes_no):
+        self.f, self.yes_no = f, yes_no
+        super().__init__(jnp.broadcast_shapes(jnp.shape(f), jnp.shape(yes_no)))
+
+    def log_prob(self, y):
+        measured = dist.Normal(self.f, 0.1).log_prob(y)
+        seen = log_ndtr((2 * y - 1) * self.f)
+        return jnp.where(self.yes_no, seen, measured)
+
+
+likelihood = DistLikelihood(lambda f, theta, d: TwoInstruments(f, d["yes_no"]))
+```
+
 `svgp_predictive_objective` takes the same arguments and fits the density of the predictions. Which one? Use `svgp_elbo` for the best mean, to compare kernels, and if the noise has to be that of the instrument. Try the predictive objective when there are too few inducing points for the field and the error bars are part of your product, e.g. wide at a front and narrow in calm water. Then compare the held-out log score of both.
 
 For several fields, `mo_svgp_elbo` also takes readings that are of one field each (`output=`), random batches (`num_data=`), and a tuple with one guide per latent function.
 
 ::: pyrox_gp.svgp_elbo
+::: pyrox_gp.svgp_expected_log_likelihood
 ::: pyrox_gp.svgp_predictive_objective
 ::: pyrox_gp.svgp_factor
 ::: pyrox_gp.ConjugateVI
+
+Which guide `ConjugateVI` should step depends on the kernel. With fixed settings a `NaturalGuide` and a `WhitenedGuide` give the same posterior. If the settings are trained between the steps, with Adam say, use the `WhitenedGuide`: its posterior is over $v = L^{-1} u$, so it follows the prior when the length scale moves, and that of a `NaturalGuide` stays behind.
+
+## Rates of events
+
+Lightning strikes and plume detections are places, not values. `cox_elbo` fits the rate $\lambda(x) = c(x) \, e^{f(x)}$ to the places themselves, without counting them in boxes first. The region comes as cells with weights, area times the share that was watched, so a cell that no satellite saw has weight 0 and says nothing.
+
+```python
+# strikes: (N, 2) places, centres: (J, 2) cells of a grid, seen: (J,) share watched
+elbo = cox_elbo(prior, guide, strikes, centres, cell_area * seen)  # maximise this
+
+# the map: expected strikes per unit of area, had we watched all the time
+mean_f, var_f = prior.condition(guide).predict(centres)
+rate, _ = predict_readings(PoissonLikelihood(), mean_f, var_f)
+```
+
+The cells must be smaller than the length scale. They only carry the integral, so they can be much coarser than the distance between two strikes.
+
+::: pyrox_gp.cox_elbo
+::: pyrox_gp.cox_factor
+
+## Predicting readings
+
+`predict` gives the mean and variance of the field $f$. With a Gaussian likelihood that is nearly the answer. With rain, chlorophyll or counts it isn't: the mean count is not `exp` of the mean of $f$. `predict_readings` averages over $f$, and `predictive_log_density` scores readings that were left out. Both take the two marginals of $f$, so they work with every conditioned GP.
+
+::: pyrox_gp.predict_readings
+::: pyrox_gp.predictive_log_density
 
 ## Non-Gaussian inference strategies
 

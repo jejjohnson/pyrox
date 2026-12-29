@@ -476,7 +476,9 @@ class WhitenedGuide(Guide):
             shape ``(M,)``.
         scale_tril: Lower-triangular Cholesky factor of the whitened
             variational covariance, shape ``(M, M)``. The covariance in
-            whitened space is ``L_v @ L_v.T``.
+            whitened space is ``L_v @ L_v.T``. Only the lower triangle is read:
+            an optimiser also moves the entries above it, and the KL takes
+            its log-determinant from the diagonal.
         solver: Optional `gaussx_linalg.AbstractSolverStrategy` for ``log_prob``,
             which solves against $L_v L_v^\top$. It does not apply to
             ``predict`` or ``kl_divergence`` (pyrox#560): ``u = L_{ZZ} v``
@@ -503,10 +505,14 @@ class WhitenedGuide(Guide):
         L = scale * jnp.eye(num_inducing)
         return cls(mean=m, scale_tril=L, solver=solver)
 
+    def _root(self) -> Float[Array, "M M"]:
+        """``scale_tril`` without what an optimiser put above its diagonal."""
+        return jnp.tril(self.scale_tril)
+
     def sample(self, key: Array) -> Float[Array, " M"]:
         """Draw a single whitened sample ``v = m_v + L_v \\epsilon``."""
         eps = jax.random.normal(key, self.mean.shape, dtype=self.mean.dtype)
-        return self.mean + einx.dot("i j, j -> i", self.scale_tril, eps)
+        return self.mean + einx.dot("i j, j -> i", self._root(), eps)
 
     def log_prob(self, v: Float[Array, " ..."]) -> Float[Array, ""]:  # ty: ignore[invalid-method-override]
         r"""Whitened ``\log q(v)`` via `gaussx_infer.gaussian_log_prob`.
@@ -518,7 +524,7 @@ class WhitenedGuide(Guide):
         """
         return gaussian_log_prob(
             self.mean,
-            _full_cov_operator(self.scale_tril),
+            _full_cov_operator(self._root()),
             v,
             solver=_resolve_solver(self.solver),
         )
@@ -547,7 +553,7 @@ class WhitenedGuide(Guide):
         """
         del prior_cov
         m = self.mean
-        L = self.scale_tril
+        L = self._root()
         n = m.shape[0]
         quad = jnp.sum(m**2)
         trace = jnp.sum(L**2)  # ||L||_F^2
@@ -565,9 +571,7 @@ class WhitenedGuide(Guide):
         Always on the Cholesky factor of ``K_zz_op``, which the whitened
         coordinates are defined by; ``solver`` does not apply here.
         """
-        return whitened_svgp_predict(
-            K_zz_op, K_xz, self.mean, self.scale_tril, K_xx_diag
-        )
+        return whitened_svgp_predict(K_zz_op, K_xz, self.mean, self._root(), K_xx_diag)
 
     def predict_joint(
         self,

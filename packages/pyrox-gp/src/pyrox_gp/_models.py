@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import dataclasses
 import warnings
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol, cast
 
 import einx
@@ -84,8 +84,8 @@ if TYPE_CHECKING:
 class _NonGaussStrategy(Protocol):
     """Structural protocol for non-Gaussian inference strategies.
 
-    The five strategies of pyrox-gp also take a keyword ``key`` (pyrox#551),
-    which `GPPrior.condition_nongauss` passes only when it is given.
+    The five strategies of pyrox-gp also take the keywords ``key`` (pyrox#551) and
+    ``data``, which `GPPrior.condition_nongauss` passes only when they are given.
     """
 
     def fit(
@@ -562,13 +562,16 @@ class GPPrior(eqx.Module):
         *,
         strategy: _NonGaussStrategy,
         key: Array | None = None,
+        data: Mapping[str, Array] | None = None,
     ) -> ConditionedNonGaussGP:
         """Condition on a non-Gaussian likelihood via a site-based strategy.
 
         Convenience that forwards to ``strategy.fit(self, likelihood, y)``,
         with ``key=key`` when a key is given: the PRNG key of a stochastic
         log-determinant in the evidence (CG's SLQ, `gaussx_linalg.BBMMSolver`),
-        which every pyrox-gp strategy accepts (pyrox#551).
+        which every pyrox-gp strategy accepts (pyrox#551). ``data`` is passed on
+        the same way: extra arrays with one row per reading, which an observation
+        model such as `pyrox_gp.DistLikelihood` reads as ``data[key]``.
         Pick any of the site-based strategies in
         `pyrox_gp._inference_nongauss`:
         `pyrox_gp.LaplaceInference`,
@@ -596,10 +599,9 @@ class GPPrior(eqx.Module):
             )
             mean, var = cond.predict(X_star)
         """
-        if key is None:
-            return strategy.fit(self, likelihood, y)
-        fit_with_key = cast(Any, strategy).fit
-        return fit_with_key(self, likelihood, y, key=key)
+        given = {"key": key, "data": data}
+        options = {name: value for name, value in given.items() if value is not None}
+        return cast(Any, strategy).fit(self, likelihood, y, **options)
 
 
 def _check_draw_method(method: str) -> None:

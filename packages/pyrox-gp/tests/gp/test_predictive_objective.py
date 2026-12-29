@@ -11,7 +11,7 @@ import optax
 import pyrox_gp as px
 import pytest
 from gaussx_infer import GaussHermiteIntegrator
-from pyrox_gp._inference import _log_predictive_numerical
+from pyrox_gp._inference import _log_expected_density
 
 
 X = jr.uniform(jr.key(0), (30, 1), maxval=3.0)
@@ -130,7 +130,7 @@ def test_the_density_of_an_outlier_under_a_heavy_tail():
     f = jnp.linspace(-12.0, 12.0, 200_001)
     logs = dist.StudentT(3.0, f, 0.1).log_prob(5.0) + dist.Normal().log_prob(f)
     want = jax.scipy.special.logsumexp(logs) + jnp.log(f[1] - f[0])
-    got = _log_predictive_numerical(
+    got = _log_expected_density(
         px.StudentTLikelihood(df=3.0, scale=0.1),
         jnp.array([5.0]),
         jnp.zeros(1),

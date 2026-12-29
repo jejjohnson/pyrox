@@ -786,7 +786,6 @@ once = (1 - (1 - chance) ** 6).mean(0)  # clear in at least one of six images
 
 ```python
 import kernellib
-import numpyro.distributions as dist
 import pyrox_gp as pg
 
 # the weather sees the day as a third coordinate, so stretched that two days never meet
@@ -797,7 +796,7 @@ kernel = kernellib.Sum(kernellib.ActiveDims(lasting, (0, 1)), weather)
 prior = pg.SparseGPPrior(
     kernel, Z=inputs, mean_fn=lambda x: P["mean"] * jnp.ones(len(x)), jitter=1e-4
 )
-yes_no = pg.DistLikelihood(lambda f, s, _: dist.Bernoulli(jax.scipy.stats.norm.cdf(f)))
+yes_no = pg.BernoulliLikelihood(link="probit")
 rule = gi.GaussHermiteIntegrator(order=40)
 cvi = pg.ConjugateVI(damping=0.7, integrator=rule)
 guide = pg.NaturalGuide.init(N)
