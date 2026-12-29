@@ -257,6 +257,7 @@ shows when to use which, and how to choose and check the priors.
 ::: pyrox_gp.RBF
 ::: pyrox_gp.Matern
 ::: pyrox_gp.Periodic
+::: pyrox_gp.Periodised
 ::: pyrox_gp.Linear
 ::: pyrox_gp.RationalQuadratic
 ::: pyrox_gp.Polynomial

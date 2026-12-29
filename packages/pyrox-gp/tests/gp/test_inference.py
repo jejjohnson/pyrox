@@ -11,19 +11,24 @@ import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
 import numpyro.distributions as nd
+import pyrox_gp as px
 import pytest
 from gaussx_infer import GaussHermiteIntegrator, variational_elbo_gaussian
 from numpyro import handlers
 from pyrox_gp import (
     RBF,
+    BernoulliLikelihood,
     ConjugateVI,
     DistLikelihood,
     FullRankGuide,
     GaussianLikelihood,
     GPPrior,
+    HeteroscedasticGaussianLikelihood,
     NaturalGuide,
     PoissonLikelihood,
+    SoftmaxLikelihood,
     SparseGPPrior,
+    StudentTLikelihood,
     WhitenedGuide,
     svgp_elbo,
     svgp_factor,
@@ -380,3 +385,117 @@ def test_cvi_batches_average_to_the_whole_step():
     nat2 = jnp.mean(jnp.stack([g.nat2 for g in parts]), axis=0)
     assert jnp.allclose(nat1, whole.nat1, rtol=1e-8, atol=1e-8)
     assert jnp.allclose(nat2, whole.nat2, rtol=1e-8, atol=1e-8)
+
+
+# --- likelihoods over several latent functions (pyrox#770) -----------------
+
+_MULTI_LATENT = [
+    HeteroscedasticGaussianLikelihood(),
+    SoftmaxLikelihood(num_classes=3),
+]
+
+
+@pytest.mark.parametrize("likelihood", _MULTI_LATENT, ids=lambda v: type(v).__name__)
+@pytest.mark.parametrize("entry", ["elbo", "factor", "cvi", "deep", "multi_output"])
+def test_variational_paths_refuse_several_latents(entry, likelihood):
+    # with one latent the readings dropped out of the bound without an error
+    X = jnp.linspace(0.0, 1.0, 6)[:, None]
+    y = jnp.zeros(6, dtype=int)
+    prior = SparseGPPrior(kernel=RBF(), Z=X[::2])
+    rule = GaussHermiteIntegrator(5)
+    guide = FullRankGuide.init(3)
+
+    def run():
+        if entry == "elbo":
+            svgp_elbo(prior, guide, likelihood, X, y, integrator=rule)
+        elif entry == "factor":
+            svgp_factor("f", prior, guide, likelihood, X, y, integrator=rule)
+        elif entry == "cvi":
+            step = ConjugateVI(integrator=rule).step
+            step(prior, NaturalGuide.init(3), likelihood, X, y)
+        elif entry == "deep":
+            deep = px.DeepGP((px.InducingLayer(prior, (WhitenedGuide.init(3),)),))
+            px.deep_gp_elbo(deep, likelihood, X, y, jr.key(0), integrator=rule)
+        else:
+            mixed = px.MultiOutputSparseGPPrior(
+                px.LMCKernel(kernels=(RBF(),), mixing=jnp.ones((2, 1))),
+                px.SharedInducingPoints(X[::2]),
+            )
+            Y = jnp.stack([y, y], axis=1)
+            px.mo_svgp_elbo(mixed, (guide,), likelihood, X, Y, integrator=rule)
+
+    with pytest.raises(ValueError, match="latent functions per reading"):
+        run()
+
+
+@pytest.mark.parametrize(
+    "likelihood",
+    [
+        GaussianLikelihood(0.1),
+        BernoulliLikelihood(),
+        PoissonLikelihood(),
+        StudentTLikelihood(df=4.0, scale=0.5),
+    ],
+    ids=lambda v: type(v).__name__,
+)
+def test_svgp_elbo_depends_on_the_readings(likelihood):
+    X = jnp.linspace(0.0, 1.0, 6)[:, None]
+    prior = SparseGPPrior(kernel=RBF(), Z=X[::2])
+    guide = WhitenedGuide(mean=jnp.ones(3), scale_tril=jnp.eye(3))
+    zeros, ones = (
+        svgp_elbo(prior, guide, likelihood, X, y, integrator=GaussHermiteIntegrator(10))
+        for y in (jnp.zeros(6), jnp.ones(6))
+    )
+    assert abs(zeros - ones) > 1e-3
+
+
+# --- ConjugateVI with a likelihood that is not log-concave (pyrox#771) -----
+
+
+def _readings_with_outliers(num_inducing=12):
+    X = jnp.linspace(0.0, 10.0, 200)[:, None]
+    y = jnp.sin(X[:, 0]).at[::10].add(5.0)
+    prior = SparseGPPrior(
+        kernel=RBF(), Z=jnp.linspace(0.0, 10.0, num_inducing)[:, None]
+    )
+    return prior, StudentTLikelihood(df=4.0, scale=0.1), X, y
+
+
+@pytest.mark.parametrize(
+    ("x64", "num_inducing", "damping"),
+    [(True, 12, 1.0), (True, 12, 0.5), (True, 12, 0.1), (False, 25, 0.5)],
+)
+def test_cvi_keeps_the_precision_positive_definite(x64, num_inducing, damping):
+    # 25 inducing points in float32: condition numbers of 1e7, where the
+    # precision was lost to rounding before its terms were summed as squares
+    with jax.enable_x64(x64):
+        prior, likelihood, X, y = _readings_with_outliers(num_inducing)
+        cvi = ConjugateVI(damping=damping, integrator=GaussHermiteIntegrator(20))
+        step = jax.jit(lambda guide: cvi.step(prior, guide, likelihood, X, y))
+        guide = NaturalGuide.init(num_inducing)
+        for _ in range(30):
+            guide = step(guide)
+            assert jnp.isfinite(jnp.linalg.cholesky(-2.0 * guide.nat2)).all()
+
+
+def test_cvi_with_outliers_reaches_the_maximum_of_the_bound():
+    prior, likelihood, X, y = _readings_with_outliers()
+    rule = GaussHermiteIntegrator(20)
+    cvi = ConjugateVI(damping=0.1, integrator=rule)
+    step = jax.jit(lambda guide: cvi.step(prior, guide, likelihood, X, y))
+    guide = NaturalGuide.init(12)
+    for _ in range(200):
+        guide = step(guide)
+
+    mean, cov = guide._moments()
+    optimum = FullRankGuide(mean=mean, scale_tril=jnp.linalg.cholesky(cov))
+
+    def bound(moments):
+        candidate = FullRankGuide(mean=moments[0], scale_tril=moments[1])
+        return svgp_elbo(prior, candidate, likelihood, X, y, integrator=rule)
+
+    # stationary for a direct maximisation: scaled by the guide's own spread
+    grad_mean, grad_tril = jax.grad(bound)((optimum.mean, optimum.scale_tril))
+    spread = optimum.scale_tril
+    assert jnp.abs(spread.T @ grad_mean).max() < 1e-4
+    assert jnp.abs(jnp.tril(spread.T @ jnp.tril(grad_tril))).max() < 1e-4

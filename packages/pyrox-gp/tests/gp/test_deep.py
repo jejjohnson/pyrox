@@ -238,6 +238,7 @@ def test_gradients_are_finite_where_a_hidden_variance_is_zero():
         lambda d: (d.layers[0].prior.jitter, d.layers[0].guide.scale_tril),
         deep,
         (1e-12, 1e-9 * jnp.eye(4)[None]),
+        is_leaf=lambda leaf: leaf is None,
     )
     at_inducing = deep.layers[0].prior.Z
     sigma = SigmaPoints.init(jr.key(0), 4, 1)

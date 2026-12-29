@@ -44,6 +44,7 @@ from jaxtyping import Array, Float
 from pyrox_gauss import MultivariateNormal
 
 from pyrox_gp._inducing import InducingFeatures
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._protocols import Guide, Kernel
 from pyrox_gp._solvers import compose_solver_fields
@@ -98,7 +99,11 @@ class SparseGPPrior(eqx.Module):
             solver's own log-determinant. Keyword only.
         jitter: Diagonal regularization added to ``K_zz`` for numerical
             stability. Not a noise model — sparse SVGP does not put
-            observation noise on the inducing-value prior.
+            observation noise on the inducing-value prior. ``None``,
+            the default, is $10^{-6}$ in float64 and $10^{-4}$ in float32, times the
+            mean diagonal of the kernel matrix. Inducing features whose ``K_uu``
+            is diagonal keep an absolute $10^{-6}$: they have no factorisation
+            to protect.
     """
 
     kernel: Kernel
@@ -106,7 +111,7 @@ class SparseGPPrior(eqx.Module):
     inducing: InducingFeatures | None = None
     mean_fn: Callable[[Float[Array, "N D"]], Float[Array, " N"]] | None = None
     solver: AbstractSolverStrategy | None = None
-    jitter: float = 1e-6
+    jitter: float | None = None
     # keyword only, so positional calls keep working
     preconditioner: AbstractPreconditioner | None = eqx.field(
         default=None, kw_only=True
@@ -135,6 +140,18 @@ class SparseGPPrior(eqx.Module):
             return jnp.zeros(X.shape[0], dtype=X.dtype)
         return self.mean_fn(X)
 
+    def _feature_operator(self) -> lx.AbstractLinearOperator:
+        """The features' own ``K_uu``, with their default jitter for ``None``."""
+        assert self.inducing is not None
+        if self.jitter is None:
+            return self.inducing.K_uu(self.kernel)
+        return self.inducing.K_uu(self.kernel, jitter=self.jitter)
+
+    def _jittered(self, K_zz: Float[Array, "M M"]) -> lx.AbstractLinearOperator:
+        """``K_zz + jitter I``."""
+        jitter = resolve_jitter(self.jitter, jnp.diagonal(K_zz))
+        return _psd_operator(K_zz.at[jnp.diag_indices_from(K_zz)].add(jitter))
+
     def inducing_operator(self) -> lx.AbstractLinearOperator:
         r"""Return ``K_{ZZ} + \text{jitter}\,I`` as a ``lineax`` operator.
 
@@ -154,12 +171,11 @@ class SparseGPPrior(eqx.Module):
         """
         if self.inducing is not None:
             with composite_call_context(self.kernel):
-                return self.inducing.K_uu(self.kernel, jitter=self.jitter)
+                return self._feature_operator()
         assert self.Z is not None
         with composite_call_context(self.kernel):
             K = self.kernel(self.Z, self.Z)
-        K = K.at[jnp.diag_indices_from(K)].add(self.jitter)
-        return _psd_operator(K)
+        return self._jittered(K)
 
     def cross_covariance(self, X: Array) -> Float[Array, "N M"]:
         r"""$K_{XZ}$ — covariance between ``X`` and the inducing inputs/features.
@@ -222,14 +238,13 @@ class SparseGPPrior(eqx.Module):
         """
         with composite_call_context(self.kernel):
             if self.inducing is not None:
-                K_zz_op = self.inducing.K_uu(self.kernel, jitter=self.jitter)
+                K_zz_op = self._feature_operator()
                 K_xz = self.inducing.k_ux(X, self.kernel)
             else:
                 assert self.Z is not None
-                K_zz_raw = self.kernel(self.Z, self.Z)
+                K_zz = self.kernel(self.Z, self.Z)
                 K_xz = self.kernel(X, self.Z)
-                K_zz = K_zz_raw.at[jnp.diag_indices_from(K_zz_raw)].add(self.jitter)
-                K_zz_op = _psd_operator(K_zz)
+                K_zz_op = self._jittered(K_zz)
             K_xx_diag = self.kernel.diag(X)
         return K_zz_op, K_xz, K_xx_diag
 

@@ -44,6 +44,7 @@ from jaxtyping import Array, Float
 from numpyro import distributions as dist
 from pyrox_gauss import MultivariateNormal
 
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import (
     composite_call_context,
     freeze_kernel,
@@ -145,7 +146,9 @@ class GPPrior(eqx.Module):
             ``gaussx_linalg.KeyedSolver`` with a key per step to vary them.
         jitter: Diagonal regularization added to the prior covariance
             for numerical stability. Not a noise model — use
-            ``noise_var`` on `condition` for that.
+            ``noise_var`` on `condition` for that. ``None``,
+            the default, is $10^{-6}$ in float64 and $10^{-4}$ in float32, times the
+            mean diagonal of the kernel matrix.
         matrix_free: If ``True``, never form ``K``. The covariance is the
             `lineax.AddLinearOperator` of a matrix-free kernel operator
             (row blocks of ``K`` evaluated per matvec, ``O(block_size N)``
@@ -227,7 +230,7 @@ class GPPrior(eqx.Module):
     X: Float[Array, "N D"]
     mean_fn: Callable[[Float[Array, "N D"]], Float[Array, " N"]] | None = None
     solver: AbstractSolverStrategy | None = None
-    jitter: float = 1e-6
+    jitter: float | None = None
     matrix_free: bool = eqx.field(static=True, default=False)
     block_size: int = eqx.field(static=True, default=256)
     # keyword only, so positional calls up to block_size keep working
@@ -247,17 +250,22 @@ class GPPrior(eqx.Module):
         return self.mean_fn(X)
 
     def _matrix_free_operator(
-        self, diagonal: Float[Array, ""]
+        self, noise_var: Float[Array, ""]
     ) -> lx.AbstractLinearOperator:
+        # K + (jitter + σ²) I
+        kernel = freeze_kernel(self.kernel)
+        jitter = resolve_jitter(self.jitter, kernel.diag(self.X))
         return matrix_free_operator(
-            freeze_kernel(self.kernel), self.X, diagonal, block_size=self.block_size
+            kernel, self.X, jitter + noise_var, block_size=self.block_size
         )
 
     def _prior_operator(self) -> lx.AbstractLinearOperator:
         if self.matrix_free:
-            return self._matrix_free_operator(jnp.asarray(self.jitter))
+            return self._matrix_free_operator(jnp.zeros((), self.X.dtype))
         K = self.kernel(self.X, self.X)
-        K = K.at[jnp.diag_indices_from(K)].add(self.jitter)
+        K = K.at[jnp.diag_indices_from(K)].add(
+            resolve_jitter(self.jitter, jnp.diagonal(K))
+        )
         return _psd_operator(K)
 
     def _noisy_operator(
@@ -270,9 +278,11 @@ class GPPrior(eqx.Module):
                     f"shape {jnp.shape(noise_var)}; use a dense prior "
                     "(matrix_free=False) for a noise variance per observation."
                 )
-            return self._matrix_free_operator(self.jitter + noise_var)
+            return self._matrix_free_operator(noise_var)
         K = self.kernel(self.X, self.X)
-        K = K.at[jnp.diag_indices_from(K)].add(self.jitter + noise_var)
+        K = K.at[jnp.diag_indices_from(K)].add(
+            resolve_jitter(self.jitter, jnp.diagonal(K)) + noise_var
+        )
         return _psd_operator(K)
 
     def solver_strategy(self) -> AbstractSolverStrategy:

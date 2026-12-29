@@ -44,7 +44,7 @@ from pyrox.likelihoods import GaussianLikelihood
 
 from pyrox_gp._basis import draw_rff_cosine_basis
 from pyrox_gp._guides import WhitenedGuide
-from pyrox_gp._inference import _batch_scale, _ell_numerical
+from pyrox_gp._inference import _batch_scale, _check_scalar_latent, _ell_numerical
 from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._pathwise import (
     PathwiseFunction,
@@ -710,8 +710,10 @@ def deep_gp_elbo(
         A scalar (higher is better).
 
     Raises:
-        ValueError: If a non-conjugate likelihood comes without an integrator.
+        ValueError: If a non-conjugate likelihood comes without an integrator, or
+            the likelihood reads several latent functions.
     """
+    _check_scalar_latent(likelihood)
     noise = jax.random.normal(
         key, (num_samples, X.shape[0], deep.hidden_width), dtype=X.dtype
     )

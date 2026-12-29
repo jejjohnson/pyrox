@@ -38,6 +38,7 @@ from gaussx_linalg import (
 from jax.core import Tracer
 from jaxtyping import Array, Float, Int
 
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._protocols import Kernel
 
@@ -63,7 +64,9 @@ class VecchiaGPPrior(eqx.Module):
         neighbors: The conditioning sets $c(i)$ as indices into ``X``, shape
             ``(N, m)``, with ``-1`` in the empty slots.
         mean_fn: Callable ``X -> (N,)`` or ``None`` for the zero mean.
-        jitter: Added to the noise of the readings.
+        jitter: Added to the noise of the readings. ``None``,
+            the default, is $10^{-6}$ in float64 and $10^{-4}$ in float32, times the
+            mean diagonal of the kernel matrix.
         chunk_size: Readings per step. It changes the memory, not the result.
 
     Examples:
@@ -87,7 +90,7 @@ class VecchiaGPPrior(eqx.Module):
     X: Float[Array, "N D"]
     neighbors: Int[Array, "N m"]
     mean_fn: Callable[[Float[Array, "N D"]], Float[Array, " N"]] | None = None
-    jitter: float = 1e-6
+    jitter: float | None = None
     chunk_size: int = eqx.field(static=True, default=1024)
 
     def __check_init__(self) -> None:
@@ -140,11 +143,12 @@ class VecchiaGPPrior(eqx.Module):
         Returns:
             The scalar log marginal likelihood.
         """
+        kernel = self._frozen_kernel()
         weights, variances = vecchia_factors(
-            self._frozen_kernel(),
+            kernel,
             self.X,
             self.neighbors,
-            nugget=noise_var + self.jitter,
+            nugget=noise_var + resolve_jitter(self.jitter, kernel.diag(self.X)),
             chunk_size=self.chunk_size,
         )
         # z = D^{-1/2} (I - B) (y - μ)
@@ -190,7 +194,8 @@ class ConditionedVecchiaGP(eqx.Module):
     kernel: Kernel
 
     def _nugget(self) -> Float[Array, " N"]:
-        return jnp.broadcast_to(self.noise_var + self.prior.jitter, self.y.shape)
+        jitter = resolve_jitter(self.prior.jitter, self.kernel.diag(self.prior.X))
+        return jnp.broadcast_to(self.noise_var + jitter, self.y.shape)
 
     def _num_neighbors(self, num_neighbors: int | None) -> int:
         return self.prior.neighbors.shape[1] if num_neighbors is None else num_neighbors
