@@ -206,6 +206,9 @@ Every `Conditioned…` result has `sample`, which draws whole paths. A season's 
 | `ConditionedMarkovGP`, `ConditionedNonGaussMarkovGP`, `ConditionedSparseMarkovGP`, `ConditionedInducingStates`, `ConditionedWindowedMarkovGP` | paths of $f$, `(n_paths, M)` |
 | `ConditionedMarkovGPSites` | paths of every site, `(n_paths, S, M)` |
 | `ConditionedSharedPlusSiteMarkovGP` | the shared signal `(n_paths, M)` and the sites' own `(n_paths, M, S)`, drawn together |
+| `ConditionedWeightedMarkovGP` | paths of every mixed GP, `(n_paths, M, J)` |
+| `ConditionedNoisyMarkovGP` | the signal and the log noise variance, `(n_paths, M)` each |
+| `ConditionedSpaceTimeMarkovGP` | maps of the part that the features hold, `(n_paths, M, L)` |
 | `ConditionedLinearGaussianSSM`, `ConditionedNonlinearGaussianSSM` | paths of the state, `(n_paths, T, D)` |
 
 ### Averages over time windows
@@ -368,6 +371,78 @@ g_mean, h_mean, g_var, h_var = cond.predict(t_star)                   # (M,), (M
 ::: pyrox_ssm.SharedPlusSiteMarkovGPPrior
 ::: pyrox_ssm.ConditionedSharedPlusSiteMarkovGP
 ::: pyrox_ssm.shared_plus_site_factor
+
+### Known mixes of independent GPs
+
+`WeightedMarkovGPPrior` covers the general case: each output is a known mix of independent Markov GPs, `y_i(t) = sum_j C(t)[i, j] g_j(t) + eps_i(t)`, and the weights may change with time. The weights hold what is known, and the GPs what drifts. In a tide gauge record the weights are the cosine and sine of the tidal phase, and the two GPs are the slow amplitudes of the tide, which change with the stratification:
+
+```python
+phase = omega * times
+weights = jnp.stack([jnp.cos(phase), jnp.sin(phase)], axis=-1)[:, None]   # (T, 1, 2)
+slow = pss.MaternSDE(variance=1.0, lengthscale=30.0, order=1)             # 30 days
+
+prior = pss.WeightedMarkovGPPrior((slow, slow), times, weights)
+cond = prior.condition(y[:, None], noise_var, mask=~jnp.isnan(y))
+amplitude, _ = cond.predict_latents(t_star)                               # (S, 2)
+```
+
+`predict(t_star, weights)` maps the GPs through any weights, so with weights that are functions of space it predicts at new places. Each pass costs `O(T (D^3 + M^3))`, with `D` the sum of the state sizes and `M` the number of outputs.
+
+::: pyrox_ssm.WeightedMarkovGPPrior
+::: pyrox_ssm.ConditionedWeightedMarkovGP
+::: pyrox_ssm.weighted_markov_gp_factor
+
+### Noise that changes with time
+
+The scatter of a record often changes: rough seas, a dirty sensor, fewer looks per cell. `NoisyMarkovGPPrior` gives the log of the noise variance its own Markov GP, `y_k = f(t_k) + eps_k` with `eps_k ~ N(0, exp(g(t_k)))`. `condition` alternates two Kalman smoothers, one for the signal and one for the log noise, until they settle, and returns a bound on the evidence to fit the hyperparameters with:
+
+```python
+signal = pss.MarkovGPPrior(pss.MaternSDE(1.0, 2.0, order=1), times)
+log_noise = pss.MarkovGPPrior(                        # typical noise variance e^-2
+    pss.MaternSDE(1.0, 10.0, order=1), times, mean_fn=lambda t: jnp.full_like(t, -2.0)
+)
+cond = pss.NoisyMarkovGPPrior(signal, log_noise).condition(y, mask=~jnp.isnan(y))
+mean, var = cond.predict(t_star, include_noise=True)  # narrow when calm, wide when rough
+log_var, _ = cond.predict_noise(t_star)
+```
+
+The fit treats the signal and the noise as independent given the readings, so both are a little too certain.
+
+::: pyrox_ssm.NoisyMarkovGPPrior
+::: pyrox_ssm.ConditionedNoisyMarkovGP
+::: pyrox_ssm.noisy_markov_gp_factor
+
+### Maps over space and time
+
+A year of satellite tracks has too many readings for an exact GP. `SpaceTimeMarkovGPPrior` takes a product kernel, `k_s(s, s') k_t(t, t')`, holds the field at each time by a few features of space, and carries their amplitudes from pass to pass with a Kalman filter:
+
+```
+pass 1        pass 2        pass 3            readings along each track
+  |             |             |
+ w(t1) ------> w(t2) ------> w(t3)            Q amplitudes, moved by k_t
+  |             |             |
+ map(t1)       map(t2)       map(t3)          phi(s)' w(t), at any place s
+```
+
+`PlaceFeatures(space_kernel, places)` holds the field by its values at chosen places, and `space_kernel(A, B)` is any function that returns a Gram matrix, so a pyrox-gp kernel fits. Sines on a box, or any other features, go through the same class:
+
+```python
+prior = pss.SpaceTimeMarkovGPPrior(
+    pss.MaternSDE(1.0, 10.0, order=1),        # memory of 10 days
+    days, tracks,                             # (T,), (T, P, 2), padded with a mask
+    pss.PlaceFeatures(space_kernel, places),  # (Q, 2)
+    space_variance, mask=mask,
+)
+bound = prior.log_marginal_bound(y, noise_var)               # to fit with
+mean, var = prior.condition(y, noise_var).predict(t_star, grid)   # (M, L) maps
+```
+
+The features leave out part of the variance between the places. `predict` adds it back and the bound pays for it, so the bound says when there are enough places; about half a lengthscale between them holds a smooth field. One pass costs `O(T ((Q d)^3 + P Q^2))`. The bound stores no covariances, while predictions hold `T (Q d)^2` numbers at a time.
+
+::: pyrox_ssm.SpaceTimeMarkovGPPrior
+::: pyrox_ssm.ConditionedSpaceTimeMarkovGP
+::: pyrox_ssm.PlaceFeatures
+::: pyrox_ssm.space_time_markov_gp_factor
 
 ## Normalizing Kalman Filter
 

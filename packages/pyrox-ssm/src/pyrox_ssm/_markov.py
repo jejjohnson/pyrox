@@ -35,7 +35,7 @@ import jax.numpy as jnp
 import lineax as lx
 import numpyro
 from gaussx_infer import FilterState, SDEKernel
-from jaxtyping import Array, Bool, Float, PRNGKeyArray
+from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray, Shaped
 from numpyro import distributions as dist
 from pyrox.likelihoods import Likelihood
 
@@ -258,6 +258,66 @@ def _build_dt_full(times: Float[Array, " N"]) -> Float[Array, " N"]:
     return jnp.concatenate([jnp.zeros((1,), dtype=dt.dtype), dt], axis=0)
 
 
+def _merge_times(
+    times: Float[Array, " T"], t_star: Float[Array, " M"], *, stationary: bool
+) -> tuple[Float[Array, " TM"], Int[Array, " TM"], Int[Array, " M"]]:
+    """The sorted union of the grid and the test times.
+
+    Args:
+        times: The model's grid.
+        t_star: Test times, in any order.
+        stationary: Whether the prior has a law before the first grid time.
+
+    Returns:
+        The merged times, the order that sorts ``concatenate([times, t_star])``
+        into them, and the row of each test time.
+
+    Raises:
+        ValueError: If ``t_star`` is not 1-D.
+        EquinoxRuntimeError: If the prior is not stationary and a test time is
+            before the first grid time (checked at run time).
+    """
+    t_star = jnp.asarray(t_star, dtype=times.dtype)
+    if t_star.ndim != 1:
+        raise ValueError(f"t_star must be 1-D, got shape {tuple(t_star.shape)!r}")
+    if not stationary:
+        t_star = eqx.error_if(
+            t_star,
+            jnp.any(t_star < times[0]),
+            "predict cannot backcast before the first grid time with a "
+            "non-stationary kernel: its prior covariance starts there. "
+            "Build the model on a grid that starts earlier.",
+        )
+    merged = jnp.concatenate([times, t_star])
+    # Stable sort: a test time equal to a grid time sorts after it, so it
+    # sees that step's update.
+    order = jnp.argsort(merged, stable=True)
+    return merged[order], order, jnp.argsort(order, stable=True)[times.shape[0] :]
+
+
+def _merge_rows(
+    x: Shaped[Array, "T ..."], order: Int[Array, " TM"]
+) -> Shaped[Array, "TM ..."]:
+    """``x`` on the grid of `_merge_times`, with zeros at the test times."""
+    extra = jnp.zeros((order.shape[0] - x.shape[0], *x.shape[1:]), dtype=x.dtype)
+    return jnp.concatenate([x, extra])[order]
+
+
+def _increasing_times(times: Float[Array, " T"]) -> Float[Array, " T"]:
+    """``times`` as a 1-D float array, checked to increase where concrete."""
+    times = jnp.asarray(times, dtype=jnp.result_type(times, 0.0))
+    if times.ndim != 1:
+        raise ValueError(f"times must be 1-D, got shape {tuple(times.shape)!r}")
+    if times.shape[0] >= 2:
+        # Concrete times only; a tracer cannot be checked and is trusted.
+        try:
+            if not bool(jnp.all(jnp.diff(times) > 0)):
+                raise ValueError("times must be strictly increasing")
+        except jax.errors.TracerBoolConversionError:
+            pass
+    return times
+
+
 class MarkovGPPrior(eqx.Module):
     r"""Linear-time temporal GP prior over a sorted 1-D grid.
 
@@ -358,19 +418,7 @@ class MarkovGPPrior(eqx.Module):
             raise ValueError(
                 f"obs_noise_floor must be non-negative, got {obs_noise_floor!r}"
             )
-        times_arr = jnp.asarray(times, dtype=jnp.result_type(times, 0.0))
-        if times_arr.ndim != 1:
-            raise ValueError(f"times must be 1-D, got shape {tuple(times_arr.shape)!r}")
-        # Eager monotonicity check for concrete (non-traced) inputs only.
-        # Under ``jax.jit`` / SVI / similar transforms ``times`` may arrive as
-        # a tracer; the ``bool`` conversion would raise, so we silence that
-        # path and let downstream Kalman steps trust the contract.
-        if times_arr.shape[0] >= 2:
-            try:
-                if not bool(jnp.all(jnp.diff(times_arr) > 0)):
-                    raise ValueError("times must be strictly increasing")
-            except jax.errors.TracerBoolConversionError:
-                pass
+        times_arr = _increasing_times(times)
         if init_cov is not None:
             # Promoted like ``times``: an integer covariance would seed the
             # scan with an int carry and fail inside it on a dtype mismatch.
