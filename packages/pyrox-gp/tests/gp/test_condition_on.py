@@ -166,6 +166,7 @@ def _refit(rows, y, noise, out):
     return joint.mean, jnp.diagonal(covariance), score
 
 
+@pytest.mark.slow
 def test_loo_of_blocks_equals_refitting():
     result = _prior(X, jitter=1e-6).condition(Y, NOISE).loo(TRACK)
     for b in range(4):
