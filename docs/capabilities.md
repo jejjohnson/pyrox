@@ -1390,7 +1390,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 <!-- upstream -->
 
-Listed at gaussx-linalg 0.11.5, gaussx-infer 0.11.6, kernellib 0.0.28, geonnax 0.2.0, functax 0.0.17.
+Listed at gaussx-linalg 0.11.6, gaussx-infer 0.11.7, kernellib 0.0.28, geonnax 0.2.0, functax 0.0.17.
 
 ## Upstream: `gaussx-linalg`
 
@@ -1448,6 +1448,7 @@ Structured linear algebra: solve / logdet / Cholesky on structured operators, so
 | `PreconditionedCGSolver` | class | Re-exported from `gaussx_linalg`. |
 | `RootDecomposition` | class | Re-exported from `gaussx_linalg`. |
 | `SLQLogdet` | class | Re-exported from `gaussx_linalg`. |
+| `SVDInfo` | class | Re-exported from `gaussx_linalg`. |
 | `SafeCholeskyInfo` | class | Re-exported from `gaussx_linalg`. |
 | `SketchAndPrecondLSMR` | class | Re-exported from `gaussx_linalg`. |
 | `SolveInfo` | class | Re-exported from `gaussx_linalg`. |
@@ -1577,6 +1578,7 @@ Structured linear algebra: solve / logdet / Cholesky on structured operators, so
 | `sum_operator` | function | Re-exported from `gaussx_linalg`. |
 | `svd` | function | Re-exported from `gaussx_linalg`. |
 | `svd_low_rank_plus_diag` | function | Re-exported from `gaussx_linalg`. |
+| `svd_with_info` | function | Re-exported from `gaussx_linalg`. |
 | `symbolic_cholesky` | function | Re-exported from `gaussx_linalg`. |
 | `symmetric_tag` | constant | Re-exported from `lineax`. |
 | `symmetrize` | function | Re-exported from `gaussx_linalg`. |
@@ -1619,6 +1621,7 @@ Gaussians: densities and KLs, GMRFs, GP conditioning, Kalman filters, quadrature
 | `BinomialLikelihood` | class | Re-exported from `gaussx_infer`. |
 | `BlockLOOResult` | class | Re-exported from `gaussx_infer`. |
 | `CallableLikelihood` | class | Re-exported from `gaussx_infer`. |
+| `ChangePointSDE` | class | Re-exported from `gaussx_infer`. |
 | `ConstantSDE` | class | Re-exported from `gaussx_infer`. |
 | `ConstrainedGMRF` | class | Re-exported from `gaussx_infer`. |
 | `CosineSDE` | class | Re-exported from `gaussx_infer`. |
@@ -1682,6 +1685,8 @@ Gaussians: densities and KLs, GMRFs, GP conditioning, Kalman filters, quadrature
 | `cavity_distribution` | function | Re-exported from `gaussx_infer`. |
 | `cavity_from_marginal` | function | Re-exported from `gaussx_infer`. |
 | `collapsed_elbo` | function | Re-exported from `gaussx_infer`. |
+| `collapsed_elbo_from_statistics` | function | Re-exported from `gaussx_infer`. |
+| `collapsed_upper_bound` | function | Re-exported from `gaussx_infer`. |
 | `combine_experts` | function | Re-exported from `gaussx_infer`. |
 | `condition_linear` | function | Re-exported from `gaussx_infer`. |
 | `conditional` | function | Re-exported from `gaussx_infer`. |
@@ -1795,6 +1800,7 @@ Gaussians: densities and KLs, GMRFs, GP conditioning, Kalman filters, quadrature
 | `sample_joint_conditional` | function | Re-exported from `gaussx_infer`. |
 | `sample_mvn` | function | Re-exported from `gaussx_infer`. |
 | `sde_autocovariance` | function | Re-exported from `gaussx_infer`. |
+| `sde_forced_response` | function | Re-exported from `gaussx_infer`. |
 | `sde_kl_divergence` | function | Re-exported from `gaussx_infer`. |
 | `sigma_point_kalman_update` | function | Re-exported from `gaussx_infer`. |
 | `sigma_points` | function | Re-exported from `gaussx_infer`. |
