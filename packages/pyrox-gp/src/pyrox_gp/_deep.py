@@ -35,10 +35,7 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 from functax.basis.features import rff_forward
-from gaussx_infer import (
-    AbstractIntegrator as GaussxIntegrator,
-    variational_elbo_gaussian,
-)
+from gaussx_infer import AbstractIntegrator as GaussxIntegrator
 from jax.scipy.special import logsumexp
 from jax.typing import DTypeLike
 from jaxtyping import Array, Float
@@ -476,7 +473,9 @@ class ParallelLayer(eqx.Module):
         self, h: Float[Array, "N D"]
     ) -> tuple[Float[Array, "N P"], Float[Array, "N P"]]:
         """Mean and variance of each output at each input."""
-        moments = [layer(h) for layer in self.layers]
+        # sublayers that share a kernel share one draw of its settings
+        with composite_call_context(_layer_kernels(self.layers)):
+            moments = [layer(h) for layer in self.layers]
         mean = jnp.concatenate([mean for mean, _ in moments], axis=-1)
         var = jnp.concatenate([var for _, var in moments], axis=-1)
         return mean, var
@@ -500,11 +499,11 @@ class ParallelLayer(eqx.Module):
         Returns:
             A function of ``(S, N, D)`` inputs, path ``s`` at its own inputs.
         """
-        return _ParallelPaths(
-            _draw_layers(
+        with composite_call_context(_layer_kernels(self.layers)):
+            paths = _draw_layers(
                 self.layers, key, n_paths, n_features=n_features, features=features
             )
-        )
+        return _ParallelPaths(paths)
 
 
 class _FunctionPaths(eqx.Module):
@@ -546,7 +545,7 @@ class FunctionLayer(eqx.Module):
 
     def kl_divergence(self) -> Float[Array, ""]:
         """Zero: the map has no weights with a prior."""
-        return jnp.zeros(())
+        return jnp.asarray(0.0)  # weakly typed, so float32 stays float32
 
     def __call__(
         self, h: Float[Array, "N D"]
@@ -610,9 +609,10 @@ def _pass_on(h: Float[Array, "N D"], width: int) -> Float[Array, "D W"]:
     depth = h.shape[1]
     if width >= depth:
         return jnp.eye(depth, width, dtype=h.dtype)
-    # fewer columns: the directions in which the data vary most
-    _, _, directions = jnp.linalg.svd(h - h.mean(0), full_matrices=False)
-    return einx.id("w d -> d w", directions[:width])
+    # fewer columns: the directions in which the data vary most, a (D, D) problem
+    centred = h - h.mean(0)
+    _, directions = jnp.linalg.eigh(einx.dot("n i, n j -> i j", centred, centred))
+    return directions[:, ::-1][:, :width]
 
 
 class SigmaPoints(eqx.Module):
@@ -711,7 +711,9 @@ class DeepGP(eqx.Module):
 
         Standardise the columns of ``X`` first: the principal directions depend
         on the units, and the linear maps have no offset. Picking costs
-        $O(N M^2)$ per layer, so pass a subset of a large data set.
+        $O(N M^2)$ per layer, so pass a subset of a large data set. A kernel with
+        priors on its settings draws them for the picking: build the stack once,
+        outside of the model and under a ``numpyro.handlers.seed``.
 
         Args:
             X: Inputs, or a representative subset of them.
@@ -744,19 +746,22 @@ class DeepGP(eqx.Module):
         keys = jax.random.split(key, len(kernels))
         layers = []
         h = X
-        for kernel, width, layer_key in zip(
-            kernels, (*hidden, None), keys, strict=True
-        ):
-            Z = init_inducing(h, num_inducing, kernel=kernel, key=layer_key)
-            prior = SparseGPPrior(kernel, Z=Z)
-            if width is None:
-                layers.append(InducingLayer.init(prior, out_features))
-            else:
-                linear = _pass_on(h, width)
-                layers.append(
-                    InducingLayer.init(prior, width, linear=linear, scale=inner_scale)
-                )
-                h = h @ linear
+        with composite_call_context(tuple(kernels)):
+            for kernel, width, layer_key in zip(
+                kernels, (*hidden, None), keys, strict=True
+            ):
+                Z = init_inducing(h, num_inducing, kernel=kernel, key=layer_key)
+                prior = SparseGPPrior(kernel, Z=Z)
+                if width is None:
+                    layers.append(InducingLayer.init(prior, out_features))
+                else:
+                    linear = _pass_on(h, width)
+                    layers.append(
+                        InducingLayer.init(
+                            prior, width, linear=linear, scale=inner_scale
+                        )
+                    )
+                    h = h @ linear
         return cls(layers)
 
     @property
@@ -847,9 +852,7 @@ class DeepGP(eqx.Module):
         """
         mean, var = self.propagate(x, noise)
         y = _readings(y, mean)
-        noise_var = jnp.asarray(likelihood.noise_var)
-        # one noise level, or one for each input
-        total = var + (noise_var[:, None] if noise_var.ndim == 1 else noise_var)
+        total = var + _noise_columns(likelihood)
         each = -0.5 * (jnp.log(2 * jnp.pi * total) + (y - mean) ** 2 / total)
         each = einx.sum("s n [p]", each)
         if log_weights is None:
@@ -944,6 +947,14 @@ class DeepPathwiseSampler(eqx.Module):
         return self.sample_paths(key, n_paths)(X_star)
 
 
+def _noise_columns(
+    likelihood: GaussianLikelihood,
+) -> Float[Array, ""] | Float[Array, "N 1"]:
+    """The noise variance, one or one per input, against ``(S, N, P)`` moments."""
+    noise_var = jnp.asarray(likelihood.noise_var)
+    return einx.id("n -> n 1", noise_var) if noise_var.ndim == 1 else noise_var
+
+
 def _readings(
     y: Float[Array, " N"] | Float[Array, "N P"], mean: Float[Array, "S N P"]
 ) -> Float[Array, "N P"]:
@@ -1005,32 +1016,24 @@ def deep_gp_elbo(
     )
     mean, var = deep.propagate(X, noise)
     y = _readings(y, mean)
-
-    def over_outputs(ell: Callable) -> Float[Array, " S"]:
-        """Sum over the outputs of ``ell(y, mean, var)``, for each sample."""
-        per_output = jax.vmap(ell, in_axes=-1)
-        return jax.vmap(lambda m, v: per_output(y, m, v).sum())(mean, var)
-
     if isinstance(likelihood, GaussianLikelihood):
-        noise_var = likelihood.noise_var
-        ells = over_outputs(
-            lambda y_p, m, v: variational_elbo_gaussian(
-                y_p,
-                m,
-                v,
-                noise_var,  # ty: ignore[invalid-argument-type]
-                jnp.zeros((), m.dtype),
-            )
+        # E log 𝒩(y; f, σ²) = log 𝒩(y; μ, σ²) − v / 2σ²
+        noise_var = _noise_columns(likelihood)
+        each = -0.5 * (
+            jnp.log(2 * jnp.pi * noise_var) + ((y - mean) ** 2 + var) / noise_var
         )
+        ells = einx.sum("s [n p]", jnp.broadcast_to(each, mean.shape))
     elif integrator is None:
         raise ValueError(
             "Non-conjugate likelihoods require an integrator "
             "(e.g. gaussx_infer.GaussHermiteIntegrator)."
         )
     else:
-        ells = over_outputs(
-            lambda y_p, m, v: _ell_numerical(likelihood, y_p, m, v, integrator, X)
+        per_output = jax.vmap(
+            lambda y_p, m, v: _ell_numerical(likelihood, y_p, m, v, integrator, X),
+            in_axes=-1,
         )
+        ells = jax.vmap(lambda m, v: per_output(y, m, v).sum())(mean, var)
     return _batch_scale(num_data, y.shape[0]) * ells.mean() - deep.kl_divergence()
 
 

@@ -394,6 +394,15 @@ def test_draws_stay_in_single_precision():
         jr.key(0), X.astype(jnp.float32), 2
     )
     assert draws.dtype == jnp.float32
+    front = DeepGP([FunctionLayer(jnp.tanh, 1), *deep.layers])
+    value = deep_gp_predictive_objective(
+        front,
+        GaussianLikelihood(jnp.float32(0.1)),
+        X.astype(jnp.float32),
+        Y.astype(jnp.float32),
+        jr.key(0),
+    )
+    assert value.dtype == jnp.float32
 
 
 def _two_outputs() -> DeepGP:
@@ -448,6 +457,10 @@ def test_readings_must_fit_the_outputs():
     # one noise level per reading, as a single output always took it
     by_reading = GaussianLikelihood(jnp.full(7, 0.1))
     np.testing.assert_allclose(one.log_predictive(X, Y, noise, by_reading), flat)
+    np.testing.assert_allclose(
+        deep_gp_elbo(one, by_reading, X, Y, jr.key(0)),
+        deep_gp_elbo(one, NOISE, X, Y, jr.key(0)),
+    )
     for deep, y in [(two, Y), (two, Y2.T), (one, Y2)]:
         with pytest.raises(ValueError, match="needs shape"):
             deep.log_predictive(X, y, noise, NOISE)
@@ -484,16 +497,24 @@ def test_parallel_layers_share_the_settings_of_a_shared_kernel():
             RandomFeatureLayer.init(jr.key(0), kl.RBF(), 2, 1, num_features=3),
         ]
     )
-    with handlers.seed(rng_seed=0), handlers.trace() as trace:
-        deep.propagate(X, jnp.zeros((1, 1, 2)))
-    assert [n for n, site in trace.items() if site["type"] == "sample"] == [
-        "RBF.lengthscale"
+    calls = [
+        lambda: deep.propagate(X, jnp.zeros((1, 1, 2))),
+        lambda: deep.layers[0](X),
+        lambda: deep.layers[0].sample_paths(jr.key(1), n_features=4),
+        lambda: DeepGP.from_data(
+            X, [kernel, kernel], hidden=[1], num_inducing=3, key=jr.key(2)
+        ),
     ]
+    for call in calls:
+        with handlers.seed(rng_seed=0), handlers.trace() as trace:
+            call()
+        sites = [n for n, site in trace.items() if site["type"] == "sample"]
+        assert sites == ["RBF.lengthscale"]
 
 
 def test_a_network_can_be_a_layer():
     network = eqx.nn.MLP(1, 2, 8, 1, key=jr.key(12))
-    front = FunctionLayer(jax.vmap(network), out_features=2)
+    front = FunctionLayer(eqx.filter_vmap(network), out_features=2)
     deep = DeepGP([front, _features(jr.key(13), 2, 1)])
     mean, var = front(X)
     np.testing.assert_allclose(mean, jax.vmap(network)(X))
@@ -562,12 +583,33 @@ def test_from_data_passes_the_input_on(hidden):
             return jnp.sqrt(((points[:, None] - points[None]) ** 2).sum(-1))
 
         assert jnp.abs(distances(h) - distances(data)).max() < 0.35
+
+
+def test_from_data_can_be_trained():
+    data = jr.normal(jr.key(18), (20, 3))
+    deep = DeepGP.from_data(
+        data,
+        [kl.RBF(), kl.RBF()],
+        hidden=[2],
+        num_inducing=5,
+        key=jr.key(0),
+        out_features=2,
+    )
     y = data[:, :2]
     value, grads = eqx.filter_value_and_grad(
         lambda d: deep_gp_elbo(d, NOISE, data, y, jr.key(1))
     )(deep)
     assert jnp.isfinite(value)
     assert all(jnp.all(jnp.isfinite(g)) for g in jax.tree.leaves(grads))
+
+
+def test_from_data_with_fewer_rows_than_hidden_outputs():
+    data = jr.normal(jr.key(19), (3, 8))
+    deep = DeepGP.from_data(
+        data, [kl.RBF()] * 2, hidden=[5], num_inducing=2, key=jr.key(0)
+    )
+    linear = deep.layers[0].linear
+    np.testing.assert_allclose(linear.T @ linear, jnp.eye(5), atol=1e-12)
 
 
 def test_from_data_counts_the_kernels():
