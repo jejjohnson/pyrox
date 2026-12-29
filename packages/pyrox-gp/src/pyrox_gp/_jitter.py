@@ -17,8 +17,9 @@ def resolve_jitter(
     $$
 
     Rounding errors in $K$ grow with the precision of the dtype and with the
-    variance of the kernel, and so does the jitter that hides them. An explicit
-    ``jitter`` is used as it is.
+    variance of the kernel, and so does the jitter that hides them. A diagonal of
+    zeros, such as that of a `Linear` kernel at the origin, has no scale and takes
+    $c$ itself. An explicit ``jitter`` is used as it is.
 
     Args:
         jitter: The prior's field; ``None`` for the default.
@@ -31,4 +32,5 @@ def resolve_jitter(
     if jitter is not None:
         return jnp.asarray(jitter, diagonal.dtype)
     unit = 1e-6 if jnp.finfo(diagonal.dtype).bits >= 64 else 1e-4
-    return unit * jnp.mean(diagonal)
+    scale = jnp.mean(diagonal)
+    return unit * jnp.where(scale > 0, scale, 1.0)

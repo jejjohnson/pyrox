@@ -34,6 +34,7 @@ from gaussx_infer import (
 )
 from gaussx_linalg import (
     AbstractSolverStrategy,
+    cholesky,
     solve_matrix,
     symmetrize,
 )
@@ -353,9 +354,10 @@ def _positive_definite_step(
     """
     mean, _ = guide._moments()
     precision, target = -2.0 * guide.nat2, -2.0 * nat2_hat
-    tril = jnp.linalg.cholesky(precision)
+    tril_op = cholesky(lx.MatrixLinearOperator(precision, lx.positive_semidefinite_tag))
+    tril = tril_op.as_matrix()
     # G = L - ρ C L⁻ᵀ, from Σ L = L⁻ᵀ
-    curved = jax.scipy.linalg.solve_triangular(tril, precision - target, lower=True)
+    curved = solve_matrix(tril_op, precision - target)
     factor = tril - damping * curved.T
     stepped = 0.5 * symmetrize(precision + einx.dot("m r, k r -> m k", factor, factor))
     # η₁ = Λ_new m + ρ (η̂₁ - Λ̂ m)

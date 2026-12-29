@@ -112,3 +112,9 @@ def test_every_model_adds_the_same_default():
     everything = jnp.array([[j if j < i else -1 for j in range(7)] for i in range(8)])
     vecchia = px.VecchiaGPPrior(kernel, X, everything).log_marginal(y, noise)
     assert jnp.allclose(vecchia, exact, rtol=1e-6)
+
+
+def test_a_diagonal_of_zeros_still_gets_a_jitter():
+    """A `Linear` kernel at the origin says nothing about the scale."""
+    prior = px.GPPrior(px.Linear(), jnp.zeros((3, 1)))
+    assert jnp.allclose(prior.log_prob(jnp.zeros(3)), -1.5 * jnp.log(2e-6 * jnp.pi))
