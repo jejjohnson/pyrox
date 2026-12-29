@@ -120,7 +120,7 @@ def test_oilmm_mean_fn_added_to_predictions():
 def test_oilmm_conditioned_sample_shape():
     X, Y = _data()
     cond = OILMMGPPrior(kernel=_oilmm(), X=X).condition(Y, 0.1)
-    samples = cond.sample(jr.PRNGKey(0), X[:4], n_samples=5)
+    samples = cond.sample(jr.PRNGKey(0), X[:4], n_samples=5, joint=True)
     assert samples.shape == (5, 4, 3)
     assert bool(jnp.isfinite(samples).all())
 

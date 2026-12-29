@@ -310,7 +310,7 @@ def test_mo_oilmm_kernel_accepted_by_exact_model():
 def test_mo_conditioned_sample_shape():
     X, Y = _data()
     cond = MultiOutputGPPrior(kernel=_lmc(), X=X).condition(Y, 0.1)
-    samples = cond.sample(jr.PRNGKey(0), X[:4], n_samples=5)
+    samples = cond.sample(jr.PRNGKey(0), X[:4], n_samples=5, joint=True)
     assert samples.shape == (5, 4, 3)
     assert bool(jnp.isfinite(samples).all())
 

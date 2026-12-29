@@ -73,12 +73,11 @@ from gaussx_linalg import (
     symmetrize,
 )
 from jaxtyping import Array, Bool, Float, Int, PyTree
-from pyrox._core import call_context
 from pyrox.likelihoods import AbstractObservation, _at_site, _site_parameters
 
 from pyrox_gp._inference import _check_scalar_latent, _per_site_expectation
 from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._kernel_operator import try_freeze_kernel
+from pyrox_gp._kernel_operator import composite_call_context, try_freeze_kernel
 from pyrox_gp._likelihoods import _observation_sites, _site_log_prob
 from pyrox_gp._protocols import Kernel, Likelihood
 from pyrox_gp._solvers import compose_solver_fields
@@ -351,7 +350,7 @@ class ConditionedNonGaussGP(eqx.Module):
         kernel = self.kernel
         posterior = self.site_posterior
         # a no-op for a frozen kernel; one draw for one that could not be
-        with call_context(kernel):
+        with composite_call_context(kernel):
             K_cross = kernel(X_star, self.prior.X)
             K_diag = kernel.diag(X_star) if variance else None
             prior_mean_test = self.prior.mean(X_star)
@@ -418,7 +417,7 @@ def _reject_matrix_free(prior: GPPrior) -> None:
 
 
 def _prior_K(prior: GPPrior) -> Float[Array, "N N"]:
-    with call_context(prior.kernel):
+    with composite_call_context(prior.kernel):
         K = prior.kernel(prior.X, prior.X)
     return K.at[jnp.diag_indices_from(K)].add(
         resolve_jitter(prior.jitter, jnp.diagonal(K))
@@ -540,7 +539,7 @@ def _strategy_solver(
 def _fitted_kernel(prior: GPPrior) -> Kernel:
     """The prior's kernel with its hyperparameters resolved, for `predict`.
 
-    Called inside the fit's `call_context`, so the draw is the fit's. A
+    Called inside the fit's `composite_call_context`, so the draw is the fit's. A
     kernel with no plain kernellib counterpart comes back unchanged.
     """
     frozen = try_freeze_kernel(prior.kernel)
@@ -569,7 +568,7 @@ def _newton_fit(
     _check_scalar_latent(likelihood)
     solver = _strategy_solver(strategy, prior)
     # one hyperparameter draw for the operator, the mean and the predictions
-    with call_context(prior.kernel):
+    with composite_call_context(prior.kernel):
         prior_cov = prior._prior_operator()
         prior_mean = jnp.asarray(prior.mean(prior.X))
         kernel = _fitted_kernel(prior)
@@ -881,7 +880,7 @@ def _fit_cavity_sites(
     solver = _strategy_solver(strategy, prior)
     size = prior.X.shape[0]
     # one hyperparameter draw for the operator, the mean and the predictions
-    with call_context(prior.kernel):
+    with composite_call_context(prior.kernel):
         prior_cov = prior._prior_operator()
         prior_mean = jnp.asarray(prior.mean(prior.X))
         kernel = _fitted_kernel(prior)
@@ -1505,7 +1504,7 @@ class QuasiNewtonInference(eqx.Module):
         _reject_matrix_free(prior)
         _check_scalar_latent(likelihood)
         # one hyperparameter draw for K, the mean and the predictions
-        with call_context(prior.kernel):
+        with composite_call_context(prior.kernel):
             K = _prior_K(prior)
             prior_mean = jnp.asarray(prior.mean(prior.X))
             kernel = _fitted_kernel(prior)

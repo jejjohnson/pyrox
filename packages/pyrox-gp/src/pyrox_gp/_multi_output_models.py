@@ -55,6 +55,7 @@ from gaussx_infer import (
     PredictionCache,
     build_prediction_cache,
     log_marginal_likelihood,
+    predict_covariance,
     predict_mean,
     predict_variance,
 )
@@ -66,16 +67,24 @@ from gaussx_linalg import (
     DenseSolver,
     Kronecker,
     diag,
+    masked_obs_covariance,
     sum_operator,
 )
-from jaxtyping import Array, Float
-from pyrox._core import call_contexts
+from jaxtyping import Array, Bool, Float
 from pyrox.likelihoods import GaussianLikelihood, _at_site
 from pyrox_gauss import MultivariateNormal
 
 from pyrox_gp._inference import _check_scalar_latent, _ell_gaussian, _ell_numerical
 from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._models import ConditionedGP, GPPrior
+from pyrox_gp._kernel_operator import composite_call_context
+from pyrox_gp._masks import check_mask, keep_observed, missing_constant, noise_shift
+from pyrox_gp._models import (
+    ConditionedGP,
+    GPPrior,
+    draw_joint,
+    posterior_normal,
+    resolve_joint,
+)
 from pyrox_gp._multi_output import (
     ICMKernel,
     LMCKernel,
@@ -96,7 +105,7 @@ def _latent_kernels(kernel: MultiOutputKernel) -> tuple[Kernel, ...]:
 
     `ICMKernel` shares a single kernel instance across its ``Q``
     latents, so the same instance is repeated — downstream
-    `call_contexts` deduplicates by identity, and the inducing
+    `composite_call_context` deduplicates by identity, and the inducing
     builders accept repeated instances as intentional tying.
     """
     if isinstance(kernel, ICMKernel):
@@ -116,7 +125,7 @@ def _mo_kernel_context(kernel: MultiOutputKernel) -> Iterator[None]:
     NumPyro sites once and share a single hyperparameter draw. The inner
     per-call contexts are reentrant and become no-ops.
     """
-    with call_contexts(_latent_kernels(kernel)):
+    with composite_call_context(_latent_kernels(kernel)):
         yield
 
 
@@ -285,12 +294,16 @@ class MultiOutputGPPrior(eqx.Module):
         return self._train_operator(jnp.zeros(()))
 
     def _noisy_operator(
-        self, noise_var: Float[Array, ""] | Float[Array, " P"]
+        self,
+        noise_var: Float[Array, ""] | Float[Array, " P"],
+        mask: Bool[Array, " PN"] | None = None,
     ) -> lx.AbstractLinearOperator:
-        return self._train_operator(noise_var)
+        return self._train_operator(noise_var, mask)
 
     def _train_operator(
-        self, noise_var: Float[Array, ""] | Float[Array, " P"]
+        self,
+        noise_var: Float[Array, ""] | Float[Array, " P"],
+        mask: Bool[Array, " PN"] | None = None,
     ) -> lx.AbstractLinearOperator:
         """``K_ff + (jitter + noise) I``, structured whenever gaussx can exploit it.
 
@@ -302,11 +315,12 @@ class MultiOutputGPPrior(eqx.Module):
         other Gram — `LMCKernel` with ``Q >= 2`` latents (``Q + 1``
         Kronecker terms, no closed form) and `OILMMKernel` — is
         materialized, since gaussx would densify it anyway and the PSD tag
-        keeps its fallback on Cholesky.
+        keeps its fallback on Cholesky. So is a Gram with a ``mask``: a
+        product with rows taken out is no product.
         """
         num_points = self.X.shape[0]
         K_op = self.kernel.full_covariance_operator(self.X)
-        if isinstance(K_op, Kronecker):
+        if mask is None and isinstance(K_op, Kronecker):
             shift = _noise_shift_operator(
                 resolve_jitter(self.jitter, diag(K_op)) + jnp.asarray(noise_var),
                 num_points,
@@ -317,9 +331,15 @@ class MultiOutputGPPrior(eqx.Module):
         K = K_op.as_matrix()
         noise = _flat_noise(noise_var, num_points, self.num_outputs)
         K = K.at[jnp.diag_indices_from(K)].add(
-            resolve_jitter(self.jitter, jnp.diagonal(K)) + noise
+            noise_shift(self.jitter, jnp.diagonal(K), noise, mask)
         )
-        return _psd_operator(K)
+        operator = _psd_operator(K)
+        # M Σ_y M + (I − M)
+        return operator if mask is None else masked_obs_covariance(operator, mask)
+
+    def _flat_mask(self, mask: Bool[Array, "N P"] | None) -> Bool[Array, " PN"] | None:
+        mask = check_mask(mask, (self.X.shape[0], self.num_outputs))
+        return None if mask is None else _flatten_outputs(mask)
 
     def solver_strategy(self) -> AbstractSolverStrategy:
         """The ``solver``, ``preconditioner`` and ``logdet`` fields as one strategy.
@@ -370,6 +390,8 @@ class MultiOutputGPPrior(eqx.Module):
         self,
         Y: Float[Array, "N P"],
         noise_var: Float[Array, ""] | Float[Array, " P"],
+        *,
+        mask: Bool[Array, "N P"] | None = None,
     ) -> Float[Array, ""]:
         r"""Collapsed log marginal likelihood of the ``(N, P)`` observations.
 
@@ -387,6 +409,10 @@ class MultiOutputGPPrior(eqx.Module):
         Args:
             Y: Observations, shape ``(N, P)``.
             noise_var: Observation noise variance, a scalar or ``(P,)``.
+            mask: ``True`` where a reading exists, shape ``(N, P)``. The value is
+                then the log-density of the observed readings alone, and ``Y``
+                may be NaN elsewhere. A masked covariance is dense, also for a
+                Kronecker kernel, so this costs $O(P^3 N^3)$.
 
         Returns:
             The scalar log marginal likelihood.
@@ -404,19 +430,24 @@ class MultiOutputGPPrior(eqx.Module):
             >>> log_marg = prior.log_marginal(Y, jnp.array([0.05, 0.1]))
         """
         _validate_targets(Y, self.num_outputs)
+        flat_mask = self._flat_mask(mask)
         with _mo_kernel_context(self.kernel):
-            operator = self._noisy_operator(noise_var)
-        return log_marginal_likelihood(
-            self._flat_mean(self.X),
+            operator = self._noisy_operator(noise_var, flat_mask)
+        mean, targets = self._flat_mean(self.X), _flatten_outputs(Y)
+        value = log_marginal_likelihood(
+            mean,
             operator,
-            _flatten_outputs(Y),
+            targets if flat_mask is None else jnp.where(flat_mask, targets, mean),
             solver=self._resolved_solver(),
         )
+        return value + missing_constant(flat_mask, value.dtype)
 
     def condition(
         self,
         Y: Float[Array, "N P"],
         noise_var: Float[Array, ""] | Float[Array, " P"],
+        *,
+        mask: Bool[Array, "N P"] | None = None,
     ) -> ConditionedMultiOutputGP:
         """Condition on Gaussian-likelihood observations ``Y`` of shape ``(N, P)``.
 
@@ -426,11 +457,21 @@ class MultiOutputGPPrior(eqx.Module):
         ``alpha = (K_ff + (jitter + noise) I)^{-1} vec(Y - mu(X))`` and
         caches it in the returned `ConditionedMultiOutputGP`, so
         predictions at multiple test sets reuse the factorization.
+
+        ``mask``, shape ``(N, P)``, is ``True`` where a reading exists, for a
+        mooring with temperature at every depth and salinity at half of them.
+        The posterior is that of the observed readings alone, and ``Y`` may be
+        NaN elsewhere. It makes the covariance dense, see `log_marginal`.
         """
         _validate_targets(Y, self.num_outputs)
+        flat_mask = self._flat_mask(mask)
+        mean = self.mean(self.X)
+        if mask is not None:
+            # a missing reading has the residual zero, and no NaN gets further
+            Y = jnp.where(mask, Y, mean)
         with _mo_kernel_context(self.kernel):
-            operator = self._noisy_operator(noise_var)
-        residual = _flatten_outputs(Y - self.mean(self.X))
+            operator = self._noisy_operator(noise_var, flat_mask)
+        residual = _flatten_outputs(Y - mean)
         cache = build_prediction_cache(
             operator, residual, solver=self._resolved_solver()
         )
@@ -440,6 +481,7 @@ class MultiOutputGPPrior(eqx.Module):
             noise_var=jnp.asarray(noise_var),
             cache=cache,
             operator=operator,
+            mask=flat_mask,
         )
 
 
@@ -456,11 +498,17 @@ class ConditionedMultiOutputGP(eqx.Module):
     noise_var: Float[Array, ""] | Float[Array, " P"]
     cache: PredictionCache
     operator: lx.AbstractLinearOperator
+    mask: Bool[Array, " PN"] | None = None
+
+    def _cross(self, X_star: Float[Array, "M D"]) -> Float[Array, "PM PN"]:
+        # K_*X M: a missing reading is correlated with nothing
+        cross = self.prior.kernel.cross_covariance(X_star, self.prior.X)
+        return keep_observed(cross, self.mask)
 
     def predict_mean(self, X_star: Float[Array, "M D"]) -> Float[Array, "M P"]:
         r"""Predictive mean $\mu(X_*) + K_{*f}\,\alpha$ per output channel."""
         with _mo_kernel_context(self.prior.kernel):
-            K_cross = self.prior.kernel.cross_covariance(X_star, self.prior.X)
+            K_cross = self._cross(X_star)
         flat = predict_mean(self.cache, K_cross)
         return self.prior.mean(X_star) + _unflatten_outputs(
             flat, self.prior.num_outputs
@@ -478,7 +526,7 @@ class ConditionedMultiOutputGP(eqx.Module):
         `pyrox_gp.ConditionedGP.predict_var` for the rationale.
         """
         with _mo_kernel_context(self.prior.kernel):
-            K_cross = self.prior.kernel.cross_covariance(X_star, self.prior.X)
+            K_cross = self._cross(X_star)
             K_diag = _flatten_outputs(self.prior.kernel.diag(X_star))
         flat = predict_variance(
             self.cache,
@@ -514,15 +562,23 @@ class ConditionedMultiOutputGP(eqx.Module):
         key: Array,
         X_star: Float[Array, "M D"],
         n_samples: int = 1,
+        *,
+        joint: bool | None = None,
     ) -> Float[Array, "S M P"]:
-        """Sample from the diagonal predictive ``N(mean, diag(var))``.
+        """Posterior draws of the outputs at the test points, ``(S, M, P)``.
 
-        Samples are independent per input and output channel, matching
-        the single-output `pyrox_gp.ConditionedGP.sample`
-        convention. For correlated joint samples, build the full
-        predictive covariance explicitly and draw from
-        `pyrox_gauss.MultivariateNormal`.
+        Args:
+            key: PRNG key.
+            X_star: Test inputs, shape ``(M, D)``.
+            n_samples: The number of draws ``S``.
+            joint: ``True`` draws from `predict_joint`, over all points and
+                outputs together. ``False`` draws every point and output on its
+                own. The default is ``False``, with a warning that it becomes
+                ``True``; see `pyrox_gp.ConditionedGP.sample`.
         """
+        if resolve_joint(joint, "ConditionedMultiOutputGP.sample"):
+            draws = draw_joint(key, self.predict_joint(X_star), n_samples)
+            return einx.id("s (p m) -> s m p", draws, p=self.prior.num_outputs)
         with _mo_kernel_context(self.prior.kernel):
             mean = self.predict_mean(X_star)
             var = self.predict_var(X_star)
@@ -531,12 +587,73 @@ class ConditionedMultiOutputGP(eqx.Module):
         # Scale per-point, per-output std across the S sample rows.
         return einx.multiply("m p, s m p -> s m p", std, eps) + mean
 
+    def predict_joint(self, X_star: Float[Array, "M D"]) -> MultivariateNormal:
+        """The joint posterior over the test points and the outputs.
+
+        The event has ``M P`` values in the output-major order of the kernels:
+        the ``M`` points of output 0, then those of output 1. Its covariance
+        holds the square of that and carries the prior's ``jitter`` on the
+        diagonal; see `pyrox_gp.ConditionedGP.predict_joint`.
+
+        Args:
+            X_star: Test inputs, shape ``(M, D)``.
+
+        Returns:
+            A `pyrox_gauss.MultivariateNormal` over ``M P`` values;
+            ``draw.reshape(P, M).T`` puts a draw back into ``(M, P)``.
+        """
+        with _mo_kernel_context(self.prior.kernel):
+            K_cross = self._cross(X_star)
+            K_star = self.prior.kernel.full_covariance(X_star)
+        covariance = predict_covariance(
+            self.cache, K_cross, K_star, solver=self.prior._resolved_solver()
+        )
+        jitter = resolve_jitter(self.prior.jitter, jnp.diagonal(K_star))
+        covariance = covariance.at[jnp.diag_indices_from(covariance)].add(jitter)
+        mean = self.prior._flat_mean(X_star) + predict_mean(self.cache, K_cross)
+        return posterior_normal(mean, covariance, jnp.diagonal(K_star))
+
+    def predict_linear(
+        self, X_star: Float[Array, "M D"], weights: Float[Array, "J M P"]
+    ) -> MultivariateNormal:
+        r"""The joint posterior of $J$ weighted sums over points and outputs.
+
+        Row $j$ is $\sum_{m,p} w_{jmp} f_p(x_{*,m})$, so a sum can mix the
+        outputs, as density does with temperature and salinity. One solve per
+        sum; see `pyrox_gp.ConditionedGP.predict_linear`.
+
+        Args:
+            X_star: Test inputs, shape ``(M, D)``.
+            weights: The weights of each sum, shape ``(J, M, P)``.
+
+        Returns:
+            A `pyrox_gauss.MultivariateNormal` over the ``J`` sums.
+        """
+        flat = einx.id("j m p -> j (p m)", weights)
+        with _mo_kernel_context(self.prior.kernel):
+            # A K_*X M, (J, P N)
+            cross = einx.dot("j t, t n -> j n", flat, self._cross(X_star))
+            K_star = self.prior.kernel.full_covariance_operator(X_star)
+            jitter = resolve_jitter(
+                self.prior.jitter, _flatten_outputs(self.prior.kernel.diag(X_star))
+            )
+        # A (K_** + jitter I) Aᵀ, (J, J), with K_** applied and not formed
+        half = jax.vmap(K_star.mv)(flat) + jitter * flat
+        prior_covariance = einx.dot("i t, j t -> i j", half, flat)
+        covariance = predict_covariance(
+            self.cache, cross, prior_covariance, solver=self.prior._resolved_solver()
+        )
+        mean = flat @ self.prior._flat_mean(X_star) + predict_mean(self.cache, cross)
+        return posterior_normal(mean, covariance, jnp.diagonal(prior_covariance))
+
 
 def mo_gp_factor(
     name: str,
     prior: MultiOutputGPPrior,
     Y: Float[Array, "N P"],
     noise_var: Float[Array, ""] | Float[Array, " P"],
+    *,
+    mask: Bool[Array, "N P"] | None = None,
 ) -> None:
     """Register the collapsed multi-output GP marginal likelihood with NumPyro.
 
@@ -544,9 +661,10 @@ def mo_gp_factor(
     NumPyro trace as ``numpyro.factor(name, ...)`` — the multi-output
     analogue of `pyrox_gp.gp_factor`. ``noise_var`` is a scalar or
     a ``(P,)`` per-output vector. The value is
-    `MultiOutputGPPrior.log_marginal`.
+    `MultiOutputGPPrior.log_marginal`, whose ``mask`` is ``True`` where a
+    reading exists.
     """
-    numpyro.factor(name, prior.log_marginal(Y, noise_var))
+    numpyro.factor(name, prior.log_marginal(Y, noise_var, mask=mask))
 
 
 class MultiOutputSparseGPPrior(eqx.Module):
@@ -647,7 +765,7 @@ class MultiOutputSparseGPPrior(eqx.Module):
         """
         iv = MultiOutputInducingVariables.from_kernel(self.kernel, self.inducing)
         kernels = _latent_kernels(self.kernel)
-        with call_contexts(kernels):
+        with composite_call_context(kernels):
             K_uu_blocks, K_uf_blocks = self.inducing.inducing_blocks(X, kernels)
             K_ff_diag = _flatten_outputs(self.kernel.diag(X))
         jittered = tuple(
@@ -947,7 +1065,7 @@ class OILMMGPPrior(eqx.Module):
                 kernel=kernel,
                 X=self.X,
                 solver=self.solver,
-                jitter=jitter,  # ty: ignore[invalid-argument-type]
+                jitter=jitter,
                 preconditioner=self.preconditioner,
                 logdet=self.logdet,
             )
@@ -962,7 +1080,7 @@ class OILMMGPPrior(eqx.Module):
         full ``(P*N, P*N)`` OILMM covariance.
         """
         keys = jax.random.split(key, self.num_latents)
-        with call_contexts(self.kernel.kernels):
+        with composite_call_context(self.kernel.kernels):
             priors = self._latent_priors(self._shared_jitter())
             latents = jnp.stack(
                 [prior.sample(k) for prior, k in zip(priors, keys, strict=True)],
@@ -1030,7 +1148,7 @@ class OILMMGPPrior(eqx.Module):
         residual = Y - self.mean(self.X)
         # T = R W, the projection onto the latent processes
         projected = einx.dot("n p, p q -> n q", residual, W)
-        with call_contexts(self.kernel.kernels):
+        with composite_call_context(self.kernel.kernels):
             jitter = self._shared_jitter()
             latent = sum(
                 prior.log_marginal(projected[:, q], noise)
@@ -1066,7 +1184,7 @@ class OILMMGPPrior(eqx.Module):
         noise = _per_output_noise(noise_var, self.num_outputs)
         residual = Y - self.mean(self.X)
         Y_latent, noise_latent = self.kernel.project(residual, noise)
-        with call_contexts(self.kernel.kernels):
+        with composite_call_context(self.kernel.kernels):
             latents = tuple(
                 prior.condition(Y_latent[:, q], noise_latent[q])
                 for q, prior in enumerate(self._latent_priors(self._shared_jitter()))
@@ -1101,7 +1219,7 @@ class ConditionedOILMMGP(eqx.Module):
 
     def predict_mean(self, X_star: Float[Array, "M D"]) -> Float[Array, "M P"]:
         """Per-output predictive mean, shape ``(M, P)``."""
-        with call_contexts(self.prior.kernel.kernels):
+        with composite_call_context(self.prior.kernel.kernels):
             latent_means = self._latent_means(X_star)
         # Mix latent means into output space: f = g W^T.
         f_mean = einx.dot("m q, p q -> m p", latent_means, self.prior.kernel.mixing)
@@ -1109,7 +1227,7 @@ class ConditionedOILMMGP(eqx.Module):
 
     def predict_var(self, X_star: Float[Array, "M D"]) -> Float[Array, "M P"]:
         """Per-output marginal predictive variance, shape ``(M, P)``."""
-        with call_contexts(self.prior.kernel.kernels):
+        with composite_call_context(self.prior.kernel.kernels):
             latent_vars = self._latent_vars(X_star)
         # Independent latents: output variance mixes through W ** 2.
         return einx.dot(
@@ -1134,7 +1252,7 @@ class ConditionedOILMMGP(eqx.Module):
         Returns:
             The predictive mean and variance, each of shape ``(M, P)``.
         """
-        with call_contexts(self.prior.kernel.kernels):
+        with composite_call_context(self.prior.kernel.kernels):
             latent_means = self._latent_means(X_star)
             latent_vars = self._latent_vars(X_star)
         f_mean, f_var = self.prior.kernel.back_project(latent_means, latent_vars)
@@ -1147,13 +1265,28 @@ class ConditionedOILMMGP(eqx.Module):
         key: Array,
         X_star: Float[Array, "M D"],
         n_samples: int = 1,
+        *,
+        joint: bool | None = None,
     ) -> Float[Array, "S M P"]:
-        """Sample from the diagonal predictive ``N(mean, diag(var))``.
+        """Posterior draws of the outputs at the test points, ``(S, M, P)``.
 
-        Matches the `ConditionedMultiOutputGP.sample` convention —
-        independent per input and output channel.
+        ``joint=True`` draws every latent process from its joint posterior and
+        mixes the draws. ``False`` draws every point and output on its own. The
+        default is that of `ConditionedMultiOutputGP.sample`.
         """
-        with call_contexts(self.prior.kernel.kernels):
+        if resolve_joint(joint, "ConditionedOILMMGP.sample"):
+            keys = jax.random.split(key, len(self.latents))
+            with composite_call_context(self.prior.kernel.kernels):
+                draws = [
+                    latent.sample(latent_key, X_star, n_samples, joint=True)
+                    for latent, latent_key in zip(self.latents, keys, strict=True)
+                ]
+            # f = g Wᵀ
+            mixed = einx.dot(
+                "q s m, p q -> s m p", jnp.stack(draws), self.prior.kernel.mixing
+            )
+            return self.prior.mean(X_star) + mixed
+        with composite_call_context(self.prior.kernel.kernels):
             mean, var = self.predict(X_star)
         std = jnp.sqrt(jnp.clip(var, min=0.0))
         eps = jax.random.normal(key, (n_samples, *mean.shape), dtype=mean.dtype)

@@ -344,7 +344,7 @@ $$
 \vect{y}_S - \gvect{\mu}_{-S} = \left( [\mat{A}^{-1}]_{SS} \right)^{-1} [\mat{A}^{-1} \vect{y}]_S, \qquad \gmat{\Sigma}_{-S} = \left( [\mat{A}^{-1}]_{SS} \right)^{-1}
 $$ (gp-evidence-eq-piece)
 
-In [8.3](#gp-caches) we have used this to leave out a whole Argo float.
+In [8.3](#gp-caches) we have used this to leave out a whole Argo float. In pyrox it's one line, `posterior.loo(blocks)` ([`ConditionedGP.loo`](xref:api#pyrox_gp.ConditionedGP.loo)), where `blocks` holds the number of the piece for each reading: a satellite pass, a float, a week. Which one? **Leave out what will be missing when you use the map.** Pixels of one pass are a few kilometres apart and give each other away. So if the map has to fill the space between the passes, leave out whole passes. And you can climb this score like the evidence, with [`gp_loo_factor`](xref:api#pyrox_gp.gp_loo_factor).
 
 ::::{figure}
 :label: fig-gp-evidence-piece

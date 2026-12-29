@@ -44,6 +44,7 @@ from pyrox_gp._basis._rff import (
 from pyrox_gp._guides import WhitenedGuide
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
+from pyrox_gp._masks import keep_observed, noise_shift
 from pyrox_gp._models import ConditionedGP
 from pyrox_gp._protocols import Guide, Kernel
 from pyrox_gp._sparse import SparseGPPrior
@@ -326,8 +327,12 @@ class PathwiseSampler(eqx.Module):
         # correction solve is inconsistent and paths are under-dispersed
         # (pronounced when jitter is bumped up for stability).
         noise_var = jnp.asarray(self.conditioned_gp.noise_var, dtype=X.dtype)
-        jitter = resolve_jitter(self.conditioned_gp.prior.jitter, kernel.diag(X))
-        eps_var = noise_var + jitter
+        eps_var = noise_shift(
+            self.conditioned_gp.prior.jitter,
+            kernel.diag(X),
+            noise_var,
+            self.conditioned_gp.mask,
+        )
         noise = jnp.sqrt(eps_var) * jax.random.normal(
             noise_key, shape=(n_paths, X.shape[0]), dtype=X.dtype
         )
@@ -340,6 +345,8 @@ class PathwiseSampler(eqx.Module):
         # The preconditioner depends on the operator only, so under the vmap
         # over paths it is built once for the batch.
         prior = self.conditioned_gp.prior
+        # a missing reading corrects nothing
+        residual = keep_observed(residual, self.conditioned_gp.mask)
         correction_weights = solve_rows(
             self.conditioned_gp.operator,
             residual,

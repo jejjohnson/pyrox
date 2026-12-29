@@ -42,6 +42,8 @@ a Bayesian layer, look it up:
 | Many MAP or VI fits in parallel (deep ensembles) | `pyrox` | `pyrox.inference.ensemble_map`, `ensemble_vi`, `EnsembleMAP`, `EnsembleVI` |
 | GP kernels with hyperpriors | `pyrox-gp` | `pyrox_gp.RBF`, `Matern`, `Periodic`, … + `set_prior` / `autoguide` / `set_mode` |
 | An exact GP marginal likelihood or posterior | `pyrox-gp` | `GPPrior` + `gp_factor` / `gp_sample`; `GPPrior.condition(y, noise).predict(X*)` |
+| The error of a regional average, joint draws, the trend or season of a sum of kernels | `pyrox-gp` | on `GPPrior.condition(...)`: `predict_linear(X*, weights)`, `sample(key, X*, n, joint=True)`, `predict_component(X*, 0)`, `predict_components(X*, cov=True)` |
+| Missing or arriving readings, and scores on held-out tracks | `pyrox-gp` | `mask=` on `condition` / `log_marginal` / `gp_factor`; `condition(..., capacity=)` + `condition_on(X_new, y_new, noise)`; `loo(blocks)`, `gp_loo_factor` |
 | Gradient / sensitivity of a fitted GP, with uncertainty | `pyrox-gp` | `ConditionedGP.predict_gradient` (`GradientPosterior`), `predict_var_gradient`, `predict_mean_hessian` |
 | GP regression on values and gradients together | `pyrox-gp` | `DerivativeIndexed` over `kernellib.derivative_inputs` rows, `derivative_noise`, `derivative_mean` |
 | Sparse / variational GPs | `pyrox-gp` | `SparseGPPrior`, the guides (`WhitenedGuide`, `NaturalGuide`, …), `svgp_factor`, `svgp_elbo` |
