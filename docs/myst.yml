@@ -363,6 +363,10 @@ project:
                   title: "1.2 Why the mean and the normal fail in the tail"
         - title: II · Getting the extremes out
           children:
+            - title: "2 · Block maxima"
+              children:
+                - file: xtreme/xev_block_maxima.md
+                  title: "2.1 Annual, seasonal and r-largest maxima"
             - title: "3 · Thresholds and clusters"
               children:
                 - file: xtreme/notebooks/evt_quantile_regression_gpd.ipynb
