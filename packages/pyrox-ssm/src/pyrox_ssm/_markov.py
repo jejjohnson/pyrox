@@ -34,7 +34,7 @@ import jax
 import jax.numpy as jnp
 import lineax as lx
 import numpyro
-from gaussx_infer import FilterState, SDEKernel
+from gaussx_infer import ChangePointSDE, FilterState, SDEKernel, SumSDE
 from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray, Shaped
 from numpyro import distributions as dist
 from pyrox.likelihoods import Likelihood
@@ -60,7 +60,6 @@ class _NonGaussMarkovStrategy(Protocol):
 
 
 def _kalman_filter(
-    F: Float[Array, "d d"],
     H: Float[Array, "1 d"],
     init_cov: Float[Array, "d d"],
     A_seq: Float[Array, "N d d"],
@@ -86,12 +85,9 @@ def _kalman_filter(
 
     Delegates to `pyrox_ssm.LinearGaussianSSMPrior.filter`, the one
     `gaussx_infer.kalman_filter` call site, with the scalar observation lifted to
-    ``(N, 1)`` and a zero initial mean. ``F`` is unused, since the predict
-    comes from the discretised ``A_seq``; it is kept so the call sites and
-    the existing test signature don't shift. ``parallel`` is the prior's
+    ``(N, 1)`` and a zero initial mean. ``parallel`` is the prior's
     `pyrox_ssm.MarkovGPPrior.parallel`.
     """
-    del F  # the predict comes from A_seq directly
     # Lift the per-step noise to the (N, 1, 1) stack of a scalar observation
     # model; the (N,) residual is lifted to (N, 1) by the prior.
     R_3d = einx.id("n -> n 1 1", R_seq)
@@ -197,20 +193,34 @@ def _is_stationary(sde_kernel: SDEKernel) -> bool:
     return bool(getattr(sde_kernel, "stationary", True))
 
 
-def _kernel_initial_covariance(
-    sde_kernel: SDEKernel,
-) -> Float[Array, "d d"]:
-    r"""Ask the kernel where the filter should start.
+def _reaches_back(sde_kernel: SDEKernel) -> bool:
+    """Whether the kernel has a law before the first time of a record.
 
-    `gaussx_infer.SDEKernel.initial_covariance` returns $P_\infty$ for a
-    stationary kernel — today's behaviour, unchanged — and an explicit
-    (diffuse by default) covariance for a non-stationary one. Falls back
-    to reading ``P_inf`` for a kernel that predates the method.
+    A stationary kernel does, and so does one that switches on dates after a
+    stationary start.
     """
-    initial_covariance = getattr(sde_kernel, "initial_covariance", None)
-    if initial_covariance is None:
+    if isinstance(sde_kernel, ChangePointSDE):
+        return _reaches_back(sde_kernel.kernels[0])
+    if isinstance(sde_kernel, SumSDE):
+        return all(map(_reaches_back, sde_kernel.kernels))
+    return _is_stationary(sde_kernel)
+
+
+def _kernel_initial_covariance(
+    sde_kernel: SDEKernel, time: Float[Array, ""]
+) -> Float[Array, "d d"]:
+    r"""Ask the kernel where a filter that starts at ``time`` should start.
+
+    `gaussx_infer.SDEKernel.initial_covariance_at` returns $P_\infty$ for a
+    stationary kernel, an explicit (diffuse by default) covariance for a
+    non-stationary one, and the law reached by ``time`` for a
+    `gaussx_infer.ChangePointSDE`. Falls back to reading ``P_inf`` for a
+    kernel that predates the method.
+    """
+    initial_covariance_at = getattr(sde_kernel, "initial_covariance_at", None)
+    if initial_covariance_at is None:
         return _require_stationary(sde_kernel, sde_kernel.sde_params().P_inf)
-    return initial_covariance()
+    return initial_covariance_at(time)
 
 
 def _observation_mask(
@@ -441,7 +451,9 @@ class MarkovGPPrior(eqx.Module):
         """SDE state dimension $d$ for this kernel."""
         return self.sde_kernel.state_dim
 
-    def initial_covariance(self) -> Float[Array, "d d"]:
+    def initial_covariance(
+        self, time: Float[Array, ""] | None = None
+    ) -> Float[Array, "d d"]:
         r"""Covariance the Kalman recursions start from.
 
         The ``init_cov`` given at construction if there is one, otherwise
@@ -450,10 +462,20 @@ class MarkovGPPrior(eqx.Module):
         the single seed every filtering surface here uses, so a kernel
         with no $P_\infty$ is only a problem for the paths that are
         *defined* in terms of it (`log_prob`, the dense Gram).
+
+        Args:
+            time: The first time of the recursion, ``None`` for the first
+                time of the grid. Only a kernel whose settings change with
+                time, such as `pyrox_ssm.ChangePointSDE`, depends on it.
+
+        Returns:
+            The covariance of the state at ``time``.
         """
         if self.init_cov is not None:
             return self.init_cov
-        return _kernel_initial_covariance(self.sde_kernel)
+        return _kernel_initial_covariance(
+            self.sde_kernel, self.times[0] if time is None else time
+        )
 
     def mean(self, times: Float[Array, " M"]) -> Float[Array, " M"]:
         """Evaluate the mean function at ``times``; zero by default."""
@@ -504,9 +526,9 @@ class MarkovGPPrior(eqx.Module):
             >>> y = jnp.array([0.1, 0.4, 0.3, 0.2])
             >>> log_marg = lgssm.log_marginal(y)  # == prior.log_marginal(y, 0.1)
         """
-        _F, _L, H, _Qc, _P_inf = self.sde_kernel.sde_params()
         init_cov = self.initial_covariance()
-        A_seq, Q_seq = self.sde_kernel.discretise_sequence(_build_dt_full(self.times))
+        H = self.sde_kernel.measurement_row()
+        A_seq, Q_seq = self.sde_kernel.discretise_times(self.times)
         R_seq = jnp.broadcast_to(self._R(noise_var), self.times.shape)
         return LinearGaussianSSMPrior(
             transition=A_seq,
@@ -836,8 +858,7 @@ class ConditionedMarkovGP(eqx.Module):
         $O((N + M)\\,d^3)$. Handles training-grid lookups, forecasting,
         backcasting, and within-window interpolation under one code path.
         """
-        F, _L, H, _Qc, _P_inf = self.prior.sde_kernel.sde_params()
-        init_cov = self.prior.initial_covariance()
+        H = self.prior.sde_kernel.measurement_row()
         times = self.prior.times
         t_star = jnp.asarray(t_star)
 
@@ -860,11 +881,10 @@ class ConditionedMarkovGP(eqx.Module):
             [self.y - self.prior.mean(times), jnp.zeros(M, dtype=self.y.dtype)]
         )[order]
 
-        dt_full = _build_dt_full(merged_sorted)
-        A_seq, Q_seq = self.prior.sde_kernel.discretise_sequence(dt_full)
+        init_cov = self.prior.initial_covariance(merged_sorted[0])
+        A_seq, Q_seq = self.prior.sde_kernel.discretise_times(merged_sorted)
         R_seq = jnp.broadcast_to(self.prior._R(self.noise_var), merged_sorted.shape)
         m_pred, P_pred, m_filt, P_filt, _ = _kalman_filter(
-            F,
             H,
             init_cov,
             A_seq,
@@ -1184,10 +1204,10 @@ def markov_gp_from_innovations(
             f"{tuple(eps.shape)!r}"
         )
     batch_shape = eps.shape[:-2]
-    _F, _L, H, _Qc, _P_inf = prior.sde_kernel.sde_params()
+    H = prior.sde_kernel.measurement_row()
     # The leading zero step gives A_1 = I, so starting from x_0 = 0 and
     # replacing Q_1 = 0 by P_0 makes the first step draw x_1 = L_0 eps_1.
-    A_seq, Q_seq = prior.sde_kernel.discretise_sequence(_build_dt_full(prior.times))
+    A_seq, Q_seq = prior.sde_kernel.discretise_times(prior.times)
     cov_seq = Q_seq.at[0].set(prior.initial_covariance())
     L_seq = jax.vmap(lambda cov: _covariance_root(cov, sqrt=sqrt, jitter=jitter))(
         cov_seq

@@ -66,6 +66,34 @@ while a non-stationary covariance depends on both times.
 A `SumSDE` may mix the two — a trend plus a stationary seasonal — and
 starts from the block-diagonal of its components' initial covariances.
 
+### Settings that switch on a date
+
+[`ChangePointSDE`][pyrox_ssm.ChangePointSDE] uses one kernel before a date and another after it: a sensor is replaced, or the storm season begins. The state runs through the date without a jump, so the path stays continuous, and the date is an ordinary parameter. Its log marginal has a kink where the date passes a reading, so start the fit from a few dates.
+
+```python
+import jax.numpy as jnp
+from pyrox_ssm import ChangePointSDE, MarkovGPPrior, MaternSDE
+
+calm = MaternSDE(variance=0.2, lengthscale=10.0, order=1)
+stormy = MaternSDE(variance=2.0, lengthscale=1.5, order=1)
+kernel = ChangePointSDE((calm, stormy), change_points=jnp.array([100.0]))
+prior = MarkovGPPrior(kernel, times)
+```
+
+The regimes need states of one meaning, such as Matérn kernels of one `order`. `MarkovGPPrior` with any likelihood, `NoisyMarkovGPPrior`, `WeightedMarkovGPPrior` and the shared part of `SharedPlusSiteMarkovGPPrior` take it. The paths that need a covariance of the lag alone raise: the dense ones, `WindowedMarkovGPPrior`, `SpaceTimeMarkovGPPrior`, `InducingStatesPrior` and `SparseMarkovGPPrior`.
+
+### A mean driven by a measured input
+
+[`ForcedMean`][pyrox_ssm.ForcedMean] sends a known input, such as the wind, through the drift of the kernel itself, so that the mean remembers the input for as long as the residuals remember themselves. The only new parameter is the gain:
+
+```python
+kernel = MaternSDE(variance, memory, order=0)
+mean = pss.ForcedMean(kernel, wind_times, gain * wind)
+pss.markov_gp_factor("y", pss.MarkovGPPrior(kernel, times, mean_fn=mean), y, noise_var)
+```
+
+It is the `mean_fn` of a prior over one record; its docstring shows the wrapper for several outputs or sites.
+
 ::: pyrox_ssm.SDEKernel
 ::: pyrox_ssm.SDEParams
 ::: pyrox_ssm.MaternSDE
@@ -73,6 +101,8 @@ starts from the block-diagonal of its components' initial covariances.
 ::: pyrox_ssm.CosineSDE
 ::: pyrox_ssm.PeriodicSDE
 ::: pyrox_ssm.IntegratedWienerSDE
+::: pyrox_ssm.ChangePointSDE
+::: pyrox_ssm.ForcedMean
 ::: pyrox_ssm.SumSDE
 ::: pyrox_ssm.ProductSDE
 ::: pyrox_ssm.QuasiPeriodicSDE

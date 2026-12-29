@@ -16,12 +16,11 @@ from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 
 from pyrox_ssm._lgssm import LinearGaussianSSMPrior
 from pyrox_ssm._markov import (
-    _build_dt_full,
     _increasing_times,
-    _is_stationary,
     _kernel_initial_covariance,
     _merge_rows,
     _merge_times,
+    _reaches_back,
 )
 
 
@@ -122,7 +121,7 @@ class WeightedMarkovGPPrior(eqx.Module):
 
     def _rows(self) -> Float[Array, "J D"]:
         """The matrix that reads every GP off the joint state, $g = G x$."""
-        return block_diag(*(kernel.sde_params().H for kernel in self.sde_kernels))
+        return block_diag(*(kernel.measurement_row() for kernel in self.sde_kernels))
 
     def as_lgssm(
         self, noise_var: Float[Array, ""] | Float[Array, " M"]
@@ -163,12 +162,13 @@ class WeightedMarkovGPPrior(eqx.Module):
                 f"noise_var must be a scalar or have shape ({self.n_outputs},), "
                 f"one variance per output, got {tuple(noise_var.shape)!r}"
             )
-        dt = _build_dt_full(self.times)
         transitions, noises = zip(
-            *(kernel.discretise_sequence(dt) for kernel in self.sde_kernels),
+            *(kernel.discretise_times(self.times) for kernel in self.sde_kernels),
             strict=True,
         )
-        init_cov = block_diag(*map(_kernel_initial_covariance, self.sde_kernels))
+        init_cov = block_diag(
+            *(_kernel_initial_covariance(k, self.times[0]) for k in self.sde_kernels)
+        )
         return LinearGaussianSSMPrior(
             transition=jax.vmap(block_diag)(*transitions),
             # H_k = C_k G
@@ -453,7 +453,7 @@ class ConditionedWeightedMarkovGP(eqx.Module):
         merged_times, order, rows = _merge_times(
             prior.times,
             t_star,
-            stationary=all(map(_is_stationary, prior.sde_kernels)),
+            stationary=all(map(_reaches_back, prior.sde_kernels)),
         )
 
         # The mean goes off the data here, since mean_fn may only know the
