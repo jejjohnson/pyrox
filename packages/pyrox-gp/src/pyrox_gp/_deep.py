@@ -121,7 +121,7 @@ class _InducingPaths(eqx.Module):
             return _add_linear(einx.id("p n -> n p", values), h_s, self.linear)
 
         # one path at a time: together they need S · P · N · F numbers
-        return jax.lax.map(one, (own, h))
+        return jax.lax.map(jax.checkpoint(one), (own, h))
 
 
 class _FeaturePaths(eqx.Module):
@@ -138,7 +138,7 @@ class _FeaturePaths(eqx.Module):
             values = einx.dot("n m, p m -> n p", self.layer.features(h_s), weights)
             return _add_linear(values, h_s, self.layer.linear)
 
-        return jax.lax.map(one, (self.weights, h))
+        return jax.lax.map(jax.checkpoint(one), (self.weights, h))
 
 
 class InducingLayer(eqx.Module):

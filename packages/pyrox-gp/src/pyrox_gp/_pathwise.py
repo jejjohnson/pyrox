@@ -94,6 +94,12 @@ def _draw_prior(
 ) -> _PriorDraw:
     """Prior paths of ``kernel``: random cosines, or ``features`` fitted to it."""
     if features is not None:
+        if features.is_fitted:
+            raise ValueError(
+                "features= takes a map that is not fitted: the sampler fits it to "
+                "the model's kernel, and landmarks or draws of an earlier fit "
+                "would be lost."
+            )
         fitted = features.fit(kernel, X)
         width = jax.eval_shape(fitted, X).shape[1]
         weights = jax.random.normal(key, (n_paths, width), dtype=X.dtype)
@@ -225,7 +231,7 @@ class PathwiseSampler(eqx.Module):
     (`kernellib.PeriodicFeatures`), a globe
     (`kernellib.SphericalHarmonicFeatures`), a product
     (`kernellib.KroneckerFeatures`). The sampler fits it to the model's own
-    kernel, and ``n_features`` then has no effect. Three things to know:
+    kernel, so pass a map that is not fitted, and ``n_features`` then has no effect. Three things to know:
 
     * All paths share the map and have their own weights, so the error of a
       random map does not average out over the paths.
@@ -275,6 +281,11 @@ class PathwiseSampler(eqx.Module):
         frozen = self.conditioned_gp.frozen_kernel
         if frozen is not None:
             kernel = _cast_kernel(frozen, X.dtype)
+        elif self.features is not None:
+            raise NotImplementedError(
+                f"{type(kernel).__name__} has no plain kernellib counterpart that "
+                "a feature map could be fitted to."
+            )
         prior_draw = _draw_prior(
             kernel,
             rff_key,
@@ -451,7 +462,7 @@ class DecoupledPathwiseSampler(eqx.Module):
     (`kernellib.PeriodicFeatures`), a globe
     (`kernellib.SphericalHarmonicFeatures`), a product
     (`kernellib.KroneckerFeatures`). The sampler fits it to the model's own
-    kernel, and ``n_features`` then has no effect. Three things to know:
+    kernel, so pass a map that is not fitted, and ``n_features`` then has no effect. Three things to know:
 
     * All paths share the map and have their own weights, so the error of a
       random map does not average out over the paths.

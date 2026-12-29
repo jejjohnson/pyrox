@@ -473,3 +473,18 @@ def test_feature_map_paths_are_functions_and_keep_float32():
     assert jnp.allclose(paths(X), paths(X + 1.0), atol=1e-4)
     halves = jnp.concatenate([paths(X[:3]), paths(X[3:])], axis=1)
     assert jnp.allclose(halves, paths(X), atol=1e-5)
+
+
+def test_feature_map_needs_a_plain_kernel_and_a_fresh_map():
+    class Custom(RBF):
+        _frozen_cls = None
+
+    X, y = _toy_dataset()
+    posterior = GPPrior(kernel=Custom(), X=X).condition(y, jnp.array(0.05))
+    landmarks = kl.NystromFeatures(4, jax.random.key(0))
+    with pytest.raises(NotImplementedError, match="no plain kernellib counterpart"):
+        PathwiseSampler(posterior, features=landmarks).sample_paths(jax.random.key(1))
+    plain = GPPrior(kernel=RBF(), X=X).condition(y, jnp.array(0.05))
+    fitted = landmarks.fit(kl.RBF(), X)
+    with pytest.raises(ValueError, match="not fitted"):
+        PathwiseSampler(plain, features=fitted).sample_paths(jax.random.key(1))
