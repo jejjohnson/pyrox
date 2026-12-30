@@ -435,6 +435,8 @@ project:
               children:
                 - file: xtreme/xev_warming.md
                   title: "7.1 Global warming"
+                - file: xtreme/xev_nao_rain.md
+                  title: "7.2 The NAO and winter rain"
             - title: "8 · Priors on the trend"
               children:
                 - file: xtreme/notebooks/evt_nonstat_parametric.ipynb
