@@ -43,8 +43,11 @@ def _complement_log_prob(
 
     $-\tfrac{1}{2} N (P - Q) \log 2 \pi \sigma^2
     - \tfrac{1}{2 \sigma^2} \lVert R - T W^\top \rVert_F^2$, with ``count`` = $N$.
+    A square $W$ explains everything, so nothing is left and the noise may be zero.
     """
     num_outputs, num_latents = mixing.shape
+    if num_outputs == num_latents:
+        return jnp.zeros((), dtype=residual.dtype)
     # R − T Wᵀ
     rest = residual - einx.dot("n q, p q -> n p", projected, mixing)
     return (

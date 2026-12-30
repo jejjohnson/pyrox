@@ -123,6 +123,15 @@ def test_refuses_what_breaks_the_rotation():
         OrthogonalMixingGPPrior((_latent("dense", 0),), W)
 
 
+def test_a_square_mixing_allows_zero_noise():
+    X = jnp.linspace(0.0, 1.0, 5)[:, None]
+    latent = GPPrior(kl.RBF(lengthscale=0.3), X, jitter=1e-3)
+    y = jnp.sin(4.0 * X[:, 0])
+    prior = OrthogonalMixingGPPrior((latent,), jnp.eye(1))
+    value = prior.log_marginal(y[:, None], jnp.asarray(0.0))
+    assert jnp.allclose(value, latent.log_marginal(y, jnp.asarray(0.0)), rtol=1e-12)
+
+
 def test_a_latent_without_draws_is_named():
     prior = OrthogonalMixingGPPrior(tuple(_latent("grid", q) for q in range(Q)), W)
     with pytest.raises(TypeError, match="ConditionedKroneckerGP has no sample"):
