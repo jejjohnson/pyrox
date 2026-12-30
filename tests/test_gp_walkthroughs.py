@@ -106,6 +106,7 @@ EXTREMES = (
     "weibull",
     "return_levels",
     "gpd",
+    "likelihood",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN

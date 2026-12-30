@@ -420,7 +420,7 @@ The second half is hotter. If we let the location drift along a line, it rises b
 
 If you remember one thing: **a return level without a range is half an answer, and without a date it's not even that.**
 
-You've now seen every piece once. The rest of the series opens them one by one: the maxima in [chapter 2](#xev-ch2), the law in [chapter 4](#xev-ch4), and the fit in [chapter 6](#xev-ch6). The textbook for all of it is @coles2001.
+You've now seen every piece once. The rest of the series opens them one by one: the maxima in [chapter 2](#xev-ch2), the law in [chapter 4](#xev-ch4), and the fit in [chapter 6](#xev-likelihood). The textbook for all of it is @coles2001.
 
 (xev-hottest-day-words)=
 ## Words and symbols
