@@ -1,4 +1,4 @@
-"""The two conditioned results renamed by pyrox#516 keep their old names as aliases."""
+"""Renamed or merged names keep their old names as aliases (pyrox#516, pyrox#856)."""
 
 from __future__ import annotations
 
@@ -13,11 +13,13 @@ import pytest
 RENAMED = {
     "NonGaussConditionedGP": "ConditionedNonGaussGP",
     "MultiOutputConditionedGP": "ConditionedMultiOutputGP",
+    "mo_gp_factor": "gp_factor",
+    "oilmm_factor": "gp_factor",
 }
 
 
 @pytest.mark.parametrize(("old", "new"), RENAMED.items())
-def test_an_old_name_warns_and_is_the_new_class(old, new):
+def test_an_old_name_warns_and_is_the_new_object(old, new):
     with pytest.warns(DeprecationWarning, match=rf"use pyrox_gp\.{new}"):
         alias = getattr(pyrox_gp, old)
     assert alias is getattr(pyrox_gp, new)

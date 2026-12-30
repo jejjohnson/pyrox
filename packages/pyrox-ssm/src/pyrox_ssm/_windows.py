@@ -20,7 +20,6 @@ import gaussx_infer
 import jax
 import jax.numpy as jnp
 import numpy as np
-import numpyro
 from gaussx_infer import SDEKernel
 from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 
@@ -717,48 +716,3 @@ class ConditionedWindowedMarkovGP(eqx.Module):
         mean = integral[group, rows] / width
         var = variance[group, rows] / width**2
         return mean + self.prior.window_mean(a, b), var
-
-
-def windowed_markov_gp_factor(
-    name: str,
-    prior: WindowedMarkovGPPrior,
-    y: Float[Array, " N"],
-    noise_var: Float[Array, ...] | float,
-    *,
-    mask: Bool[Array, " N"] | None = None,
-) -> None:
-    r"""Register the log marginal of averaged observations with NumPyro.
-
-    Adds ``numpyro.factor(name, prior.log_marginal(y, noise_var, mask=mask))``,
-    the exact $\log p(y \mid \theta)$ with the latent process integrated out.
-    Registers the one site ``name``.
-
-    Args:
-        name: The factor site name.
-        prior: The `WindowedMarkovGPPrior`.
-        y: Observations ``(N,)``; masked entries may be ``NaN``.
-        noise_var: Noise variance: a scalar, one per sensor or one per window.
-        mask: Optional ``(N,)`` mask, ``True`` where observed.
-
-    Examples:
-        >>> import jax.numpy as jnp
-        >>> import numpyro
-        >>> import numpyro.distributions as dist
-        >>> import pyrox_ssm as pss
-        >>> starts = jnp.array([0.0, 1.0, 2.0, 0.0])
-        >>> ends = jnp.array([1.0, 2.0, 3.0, 3.0])
-        >>> sensor = jnp.array([0, 0, 0, 1])
-        >>> def model(y):
-        ...     ell = numpyro.sample("lengthscale", dist.LogNormal(1.5, 0.5))
-        ...     var = numpyro.sample("variance", dist.HalfNormal(1.0))
-        ...     noise = numpyro.sample("noise", dist.HalfNormal(0.1).expand([2]))
-        ...     sde = pss.MaternSDE(var, ell, order=1)
-        ...     prior = pss.WindowedMarkovGPPrior(sde, starts, ends, sensor)
-        ...     pss.windowed_markov_gp_factor("y", prior, y, noise)
-        >>> trace = numpyro.handlers.trace(numpyro.handlers.seed(model, 0)).get_trace(
-        ...     jnp.array([0.1, 0.4, 0.3, 0.2])
-        ... )
-        >>> sorted(trace)
-        ['lengthscale', 'noise', 'variance', 'y']
-    """
-    numpyro.factor(name, prior.log_marginal(y, noise_var, mask=mask))

@@ -5,14 +5,16 @@ the package whose inference recurses in time. ``pyrox_ssm`` never imports
 ``pyrox_gp``, ``pyrox_lgm`` or ``pyrox_nn``.
 
 * Linear-Gaussian state-space models: `LinearGaussianSSMPrior`,
-  `ConditionedLinearGaussianSSM`, `lgssm_factor`; the general model given
+  `ConditionedLinearGaussianSSM`; the general model given
   by its transition, observation and noise matrices.
+* `markov_gp_factor` adds the exact evidence of any prior here that has a
+  ``log_marginal`` to a NumPyro model.
 * Markov GPs: `MarkovGPPrior`, `ConditionedMarkovGP`, `markov_gp_factor`,
   `markov_gp_sample`; the Kalman filter and RTS smoother over an SDE kernel.
   `markov_gp_from_innovations` and `markov_gp_innovations_sample` build the
   latent path from whitened innovations in linear time.
 * Averages over time windows: `WindowedMarkovGPPrior`,
-  `ConditionedWindowedMarkovGP`, `windowed_markov_gp_factor`; a Markov GP
+  `ConditionedWindowedMarkovGP`; a Markov GP
   observed through daily means, composites and other window averages.
 * Sparse Markov GPs: `SparseMarkovGPPrior`, `ConditionedSparseMarkovGP`,
   `sparse_markov_elbo`, `sparse_markov_factor`, on the values at a few times;
@@ -30,16 +32,15 @@ the package whose inference recurses in time. ``pyrox_ssm`` never imports
   the observation mask every Markov entry point takes;
   `MarkovGPSitesPrior` holds the padded sites as one prior, with `condition`
   returning `ConditionedMarkovGPSites`, whose `predict` gives every site at
-  any times; `markov_gp_sites_factor` scores the padded sites as one factor,
+  any times,
   and `noncentred_log_normal` draws per-site hyperparameters non-centred.
 * Shared plus per-site GPs: `SharedPlusSiteMarkovGPPrior` builds a shared
   GP and one GP per site as one linear-Gaussian SSM on the merged time grid.
-  `ConditionedSharedPlusSiteMarkovGP` is its conditioned form and
-  `shared_plus_site_factor` its NumPyro factor.
+  `ConditionedSharedPlusSiteMarkovGP` is its conditioned form.
 * Known mixtures: `WeightedMarkovGPPrior` reads each output as a known,
   possibly time-varying, mix of independent Markov GPs (a tide whose strength
   drifts, several sensors of one signal). `ConditionedWeightedMarkovGP` is its
-  conditioned form and `weighted_markov_gp_factor` its NumPyro factor.
+  conditioned form.
 * Noise that changes: `NoisyMarkovGPPrior` gives the log noise variance its own
   Markov GP. `ConditionedNoisyMarkovGP` is the fitted pair and
   `noisy_markov_gp_factor` adds the bound to a NumPyro model.
@@ -61,7 +62,7 @@ results and ``<Model>Prior`` for priors: ``SparseConditionedMarkovGP`` is now
 `ConditionedSparseMarkovGP`, ``NonGaussConditionedMarkovGP`` is
 `ConditionedNonGaussMarkovGP` and ``SharedPlusSiteMarkovGP`` is
 `SharedPlusSiteMarkovGPPrior`. The old names still import, with a
-`DeprecationWarning`, and are the same class objects.
+`DeprecationWarning`, and are the same objects.
 """
 
 import warnings
@@ -87,7 +88,6 @@ from pyrox_ssm._forcing import ForcedMean
 from pyrox_ssm._hierarchical import (
     ConditionedSharedPlusSiteMarkovGP,
     SharedPlusSiteMarkovGPPrior,
-    shared_plus_site_factor,
 )
 from pyrox_ssm._inducing_states import (
     ConditionedInducingStates,
@@ -106,7 +106,6 @@ from pyrox_ssm._inference_nongauss_markov import (
 from pyrox_ssm._lgssm import (
     ConditionedLinearGaussianSSM,
     LinearGaussianSSMPrior,
-    lgssm_factor,
 )
 from pyrox_ssm._markov import (
     ConditionedMarkovGP,
@@ -148,19 +147,21 @@ from pyrox_ssm._sparse_markov import (
 from pyrox_ssm._weighted import (
     ConditionedWeightedMarkovGP,
     WeightedMarkovGPPrior,
-    weighted_markov_gp_factor,
 )
 from pyrox_ssm._windows import (
     ConditionedWindowedMarkovGP,
     WindowedMarkovGPPrior,
-    windowed_markov_gp_factor,
 )
 
 
 __version__ = "0.2.6"  # x-release-please-version
 
-# Old names, kept as deprecated aliases of the same class objects.
+# Old names, kept as deprecated aliases of the same objects.
 _RENAMED = {
+    "lgssm_factor": "markov_gp_factor",
+    "shared_plus_site_factor": "markov_gp_factor",
+    "weighted_markov_gp_factor": "markov_gp_factor",
+    "windowed_markov_gp_factor": "markov_gp_factor",
     "SparseConditionedMarkovGP": "ConditionedSparseMarkovGP",
     "NonGaussConditionedMarkovGP": "ConditionedNonGaussMarkovGP",
     "SharedPlusSiteMarkovGP": "SharedPlusSiteMarkovGPPrior",
@@ -224,7 +225,6 @@ __all__ = [
     "WindowedMarkovGPPrior",
     "__version__",
     "inducing_states_factor",
-    "lgssm_factor",
     "markov_gp_factor",
     "markov_gp_from_innovations",
     "markov_gp_innovations_sample",
@@ -236,11 +236,8 @@ __all__ = [
     "noncentred_log_normal",
     "nonlinear_ssm_factor",
     "pad_sites",
-    "shared_plus_site_factor",
     "space_time_markov_gp_factor",
     "sparse_markov_elbo",
     "sparse_markov_factor",
-    "weighted_markov_gp_factor",
-    "windowed_markov_gp_factor",
 ]
 """pyrox_ssm recurses in time and must not depend on its sibling packages."""

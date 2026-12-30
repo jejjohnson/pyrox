@@ -1,4 +1,4 @@
-"""Tests for `OILMMGPPrior.log_marginal` and `oilmm_factor` (pyrox#519).
+"""Tests for `OILMMGPPrior.log_marginal` and `gp_factor` (pyrox#519).
 
 The projected log marginal must equal the dense `MultiOutputGPPrior` log
 marginal of the same `OILMMKernel` (Bruinsma et al., 2020): both are exact
@@ -18,7 +18,7 @@ from pyrox_gp import (
     MultiOutputGPPrior,
     OILMMGPPrior,
     OILMMKernel,
-    oilmm_factor,
+    gp_factor,
 )
 
 
@@ -64,7 +64,7 @@ def test_log_marginal_matches_dense_model(shape, use_mean):
 def test_log_marginal_rejects_per_output_noise():
     X, Y = _data()
     prior = OILMMGPPrior(kernel=_oilmm(), X=X)
-    with pytest.raises(ValueError, match="mo_gp_factor"):
+    with pytest.raises(ValueError, match="gp_factor"):
         prior.log_marginal(Y, jnp.full(3, 0.1))
 
 
@@ -91,7 +91,7 @@ def test_oilmm_factor_registers_log_marginal():
     noise = jnp.asarray(0.1)
 
     def model():
-        oilmm_factor("y", prior, Y, noise)
+        gp_factor("y", prior, Y, noise)
 
     tr = handlers.trace(handlers.seed(model, 0)).get_trace()
     assert tr["y"]["type"] == "sample"
@@ -111,7 +111,7 @@ def test_oilmm_factor_draws_each_priored_kernel_site_once():
     )
 
     def model():
-        oilmm_factor("y", prior, _data()[1], jnp.asarray(0.1))
+        gp_factor("y", prior, _data()[1], jnp.asarray(0.1))
 
     tr = handlers.trace(handlers.seed(model, 0)).get_trace()
     assert sorted(tr) == ["RBF.lengthscale", "RBF.variance", "y"]

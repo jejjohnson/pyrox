@@ -27,7 +27,7 @@ import pytest
 from numpyro import handlers
 from numpyro.infer import SVI, Trace_ELBO
 from numpyro.infer.autoguide import AutoDelta
-from pyrox_ssm import LinearGaussianSSMPrior, lgssm_factor, nonlinear_ssm_factor
+from pyrox_ssm import LinearGaussianSSMPrior, markov_gp_factor, nonlinear_ssm_factor
 
 
 jax.config.update("jax_enable_x64", True)
@@ -177,7 +177,7 @@ def test_linear_case_equals_kalman_log_marginal(integrator) -> None:
     assert jnp.allclose(state.log_likelihood, prior.log_marginal(y), rtol=1e-10)
 
     def lgssm_model():
-        lgssm_factor("y", prior, y)
+        markov_gp_factor("y", prior, y)
 
     lgssm_trace = handlers.trace(handlers.seed(lgssm_model, 0)).get_trace()
     factor = lgssm_trace["y"]["fn"].log_factor

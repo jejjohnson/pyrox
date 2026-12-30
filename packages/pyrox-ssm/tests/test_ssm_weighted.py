@@ -16,7 +16,7 @@ from pyrox_ssm import (
     MarkovGPPrior,
     MaternSDE,
     WeightedMarkovGPPrior,
-    weighted_markov_gp_factor,
+    markov_gp_factor,
 )
 from ssm_reference import assert_moments
 
@@ -141,7 +141,7 @@ def test_gradient_with_nan_placeholders_is_finite():
 
 def test_factor_adds_the_log_marginal():
     prior = WeightedMarkovGPPrior(KERNELS, TIMES, _weights(TIMES))
-    model = lambda: weighted_markov_gp_factor("y", prior, Y, NOISE, mask=MASK)
+    model = lambda: markov_gp_factor("y", prior, Y, NOISE, mask=MASK)
     density, _ = numpyro.infer.util.log_density(model, (), {}, {})
     assert jnp.allclose(density, prior.log_marginal(Y, NOISE, mask=MASK))
 

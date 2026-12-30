@@ -36,7 +36,7 @@ from pyrox_ssm import (
     LinearGaussianSSMPrior,
     MarkovGPPrior,
     MaternSDE,
-    lgssm_factor,
+    markov_gp_factor,
 )
 
 
@@ -299,7 +299,7 @@ def test_nan_at_masked_entries_keeps_value_and_gradient_finite() -> None:
 def _local_level_model(y, mask=None):
     q = numpyro.sample("q", dist.LogNormal(-2.0, 1.0))
     r = numpyro.sample("r", dist.LogNormal(-1.0, 1.0))
-    lgssm_factor("y", _local_level(q, r, T=y.shape[0]), y, mask=mask)
+    markov_gp_factor("y", _local_level(q, r, T=y.shape[0]), y, mask=mask)
 
 
 def test_lgssm_factor_registers_the_log_marginal() -> None:

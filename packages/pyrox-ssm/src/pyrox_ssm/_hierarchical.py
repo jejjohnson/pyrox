@@ -16,7 +16,7 @@ observes the sum of the $g$ block and its own block.
 `SharedPlusSiteMarkovGPPrior` builds that model as a
 `pyrox_ssm.LinearGaussianSSMPrior` with a ``(T, S)`` observation mask, so
 the marginal likelihood and the posterior split into $g$ and $h_s$ are
-exact Kalman filtering and RTS smoothing. `shared_plus_site_factor` adds
+exact Kalman filtering and RTS smoothing. `markov_gp_factor` adds
 the marginal likelihood to a NumPyro model.
 """
 
@@ -27,7 +27,6 @@ from collections.abc import Callable, Sequence
 import equinox as eqx
 import jax
 import jax.numpy as jnp
-import numpyro
 from gaussx_infer import SDEKernel
 from jaxtyping import Array, ArrayLike, Bool, Float, PRNGKeyArray
 
@@ -138,7 +137,7 @@ class SharedPlusSiteMarkovGPPrior(eqx.Module):
     ``mask`` of one `from_sites` call made before sampling.
 
     The model registers no NumPyro sites; wrap `log_marginal` in
-    ``numpyro.factor`` (or pass `as_lgssm` to `pyrox_ssm.lgssm_factor`).
+    ``numpyro.factor`` (or pass `as_lgssm` to `pyrox_ssm.markov_gp_factor`).
     Shapes are checked at construction, and concrete ``times`` must be
     strictly increasing (a traced ``times`` is trusted, as in
     `pyrox_ssm.MarkovGPPrior`).
@@ -679,55 +678,3 @@ class ConditionedSharedPlusSiteMarkovGP(eqx.Module):
         """
         paths = self._weighted().sample(key, n_paths, t_star)
         return paths[..., 0], paths[..., 1:]
-
-
-def shared_plus_site_factor(
-    name: str,
-    prior: SharedPlusSiteMarkovGPPrior,
-    y: Float[Array, "T S"],
-    noise_var: Float[Array, ""] | Float[Array, " S"],
-) -> None:
-    r"""Register the log marginal of a shared GP plus one GP per site.
-
-    Adds ``numpyro.factor(name, prior.log_marginal(y, noise_var))``, the
-    shared path and every site path marginalised out by one Kalman filter
-    over the merged grid,
-
-    $$
-    \log p(y_{\mathrm{obs}} \mid \theta) = \sum_{k=1}^{T}
-      \log \mathcal{N}\!\left(y_{k, o_k};\, H_{o_k} m_k^-,\,
-      H_{o_k} P_k^- H_{o_k}^\top + R_{o_k o_k}\right),
-    $$
-
-    with $o_k$ the sites observed at $t_k$. The mask is the prior's own
-    (from `SharedPlusSiteMarkovGPPrior.from_sites`), so the factor takes
-    none, as `SharedPlusSiteMarkovGPPrior.log_marginal` takes none.
-
-    Registers the one site ``name``.
-
-    Args:
-        name: The factor site name.
-        prior: The `SharedPlusSiteMarkovGPPrior` on the merged grid.
-        y: Observations, shaped ``(T, S)``; unobserved entries may be
-            ``NaN`` and reach neither the value nor a gradient.
-        noise_var: Observation noise variance, scalar or ``(S,)``.
-
-    Examples:
-        >>> import jax.numpy as jnp
-        >>> import numpyro
-        >>> import numpyro.distributions as dist
-        >>> import pyrox_ssm as pss
-        >>> times = jnp.arange(3.0)
-        >>> mask = jnp.array([[True, False], [True, True], [False, True]])
-        >>> y = jnp.array([[0.3, jnp.nan], [0.1, -0.2], [jnp.nan, 0.4]])
-        >>> def model(y):
-        ...     ell = numpyro.sample("lengthscale", dist.LogNormal(0.0, 1.0))
-        ...     shared = pss.MaternSDE(variance=1.0, lengthscale=ell, order=0)
-        ...     site = pss.MaternSDE(variance=0.5, lengthscale=1.0, order=0)
-        ...     prior = pss.SharedPlusSiteMarkovGPPrior(shared, site, times, mask)
-        ...     pss.shared_plus_site_factor("y", prior, y, jnp.asarray(0.1))
-        >>> trace = numpyro.handlers.trace(numpyro.handlers.seed(model, 0)).get_trace(y)
-        >>> sorted(trace)
-        ['lengthscale', 'y']
-    """
-    numpyro.factor(name, prior.log_marginal(y, noise_var))

@@ -10,7 +10,6 @@ import equinox as eqx
 import gaussx_infer
 import jax
 import jax.numpy as jnp
-import numpyro
 from gaussx_infer import SDEKernel
 from jax.scipy.linalg import block_diag
 from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
@@ -551,39 +550,3 @@ class ConditionedWeightedMarkovGP(eqx.Module):
             _merge_rows(self.mask, order),
             rows,
         )
-
-
-def weighted_markov_gp_factor(
-    name: str,
-    prior: WeightedMarkovGPPrior,
-    y: Float[Array, "T M"],
-    noise_var: Float[Array, ""] | Float[Array, " M"],
-    *,
-    mask: Bool[Array, " T"] | Bool[Array, "T M"] | None = None,
-) -> None:
-    r"""Add the log marginal of a `WeightedMarkovGPPrior` to a NumPyro model.
-
-    Args:
-        name: The factor site name.
-        prior: The prior, built from the sampled hyperparameters.
-        y: Observations, ``(T, M)``. Masked entries may be ``NaN``.
-        noise_var: Observation noise variance, scalar or ``(M,)``.
-        mask: ``True`` where observed, ``(T,)`` or ``(T, M)``; ``None`` for all.
-
-    Examples:
-        >>> import jax.numpy as jnp
-        >>> import numpyro
-        >>> import numpyro.distributions as dist
-        >>> import pyrox_ssm as pss
-        >>> times, gains = jnp.arange(3.0), jnp.array([[1.0], [0.5]])
-        >>> def model(y):
-        ...     ell = numpyro.sample("lengthscale", dist.LogNormal(0.0, 1.0))
-        ...     kernel = pss.MaternSDE(variance=1.0, lengthscale=ell, order=1)
-        ...     prior = pss.WeightedMarkovGPPrior((kernel,), times, gains)
-        ...     pss.weighted_markov_gp_factor("y", prior, y, 0.1)
-        >>> seeded = numpyro.handlers.seed(model, 0)
-        >>> trace = numpyro.handlers.trace(seeded).get_trace(jnp.zeros((3, 2)))
-        >>> sorted(trace)
-        ['lengthscale', 'y']
-    """
-    numpyro.factor(name, prior.log_marginal(y, noise_var, mask=mask))

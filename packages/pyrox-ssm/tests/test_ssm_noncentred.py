@@ -15,8 +15,9 @@ import pytest
 from numpyro import handlers
 from numpyro.infer import MCMC, NUTS, Predictive
 from pyrox_ssm import (
+    MarkovGPSitesPrior,
     MaternSDE,
-    markov_gp_sites_factor,
+    markov_gp_factor,
     noncentred_log_normal,
     pad_sites,
 )
@@ -71,7 +72,8 @@ def test_pooled_sites_model_runs_under_nuts_smoke() -> None:
         with numpyro.plate("site", 2):
             ell = noncentred_log_normal("lengthscale", loc, scale)
         kernel = MaternSDE(1.0, ell, order=1)
-        markov_gp_sites_factor("y", kernel, t, y, jnp.asarray(0.1), mask=mask)
+        prior = MarkovGPSitesPrior(kernel, t, mask=mask)
+        markov_gp_factor("y", prior, y, jnp.asarray(0.1))
 
     mcmc = MCMC(NUTS(model), num_warmup=5, num_samples=5, progress_bar=False)
     mcmc.run(jr.key(1))

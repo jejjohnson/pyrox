@@ -33,10 +33,10 @@ import pytest
 from numpyro.infer import SVI, Trace_ELBO
 from numpyro.infer.autoguide import AutoNormal
 from pyrox_gauss import LGSSM, MaskedLGSSM
+from pyrox_ssm import markov_gp_factor
 from pyrox_ssm.flows import (
     ConditionedNormalizingKalman,
     NormalizingKalmanPrior,
-    normalizing_kalman_factor,
 )
 
 
@@ -235,7 +235,13 @@ def _model(y):
         jnp.eye(n_channels),
         n_steps=n_steps,
     )
-    normalizing_kalman_factor("nkf", NormalizingKalmanPrior(base), y)
+    markov_gp_factor("nkf", NormalizingKalmanPrior(base), y)
+
+
+def test_the_old_factor_name_warns_and_is_the_shared_one():
+    with pytest.warns(DeprecationWarning, match="use pyrox_ssm.markov_gp_factor"):
+        from pyrox_ssm.flows import normalizing_kalman_factor
+    assert normalizing_kalman_factor is markov_gp_factor
 
 
 def test_numpyro_trace_sites_and_svi_loss_decreases():

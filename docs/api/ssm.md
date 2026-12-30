@@ -112,7 +112,7 @@ It is the `mean_fn` of a prior over one record; its docstring shows the wrapper 
 
 `LinearGaussianSSMPrior` is the general Gaussian state-space model, given directly by its transitions `A_k`, observation matrices `H_k`, process and observation noise covariances `Q_k` and `R_k`, an initial state `N(m_0, P_0)` and an optional known observation offset `b_k`, so that `x_k = A_k x_{k-1} + eta_k` and `y_k = H_k x_k + b_k + eps_k` for `k = 1, …, T`. Use it when the dynamics are known as matrices rather than as a GP kernel: a local-level model, a multi-output state, a discretised physical model whose matrices carry priors. It follows the `gaussx_infer.kalman_filter` convention of predicting before every update, so `y[0]` is scored against `A_1 x_0`; set `transition[0] = I` and `process_noise[0] = 0` to observe the initial state itself.
 
-Observations are `(T, M)` (a flat `(T,)` series is accepted when `M = 1`), and every method takes a `mask=` either per step, `(T,)`, or per entry, `(T, M)`; a masked entry is marginalised out exactly and may hold `NaN`. `log_marginal`, `smooth` and `condition` give the prediction-error log marginal and the RTS-smoothed state moments, and `lgssm_factor` adds the log marginal to a NumPyro model:
+Observations are `(T, M)` (a flat `(T,)` series is accepted when `M = 1`), and every method takes a `mask=` either per step, `(T,)`, or per entry, `(T, M)`; a masked entry is marginalised out exactly and may hold `NaN`. `log_marginal`, `smooth` and `condition` give the prediction-error log marginal and the RTS-smoothed state moments, and `markov_gp_factor` adds the log marginal to a NumPyro model:
 
 ```python
 import jax.numpy as jnp
@@ -129,7 +129,7 @@ def local_level(y, mask):
         process_noise=q * jnp.ones((T, 1, 1)), obs_noise=r * jnp.eye(1),
         init_mean=jnp.zeros(1), init_cov=10.0 * jnp.eye(1),
     )
-    pss.lgssm_factor("y", prior, y, mask=mask)
+    pss.markov_gp_factor("y", prior, y, mask=mask)
 ```
 
 `MarkovGPPrior` is its kernel-built special case: [`as_lgssm(noise_var)`][pyrox_ssm.MarkovGPPrior.as_lgssm] returns the kernel's discretised transitions over the time grid (with a leading zero step, so `A_1 = I` and `Q_1 = 0`), `H`, `R_k = noise_var + obs_noise_floor`, `m_0 = 0`, `P_0 = initial_covariance()` and the offset `b_k = mean_fn(t_k)`. `MarkovGPPrior`'s filtering and smoothing run through this model, so the two agree bit for bit.
@@ -140,7 +140,6 @@ After `condition(y, mask=mask)`, [`predict()`][pyrox_ssm.ConditionedLinearGaussi
 
 ::: pyrox_ssm.LinearGaussianSSMPrior
 ::: pyrox_ssm.ConditionedLinearGaussianSSM
-::: pyrox_ssm.lgssm_factor
 
 ## Nonlinear state-space models
 
@@ -276,7 +275,7 @@ def model(y):
     noise = numpyro.sample("noise", dist.HalfNormal(0.1).expand([2]))
     sde = pss.MaternSDE(variance=1.0, lengthscale=ell, order=1)
     prior = pss.WindowedMarkovGPPrior(sde, starts, ends, sensor)
-    pss.windowed_markov_gp_factor("y", prior, y, noise)
+    pss.markov_gp_factor("y", prior, y, noise)
 
 prior = pss.WindowedMarkovGPPrior(pss.MaternSDE(1.0, 4.0, order=1), starts, ends, sensor)
 cond = prior.condition(y, jnp.array([0.05, 0.01]))
@@ -288,7 +287,6 @@ The windows of one sensor may touch but not overlap; give overlapping windows of
 
 ::: pyrox_ssm.WindowedMarkovGPPrior
 ::: pyrox_ssm.ConditionedWindowedMarkovGP
-::: pyrox_ssm.windowed_markov_gp_factor
 
 ### Latent paths from whitened innovations
 
@@ -335,7 +333,7 @@ def pooled_model(t, y, mask):
     numpyro.factor("y", jax.vmap(site_log_marginal)(ell, t, y, mask).sum())
 ```
 
-`markov_gp_sites_factor` writes that factor in one call. It takes one kernel whose array leaves carry the leading site axis (a scalar leaf is shared by every site), the `(S, N)` arrays from `pad_sites`, and a shared or per-site noise variance:
+`MarkovGPSitesPrior` holds all the sites, so `markov_gp_factor` writes that factor in one call. The prior takes one kernel whose array leaves carry the leading site axis (a scalar leaf is shared by every site), the `(S, N)` times and mask from `pad_sites`, and the factor a shared or per-site noise variance:
 
 ```python
 def pooled_model(t, y, mask):
@@ -343,10 +341,11 @@ def pooled_model(t, y, mask):
     with numpyro.plate("site", t.shape[0]):
         ell = numpyro.sample("lengthscale", dist.LogNormal(mu, 0.5))  # (S,)
     kernel = pss.MaternSDE(variance=1.0, lengthscale=ell, order=1)
-    pss.markov_gp_sites_factor("y", kernel, t, y, jnp.asarray(0.01), mask=mask)
+    prior = pss.MarkovGPSitesPrior(kernel, t, mask=mask)
+    pss.markov_gp_factor("y", prior, y, jnp.asarray(0.01))
 ```
 
-The factor registers `MarkovGPSitesPrior(kernel, t, mask=mask).log_marginal(y, noise_var)`. After a fit, build that prior with the fitted kernel to predict every site at once: `condition(y, noise_var)` runs each site's filter and smoother, and the `ConditionedMarkovGPSites` it returns gives `predict(t_star)`, each site's mean and variance shaped `(S, M)`, at the same `(M,)` times for every site or at an `(S, M)` row per site. A mean function follows the kernel's rule: a plain function is shared, and an `eqx.Module` mean whose array leaves carry the leading `(S,)` axis gives each site its own mean:
+After a fit, build that prior with the fitted kernel to predict every site at once: `condition(y, noise_var)` runs each site's filter and smoother, and the `ConditionedMarkovGPSites` it returns gives `predict(t_star)`, each site's mean and variance shaped `(S, M)`, at the same `(M,)` times for every site or at an `(S, M)` row per site. A mean function follows the kernel's rule: a plain function is shared, and an `eqx.Module` mean whose array leaves carry the leading `(S,)` axis gives each site its own mean:
 
 ```python
 prior = pss.MarkovGPSitesPrior(kernel, t, mask=mask)
@@ -363,12 +362,11 @@ with numpyro.plate("site", t.shape[0]):
 ::: pyrox_ssm.pad_sites
 ::: pyrox_ssm.MarkovGPSitesPrior
 ::: pyrox_ssm.ConditionedMarkovGPSites
-::: pyrox_ssm.markov_gp_sites_factor
 ::: pyrox_ssm.noncentred_log_normal
 
 ### A shared GP plus one GP per site
 
-When the sites share a regional signal, `y_s(t) = g(t) + h_s(t) + eps_s(t)` with one shared GP `g` and an independent GP `h_s` per site is one linear-Gaussian SSM on the merged grid of all site times: `SharedPlusSiteMarkovGPPrior.from_sites` merges the ragged series (`NaN` and a `(T, S)` mask where a site was not observed), `as_lgssm` builds the block-diagonal transitions and the observation rows `H[s] = (H_g, 0, …, H_h at block s, …, 0)`, `log_marginal` is the exact log marginal of the observed pairs, which `shared_plus_site_factor` adds to a NumPyro model, and `decompose` splits the smoothed means into `E[g | y]` and `E[h_s | y]`. The site kernel's hyperparameters are pooled (scalar leaves) or per site (leaves with a leading axis of length `S`), and each pass costs `O(T D^3)` with `D = d_g + S d_h`, so it suits a few dozen sites:
+When the sites share a regional signal, `y_s(t) = g(t) + h_s(t) + eps_s(t)` with one shared GP `g` and an independent GP `h_s` per site is one linear-Gaussian SSM on the merged grid of all site times: `SharedPlusSiteMarkovGPPrior.from_sites` merges the ragged series (`NaN` and a `(T, S)` mask where a site was not observed), `as_lgssm` builds the block-diagonal transitions and the observation rows `H[s] = (H_g, 0, …, H_h at block s, …, 0)`, `log_marginal` is the exact log marginal of the observed pairs, which `markov_gp_factor` adds to a NumPyro model, and `decompose` splits the smoothed means into `E[g | y]` and `E[h_s | y]`. The site kernel's hyperparameters are pooled (scalar leaves) or per site (leaves with a leading axis of length `S`), and each pass costs `O(T D^3)` with `D = d_g + S d_h`, so it suits a few dozen sites:
 
 ```python
 import jax.numpy as jnp
@@ -382,7 +380,7 @@ model, y_grid = pss.SharedPlusSiteMarkovGPPrior.from_sites(shared, site, times_p
 
 def regional_model(y_grid):
     noise_var = numpyro.sample("noise_var", dist.LogNormal(-3.0, 1.0))
-    pss.shared_plus_site_factor("y", model, y_grid, noise_var)
+    pss.markov_gp_factor("y", model, y_grid, noise_var)
 
 g_mean, h_mean = model.decompose(y_grid, jnp.asarray(0.05))         # (T,), (T, S)
 ```
@@ -400,7 +398,6 @@ g_mean, h_mean, g_var, h_var = cond.predict(t_star)                   # (M,), (M
 
 ::: pyrox_ssm.SharedPlusSiteMarkovGPPrior
 ::: pyrox_ssm.ConditionedSharedPlusSiteMarkovGP
-::: pyrox_ssm.shared_plus_site_factor
 
 ### Known mixes of independent GPs
 
@@ -420,7 +417,6 @@ amplitude, _ = cond.predict_latents(t_star)                               # (S, 
 
 ::: pyrox_ssm.WeightedMarkovGPPrior
 ::: pyrox_ssm.ConditionedWeightedMarkovGP
-::: pyrox_ssm.weighted_markov_gp_factor
 
 ### Noise that changes with time
 
@@ -479,7 +475,7 @@ The features leave out part of the variance between the places. `predict` adds i
 `NormalizingKalmanPrior` wraps a `pyrox_gauss.LGSSM` (or `pyrox_gauss.MaskedLGSSM`)
 base and an optional per-timestep observation warp into the same
 model surface: exact collapsed marginal via `log_marginal`, NumPyro
-registration via `normalizing_kalman_factor`, and observation-space
+registration via `markov_gp_factor`, and observation-space
 predictive moments via `predict` (RTS smoothing followed by a
 Gauss-Hermite pushforward through the warp — the mean is `E[G(z)]`,
 not `G(E[z])`).
@@ -496,7 +492,8 @@ import jax.numpy as jnp
 import numpyro
 from numpyro import distributions as dist
 from pyrox_gauss import LGSSM
-from pyrox_ssm.flows import NormalizingKalmanPrior, normalizing_kalman_factor
+from pyrox_ssm import markov_gp_factor
+from pyrox_ssm.flows import NormalizingKalmanPrior
 
 def nkf_model(y, warp=None, mask=None):
     T, M = y.shape
@@ -507,14 +504,13 @@ def nkf_model(y, warp=None, mask=None):
                  jnp.diag(jnp.exp(jnp.asarray(log_r))),
                  jnp.zeros(M), jnp.eye(M), n_steps=T)
     prior = NormalizingKalmanPrior(base, warp=warp)
-    normalizing_kalman_factor("nkf", prior, y, mask)
+    markov_gp_factor("nkf", prior, y, mask)
 ```
 
 After fitting, `prior.condition(y, mask)` filters once and returns the `ConditionedNormalizingKalman`, whose `predict(n_ahead=..., order=...)` gives the observation-space mean and variance on the training grid and `n_ahead` steps beyond it, pushed through the warp by Gauss-Hermite quadrature. Calling `predict` again, for a forecast after an in-sample fit, runs no second filter. `NormalizingKalmanPrior.predict(y, mask, ...)` is deprecated and returns the same numbers with a `DeprecationWarning`.
 
 ::: pyrox_ssm.flows.NormalizingKalmanPrior
 ::: pyrox_ssm.flows.ConditionedNormalizingKalman
-::: pyrox_ssm.flows.normalizing_kalman_factor
 
 ## Ensemble Kalman log likelihood
 

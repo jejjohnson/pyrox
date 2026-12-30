@@ -19,7 +19,6 @@ from pyrox_gp import (
     LMCKernel,
     MultiOutputGPPrior,
     gp_factor,
-    mo_gp_factor,
 )
 
 
@@ -75,7 +74,7 @@ def test_multi_output_log_marginal_is_the_dense_gaussian(kernel, per_output):
     expected = multivariate_normal.logpdf(Y.T.reshape(-1), jnp.zeros(N * P), K)
     assert jnp.allclose(prior.log_marginal(Y, noise), expected, rtol=1e-10)
     assert jnp.array_equal(
-        _factor_value(lambda: mo_gp_factor("y", prior, Y, noise)),
+        _factor_value(lambda: gp_factor("y", prior, Y, noise)),
         prior.log_marginal(Y, noise),
     )
 
