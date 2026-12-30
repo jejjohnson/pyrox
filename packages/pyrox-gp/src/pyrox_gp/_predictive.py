@@ -26,6 +26,7 @@ from pyrox.likelihoods import (
     GaussianLikelihood,
     Likelihood,
     _at_site,
+    _site_inputs,
     _site_parameters,
 )
 
@@ -33,7 +34,6 @@ from pyrox_gp._inference import (
     _check_scalar_latent,
     _log_expected_density,
     _per_site_expectation,
-    _site_inputs,
 )
 from pyrox_gp._likelihoods import BernoulliLikelihood, _observation_sites
 

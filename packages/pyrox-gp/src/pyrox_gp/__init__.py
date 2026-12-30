@@ -113,6 +113,7 @@ from pyrox_gp._inference import (
 )
 from pyrox_gp._inference_nongauss import (
     ConditionedNonGaussGP,
+    ConditionedSitesGP,
     ExpectationPropagation,
     GaussNewtonInference,
     LaplaceInference,
@@ -330,6 +331,7 @@ __all__ = [
     "ConditionedNonGaussGP",
     "ConditionedOILMMGP",
     "ConditionedOrthogonalMixingGP",
+    "ConditionedSitesGP",
     "ConditionedSparseGP",
     "ConditionedVIFGP",
     "ConditionedVecchiaGP",

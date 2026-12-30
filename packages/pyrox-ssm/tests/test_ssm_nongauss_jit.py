@@ -32,6 +32,7 @@ from gaussx_infer import (
 from numpyro import handlers
 from numpyro.infer import MCMC, NUTS, SVI, Trace_ELBO
 from numpyro.infer.autoguide import AutoDelta
+from pyrox_gauss._site_loop import _cavity_site_derivatives
 from pyrox_ssm import (
     ExpectationPropagationMarkov,
     GaussNewtonMarkovInference,
@@ -49,7 +50,7 @@ from pyrox_ssm._inference_nongauss_markov import (
     _prior_marginal_variance,
 )
 from pyrox_ssm._markov import _observation_mask
-from pyrox_ssm._markov_sites import _cavity_site_derivatives, as_gaussx_likelihood
+from pyrox_ssm._markov_sites import as_gaussx_likelihood
 from ssm_reference import BernoulliLikelihood
 
 

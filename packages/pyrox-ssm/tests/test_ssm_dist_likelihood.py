@@ -24,6 +24,7 @@ import pytest
 from numpyro import handlers
 from numpyro.infer import MCMC, NUTS
 from pyrox.likelihoods import DistLikelihood, GaussianLikelihood, Likelihood
+from pyrox_gauss._site_loop import _cavity_site_derivatives
 from pyrox_ssm import (
     ExpectationPropagationMarkov,
     LaplaceMarkovInference,
@@ -34,7 +35,7 @@ from pyrox_ssm import (
     markov_laplace_factor,
     sparse_markov_elbo,
 )
-from pyrox_ssm._markov_sites import _cavity_site_derivatives, as_gaussx_likelihood
+from pyrox_ssm._markov_sites import as_gaussx_likelihood
 from ssm_reference import BernoulliLikelihood, FullRankGuide, PoissonLikelihood
 
 

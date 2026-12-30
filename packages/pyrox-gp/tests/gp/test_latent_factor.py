@@ -248,3 +248,22 @@ def test_non_scalar_noise_var_raises(problem) -> None:
         collapsed_lfr_log_prob(Y, Z, vector_noise)
     with pytest.raises(ValueError, match="must be a scalar"):
         decoder_posterior(Y, Z, vector_noise)
+
+
+def test_a_nan_latent_gives_nan_for_its_own_member_only(problem) -> None:
+    Y, Z, s2 = problem
+    scales = jnp.array([1.0, jnp.nan])
+    got = jax.vmap(lambda scale: collapsed_lfr_log_prob(Y, scale * Z, s2))(scales)
+    assert jnp.isfinite(got[0])
+    assert jnp.isnan(got[1])
+
+
+def test_readings_and_latents_may_differ_in_dtype(problem) -> None:
+    Y, Z, s2 = problem
+    Z32 = Z.astype(jnp.float32)
+    got = collapsed_lfr_log_prob(Y, Z32, s2.astype(jnp.float32))
+    assert jnp.allclose(got, collapsed_lfr_log_prob(Y, Z, s2), rtol=1e-5)
+    mean, row_cov = decoder_posterior(Y, Z32, s2.astype(jnp.float32))
+    exact_mean, exact_cov = decoder_posterior(Y, Z, s2)
+    assert jnp.allclose(mean, exact_mean, atol=1e-5)
+    assert jnp.allclose(row_cov, exact_cov, atol=1e-5)

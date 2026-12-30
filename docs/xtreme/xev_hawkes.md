@@ -338,7 +338,7 @@ We make records with the numbers of our year, and fit each one:
 | error of the background | 35 % | 17 % | 8 % |
 | error of the mean delay | 41 % | 14 % | 6 % |
 
-With 50 events you know that there's triggering, but not much more. With 200 the number of children is good to 0.07. These records do come from the model, so it's the best case. [16.3](#xev-ch16) puts a range on the branching ratio of the real one.
+With 50 events you know that there's triggering, but not much more. With 200 the number of children is good to 0.07. These records do come from the model, so it's the best case. [16.3](#xev-branching) puts a range on the branching ratio of the real one.
 
 (xev-hawkes-breaks)=
 ## When the assumptions break
@@ -347,7 +347,7 @@ With 50 events you know that there's triggering, but not much more. With 200 the
 |---|---|---|---|
 | [A1](#xev-hawkes-a1), all events are alike | large ones bring more | made records without the big bursts | children that depend on the size: [ETAS](#xev-ch22) |
 | [A1](#xev-hawkes-a1), an exponential delay | some children come after weeks | the model forgets too soon | [another kernel](#xev-kernels), the next tutorial |
-| [A1](#xev-hawkes-a1), a constant background | there's a season, or a driver | too many children, since a good season looks like triggering | [a background that moves](#xev-ch16) |
+| [A1](#xev-hawkes-a1), a constant background | there's a season, or a driver | too many children, since a good season looks like triggering | [a background that moves](#xev-drivers) |
 | nothing was missed | small quakes drown in the noise of a large one | a gap just after each large shock | leave out the first minutes, or use a higher threshold |
 
 The third line is the dangerous one. Events that come together don't have to know of each other. Ice creams are sold in bursts too, and no ice cream sets off another one. It's just warm that day.

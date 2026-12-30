@@ -15,10 +15,8 @@ import jax.numpy as jnp
 import lineax as lx
 import pytest
 from pyrox.likelihoods import GaussianLikelihood, Likelihood
-from pyrox_ssm._markov_sites import (
-    _cavity_site_derivatives,
-    as_gaussx_likelihood,
-)
+from pyrox_gauss._site_loop import _cavity_site_derivatives
+from pyrox_ssm._markov_sites import as_gaussx_likelihood
 from ssm_reference import (
     BernoulliLikelihood,
     MultiLatentLikelihood,

@@ -467,7 +467,7 @@ Which one do you have in front of you? As a first guess:
 | [A1](#xev-normal-tail-a1), the years are alike | the climate changes | two halves with different levels | a trend or a covariate ([chapter 7](#xev-ch7), [chapter 8](#xev-ch8)) |
 | [A2](#xev-normal-tail-a2), normal maxima | the tail is heavy, or the values can't be negative | the points of the check bend | a GEV |
 | [A3](#xev-normal-tail-a3), the limit law | too few storms in a year, or two kinds of storm in one record | the points leave the band at the top | all values over a threshold ([chapter 5](#xev-ch5)) |
-| [A4](#xev-normal-tail-a4), the prior on $\xi$ | the record is short | the answer changes with the prior | say so, and try two ([chapter 6](#xev-ch6)) |
+| [A4](#xev-normal-tail-a4), the prior on $\xi$ | the record is short | the answer changes with the prior | say so, and try two ([6.2](#xev-shape-prior)) |
 
 (xev-normal-tail-which)=
 ## Which one to use

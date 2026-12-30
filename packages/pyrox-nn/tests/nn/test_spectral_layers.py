@@ -15,11 +15,11 @@ import numpy as np
 import numpyro
 import numpyro.distributions as dist
 import pytest
+from functax.basis.fourier import fourier_basis
 from numpyro import handlers
 from numpyro.infer import SVI, Predictive, Trace_ELBO
 from numpyro.infer.autoguide import AutoNormal
 from numpyro.optim import Adam
-from pyrox._core import freeze
 from pyrox_gp import RBF, Matern
 from pyrox_nn import (
     HSGPFeatures,
@@ -27,7 +27,6 @@ from pyrox_nn import (
     RBFFourierFeatures,
     VariationalFourierFeatures,
 )
-from pyrox_nn._features import _spectral_weights
 
 
 # --- VariationalFourierFeatures -------------------------------------------
@@ -301,16 +300,84 @@ def test_hsgp_draw_is_the_same_for_pyrox_and_kernellib_kernels(
     )
 
 
+def _hsgp_features(layer, x):
+    """The matrix that multiplies ``alpha``, ``(N, M)``: the layer is linear in it."""
+
+    def f(alpha):
+        return handlers.substitute(layer, data={"HSGPFeatures.alpha": alpha})(x)
+
+    return jax.jit(jax.jacfwd(f))(jnp.zeros(layer.num_basis))
+
+
+@pytest.mark.parametrize("dtype", [jnp.float32, jnp.float64])
 @pytest.mark.parametrize("pyrox_kernel, plain_kernel", _HSGP_KERNELS)
 @pytest.mark.parametrize("in_features", [1, 2, 3])
-def test_hsgp_weights_match_kernellib_density_at_frequency_vectors(
-    pyrox_kernel, plain_kernel, in_features
+def test_hsgp_features_are_sines_times_the_root_of_the_density(
+    pyrox_kernel, plain_kernel, in_features, dtype
 ):
-    eigenvalues = jnp.array([0.1, 0.7, 4.0])
-    got = _spectral_weights(freeze(pyrox_kernel), eigenvalues, in_features)
-    # One frequency vector of magnitude √λ per eigenvalue, along the first axis.
-    omega = jnp.zeros((3, in_features)).at[:, 0].set(jnp.sqrt(eigenvalues))
-    np.testing.assert_allclose(got, plain_kernel.spectral_density(omega), rtol=1e-12)
+    layer = HSGPFeatures.init(
+        in_features=in_features, num_basis_per_dim=4, L=3.0, kernel=pyrox_kernel
+    )
+    x = jr.normal(jr.key(1), (9, in_features), dtype)
+    basis, eigenvalues = fourier_basis(x, (4,) * in_features, (3.0,) * in_features)
+    # an isotropic density needs the size of a frequency only, √λ along one axis
+    omega = jnp.zeros((layer.num_basis, in_features))
+    density = plain_kernel.spectral_density(omega.at[:, 0].set(jnp.sqrt(eigenvalues)))
+    np.testing.assert_allclose(
+        _hsgp_features(layer, x),
+        basis * jnp.sqrt(density),
+        atol=1e-5 if dtype == jnp.float32 else 1e-12,
+    )
+
+
+def test_hsgp_with_one_lengthscale_per_input_approaches_the_kernel():
+    """Currents that reach three times further along the shelf than across it."""
+    kernel = Matern(nu=2.5, input_dim=2)
+    lengthscale = jnp.array([0.9, 0.3])
+    kernel.set_prior("lengthscale", dist.LogNormal(jnp.zeros(2), 1.0).to_event(1))
+    x = jr.uniform(jr.key(0), (12, 2), minval=-1.0, maxval=1.0)
+    exact = kl.Matern(nu=2.5, lengthscale=lengthscale)(x, x)
+
+    def error(num_basis):
+        layer = HSGPFeatures.init(
+            in_features=2, num_basis_per_dim=num_basis, L=(4.0, 2.0), kernel=kernel
+        )
+        layer = handlers.substitute(layer, data={"Matern.lengthscale": lengthscale})
+
+        def f(alpha):
+            return handlers.substitute(layer, data={"HSGPFeatures.alpha": alpha})(x)
+
+        features = jax.jit(jax.jacfwd(f))(jnp.zeros(num_basis[0] * num_basis[1]))
+        return float(jnp.max(jnp.abs(features @ features.T - exact)))
+
+    errors = [error((6, 6)), error((12, 12)), error((24, 32))]
+    assert errors[0] > errors[1] > errors[2]
+    assert errors[2] < 5e-3
+
+
+def test_hsgp_takes_integer_inputs_and_a_sum_of_kernels():
+    """Day numbers, with a slow and a fast part."""
+    slow, fast = kl.RBF(lengthscale=2.0), kl.Matern(nu=1.5, lengthscale=0.5)
+    days = jnp.arange(-2, 3)[:, None]
+
+    def features(kernel, x):
+        layer = HSGPFeatures.init(
+            in_features=1, num_basis_per_dim=6, L=4.0, kernel=kernel
+        )
+        return _hsgp_features(layer, x)
+
+    of_sum = features(slow + fast, days)
+    np.testing.assert_allclose(of_sum, features(slow + fast, days.astype(float)))
+    # the variances of the weights add
+    parts = features(slow, days) ** 2 + features(fast, days) ** 2
+    np.testing.assert_allclose(of_sum**2, parts, atol=1e-12)
+
+
+def test_hsgp_rejects_a_lengthscale_of_the_wrong_size():
+    kernel = kl.RBF(lengthscale=jnp.array([0.5, 1.0, 2.0]))
+    layer = HSGPFeatures.init(in_features=2, num_basis_per_dim=3, L=2.0, kernel=kernel)
+    with handlers.seed(rng_seed=0), pytest.raises(ValueError):
+        layer(jnp.zeros((2, 2)))
 
 
 def test_hsgp_kernel_prior_registers_one_site_per_hyperparameter():
@@ -340,27 +407,6 @@ def test_hsgp_kernel_prior_runs_under_svi_and_predictive():
     assert jnp.isfinite(loss)
     draws = Predictive(model, guide=guide, params=svi.get_params(state), num_samples=2)
     assert draws(jr.key(1))["y"].shape == (2, 6)
-
-
-def test_hsgp_weights_have_finite_gradient_at_zero_eigenvalue():
-    eigenvalues = jnp.array([0.0, 1.0])
-
-    def total(lengthscale):
-        kernel = kl.Matern(nu=1.5, lengthscale=lengthscale, variance=1.0)
-        return jnp.sum(_spectral_weights(kernel, eigenvalues, 2))
-
-    assert jnp.isfinite(jax.grad(total)(0.7))
-
-
-def test_hsgp_rejects_ard_kernel():
-    layer = HSGPFeatures.init(
-        in_features=2,
-        num_basis_per_dim=3,
-        L=2.0,
-        kernel=kl.RBF(lengthscale=jnp.array([0.5, 1.0]), variance=1.0),
-    )
-    with handlers.seed(rng_seed=0), pytest.raises(NotImplementedError, match="ARD"):
-        layer(jnp.zeros((2, 2)))
 
 
 def test_hsgp_rejects_a_kernel_without_a_stationary_density():

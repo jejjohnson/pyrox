@@ -28,6 +28,9 @@ dependencies = [
     "jax>=0.10.1",
     "equinox>=0.13.8",
     "lineax>=0.1.1",
+    "optimistix>=0.1.0",
+    # the loop of the non-Gaussian strategies, `argminax.solve.site_fixed_point`
+    "argminax>=0.0.11",
     "einx>=0.4.3",
     "jaxtyping>=0.2.36",
 ]
@@ -41,6 +44,7 @@ Repository = "https://github.com/jejjohnson/pyrox"
 # One tag for every gaussx package: they import each other from the same commit.
 gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-infer-v0.11.7", subdirectory = "packages/gaussx-infer" }
 gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-infer-v0.11.7", subdirectory = "packages/gaussx-linalg" }
+argminax = { git = "https://github.com/jejjohnson/argminax.git", tag = "v0.1.2" }
 
 [build-system]
 requires = ["hatchling>=1.27"]

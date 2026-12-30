@@ -87,15 +87,19 @@ WRITTEN = (
 # the same for the extremes series, `docs/xtreme/xev_<name>*.md`
 EXTREMES = (
     "block_maxima",
+    "branching",
     "covariate_poisson",
     "declustering",
+    "drivers",
     "extremal_index",
     "frechet",
+    "gpd",
     "gumbel",
     "hawkes",
     "homogeneous_poisson",
     "hottest_day",
     "kernels",
+    "likelihood",
     "minima",
     "normal_tail",
     "poisson_sampling",
@@ -111,9 +115,12 @@ EXTREMES = (
     "gpd",
     "picking_threshold",
     "likelihood",
+    "shape_prior",
     "rate_and_tail",
     "poisson_gev",
     "warming",
+    "diagnostic_plots",
+    "l_moments",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN

@@ -287,7 +287,7 @@ One reason is that the first two months, where we fitted it, were special. The o
 | a year | 0.75 | 0.85 | 0.99 |
 | ever | 0.75 | 0.85 | 1.20 |
 
-For the first day all three agree. That's where the data is. After that the exponential stops, and the power law goes on. Its number for "ever" is 1.20, and with more than one child the quakes would never stop. But that number is about children that come in a hundred years, and we have one year. **Nobody has seen them. They're only there because the formula goes on.** So if somebody gives you a branching ratio, ask for the kernel and for how long. In [16.3](#xev-ch16) we look at how sure we can be.
+For the first day all three agree. That's where the data is. After that the exponential stops, and the power law goes on. Its number for "ever" is 1.20, and with more than one child the quakes would never stop. But that number is about children that come in a hundred years, and we have one year. **Nobody has seen them. They're only there because the formula goes on.** So if somebody gives you a branching ratio, ask for the kernel and for how long. In [16.3](#xev-branching) we look at how sure we can be.
 
 ### Can a record tell them apart?
 
