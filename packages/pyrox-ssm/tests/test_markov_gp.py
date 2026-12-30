@@ -613,3 +613,29 @@ def test_stationary_kernels_are_unaffected_by_the_new_seed() -> None:
     ).log_marginal(y, noise)
 
     assert jnp.allclose(default, explicit)
+
+
+@pytest.mark.parametrize("masked", [False, True])
+def test_a_noise_variance_per_reading_matches_the_dense_gp(masked) -> None:
+    """Each reading keeps its own noise when the test times are merged in (#850)."""
+    times = jnp.linspace(0.0, 5.0, 8)
+    y = jnp.sin(times)
+    noise = jnp.linspace(0.05, 0.6, 8)
+    mask = jnp.arange(8) != 3 if masked else None
+    t_star = jnp.array([4.3, 0.33, 6.0, 0.33])  # unsorted, and one twice
+    prior = MarkovGPPrior(MaternSDE(1.0, 0.8, order=1), times)
+
+    seen = jnp.ones(8, bool) if mask is None else mask
+    t, r, y_seen = times[seen], noise[seen], y[seen]
+    K = matern_kernel(t[:, None], t[:, None], 1.0, 0.8, nu=1.5) + jnp.diag(r)
+    K_star = matern_kernel(t_star[:, None], t[:, None], 1.0, 0.8, nu=1.5)
+    expected_mean = K_star @ jnp.linalg.solve(K, y_seen)
+    expected_var = 1.0 - jnp.sum(K_star * jnp.linalg.solve(K, K_star.T).T, axis=1)
+
+    posterior = prior.condition(y, noise, mask=mask)
+    mean, var = posterior.predict(t_star)
+    # exact on both sides, so round-off only
+    assert jnp.allclose(mean, expected_mean, atol=1e-9)
+    assert jnp.allclose(var, expected_var, atol=1e-9)
+    with pytest.raises(ValueError, match="one scalar noise_var"):
+        posterior.predict(t_star, include_noise=True)

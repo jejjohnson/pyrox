@@ -188,6 +188,10 @@ from pyrox_gp._multi_output_models import (
     mo_svgp_factor,
     oilmm_factor,
 )
+from pyrox_gp._orthogonal_mixing import (
+    ConditionedOrthogonalMixingGP,
+    OrthogonalMixingGPPrior,
+)
 from pyrox_gp._pathwise import (
     DecoupledPathwiseSampler,
     PathwiseFunction,
@@ -311,6 +315,7 @@ __all__ = [
     "ConditionedMultiOutputSparseGP",
     "ConditionedNonGaussGP",
     "ConditionedOILMMGP",
+    "ConditionedOrthogonalMixingGP",
     "ConditionedSparseGP",
     "ConditionedVIFGP",
     "ConditionedVecchiaGP",
@@ -364,6 +369,7 @@ __all__ = [
     "NaturalGuide",
     "OILMMGPPrior",
     "OILMMKernel",
+    "OrthogonalMixingGPPrior",
     "ParallelLayer",
     "PathwiseFunction",
     "PathwiseSampler",

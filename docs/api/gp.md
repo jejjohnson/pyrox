@@ -589,9 +589,30 @@ one latent kernel, and the orthogonal instantaneous linear mixing model
 per latent process (the projections delegate to `gaussx_infer.oilmm_project`
 / `gaussx_infer.oilmm_back_project`).
 
+`OILMMGPPrior` takes kernels and builds dense latent GPs. `OrthogonalMixingGPPrior`
+takes the latent priors themselves, of any kind and also mixed, so the same
+rotation runs on a grid (`KroneckerGPPrior`), with a few neighbours
+(`VecchiaGPPrior`) or along time (`pyrox_ssm.MarkovGPPrior`):
+
+```python
+from pyrox_gp import OrthogonalMixingGPPrior
+from pyrox_ssm import MarkovGPPrior, MaternSDE
+
+# W: (P, Q) with orthonormal columns, such as the leading EOFs of P tide gauges
+latents = tuple(MarkovGPPrior(MaternSDE(1.0, ell, order=1), times) for ell in (3.0, 30.0))
+prior = OrthogonalMixingGPPrior(latents, W)
+prior.log_marginal(Y, noise_var)                      # one Kalman filter per column of W
+prior.condition(Y, noise_var).predict(times_star)     # means and variances, (M, P)
+```
+
+The rotation needs whole rows. When single outputs are missing at some inputs,
+use `MultiOutputGPPrior` or `pyrox_ssm.WeightedMarkovGPPrior`.
+
 ::: pyrox_gp.LMCKernel
 ::: pyrox_gp.ICMKernel
 ::: pyrox_gp.OILMMKernel
+::: pyrox_gp.OrthogonalMixingGPPrior
+::: pyrox_gp.ConditionedOrthogonalMixingGP
 ::: pyrox_gp.oilmm_factor
 ::: pyrox_gp.MultiOutputInducingVariables
 ::: pyrox_gp.SharedInducingPoints

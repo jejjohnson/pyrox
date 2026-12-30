@@ -103,6 +103,10 @@ from pyrox_gp._multi_output import (
     OILMMKernel,
     SharedInducingPoints,
 )
+from pyrox_gp._orthogonal_mixing import (
+    OrthogonalMixingGPPrior,
+    _complement_log_prob,
+)
 from pyrox_gp._protocols import Guide, Kernel, Likelihood
 from pyrox_gp._solvers import compose_solver_fields
 
@@ -1181,6 +1185,9 @@ class OILMMGPPrior(eqx.Module):
     ``(P*N, P*N)`` dense solve, while giving the same posterior over the
     latent processes as the exact dense model.
 
+    The latents here are dense GPs built from kernels. For latents of another
+    kind (a grid, a few neighbours, a time series), see `OrthogonalMixingGPPrior`.
+
     Exactness holds when the mixing is orthonormal and the observation
     noise is isotropic (scalar ``noise_var``). Per-output noise vectors
     are supported through the standard OILMM projected-noise
@@ -1348,16 +1355,8 @@ class OILMMGPPrior(eqx.Module):
                 prior.log_marginal(projected[:, q], noise)
                 for q, prior in enumerate(self._latent_priors(jitter))
             )
-        # R − R W Wᵀ, the part of the residuals no latent process explains
-        complement = residual - einx.dot("n q, p q -> n p", projected, W)
-        n_points, n_out = residual.shape
-        n_latent = W.shape[1]
-        total_var = noise + jitter
-        complement_count = n_points * (n_out - n_latent)
-        return (
-            latent
-            - 0.5 * complement_count * jnp.log(2.0 * jnp.pi * total_var)
-            - 0.5 * jnp.sum(jnp.square(complement)) / total_var
+        return latent + _complement_log_prob(
+            residual, projected, W, noise + jitter, residual.shape[0]
         )
 
     def condition(
@@ -1490,7 +1489,7 @@ class ConditionedOILMMGP(eqx.Module):
 
 def oilmm_factor(
     name: str,
-    prior: OILMMGPPrior,
+    prior: OILMMGPPrior | OrthogonalMixingGPPrior,
     Y: Float[Array, "N P"],
     noise_var: Float[Array, ""],
 ) -> None:
@@ -1503,7 +1502,7 @@ def oilmm_factor(
 
     Args:
         name: The factor site name.
-        prior: The `OILMMGPPrior`.
+        prior: The `OILMMGPPrior`, or an `OrthogonalMixingGPPrior`.
         Y: Observations, shape ``(N, P)``.
         noise_var: The isotropic noise variance, a scalar.
 

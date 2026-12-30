@@ -13,7 +13,7 @@ the warp and no closed form is left.
 
 from __future__ import annotations
 
-from typing import Any, Protocol
+from typing import Any
 
 import equinox as eqx
 import jax
@@ -29,14 +29,7 @@ from pyrox_gauss._warp import (
 )
 
 from pyrox_gp._latent_factor import warp_to_base
-
-
-class _ConjugatePrior(Protocol):
-    """What a warp needs from the prior behind it."""
-
-    def log_marginal(self, y: Any, *args: Any, **kwargs: Any) -> Array: ...
-
-    def condition(self, y: Any, *args: Any, **kwargs: Any) -> Any: ...
+from pyrox_gp._orthogonal_mixing import _ConjugatePrior
 
 
 class WarpedGPPrior(eqx.Module):

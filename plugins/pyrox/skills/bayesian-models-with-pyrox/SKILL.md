@@ -54,7 +54,7 @@ a Bayesian layer, look it up:
 | Long time series (linear in N) | `pyrox-ssm` | `pyrox_ssm.MarkovGPPrior` + `markov_gp_factor`, SDE kernels (`MaternSDE`, …); `mask=` skips steps and `pad_sites` pads ragged per-site series |
 | A time series of averages (daily means, 8-day composites) | `pyrox-ssm` | `pyrox_ssm.WindowedMarkovGPPrior` + `windowed_markov_gp_factor`, with the window starts, ends and sensor index |
 | Non-Gaussian likelihoods | `pyrox-gp` | the likelihoods + `LaplaceInference`, `ExpectationPropagation`, `GaussNewtonInference` |
-| Multi-output GPs, pathwise samples | `pyrox-gp` | `MultiOutputGPPrior`, `LMCKernel`, `OILMMGPPrior`; `PathwiseSampler` |
+| Multi-output GPs, pathwise samples | `pyrox-gp` | `MultiOutputGPPrior`, `LMCKernel`, `OILMMGPPrior`, `OrthogonalMixingGPPrior` (many outputs over any priors); `PathwiseSampler` |
 | Bayesian NN layers | `pyrox-nn` | `DenseReparameterization`, `DenseFlipout`, `BayesianSIREN`, random-feature layers, `RandomFeatureGaussianProcess` (SNGP), `DeepVSSGP` |
 | A GP on the sphere S² in weight space (an optimal-interpolation baseline for a neural field, linear in N) | `pyrox-nn` | `pyrox_nn.SphericalHarmonicFeatures`: `(l_max+1)²` harmonics with Funk-Hecke prior variances, so cost grows as `N·l_max²`; lon/lat input needs an explicit `input_unit="degrees" \| "radians"`; ARD (per-dimension lengthscale) kernels raise `NotImplementedError` |
 | A spatio-temporal regressor from a DataFrame | `pyrox-nn[bnf]` | `pyrox_nn.api.BNFEstimator` |
