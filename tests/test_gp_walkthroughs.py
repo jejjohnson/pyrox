@@ -90,18 +90,19 @@ EXTREMES = (
     "covariate_poisson",
     "declustering",
     "extremal_index",
+    "frechet",
+    "gumbel",
     "homogeneous_poisson",
     "hottest_day",
     "minima",
     "normal_tail",
     "poisson_sampling",
-    "seasonal_poisson",
     "quantile_regression",
+    "renewal",
+    "seasonal_poisson",
     "space_maxima",
     "three_types",
     "thresholds",
-    "gumbel",
-    "frechet",
     "weibull",
     "return_levels",
 )
@@ -120,6 +121,20 @@ def _maps(module: str) -> set[str]:
     raw = gzip.decompress(base64.b64decode(text[1]))
     size = int.from_bytes(raw[:4], "little")
     return set(json.loads(raw[4 : 4 + size]))
+
+
+def test_every_reference_is_closed_and_listed_once() -> None:
+    """One entry without its last brace, and no page of the site finds its citations."""
+    text = GP.with_name("references.bib").read_text(encoding="utf-8")
+    entries = re.split(r"(?=^@)", text, flags=re.MULTILINE)[1:]
+    keys = [entry[entry.index("{") + 1 : entry.index(",")] for entry in entries]
+    open_ones = [
+        key
+        for key, entry in zip(keys, entries, strict=True)
+        if entry.count("{") != entry.count("}") or not entry.rstrip().endswith("}")
+    ]
+    assert not open_ones
+    assert len(keys) == len(set(keys))
 
 
 def test_every_form_has_its_module() -> None:

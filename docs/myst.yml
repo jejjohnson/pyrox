@@ -440,7 +440,9 @@ project:
                 - file: xtreme/xev_covariate_poisson.md
                   title: "15.3 A rate with covariates: the NAO and storms"
                 - file: xtreme/xev_poisson_sampling.md
-                  title: "15.4 Sampling"
+                  title: "15.4 Sampling by inversion and by thinning"
+                - file: xtreme/xev_renewal.md
+                  title: "15.5 Renewal: gaps that are not exponential"
                 - file: xtreme/notebooks/renewal_from_scratch_and_numpyro.ipynb
                   title: "15.5 Renewal"
             - title: "16 · Self-exciting events"

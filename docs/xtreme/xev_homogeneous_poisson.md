@@ -341,7 +341,7 @@ With a constant rate the range is right, even with ten seasons. When the counts 
 | [A1](#xev-homogeneous-poisson-a1), within a year | the events have a season | gaps in a staircase | count by season, or [a seasonal rate](#xev-seasonal-poisson) |
 | [A1](#xev-homogeneous-poisson-a1), over the years | the climate changes, or the network grows | two halves with different counts | a rate with [covariates](#xev-covariate-poisson) |
 | [A2](#xev-homogeneous-poisson-a2), no memory | an event brings others, like aftershocks | variance over mean far above 1 | [self-exciting events](#xev-ch16) |
-| [A2](#xev-homogeneous-poisson-a2), no memory | something has to fill up again, like a geyser | variance over mean below 1 | [renewal](#xev-ch15) |
+| [A2](#xev-homogeneous-poisson-a2), no memory | something has to fill up again, like a geyser | variance over mean below 1 | [renewal](#xev-renewal) |
 
 You don't have to go far for a case that fails. Take *all* the hurricanes of the Atlantic, also those that stay at sea. Since 1966 satellites have watched the whole ocean, so none is missing. From 1966 to 1995 there were 5.6 a season, and from 1996 to 2025 there were 7.7. The ranges of the two rates don't touch.
 
