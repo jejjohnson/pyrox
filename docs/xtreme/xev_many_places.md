@@ -16,7 +16,7 @@ abbreviations:
 
 +++ {"part": "abstract"}
 
-Until now 110 stations with long records drew our maps. Now all 706 gauges of AEMET help, even those with only 5 years. Two tricks make it possible. Each record becomes a small Gaussian that says what it knows and how unsure it is, and each field is made of a few shapes and not of one number per place. Waves (random Fourier features) and bumps (inducing points) cost the same: with 200 of them, 16,000 stations take about 0.8 s per look, where the full kernel needs 12 s for 4,000. But with too few of them the waves are sure of a wrong map, and the bumps are unsure of a rough one.
+Until now 110 stations with long records drew our maps. Now all 706 gauges of AEMET help, even those with only 5 years. Two tricks make it possible. Each record becomes a small Gaussian that says what it knows and how unsure it is, and each field is made of a few shapes and not of one number per place. Waves (random Fourier features) and bumps (inducing points) cost the same: with 200 of them, 16,000 stations take about 0.7 s per look, where the full kernel needs 10 s for 4,000. But with too few of them the waves are sure of a wrong map, and the bumps are unsure of a rough one.
 
 +++
 
@@ -225,9 +225,9 @@ from pyrox_xtreme.primitives import gev_icdf, gev_log_prob
 jax.config.update("jax_enable_x64", True)
 rng = np.random.default_rng(0)
 
-# 5,000 made-up gauges on a map of 1,000 by 800 km, with 25 years each
-GAUGES, YEARS, SHAPES = 5000, 25, 200
-places = jnp.asarray(rng.uniform(0, [1000, 800], (GAUGES, 2)))
+# 5,000 made-up gauges on a map of 1,000 by 800 km, with 25 years each, and 1,000 places without a gauge
+GAUGES, NEW, YEARS, SHAPES = 5000, 1000, 25, 200
+places = jnp.asarray(rng.uniform(0, [1000, 800], (GAUGES + NEW, 2)))
 
 
 def frequencies(many, seed):
@@ -251,7 +251,7 @@ def bumps(Z, length):
 
 # the truth, made of many other waves: log μ goes up and down by 0.3 and forgets itself over 200 km
 truth = 3.8 + 0.3 * waves(frequencies(2000, 1), 200.0) @ rng.normal(size=4000)
-loc = jnp.exp(truth)[:, None]
+loc = jnp.exp(truth[:GAUGES])[:, None]
 rain = gev_icdf(jnp.asarray(rng.uniform(size=(GAUGES, YEARS))), loc, 0.35 * loc, 0.1)  # mm
 
 # Step 1: boil each record down to a bell curve in v = (log μ, log(σ/μ), ξ)
@@ -277,10 +277,11 @@ def vote(y):
 @partial(jax.jit, static_argnames="kind")
 def smooth(dials, kind, about, W, h):
     size, length = jnp.exp(dials)
-    Phi = size * kind(about, length)
+    Phi = size * kind(about, length)  # at the gauges, and then at the new places
+    missed = jnp.maximum(size**2 - (Phi**2).sum(1), 0.0) if kind is bumps else jnp.zeros(len(Phi))  # what the shapes can't say (FITC)
+    Phi, there, missed, on_top = Phi[:GAUGES], Phi[GAUGES:], missed[:GAUGES], missed[GAUGES:]
     one, zero = jnp.ones((GAUGES, 1)), jnp.zeros((GAUGES, 1))
     H = jnp.stack([jnp.concatenate(r, 1) for r in ((one, zero, zero, Phi), (zero, one, zero, 0 * Phi), (zero, zero, one, 0 * Phi))], 1)
-    missed = jnp.maximum(size**2 - (Phi**2).sum(1), 0.0) if kind is bumps else jnp.zeros(GAUGES)  # what the shapes can't say (FITC)
     wide = jnp.eye(3) + W * jnp.stack([missed, 0 * missed, 0 * missed], 1)[:, None]  # it makes each vote softer
     S, g = jnp.linalg.solve(wide, W), jnp.linalg.solve(wide, h[..., None])[..., 0]
     prior = jnp.concatenate([1 / SPREAD**2, jnp.ones(Phi.shape[1])])
@@ -289,8 +290,9 @@ def smooth(dials, kind, about, W, h):
     b = jnp.einsum("jap,ja->p", H, g) + prior * first
     w = cho_solve((L, True), b)
     evidence = 0.5 * b @ w - jnp.log(jnp.diag(L)).sum() + 0.5 * (h[:, 0] * missed * g[:, 0]).sum() - 0.5 * jnp.linalg.slogdet(wide)[1].sum()
-    half = solve_triangular(L, H[:, 0].T, lower=True)
-    return evidence, w, H[:, 0] @ w, jnp.sqrt((half**2).sum(0) + missed)
+    new = jnp.concatenate([jnp.ones((NEW, 1)), jnp.zeros((NEW, 2)), there], 1)
+    half = solve_triangular(L, new.T, lower=True)
+    return evidence, w, new @ w, jnp.sqrt((half**2).sum(0) + on_top)
 
 
 began = time.perf_counter()
@@ -303,13 +305,13 @@ for name, kind, about in (("waves", waves, frequencies(SHAPES // 2, 2)), ("bumps
     ask = lambda d: smooth(jnp.log(jnp.array(d, float)), kind, about, W, h)
     best = max(grid, key=lambda d: ask(d)[0])
     _, w, middle, sure = jax.block_until_ready(ask(best))
-    inside = jnp.mean(jnp.abs(middle - truth) < 1.645 * sure)
+    inside = jnp.mean(jnp.abs(middle - truth[GAUGES:]) < 1.645 * sure)
     print(f"{SHAPES} {name}, {len(grid)} pairs of dials: {time.perf_counter() - began:.0f} s")
     print(f"  size {best[0]}, lengthscale {best[1]} km, σ/μ {jnp.exp(w[1]):.2f}, ξ {w[2]:.2f}")
-    print(f"  a typical error of {jnp.sqrt(jnp.mean((middle - truth) ** 2)):.1%}, and the 90 % range holds the truth at {inside:.0%} of the gauges")
+    print(f"  a typical error of {jnp.sqrt(jnp.mean((middle - truth[GAUGES:]) ** 2)):.1%}, and the 90 % range holds the truth at {inside:.0%} of the new places")
 ```
 
-There's no such network, so we make one up and know the truth. The votes (that's what the listing calls the cards) take 9 s, most of it for compiling, and then a look at one pair of dials takes less than a fifth of a second. Both kinds of shape have a typical error of 3 to 4 %. But the waves claim far more than they know: their 90 % ranges hold the truth at only 39 % of the gauges, and they choose a lengthscale of 50 km when the truth is 200. The bumps, which book what they miss as the place's own part, reach 91 %.
+There's no such network, so we make one up and know the truth. The votes (that's what the listing calls the cards) take some 10 s, most of it for compiling, and then a look at one pair of dials takes a tenth of a second. We ask at 1,000 places without a gauge. The typical error is 5 % with the waves and 4 % with the bumps, so not far apart. But the waves claim far more than they know: their 90 % ranges hold the truth at only 35 % of the places, and they choose a lengthscale of 50 km when the truth is 200. The bumps, which book what they miss as the place's own part, reach 93 %.
 :::
 
 **That's the thing to be afraid of, and it isn't the error of the map.** With 200 numbers and 5,000 gauges with 25 years each, the 200 numbers are known very well. So the map says "I'm sure", about a field that it can't even draw. The more data you have, the worse it gets. Either take more waves as the network grows, or take bumps, which can say what they miss. (Waves can't. Their variance at each place is already right, so nothing seems to be missing.)
@@ -327,14 +329,14 @@ One look at the dials means one evidence, and a fit needs a few thousand of them
 
 {
   "figure": "clock",
-  "alt": "Seconds for one look at the dials against the number of stations, on axes that jump by factors. The kernel climbs steeply, from about 0.015 seconds for 250 stations to more than ten seconds for 4,000. 200 waves and 200 bumps climb slowly and lie on each other"
+  "alt": "Seconds for one look at the dials against the number of stations, on axes that jump by factors. The kernel climbs steeply, from about 0.015 seconds for 250 stations to about ten seconds for 4,000. 200 waves and 200 bumps climb slowly and lie on each other"
 }
 :::
 
 Point at a number of stations.
 ::::
 
-With 250 stations the kernel is as fast as the shapes, and you'd be silly to approximate. At 1,000 it takes 286 ms, at 2,000 1.7 s and at 4,000 12 s for a single look. We didn't try more. With 200 bumps 16,000 stations take 763 ms, less than what the kernel takes for 2,000. With 400 shapes, as in our fit, count up to four times as much. (Four cores, no graphics card. The numbers move a bit from run to run, the slopes don't.)
+With 250 stations the kernel is as fast as the shapes, and you'd be silly to approximate. At 1,000 it takes 291 ms, at 2,000 1.7 s and at 4,000 10 s for a single look. We didn't try more. With 200 bumps 16,000 stations take 659 ms, less than what the kernel takes for 2,000. With 400 shapes, as in our fit, count up to four times as much. (Four cores, no graphics card. The numbers move a bit from run to run, the slopes don't.)
 
 | | Cost of one look | Memory |
 |---|---|---|
@@ -352,7 +354,7 @@ Now the question of the first line. Is it worth it to let the short records teac
 
 | Who teaches | Nats per year at the 596 other gauges | Years above the 1-in-10 height | Years above the 1-in-100 height |
 |---|---|---|---|
-| the long records that remain | −4.42 | 11.5 % | 1.3 % |
+| the long records that remain | −4.42 | 11.4 % | 1.4 % |
 | all gauges that remain | **−4.34** | **9.2 %** | **0.9 %** |
 
 It's worth it: 8 nats in 100 years. That's as much as the height, the sea, the valley and the forest together brought in [13.4](#xev-level-maps) (7 nats). In a typical cell the location was known to 22.3 % from the long records, and with the short ones to 11.5 %. (The dials are the same in both rows, learned from all gauges. So the first row had some help, too: with dials from the 110 alone it's 2 nats worse.)
