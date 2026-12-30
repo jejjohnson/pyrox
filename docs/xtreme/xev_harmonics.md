@@ -430,7 +430,7 @@ This isn't new. The same model, with harmonics in the location and the scale and
 
 If you remember one thing: **the season is a covariate that you know for free, so keep all the months and let the parameters go round.**
 
-Next, in [7.5](#xev-ch7), we have twenty columns that could go into $\mathbf{X}$, and have to say no to most of them.
+Next, in [7.5](#xev-which-covariates), we have twenty columns that could go into $\mathbf{X}$, and have to say no to most of them.
 
 (xev-harmonics-words)=
 ## Words and symbols

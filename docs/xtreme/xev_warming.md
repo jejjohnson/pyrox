@@ -393,7 +393,7 @@ Don't read 95 % of 997 cells as 946 proofs. Neighbours share their hot summers, 
 | [A3](#xev-warming-a3), independent | the soil remembers a dry winter | hot years in pairs | [a state that carries over](#xev-ch10) |
 | the covariate stands for the cause | anything else that rose since 1950: the city, the station | it fits, and it's not the climate | a rural station, more places |
 
-The last one has no test. A slope on the globe is not a proof that the globe did it. Any index that goes up gives a good fit here, and [7.5](#xev-ch7) is about that trap.
+The last one has no test. A slope on the globe is not a proof that the globe did it. Any index that goes up gives a good fit here, and [7.5](#xev-which-covariates) is about that trap.
 
 (xev-warming-which)=
 ## Which one to use
