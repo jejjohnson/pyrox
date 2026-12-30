@@ -404,11 +404,11 @@ The last one has no test. A slope on the globe is not a proof that the globe did
 | the level for the climate of today | the globe, with today's value |
 | the level for a world at 2 °C | the globe, and say that it's beyond the data |
 | a description of the past, no future | the calendar is fine |
-| to know which years were driven by the winds | [the covariate that did it](#xev-ch7), next in 7.2 |
+| to know which years were driven by the winds | [the covariate that did it](#xev-nao-rain) |
 
 If you remember one thing: **a return level belongs to a climate. If the record changes and your law doesn't, it's right on average and wrong today.**
 
-The globe is a covariate that only goes one way. In 7.2 we take one that goes up and down, the North Atlantic Oscillation, and we'll see that it needs another way to read off a return level.
+The globe is a covariate that only goes one way. In [7.2](#xev-nao-rain) we take one that goes up and down, the North Atlantic Oscillation, and we'll see that it needs another way to read off a return level.
 
 (xev-warming-words)=
 ## Words and symbols
