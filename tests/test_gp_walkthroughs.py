@@ -133,6 +133,7 @@ EXTREMES = (
     "probability_ratio",
     "cox",
     "intensity",
+    "random_walk",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN
