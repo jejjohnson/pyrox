@@ -439,10 +439,12 @@ project:
                   title: "7.2 The NAO and winter rain"
             - title: "8 · Priors on the trend"
               children:
+                - file: xtreme/xev_linear_trend.md
+                  title: "8.1 A linear trend in the location"
                 - file: xtreme/notebooks/evt_nonstat_parametric.ipynb
-                  title: "8.1 Parametric trend"
+                  title: "8.1 A parametric trend, notebook"
                 - file: xtreme/notebooks/evt_nonstat_splines.ipynb
-                  title: "8.2 P-splines"
+                  title: "8.2 P-splines, notebook"
         - title: V · Dynamical extremes
           children:
             - title: "11 · ODE-driven extremes"
