@@ -421,6 +421,8 @@ project:
                   title: "15.1 Homogeneous Poisson: counts and gaps"
                 - file: xtreme/notebooks/hpp_from_scratch_and_numpyro.ipynb
                   title: "15.1 Poisson"
+                - file: xtreme/xev_seasonal_poisson.md
+                  title: "15.2 Inhomogeneous Poisson: a seasonal rate"
                 - file: xtreme/notebooks/ipp_from_scratch_and_numpyro.ipynb
                   title: "15.2 Inhomogeneous Poisson"
                 - file: xtreme/notebooks/renewal_from_scratch_and_numpyro.ipynb

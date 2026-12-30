@@ -140,7 +140,7 @@ L3  ○ noun         structure      └──   14.6 Flows with heavy-tailed bas
                               VII · Events in time (18)
 L2    noun                    ├── 15 Poisson processes
 L3  ✓ noun         model      │   ├── ★ 15.1 Homogeneous Poisson: counts and gaps  [Atlantic hurricanes]
-L3  ◐ noun         model      │   ├── ★ 15.2 Inhomogeneous Poisson: a seasonal rate  [Valencia]
+L3  ✓ noun         model      │   ├── ★ 15.2 Inhomogeneous Poisson: a seasonal rate  [Valencia]
 L3  ○ noun         model      │   ├──   15.3 A rate with covariates: NAO and storms  [North Atlantic storms]
 L3  ◐ verb         primitive  │   ├──   15.4 Sampling by inversion and by thinning  [Valencia]
 L3  ◐ noun         model      │   └──   15.5 Renewal: gaps that are not exponential  [Old Faithful]
@@ -900,12 +900,12 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Read more.** [Poisson](notebooks/hpp_from_scratch_and_numpyro.ipynb), [inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb), [renewal](notebooks/renewal_from_scratch_and_numpyro.ipynb) and [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb).
 
-**Where it breaks.** Give Valencia 8 heavy-rain days a year with a rate that peaks in mid-October. The seasonal model gives a 72% chance of at least one in October, and a constant rate gives 49%; in May the seasonal model gives 14%. A constant rate is wrong in every month, in both directions.
+**Where it breaks.** Valencia has 2.6 storms of 30 mm or more a year, and their rate peaks in early October. The seasonal model gives a 41% chance of at least one in October and 5% in July. A constant rate gives 20% for both, so it is wrong in both directions.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 15.1 ★ | Homogeneous Poisson: counts and gaps | noun | `HomogeneousPoissonProcess` (model) | Atlantic hurricanes | counts, gaps, the exponential, return periods | exists, [counts and gaps](#xev-homogeneous-poisson) |
-| 15.2 ★ | Inhomogeneous Poisson: a seasonal rate | noun | `InhomogeneousPoissonProcess` (model) | Valencia | a seasonal rate, the cumulative intensity | rework, [inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb) |
+| 15.2 ★ | Inhomogeneous Poisson: a seasonal rate | noun | `InhomogeneousPoissonProcess` (model) | Valencia | a seasonal rate, the cumulative intensity | exists, [a seasonal rate](#xev-seasonal-poisson) |
 | 15.3 | A rate with covariates: NAO and storms | noun | `InhomogeneousPoissonProcess` (model) | North Atlantic storms | a log-linear rate, the NAO | new |
 | 15.4 | Sampling by inversion and by thinning | verb | `ipp_sample_thinning` (primitive) | Valencia | inversion, thinning, simulation | rework, [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb) |
 | 15.5 | Renewal: gaps that are not exponential | noun | `RenewalProcess` (model) | Old Faithful | renewal processes, gamma and Weibull gaps | rework, [renewal](notebooks/renewal_from_scratch_and_numpyro.ipynb) |
