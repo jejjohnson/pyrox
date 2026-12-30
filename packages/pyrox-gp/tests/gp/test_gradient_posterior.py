@@ -144,7 +144,7 @@ def test_linear_mean_fn_shifts_mean_by_its_slope():
 def _dense_reference(cond, X_star):
     """Joint Gaussian over [f(X); grad f(X*)], conditioned on the value rows."""
     prior = cond.prior
-    k = prior.kernel.frozen()
+    k = prior.kernel
     rows = jnp.concatenate(
         [
             kl.derivative_inputs(prior.X, dims=()),

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -275,6 +277,8 @@ def test_the_inner_prior_is_drawn_once():
     # Gram + diag: one site under trace, one draw under seed.
     with handlers.seed(rng_seed=0):
         cond = prior.condition(y, noise_var)
+    # condition keeps the drawn kernel; with the priors back, predict draws again
+    cond = dataclasses.replace(cond, prior=prior)
     with handlers.trace() as trace, handlers.seed(rng_seed=1):
         _, var = cond.predict(rows)
     sites = [name for name in trace if trace[name]["type"] == "sample"]
