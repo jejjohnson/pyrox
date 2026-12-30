@@ -457,6 +457,8 @@ project:
                   title: "16.1 Hawkes: events that trigger events"
                 - file: xtreme/xev_kernels.md
                   title: "16.2 Kernels: exponential, power law, general"
+                - file: xtreme/xev_branching.md
+                  title: "16.3 A Bayesian Hawkes and its branching ratio"
                 - file: xtreme/notebooks/hawkes_from_scratch_and_numpyro.ipynb
                   title: "16.1 Hawkes, notebook"
             - title: "17 · Latent intensities"

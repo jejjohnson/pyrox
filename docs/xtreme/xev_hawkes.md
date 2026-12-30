@@ -338,7 +338,7 @@ We make records with the numbers of our year, and fit each one:
 | error of the background | 35 % | 17 % | 8 % |
 | error of the mean delay | 41 % | 14 % | 6 % |
 
-With 50 events you know that there's triggering, but not much more. With 200 the number of children is good to 0.07. These records do come from the model, so it's the best case. [16.3](#xev-ch16) puts a range on the branching ratio of the real one.
+With 50 events you know that there's triggering, but not much more. With 200 the number of children is good to 0.07. These records do come from the model, so it's the best case. [16.3](#xev-branching) puts a range on the branching ratio of the real one.
 
 (xev-hawkes-breaks)=
 ## When the assumptions break
