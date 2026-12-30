@@ -69,6 +69,24 @@ def freeze_kernel(kernel: Kernel) -> Kernel:
     return jax.tree.map(freeze, kernel, is_leaf=is_pyrox_kernel)
 
 
+def pyrox_kernels(kernel: object, method: str = "_get_context") -> list[Any]:
+    """Every part of ``kernel`` with that method, also those a part holds itself.
+
+    A part such as `ChangePoints` lists the kernels it holds as ``child_kernels``.
+    """
+
+    def is_part(node: object) -> bool:
+        return hasattr(node, method)
+
+    found = []
+    for leaf in jax.tree.leaves(kernel, is_leaf=is_part):
+        if is_part(leaf):
+            found.append(leaf)
+            for child in getattr(leaf, "child_kernels", ()):
+                found.extend(pyrox_kernels(child, method))
+    return found
+
+
 def _has_frozen_twin(node: object) -> bool:
     """Whether ``frozen()`` gives the kernel that ``__call__`` and ``diag`` evaluate.
 
@@ -91,12 +109,7 @@ def try_freeze_kernel(kernel: Kernel) -> Kernel | None:
 
     ``None`` comes before any parameter is read, so no prior is drawn for it.
     """
-
-    def has_context(node: object) -> bool:
-        return hasattr(node, "_get_context")
-
-    leaves = jax.tree.leaves(kernel, is_leaf=has_context)
-    if not all(_has_frozen_twin(leaf) for leaf in leaves if has_context(leaf)):
+    if not all(_has_frozen_twin(node) for node in pyrox_kernels(kernel)):
         return None
     try:
         return freeze_kernel(kernel)
@@ -130,12 +143,7 @@ def composite_call_context(
     of ``k1`` and ``k2`` again. This holds one context open for every `pyrox_gp`
     kernel inside.
     """
-
-    def has_context(node: object) -> bool:
-        return hasattr(node, "_get_context")
-
-    leaves = jax.tree.leaves(kernel, is_leaf=has_context)
-    return call_contexts(leaf for leaf in leaves if has_context(leaf))
+    return call_contexts(pyrox_kernels(kernel))
 
 
 class KernelOperator(lx.AbstractLinearOperator):

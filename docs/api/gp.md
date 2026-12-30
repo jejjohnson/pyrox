@@ -289,6 +289,7 @@ shows when to use which, and how to choose and check the priors.
 ::: pyrox_gp.RationalQuadratic
 ::: pyrox_gp.Polynomial
 ::: pyrox_gp.Cosine
+::: pyrox_gp.ChangePoints
 ::: pyrox_gp.White
 ::: pyrox_gp.Constant
 ::: pyrox_gp.Index
@@ -678,6 +679,7 @@ A GP's predictive moments at an uncertain input $x \sim \mathcal{N}(\mu_x, \Sigm
 ::: pyrox_gp.uncertain_gp_predict
 ::: pyrox_gp.uncertain_svgp_predict
 ::: pyrox_gp.uncertain_vgp_predict
+::: pyrox_gp.bgplvm_elbo
 ::: pyrox_gp.uncertain_bgplvm_predict
 ::: pyrox_gp.uncertain_gp_predict_mc
 

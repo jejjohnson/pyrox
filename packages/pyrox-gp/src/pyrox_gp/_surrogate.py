@@ -205,8 +205,14 @@ def surrogate_fit(
     ``numpyro``'s ``AutoDelta`` takes the same maximum; one in unconstrained
     space, such as that of a Laplace approximation, is another point.
 
+    A simulator sometimes crashes. A run whose cost is NaN or infinite is left out
+    of the fit, so the surrogate is the one without that run. It also learns
+    nothing about why the run failed, so a search may propose the same place
+    again. If a whole region fails, give the search a constraint, or put a large
+    finite cost there.
+
     Algorithm:
-        1. Scale X to the unit box and standardise y.
+        1. Scale X to the unit box and standardise y, over the runs with a cost.
         2. Trace the kernel once for its sites and constraints.
         3. From each start, minimise −(log p(ỹ ∣ Z, ψ) + log p(ψ)) / n over
            the unconstrained ψ with optimistix's BFGS.
@@ -229,6 +235,7 @@ def surrogate_fit(
         ValueError: If ``num_restarts`` or ``max_steps`` is below 1, or the
             kernel has no kernellib counterpart. In ``fit``, if a parameter is a
             ``Delta``: a value that is known needs no prior.
+        RuntimeError: In ``fit``, if no cost is finite; also under ``jit``.
 
     Examples:
         >>> import jax.numpy as jnp
@@ -265,15 +272,22 @@ def surrogate_fit(
         jitter = 1e-6 if jnp.finfo(dtype).bits >= 64 else None
 
         # --- scale X to the unit box, standardise y ---
-        x_offset = einx.min("[n] d", X)
-        x_range = einx.max("[n] d", X) - x_offset
+        # a run without a finite cost counts for nothing, and keeps its row
+        ran = jnp.isfinite(y)
+        y = eqx.error_if(
+            y, ~jnp.any(ran), "surrogate_fit needs at least one run with a finite cost"
+        )
+        weights = ran.astype(dtype)
+        n_runs = jnp.maximum(jnp.sum(weights), 1.0)
+        x_offset = einx.min("[n] d", jnp.where(ran[:, None], X, jnp.inf))
+        x_range = einx.max("[n] d", jnp.where(ran[:, None], X, -jnp.inf)) - x_offset
         x_scale = jnp.where(x_range > 0, x_range, 1.0)
         Z = (X - x_offset) / x_scale
-        y_offset = jnp.mean(y)
-        y_std = jnp.std(y)
+        y = jnp.where(ran, y, 0.0)
+        y_offset = jnp.sum(y) / n_runs
+        y_std = jnp.sqrt(jnp.sum(weights * (y - y_offset) ** 2) / n_runs)
         y_scale = jnp.where(y_std > 0, y_std, 1.0)
         y_tilde = (y - y_offset) / y_scale
-        n_runs = y.shape[0]
 
         def log_marginal() -> Array:
             if noise_var is None:
@@ -287,7 +301,7 @@ def surrogate_fit(
             else:
                 noise = jnp.asarray(noise_var, dtype)
             prior = GPPrior(kernel, Z, jitter=jitter)
-            return prior.log_marginal(y_tilde, jnp.asarray(noise))
+            return prior.log_marginal(y_tilde, jnp.asarray(noise), mask=ran)
 
         # --- the free parameters, unconstrained ---
         trace = handlers.trace(handlers.seed(log_marginal, 0)).get_trace()
@@ -379,7 +393,9 @@ def surrogate_fit(
         noise = jnp.asarray(params.pop(_NOISE_SITE, noise_var), dtype)
         with handlers.substitute(data=params):
             fitted_kernel = freeze(kernel)
-        gp = GPPrior(fitted_kernel, Z, jitter=jitter).condition(y_tilde, noise)
+        gp = GPPrior(fitted_kernel, Z, jitter=jitter).condition(
+            y_tilde, noise, mask=ran
+        )
         return SurrogateGP(
             gp=gp,
             params=params,

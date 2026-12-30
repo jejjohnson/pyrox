@@ -29,7 +29,7 @@ from gaussx_infer import oilmm_back_project, oilmm_project
 from gaussx_linalg import BlockDiag, Kronecker, sum_operator
 from jaxtyping import Array, Float
 
-from pyrox_gp._kernel_operator import composite_call_context
+from pyrox_gp._kernel_operator import composite_call_context, pyrox_kernels
 from pyrox_gp._protocols import Kernel
 
 
@@ -46,10 +46,6 @@ def _validate_kernel_count(kernels: tuple[Kernel, ...], num_latents: int) -> Non
             "kernels must contain exactly one kernel per latent process; "
             f"got {len(kernels)} kernels for {num_latents} latent processes."
         )
-
-
-def _has_scope(node: object) -> bool:
-    return hasattr(node, "_pyrox_scope_name")
 
 
 def _validate_kernel_scopes_unique(kernels: tuple[Kernel, ...]) -> None:
@@ -86,8 +82,7 @@ def _validate_kernel_scopes_unique(kernels: tuple[Kernel, ...]) -> None:
     parts = [
         (q, part)
         for q, kernel in enumerate(kernels)
-        for part in jax.tree.leaves(kernel, is_leaf=_has_scope)
-        if _has_scope(part)
+        for part in pyrox_kernels(kernel, "_pyrox_scope_name")
     ]
     for q, part in parts:
         scope = part._pyrox_scope_name()

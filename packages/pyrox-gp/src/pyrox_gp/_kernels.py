@@ -21,7 +21,8 @@ methods, feature maps and operators take.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from contextlib import AbstractContextManager, ExitStack
 from typing import Any, ClassVar
 
 import jax.numpy as jnp
@@ -31,7 +32,13 @@ import numpyro.distributions as dist
 from jaxtyping import Array, Float
 from kernellib import functional as _k
 from pyrox._core import Parameterized, pyrox_method
+from pyrox._core.parameterized import Mode
 
+from pyrox_gp._kernel_operator import (
+    composite_call_context,
+    freeze_kernel,
+    pyrox_kernels,
+)
 from pyrox_gp._protocols import Kernel
 
 
@@ -818,3 +825,147 @@ class SpectralMixture(_ParameterizedKernel):
     @pyrox_method
     def diag(self, X: Float[Array, "N D"]) -> Float[Array, " N"]:
         return _as_inputs(self.frozen().diag(X), X)
+
+
+class _SharedContext:
+    """The per-call cache of a kernel, held open together with its children's."""
+
+    def __init__(self, own: Any, children: AbstractContextManager[None]) -> None:
+        self._own = own
+        self._children = children
+        self._stack = ExitStack()
+
+    def __enter__(self) -> _SharedContext:
+        with ExitStack() as stack:
+            stack.enter_context(self._own)
+            stack.enter_context(self._children)
+            self._stack = stack.pop_all()
+        return self
+
+    def __exit__(self, *exc: Any) -> None:
+        self._stack.close()
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._own, name)
+
+
+class ChangePoints(_ParameterizedKernel):
+    r"""Change from one kernel to the next at places that can have priors.
+
+    With $s_j(x) = \mathrm{sigmoid}((x_d - \tau_j) / w)$, $s_0 = 1$ and
+    $s_{J+1} = 0$, for the places $\tau_1 < \dots < \tau_J$ along one column,
+
+    $$
+    k(x, x') = \sum_{j=0}^{J} g_j(x)\, k_j(x, x')\, g_j(x'), \qquad
+    g_j(x) = s_j(x) (1 - s_{j+1}(x)) .
+    $$
+
+    The place is often the result, such as the base of the mixed layer in a
+    temperature profile or the day on which an instrument was replaced. A prior
+    gives it an error bar.
+
+    Each kernel in ``kernels`` keeps its own parameters and priors, so two of the
+    same class need different names. The sites of this one are
+    ``ChangePoints.locations``, shape ``(J,)``, and the positive
+    ``ChangePoints.width``.
+
+    The two sides share nothing: the values are almost independent across a place.
+    A jump in the mean needs a `Constant` kernel on one side. The evidence has
+    several peaks in $\tau$, so start from a few places and keep the best fit.
+
+    Attributes:
+        kernels: The kernels of the $J + 1$ regimes, from low to high values.
+        init_locations: Initial places $\tau$, in units of the column.
+        init_width: Initial width $w$ of the change, in units of the column. The
+            change is seen over about $4 w$ on either side.
+        dim: The input column that switches.
+        pyrox_name: Scope of the parameter names.
+
+    Examples:
+        Temperature against (depth, day), another kernel below about 60 m:
+
+        >>> import jax.numpy as jnp
+        >>> import numpyro.distributions as dist
+        >>> from pyrox_gp import ChangePoints, Matern
+        >>> layers = (
+        ...     Matern(pyrox_name="mixed"),
+        ...     Matern(pyrox_name="deep", init_lengthscale=80.0),
+        ... )
+        >>> kernel = ChangePoints(layers, init_locations=(60.0,), init_width=5.0)
+        >>> depth = dist.Uniform(10.0, 200.0).expand([1]).to_event(1)
+        >>> kernel.set_prior("locations", depth)
+        >>> X = jnp.array([[10.0, 0.0], [150.0, 0.0]])
+        >>> ChangePoints(layers, init_locations=(60.0,))(X, X).shape
+        (2, 2)
+    """
+
+    kernels: tuple[Kernel, ...] = ()
+    init_locations: tuple[float, ...] = ()
+    init_width: float = 1.0
+    dim: int = 0
+    pyrox_name: str = "ChangePoints"
+
+    @property
+    def child_kernels(self) -> tuple[Kernel, ...]:
+        """The kernels whose priors belong to a draw of this one."""
+        return tuple(self.kernels)
+
+    def _get_context(self) -> Any:
+        # `diag` after a call in one `call_context` needs the children's draws too
+        return _SharedContext(
+            super()._get_context(), composite_call_context(self.kernels)
+        )
+
+    def set_mode(self, mode: Mode) -> None:
+        """Switch between model and guide, for the kernels it holds as well."""
+        super().set_mode(mode)
+        for kernel in pyrox_kernels(self.kernels, "set_mode"):
+            kernel.set_mode(mode)
+
+    @pyrox_method
+    def load_pyro_samples(self) -> None:
+        """Register every site, those of the kernels it holds as well."""
+        super().load_pyro_samples()
+        for kernel in pyrox_kernels(self.kernels, "load_pyro_samples"):
+            kernel.load_pyro_samples()
+
+    def setup(self) -> None:
+        # kernellib checks that there is one place between every two kernels
+        # weakly typed, so that float32 inputs keep float32
+        locations = jnp.asarray(0.0)[None][:0]
+        if self.init_locations:
+            locations = jnp.stack([jnp.asarray(float(v)) for v in self.init_locations])
+        kl.ChangePoints(self.kernels, locations, self.init_width, self.dim)
+        self.register_param("locations", locations)
+        self.register_param(
+            "width",
+            jnp.asarray(self.init_width),
+            constraint=dist.constraints.positive,
+        )
+
+    def _with(self, kernels: Sequence[kl.AbstractKernel]) -> kl.ChangePoints:
+        return kl.ChangePoints(
+            tuple(kernels),
+            self.get_param("locations"),
+            self.get_param("width"),
+            self.dim,
+        )
+
+    @pyrox_method
+    def frozen(self, **resolved: Any) -> kl.AbstractKernel:
+        """The `kernellib.ChangePoints` at the current values, children included."""
+        if resolved:
+            raise ValueError("ChangePoints.frozen takes no values; freeze the parts.")
+        return self._with([freeze_kernel(kernel) for kernel in self.kernels])
+
+    @pyrox_method
+    def __call__(
+        self,
+        X1: Float[Array, "N1 D"],
+        X2: Float[Array, "N2 D"],
+    ) -> Float[Array, "N1 N2"]:
+        return self._with(self.kernels)(X1, X2)
+
+    @pyrox_method
+    def diag(self, X: Float[Array, "N D"]) -> Float[Array, " N"]:
+        return self._with(self.kernels).diag(X)

@@ -16,13 +16,24 @@ import jax
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
-from gaussx_infer import AbstractIntegrator, GaussianState
+from gaussx_infer import (
+    AbstractIntegrator,
+    GaussHermiteIntegrator,
+    GaussianState,
+    collapsed_elbo_from_statistics,
+    kl_standard_normal,
+)
 from gaussx_linalg import cholesky, trace_product
 from integrix.expect import kernel_expectations
 from jaxtyping import Array, Float
 
+from pyrox_gp._jitter import resolve_jitter
+from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
+from pyrox_gp._protocols import Kernel
+
 
 __all__ = [
+    "bgplvm_elbo",
     "uncertain_bgplvm_predict",
     "uncertain_gp_predict",
     "uncertain_gp_predict_mc",
@@ -428,3 +439,127 @@ def uncertain_gp_predict_mc(
     predictive_variance = jnp.var(particle_means) + jnp.mean(particle_variances)
 
     return predictive_mean, predictive_variance
+
+
+def bgplvm_elbo(
+    kernel: Kernel,
+    Z: Float[Array, "M Q"],
+    x_mean: Float[Array, "N Q"],
+    x_var: Float[Array, "N Q"],
+    Y: Float[Array, "N P"],
+    noise_var: Float[Array, ""] | Float[Array, " P"],
+    *,
+    integrator: AbstractIntegrator | None = None,
+    jitter: float | None = None,
+) -> Float[Array, ""]:
+    r"""The bound that trains a Bayesian GP latent-variable model.
+
+    The model finds a few hidden coordinates $x_n \in \mathbb{R}^Q$ behind the $P$
+    values in each row of ``Y``, for example the shapes of temperature profiles, some
+    of which stop early. Each output is $y_{np} = f_p(x_n) + \varepsilon_{np}$ with
+    its own GP $f_p$ of the same kernel, $x_n \sim \mathcal{N}(0, I)$, and
+    $q(x_n) = \mathcal{N}(m_n, \mathrm{diag}(s_n))$. With the averages of the kernel
+
+    $$
+    \Psi_0 = \sum_n \mathbb{E}[k(x_n, x_n)], \quad
+    \Psi_1 = \mathbb{E}[K_{XZ}], \quad
+    \Psi_2 = \sum_n \mathbb{E}[k(Z, x_n)\, k(x_n, Z)],
+    $$
+
+    it is the collapsed bound of sparse regression on them
+    (`gaussx_infer.collapsed_elbo_from_statistics`), minus
+    $\mathrm{KL}[q(X) \| p(X)]$ (Titsias and Lawrence, 2010).
+
+    Maximise it over everything but ``Y``. Start ``x_mean`` from the principal
+    components of ``Y`` (`pyrox_gp.latent_init`), and give the model more hidden
+    coordinates than you expect, with a lengthscale each: the lengthscales of the
+    useless ones grow. `uncertain_bgplvm_predict` predicts from a fit.
+
+    Args:
+        kernel: Any `pyrox_gp.Kernel` over the hidden coordinates.
+        Z: Inducing inputs in the hidden space, shape ``(M, Q)``.
+        x_mean: The means $m_n$, shape ``(N, Q)``.
+        x_var: The variances $s_n > 0$, shape ``(N, Q)``.
+        Y: The readings, centred, shape ``(N, P)``.
+        noise_var: Noise variance, one scalar or one per output.
+        integrator: The rule for the averages. The default is a
+            `gaussx_infer.GaussHermiteIntegrator` of order 20, 10 and 6 for
+            $Q = 1, 2, 3$. A grid of nodes is too large for more. The value is a
+            bound only while the rule resolves the kernel: raise the order when
+            the variances $s_n$ pass the squared lengthscales.
+        jitter: Added to the diagonal of $K_{ZZ}$; the default as in
+            `pyrox_gp.SparseGPPrior`. Use float64: float32 needs about $10^{-3}$.
+
+    Returns:
+        The scalar bound.
+
+    Raises:
+        ValueError: For $Q > 3$ without an ``integrator``.
+        NotImplementedError: For a kernel without a kernellib counterpart.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from pyrox_gp import RBF, bgplvm_elbo
+        >>> hidden = jnp.linspace(-1.5, 1.5, 12)[:, None]
+        >>> profiles = jnp.concatenate([jnp.sin(hidden), jnp.cos(hidden)], axis=1)
+        >>> Z = jnp.linspace(-2.0, 2.0, 5)[:, None]
+        >>> loss = -bgplvm_elbo(
+        ...     RBF(), Z, hidden, jnp.full((12, 1), 0.1), profiles, jnp.asarray(0.05)
+        ... )
+    """
+    dtype = jnp.result_type(Z, x_mean, x_var)
+    Z, x_mean, x_var = (jnp.asarray(a, dtype) for a in (Z, x_mean, x_var))
+    num_latents = x_mean.shape[1]
+    if integrator is None:
+        if num_latents > 3:
+            raise ValueError(
+                f"bgplvm_elbo with {num_latents} hidden coordinates needs an "
+                "integrator=...: the default grid of nodes is for 3 at most."
+            )
+        integrator = GaussHermiteIntegrator(order={1: 20, 2: 10}.get(num_latents, 6))
+
+    with composite_call_context(kernel):
+        # the averages run under vmap, where no site can be registered
+        plain = freeze_kernel(kernel)
+    rule = integrator
+
+    def statistics(
+        mean: Float[Array, " Q"], var: Float[Array, " Q"]
+    ) -> tuple[Float[Array, ""], Float[Array, " M"], Float[Array, "M M"]]:
+        state = GaussianState(mean, lx.DiagonalLinearOperator(var))
+        return kernel_expectations(
+            lambda a, b: plain(a[None], b[None])[0, 0], state, Z, rule
+        )
+
+    def add(
+        total: tuple[Float[Array, ""], Float[Array, "M M"]],
+        moments: tuple[Float[Array, " Q"], Float[Array, " Q"]],
+    ) -> tuple[tuple[Float[Array, ""], Float[Array, "M M"]], Float[Array, " M"]]:
+        # summed row by row: all the Ψ₂ at once are N M² numbers
+        psi0, psi1, psi2 = jax.checkpoint(statistics)(*moments)
+        return (total[0] + psi0, total[1] + psi2), psi1
+
+    K_zz = plain(Z, Z)
+    shift = resolve_jitter(jitter, jnp.diagonal(K_zz))
+    K_zz = K_zz + shift * jnp.eye(K_zz.shape[0], dtype=K_zz.dtype)
+    start = (jnp.zeros((), K_zz.dtype), jnp.zeros_like(K_zz))
+    (psi0, psi2), psi1 = jax.lax.scan(add, start, (x_mean, x_var))
+
+    def likelihood(
+        columns: Float[Array, "N L"], noise: Float[Array, ""]
+    ) -> Float[Array, ""]:
+        return collapsed_elbo_from_statistics(
+            columns, psi0, psi1, psi2, K_zz, noise, jitter=0.0
+        )
+
+    noise_var = jnp.asarray(noise_var)
+    if noise_var.ndim == 0:
+        bound = likelihood(Y, noise_var)
+    else:
+        # one bound per output, each with its own noise
+        bound = jax.vmap(likelihood)(Y.T[:, :, None], noise_var).sum()
+    # KL[q(X) ‖ p(X)], every entry of X on its own
+    divergence = kl_standard_normal(
+        x_mean.ravel(), lx.DiagonalLinearOperator(x_var.ravel())
+    )
+    return bound - divergence

@@ -49,6 +49,8 @@ project:
           title: One trend in the extremes, four priors
         - file: methane_overpass.md
           title: Map methane from one overpass
+        - file: gp_howto.md
+          title: Save a fit, check it, use two instruments
         - file: agents.md
           title: Building with agents
         - file: capabilities.md

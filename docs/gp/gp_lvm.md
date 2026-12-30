@@ -288,6 +288,8 @@ for Q in (1, 4):
 ```
 
 The fit with one hidden number has a score of 1,776 and with four 2,337. The four weights are 0.88, 0.04, 0.03 and 0.03: one number does nearly all the work.
+
+Here we could do the averages in $\gmat{\Psi}$ with a pencil, because the kernel is an RBF. For another kernel, `pyrox_gp.bgplvm_elbo(kernel, Z, x_mean, x_var, Y, noise_var)` gives the same score with averages over a grid of points, for up to three hidden numbers.
 :::
 
 ::::{figure}
