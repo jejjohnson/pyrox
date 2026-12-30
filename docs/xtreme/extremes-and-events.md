@@ -73,7 +73,7 @@ L3  ◐ adverb       primitive      └──   3.4 Quantile-regression threshol
 
                               III · The limit laws (13)
 L2    noun                    ├── 4 Maxima and the GEV
-L3  ◐ noun         model      │   ├── ★ 4.1 The GEV: location, scale, shape, three types  [Seville]
+L3  ✓ noun         model      │   ├── ★ 4.1 The GEV: location, scale, shape, three types  [Seville]
 L3  ◐ noun         model      │   ├──   4.2 Gumbel: the light tail (ξ = 0)  [Seville]
 L3  ◐ noun         model      │   ├──   4.3 Fréchet: heavy tails, missing moments (ξ > 0)  [Valencia]
 L3  ◐ noun         model      │   ├──   4.4 Weibull: a tail with an end point (ξ < 0)  [Seville]
@@ -432,7 +432,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 ★ | The GEV: location, scale, shape, three types | noun | `GeneralizedExtremeValueDistribution` (model) | Seville | the GEV, location, scale, shape, the three types | rework, [a tour of the five](notebooks/evt_distributions_overview.ipynb), [GEV on block maxima](notebooks/evt_gevd_block_maxima.ipynb), [extremal types](tutorials/spatial_extremes/01_evt_foundations/03_extremal_types.ipynb) |
+| 4.1 ★ | The GEV: location, scale, shape, three types | noun | `GeneralizedExtremeValueDistribution` (model) | Seville | the GEV, location, scale, shape, the three types | exists, [three types](#xev-three-types) |
 | 4.2 | Gumbel: the light tail (ξ = 0) | noun | `GumbelType1GEVD` (model) | Seville | the Gumbel distribution, exponential tails | rework, [a tour of the five](notebooks/evt_distributions_overview.ipynb) |
 | 4.3 | Fréchet: heavy tails, missing moments (ξ > 0) | noun | `FrechetType2GEVD` (model) | Valencia | heavy tails, infinite moments, rain | rework, [Fréchet](notebooks/evt_frechet_heavy_tails.ipynb) |
 | 4.4 | Weibull: a tail with an end point (ξ < 0) | noun | `WeibullType3GEVD` (model) | Seville | bounded tails, the upper end point | rework, [Weibull](notebooks/evt_weibull_bounded.ipynb) |

@@ -96,6 +96,7 @@ EXTREMES = (
     "normal_tail",
     "seasonal_poisson",
     "space_maxima",
+    "three_types",
     "thresholds",
 )
 FORMS = sorted(
