@@ -12,7 +12,7 @@ Shape conventions:
     * ``event_shape`` is empty — samples are variable-length
       sequences, and we deliberately return them as a ``(times, mask)``
       PyTree. NumPyro's validate_sample machinery does not support
-      variable-length events; ``validate_args`` checks the tuple instead.
+      variable-length events; `log_prob` checks the tuple instead.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from collections.abc import Callable
 
 import jax.numpy as jnp
 from jax.typing import ArrayLike
-from jaxtyping import Array, Bool, Float, PRNGKeyArray
+from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 from numpyro.distributions import constraints
 
 from pyrox_xtreme._rng import check_prng_key
@@ -76,9 +76,13 @@ class HomogeneousPoissonProcess(_PointProcess):
         times, mask, _ = self._op.sample(key, self.max_events, sample_shape)
         return times, mask
 
-    def _log_prob(self, *value: Array) -> Float[Array, ...]:
+    def _log_prob(
+        self,
+        event_times: Float[Array, ...],
+        counts_or_mask: Bool[Array, ...] | Int[Array, ...],
+    ) -> Float[Array, ...]:
         # The times of an HPP drop out of the likelihood
-        return self._op.log_prob(_event_count(value[-1]))
+        return self._op.log_prob(_event_count(counts_or_mask))
 
 
 class InhomogeneousPoissonProcess(_PointProcess):

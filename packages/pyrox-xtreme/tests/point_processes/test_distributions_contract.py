@@ -140,24 +140,36 @@ def test_a_draw_and_its_log_prob(name):
 
 
 @pytest.mark.parametrize("name", CASES)
-def test_a_bad_value_is_refused_when_validating(name):
-    d, shapes = _make(name, validate_args=True)
+def test_a_bad_value_is_refused(name):
+    d, shapes = _make(name)
     good = [jnp.zeros(s, dtype=bool) for s in shapes]
-    d._check_value(good)
+    for bad in (good[:1], [*good, good[-1], good[-1]]):
+        with pytest.raises(ValueError, match="takes a tuple of"):
+            d.log_prob(tuple(bad))
 
-    with pytest.raises(ValueError, match="takes a tuple of"):
-        d.log_prob(tuple(good[:1]))
+    d, _ = _make(name, validate_args=True)
+    d._check_slots(good)
+    if d._counts:
+        return  # the coordinates don't enter the likelihood
     for i in range(len(good)):
         short = [x[:-1] if j == i else x for j, x in enumerate(good)]
         with pytest.raises(ValueError, match="needs one"):
             d.log_prob(tuple(short))
 
 
+def test_thinning_a_marked_process_draws_a_plain_tuple_with_marks():
+    base = operators.MarkedTemporalPointProcess(_ground(), _marks)
+    d = ppd.ThinningProcess(base, _half, None, SLOTS, 20, validate_args=True)
+    value = d.sample(jax.random.key(0))
+    assert type(value) is tuple
+    assert tuple(x.shape for x in value) == (TIMES, TIMES, MARKS)
+    assert jnp.isfinite(d.log_prob(value))
+
+
 @pytest.mark.parametrize("name", ["HomogeneousPoissonProcess", "HomogeneousSpatialPP"])
 def test_a_count_above_the_buffer_keeps_its_value(name):
-    d, shapes = _make(name, validate_args=True)
-    coordinates = jnp.zeros(shapes[0])
-    counts = [d.log_prob((coordinates, jnp.asarray(n))) for n in (0, SLOTS + 1)]
+    d, _ = _make(name, validate_args=True)
+    counts = [d.log_prob((None, jnp.asarray(n))) for n in (0, SLOTS + 1)]
     # log p(n) - log p(0) = n log λ
     assert jnp.allclose(counts[1] - counts[0], (SLOTS + 1) * jnp.log(d.rate))
 

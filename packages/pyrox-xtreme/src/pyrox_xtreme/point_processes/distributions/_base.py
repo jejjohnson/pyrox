@@ -41,8 +41,7 @@ class _PointProcess(dist.Distribution):
         max_events: Number of slots in the padded buffer of a draw.
         batch_shape: Broadcast shape of the parameters.
         validate_args: Forwarded to ``numpyro.distributions.Distribution``. When true,
-            `log_prob` also refuses a tuple of the wrong length and arrays whose
-            numbers of slots differ.
+            `log_prob` also refuses arrays whose numbers of slots differ.
     """
 
     arg_constraints: dict[str, Any] = {}
@@ -122,28 +121,31 @@ class _PointProcess(dist.Distribution):
         Returns:
             The log-likelihood, over the batch dimensions.
         """
+        self._check_length(value)
         if self._validate_args:
-            self._check_value(value)
+            self._check_slots(value)
         return self._log_prob(*value)
 
     def _log_prob(self, *value: Array) -> Float[Array, ...]:
         return self._op.log_prob(*value)
 
-    def _check_value(self, value: tuple[Array, ...]) -> None:
-        n_coordinates = len(self._event_axes)
-        lengths = [n_coordinates + 1 + marks for marks in self._marks]
+    def _check_length(self, value: tuple[Array, ...]) -> None:
+        lengths = [len(self._event_axes) + 1 + marks for marks in self._marks]
         if len(value) not in lengths:
             raise ValueError(
                 f"{type(self).__name__} takes a tuple of "
                 f"{' or '.join(map(str, lengths))} arrays, as `sample` returns it; "
                 f"got {len(value)}."
             )
+
+    def _check_slots(self, value: tuple[Array, ...]) -> None:
+        if self._counts:
+            return  # the coordinates don't enter the likelihood
+        n_coordinates = len(self._event_axes)
         mask = jnp.asarray(value[n_coordinates])
-        if self._counts and mask.dtype != jnp.bool_:
-            return  # a count, for which the coordinates don't matter
-        if mask.ndim == 0:
-            raise ValueError(f"{type(self).__name__} takes a mask, not a count.")
         slots = mask.shape[-1:]
+        if slots in ((), (1,)):
+            return  # one flag for every slot
         for coordinate, axis in zip(value, self._event_axes, strict=False):
             shape = jnp.shape(coordinate)
             if shape[len(shape) + axis : len(shape) + axis + 1] != slots:
@@ -151,15 +153,12 @@ class _PointProcess(dist.Distribution):
                     f"{type(self).__name__}: a mask of shape {mask.shape} needs one "
                     f"event per slot, on axis {axis}; got an array of shape {shape}."
                 )
-        marks = value[n_coordinates + 1 :]
-        if (
-            marks
-            and marks[0] is not None
-            and jnp.shape(marks[0])[mask.ndim - 1 : mask.ndim] != slots
-        ):
+        marks = value[-1] if len(value) > n_coordinates + 1 else None
+        # (..., n) or (..., n, k)
+        if marks is not None and slots[0] not in jnp.shape(marks)[-2:]:
             raise ValueError(
                 f"{type(self).__name__}: a mask of shape {mask.shape} needs one mark "
-                f"per slot; got marks of shape {jnp.shape(marks[0])}."
+                f"per slot; got marks of shape {jnp.shape(marks)}."
             )
 
     def _validate_sample(self, value: tuple[Array, ...]) -> None:

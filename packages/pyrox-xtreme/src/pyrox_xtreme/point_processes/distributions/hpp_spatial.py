@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from jax.typing import ArrayLike
-from jaxtyping import Array, Float
+from jaxtyping import Array, Bool, Float, Int
 from numpyro.distributions import constraints
 
 from pyrox_xtreme.point_processes._domain import RectangularDomain
@@ -45,7 +45,11 @@ class HomogeneousSpatialPP(_SpatialPointProcess):
         op = _HppSpatialOp(self.rate, self.domain)
         super().__init__(op, max_events, validate_args=validate_args)
 
-    def _log_prob(self, *value: Array) -> Float[Array, ...]:
+    def _log_prob(
+        self,
+        locations: Float[Array, ...],
+        counts_or_mask: Bool[Array, ...] | Int[Array, ...],
+    ) -> Float[Array, ...]:
         return hpp_spatial_log_prob(
-            _event_count(value[-1]), self.rate, self.domain.volume()
+            _event_count(counts_or_mask), self.rate, self.domain.volume()
         )

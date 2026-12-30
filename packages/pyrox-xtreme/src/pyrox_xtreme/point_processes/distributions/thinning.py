@@ -75,8 +75,8 @@ class ThinningProcess(_PointProcess):
         # scalar number of events otherwise
         last = jnp.asarray(draw[-1])
         if last.ndim == 0 and jnp.issubdtype(last.dtype, jnp.integer):
-            return draw[:-1]
-        return draw
+            return tuple(draw[:-1])
+        return tuple(draw)
 
     def _log_prob(
         self,
