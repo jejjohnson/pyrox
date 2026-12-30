@@ -465,6 +465,8 @@ project:
                   title: "9.1 How much more likely? The probability ratio"
                 - file: xtreme/xev_intensity.md
                   title: "9.2 The change in intensity"
+                - file: xtreme/xev_records.md
+                  title: "9.3 Records"
         - title: V · Dynamical extremes
           children:
             - title: "10 · State-space extremes"

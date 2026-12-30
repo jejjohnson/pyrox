@@ -412,7 +412,7 @@ There's a hint in the heat, too. If you give every station the *average* forecas
 
 If you remember one thing: **keep the rank and compare the heights. It gives a number with two ends, and it's only as good as the data's own steadiness.**
 
-There's an even simpler way to see a climate change. No law, no fit, only counting: how often does a record fall? In a climate that stands still that gets rarer and rarer, and it's known exactly how fast. That's [9.3](#xev-ch9).
+There's an even simpler way to see a climate change. No law, no fit, only counting: how often does a record fall? In a climate that stands still that gets rarer and rarer, and it's known exactly how fast. That's [9.3](#xev-records).
 
 (xev-intensity-words)=
 ## Words and symbols

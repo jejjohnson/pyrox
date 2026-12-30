@@ -105,7 +105,7 @@ L3  ✓ verb         primitive  │   └──   8.5 Return levels that change 
 L2    verb                    └── 9 Attribution and records
 L3  ✓ verb         primitive      ├── ★ 9.1 How much more likely? The probability ratio  [Iberia]
 L3  ✓ verb         primitive      ├──   9.2 How much more intense? Return-level change  [Iberia]
-L3  ○ verb                        └──   9.3 Records: how often a record should fall  [Seville]
+L3  ✓ verb                        └──   9.3 Records: how often a record should fall  [Seville]
 
                               V · Dynamical extremes (7)
 L2    noun                    ├── 10 State-space extremes
@@ -639,7 +639,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | --- | --- | --- | --- | --- | --- | --- |
 | 9.1 ★ | How much more likely? The probability ratio | verb | `nonstationary_return_period` (primitive) | Iberia | probability ratio, the fraction of attributable risk, counterfactual climates | exists, [the probability ratio](#xev-probability-ratio) |
 | 9.2 | How much more intense? Return-level change | verb | `nonstationary_return_level` (primitive) | Iberia | changes in return levels, intensity | exists, [the change in intensity](#xev-intensity) |
-| 9.3 | Records: how often a record should fall | verb | — | Seville | record counts, records under a trend | new |
+| 9.3 | Records: how often a record should fall | verb | — | Seville | record counts, records under a trend | exists, [records](#xev-records) |
 
 (xev-part-5)=
 ## Part V · Dynamical extremes

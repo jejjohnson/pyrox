@@ -133,6 +133,7 @@ EXTREMES = (
     "probability_ratio",
     "cox",
     "intensity",
+    "records",
     "random_walk",
 )
 FORMS = sorted(
