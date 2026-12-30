@@ -276,7 +276,7 @@ If the rate is right, then on this clock the events are a Poisson process with a
 By the calendar the gaps are too uneven. On the clock of the season they're as close as those of a true Poisson process.
 
 :::{aside}
-The usual distance comes from 1,000 simulated records, each with its own fit. That matters: a clock that was fitted to the same storms always looks a bit better than it is. [Chapter 18](#xev-ch18) is about tests like this one.
+The usual distance comes from 1,000 simulated records, each with its own fit. That matters: a clock that was fitted to the same storms always looks a bit better than it is. [Tutorial 18.1](#xev-rescaling) is about tests like this one.
 :::
 
 (xev-seasonal-poisson-test)=
