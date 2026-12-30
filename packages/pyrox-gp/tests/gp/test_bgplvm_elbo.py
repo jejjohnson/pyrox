@@ -109,7 +109,7 @@ def test_priors_are_drawn_once_and_many_coordinates_need_a_rule():
 
     wide = jnp.zeros((N, 4))
     with pytest.raises(ValueError, match="needs an integrator"):
-        pg.bgplvm_elbo(KERNEL, wide[:3], wide, wide + 0.1, Y, jnp.asarray(0.1))
+        pg.bgplvm_elbo(kl.Matern(), wide[:3], wide, wide + 0.1, Y, jnp.asarray(0.1))
 
 
 def test_mixed_dtypes_are_promoted():
