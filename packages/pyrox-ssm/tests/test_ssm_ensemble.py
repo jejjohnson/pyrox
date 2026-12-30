@@ -2,7 +2,7 @@
 
 Pinned here: the factor is the sum of filterax's per-step log likelihoods; for
 linear-Gaussian dynamics it equals the exact Kalman log marginal of
-`pyrox_ssm.lgssm_factor` when the initial ensemble matches the prior's first
+`pyrox_ssm.markov_gp_factor` when the initial ensemble matches the prior's first
 two moments, and is within Monte Carlo error of it for a random ensemble of
 E = 2000; the log density is identical on repeated calls; stochastic filters
 and inflators raise with the reason; and the factor runs inside SVI and NUTS.
@@ -62,7 +62,7 @@ def _observations() -> Float[Array, "T M"]:
 
 
 def _kalman_log_marginal(y: Float[Array, "T M"]) -> Float[Array, ""]:
-    """The exact log marginal, as the factor `pss.lgssm_factor` registers.
+    """The exact log marginal, as the factor `pss.markov_gp_factor` registers.
 
     The ensemble filter's dynamics are deterministic, so the reference has
     zero process noise; both forecast before the first update.
@@ -70,7 +70,7 @@ def _kalman_log_marginal(y: Float[Array, "T M"]) -> Float[Array, ""]:
     prior = pss.LinearGaussianSSMPrior(
         jnp.broadcast_to(A, (T, D, D)), H, jnp.zeros((T, D, D)), R, M0, P0
     )
-    trace = handlers.trace(lambda: pss.lgssm_factor("y", prior, y)).get_trace()
+    trace = handlers.trace(lambda: pss.markov_gp_factor("y", prior, y)).get_trace()
     return trace["y"]["fn"].log_factor
 
 

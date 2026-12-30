@@ -10,11 +10,11 @@
   `OILMMKernel`, and shared inducing-point helpers for explicit
   cross-output structure without monolithic model classes — plus the
   model layer on top: `MultiOutputGPPrior` /
-  `ConditionedMultiOutputGP` / `mo_gp_factor` for exact
+  `ConditionedMultiOutputGP` / `gp_factor` for exact
   inference, `MultiOutputSparseGPPrior` /
   `mo_svgp_elbo` / `mo_svgp_factor` for the inducing-input
   variational path (reusing the single-output guides), and
-  `OILMMGPPrior` / `ConditionedOILMMGP` / `oilmm_factor` for the
+  `OILMMGPPrior` / `ConditionedOILMMGP` / `gp_factor` for the
   orthogonal-projection exact workflow.
 * Collapsed latent-factor regression — `collapsed_lfr_log_prob` /
   `decoder_posterior` / `lfr_predictive_moments`: the linear decoder
@@ -54,10 +54,11 @@ accept any ``gaussx_linalg.AbstractSolverStrategy``; the default is
 `NonGaussConditionedGP` is now `ConditionedNonGaussGP` and
 `MultiOutputConditionedGP` is `ConditionedMultiOutputGP`, the
 ``Conditioned<Model>`` order of the other results; the old names still import,
-with a `DeprecationWarning`, and are the same class objects.
+with a `DeprecationWarning`, and are the same objects.
 """
 
 import warnings
+from typing import Any
 
 from pyrox_gp._cox import cox_elbo, cox_factor
 from pyrox_gp._deep import (
@@ -195,10 +196,8 @@ from pyrox_gp._multi_output_models import (
     MultiOutputGPPrior,
     MultiOutputSparseGPPrior,
     OILMMGPPrior,
-    mo_gp_factor,
     mo_svgp_elbo,
     mo_svgp_factor,
-    oilmm_factor,
 )
 from pyrox_gp._orthogonal_mixing import (
     ConditionedOrthogonalMixingGP,
@@ -280,19 +279,27 @@ _MOVED_TO_SSM = frozenset(
         "sparse_markov_factor",
     }
 )
-_SSM_FLOWS = frozenset({"NormalizingKalmanPrior", "normalizing_kalman_factor"})
-# Moved names that pyrox-ssm has since renamed (pyrox#481).
+_SSM_FLOWS = frozenset({"NormalizingKalmanPrior"})
+# Moved names that pyrox-ssm has since renamed or merged (pyrox#481, pyrox#856).
 _SSM_RENAMED = {
     "NonGaussConditionedMarkovGP": "ConditionedNonGaussMarkovGP",
     "SparseConditionedMarkovGP": "ConditionedSparseMarkovGP",
+    "normalizing_kalman_factor": "markov_gp_factor",
 }
 
 
-# Old names, kept as deprecated aliases of the same class objects (pyrox#516).
+# Old names, kept as deprecated aliases of the same objects (pyrox#516, pyrox#856).
 _RENAMED = {
+    "mo_gp_factor": "gp_factor",
+    "oilmm_factor": "gp_factor",
     "NonGaussConditionedGP": "ConditionedNonGaussGP",
     "MultiOutputConditionedGP": "ConditionedMultiOutputGP",
 }
+
+
+def _outputs_factor(name: str, prior: Any, Y: Any, *args: Any, **kwargs: Any) -> None:
+    """`gp_factor` under the argument names of the old multi-output factors."""
+    gp_factor(name, prior, Y, *args, **kwargs)
 
 
 def __getattr__(name: str):
@@ -304,7 +311,8 @@ def __getattr__(name: str):
             DeprecationWarning,
             stacklevel=2,
         )
-        return globals()[new]
+        # these two called their readings `Y`
+        return _outputs_factor if new == "gp_factor" else globals()[new]
     if name in _MOVED_TO_SSM:
         module = "pyrox_ssm.flows" if name in _SSM_FLOWS else "pyrox_ssm"
         new = _SSM_RENAMED.get(name, name)
@@ -446,10 +454,8 @@ __all__ = [
     "lfr_predictive_moments",
     "matfree_solver",
     "mixing_from_rotation",
-    "mo_gp_factor",
     "mo_svgp_elbo",
     "mo_svgp_factor",
-    "oilmm_factor",
     "preconditioned_cg_solver",
     "predict_readings",
     "predictive_log_density",

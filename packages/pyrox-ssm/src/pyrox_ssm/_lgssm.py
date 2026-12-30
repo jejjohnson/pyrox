@@ -23,7 +23,6 @@ import jax
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
-import numpyro
 from gaussx_infer import FilterState
 from jaxtyping import Array, Bool, Float, PRNGKeyArray
 
@@ -99,7 +98,7 @@ class LinearGaussianSSMPrior(eqx.Module):
     Masked entries of ``y`` are replaced by zero before any arithmetic, so a
     ``NaN`` placeholder there reaches neither the value nor a gradient.
 
-    The prior registers no NumPyro sites itself; `lgssm_factor` adds its log
+    The prior registers no NumPyro sites itself; `markov_gp_factor` adds its log
     marginal as a factor. Shapes are checked at construction (array shapes
     are static, so the check also runs on traced matrices), and integer
     arrays are promoted to float.
@@ -669,55 +668,3 @@ class ConditionedLinearGaussianSSM(eqx.Module):
             # diag(R_k), (M,) for one R or (T, M) for one per step; broadcasts.
             var = var + jnp.diagonal(self.prior.obs_noise, axis1=-2, axis2=-1)
         return mean, var
-
-
-def lgssm_factor(
-    name: str,
-    prior: LinearGaussianSSMPrior,
-    y: Float[Array, "T M"] | Float[Array, " T"],
-    *,
-    mask: Bool[Array, " T"] | Bool[Array, "T M"] | None = None,
-) -> None:
-    r"""Register a linear-Gaussian SSM's log marginal as a NumPyro factor.
-
-    Adds ``numpyro.factor(name, prior.log_marginal(y, mask=mask))``, the
-    state path marginalised out by the Kalman filter,
-
-    $$
-    \log p(y \mid \theta) = \sum_{k=1}^{T}
-      \log \mathcal{N}\!\left(y_k;\, H_k m_k^- + b_k,\,
-      H_k P_k^- H_k^\top + R_k\right).
-    $$
-
-    Registers the one site ``name``.
-
-    Args:
-        name: The factor site name.
-        prior: The `LinearGaussianSSMPrior`.
-        y: Observations, shaped ``(T, M)`` (or ``(T,)`` when $M = 1$);
-            masked entries may be ``NaN``.
-        mask: Optional ``(T,)`` or ``(T, M)`` mask, ``True`` where observed.
-
-    Examples:
-        A local-level model with priors on its two noise variances:
-
-        >>> import jax.numpy as jnp
-        >>> import numpyro
-        >>> import numpyro.distributions as dist
-        >>> import pyrox_ssm as pss
-        >>> def model(y):
-        ...     T = y.shape[0]
-        ...     q = numpyro.sample("q", dist.LogNormal(-2.0, 1.0))
-        ...     r = numpyro.sample("r", dist.LogNormal(-1.0, 1.0))
-        ...     prior = pss.LinearGaussianSSMPrior(
-        ...         jnp.ones((T, 1, 1)), jnp.eye(1), q * jnp.ones((T, 1, 1)),
-        ...         r * jnp.eye(1), jnp.zeros(1), 10.0 * jnp.eye(1),
-        ...     )
-        ...     pss.lgssm_factor("y", prior, y)
-        >>> trace = numpyro.handlers.trace(numpyro.handlers.seed(model, 0)).get_trace(
-        ...     jnp.array([0.1, 0.4, 0.3])
-        ... )
-        >>> sorted(trace)
-        ['q', 'r', 'y']
-    """
-    numpyro.factor(name, prior.log_marginal(y, mask=mask))

@@ -40,6 +40,7 @@ from jaxtyping import Array, Float, Int
 
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
+from pyrox_gp._mean import _MeanFunction
 from pyrox_gp._protocols import Kernel
 
 
@@ -50,7 +51,7 @@ def include_itself(near: Int[Array, "N k"]) -> Int[Array, "N k"]:
     return near.at[:, -1].set(jnp.where(missing, own, near[:, -1]))
 
 
-class VecchiaGPPrior(eqx.Module):
+class VecchiaGPPrior(_MeanFunction):
     r"""GP prior on scattered inputs, each reading with a few neighbours.
 
     A different, simpler Gaussian than `GPPrior`, but one whose score and
@@ -115,12 +116,6 @@ class VecchiaGPPrior(eqx.Module):
                 "neighbors may hold earlier rows of X only, and -1 in the empty slots; "
                 "find them with gaussx_linalg.vecchia_neighbors without new_inputs."
             )
-
-    def mean(self, X: Float[Array, "N D"]) -> Float[Array, " N"]:
-        """Evaluate the mean function at ``X``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros(X.shape[0], dtype=X.dtype)
-        return self.mean_fn(X)
 
     def _own_neighbors(self) -> Int[Array, "N k"]:
         """For every reading, itself and its closest others, earlier or later.

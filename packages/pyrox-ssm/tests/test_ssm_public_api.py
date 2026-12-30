@@ -23,16 +23,21 @@ def test_all_has_no_duplicates():
     assert len(pyrox_ssm.__all__) == len(set(pyrox_ssm.__all__))
 
 
-# The names pyrox#481 changed, old → new.
+# Renamed or merged names (pyrox#481), old → new.
 RENAMED = {
     "SparseConditionedMarkovGP": "ConditionedSparseMarkovGP",
     "NonGaussConditionedMarkovGP": "ConditionedNonGaussMarkovGP",
     "SharedPlusSiteMarkovGP": "SharedPlusSiteMarkovGPPrior",
+    # pyrox#856: one factor for every prior with a log marginal
+    "lgssm_factor": "markov_gp_factor",
+    "shared_plus_site_factor": "markov_gp_factor",
+    "weighted_markov_gp_factor": "markov_gp_factor",
+    "windowed_markov_gp_factor": "markov_gp_factor",
 }
 
 
 @pytest.mark.parametrize(("old", "new"), RENAMED.items())
-def test_a_renamed_class_warns_and_is_the_new_class(old, new):
+def test_an_old_name_warns_and_is_the_new_object(old, new):
     with pytest.warns(DeprecationWarning, match=rf"use pyrox_ssm\.{new}"):
         alias = getattr(pyrox_ssm, old)
     assert alias is getattr(pyrox_ssm, new)

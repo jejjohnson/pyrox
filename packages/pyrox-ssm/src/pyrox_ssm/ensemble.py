@@ -95,7 +95,7 @@ def ensemble_factor(
     The log likelihood is biased, not exact: the ensemble mean and
     covariance are Monte Carlo estimates, and the bias shrinks as $E$
     grows. For linear-Gaussian dynamics and observations it converges to
-    the Kalman filter's exact log marginal (`pyrox_ssm.lgssm_factor`).
+    the Kalman filter's exact log marginal (`pyrox_ssm.markov_gp_factor`).
     Report $E$ with any result.
 
     Fitting: SVI or MAP is the default; NUTS suits a small set of

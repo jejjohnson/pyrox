@@ -46,6 +46,7 @@ from pyrox.likelihoods import (
     AbstractObservation,
     GaussianLikelihood,
     _at_site,
+    _check_scalar_latent,
     _site_inputs,
     _site_parameters,
 )
@@ -66,23 +67,6 @@ from pyrox_gp._likelihoods import (
 from pyrox_gp._masks import check_mask
 from pyrox_gp._protocols import Guide, Likelihood, likelihood_accepts_inputs
 from pyrox_gp._sparse import SparseGPPrior
-
-
-def _check_scalar_latent(likelihood: Likelihood) -> None:
-    """Refuse a likelihood that reads more than one latent per reading.
-
-    The posterior here is over one function. Given one latent, gaussx's
-    heteroscedastic likelihood reads an empty noise latent and returns 0, so
-    without this check the readings would drop out silently (pyrox#770).
-    """
-    latent_dim = getattr(likelihood, "latent_dim", 1)
-    if latent_dim != 1:
-        raise ValueError(
-            f"{type(likelihood).__name__} reads {latent_dim} latent functions per "
-            "reading (latent_dim), but this posterior is over one. No inference "
-            "routine of pyrox_gp takes a multi-latent likelihood yet; see "
-            "https://github.com/jejjohnson/pyrox/issues/48."
-        )
 
 
 _StepGuide = TypeVar("_StepGuide", NaturalGuide, WhitenedGuide)

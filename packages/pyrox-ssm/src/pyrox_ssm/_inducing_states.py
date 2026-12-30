@@ -44,6 +44,7 @@ from gaussx_infer import AbstractIntegrator, GaussHermiteIntegrator, SDEKernel
 from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 from pyrox.likelihoods import GaussianLikelihood, Likelihood
 from pyrox_gauss._site_loop import _cavity_site_derivatives
+from pyrox_gauss._utils import _psd_operator
 
 from pyrox_ssm._lgssm import _psd_root
 from pyrox_ssm._markov import (
@@ -52,7 +53,7 @@ from pyrox_ssm._markov import (
     _require_stationary,
 )
 from pyrox_ssm._markov_sites import as_gaussx_likelihood
-from pyrox_ssm._sparse_markov import _psd_operator
+from pyrox_ssm._mean import _MeanFunction
 
 
 class _PairSites(NamedTuple):
@@ -85,7 +86,7 @@ class _StateMarginals(NamedTuple):
     log_det_precision: Float[Array, ""]
 
 
-class InducingStatesPrior(eqx.Module):
+class InducingStatesPrior(_MeanFunction):
     r"""Markov GP prior with its whole state induced at ``M`` times.
 
     $$
@@ -154,10 +155,6 @@ class InducingStatesPrior(eqx.Module):
     def num_inducing(self) -> int:
         """Number of inducing states $M$."""
         return self.Z.shape[0]
-
-    def mean(self, times: Float[Array, " N"]) -> Float[Array, " N"]:
-        """Evaluate the mean function at ``times``; zero by default."""
-        return jnp.zeros_like(times) if self.mean_fn is None else self.mean_fn(times)
 
     def _stationary_covariance(self) -> Float[Array, "d d"]:
         return _require_stationary(self.sde_kernel, self.sde_kernel.sde_params().P_inf)

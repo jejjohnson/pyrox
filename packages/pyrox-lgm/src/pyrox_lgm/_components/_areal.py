@@ -37,19 +37,16 @@ from numpyro.distributions.transforms import Transform
 from pyrox_lgm._components._base import (
     AbstractComponent,
     Constraint,
+    _tau_prior,
     default_transform,
 )
-from pyrox_lgm._priors import PCBYM2Phi, PCPrecision, structure_spectrum
+from pyrox_lgm._priors import PCBYM2Phi, structure_spectrum
 from pyrox_lgm._priors._pc import _dense_eigvals
 
 
 # Above this size the log-determinant spectrum is not cached; gaussx then
 # takes log|Q| from the sparse Cholesky factor at each theta.
 _DENSE_SPECTRUM_MAX = 10_000
-
-
-def _tau_prior(prior: dist.Distribution | None) -> dist.Distribution:
-    return PCPrecision(1.0, 0.01) if prior is None else prior
 
 
 def _rho_prior(prior: dist.Distribution | None) -> dist.Distribution:

@@ -29,11 +29,12 @@ from pyrox_gp import (
     MultiOutputGPPrior,
     OILMMGPPrior,
     OILMMKernel,
+    OrthogonalMixingGPPrior,
+    SparseGPPrior,
     VecchiaGPPrior,
     WarpedGPPrior,
     gp_factor,
     mixing_from_rotation,
-    oilmm_factor,
 )
 
 
@@ -247,7 +248,7 @@ def test_factors_take_a_warped_prior():
     def model():
         gp_factor("y", WarpedGPPrior(GPPrior(RBF(), X), Exp()), jnp.exp(Z), NOISE)
         warped = WarpedGPPrior(_oilmm(), Exp((4,)))
-        oilmm_factor("Y", warped, jnp.exp(_outputs()), NOISE)
+        gp_factor("Y", warped, jnp.exp(_outputs()), NOISE)
 
     trace = handlers.trace(handlers.seed(model, 0)).get_trace()
     want = {"y", "Y"} | {
@@ -256,6 +257,31 @@ def test_factors_take_a_warped_prior():
         for name in ("lengthscale", "variance")
     }
     assert set(trace) == want
+
+
+def test_a_mask_goes_through_the_warp_to_the_prior():
+    """Radiances with gaps, on a log scale: the prior inside decides on the mask."""
+    y, seen = jnp.exp(Z), jnp.arange(len(Z)) != 2
+    kernel = kl.RBF(lengthscale=0.5)
+
+    def factor(prior):
+        model = lambda: gp_factor("y", WarpedGPPrior(prior, Exp()), y, NOISE, mask=seen)
+        return handlers.trace(model).get_trace()["y"]["fn"].log_factor
+
+    prior = GPPrior(kernel, X)
+    want = WarpedGPPrior(prior, Exp()).log_marginal(y, NOISE, mask=seen)
+    assert factor(prior) == want
+    nearest = VecchiaGPPrior(kernel, X, NEIGHBORS)
+    with pytest.raises(ValueError, match="log_marginal of a VecchiaGPPrior"):
+        factor(nearest)
+    mixed = OrthogonalMixingGPPrior((nearest,), jnp.eye(2)[:, :1])
+    with pytest.raises(ValueError, match="log_marginal of a VecchiaGPPrior"):
+        gp_factor("Y", mixed, y[:, None] * jnp.ones(2), NOISE, mask=seen)
+
+
+def test_a_prior_with_no_evidence_is_refused():
+    with pytest.raises(TypeError, match="SparseGPPrior has not"):
+        gp_factor("y", SparseGPPrior(kl.RBF(), X[::2]), Z, NOISE)
 
 
 def test_a_bijection_also_warps_the_inputs():

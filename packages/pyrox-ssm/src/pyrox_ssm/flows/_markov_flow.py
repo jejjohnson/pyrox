@@ -43,7 +43,6 @@ import jax
 import jax.numpy as jnp
 import lineax as lx
 import numpy as np
-import numpyro
 from flowjax.bijections import AbstractBijection
 from jaxtyping import Array, Bool, Float
 from pyrox_gauss import LGSSM, MaskedLGSSM
@@ -492,26 +491,3 @@ class ConditionedNormalizingKalman(eqx.Module):
             lambda z: _push(warp, z), _require_elementwise(warp, mz), vz, order=order
         )
         return first_moment + mean_grid, variance
-
-
-def normalizing_kalman_factor(
-    name: str,
-    prior: NormalizingKalmanPrior,
-    y: Float[Array, "T M"],
-    mask: Bool[Array, "T M"] | None = None,
-) -> None:
-    """Register the NKF marginal log-likelihood with NumPyro.
-
-    Computes the exact collapsed marginal via `NormalizingKalmanPrior.log_marginal`
-    and adds it as ``numpyro.factor(name, ...)``. Mirrors
-    `pyrox_ssm.markov_gp_factor` — the latent state path is marginalised
-    analytically, so the model only carries sample sites for the
-    state-space (and warp) hyperparameters.
-
-    Args:
-        name: NumPyro factor site name.
-        prior: The `NormalizingKalmanPrior`.
-        y: Observations, shape ``(T, M)``.
-        mask: Optional observation mask, shape ``(T, M)``.
-    """
-    numpyro.factor(name, prior.log_marginal(y, mask))

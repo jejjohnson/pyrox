@@ -52,7 +52,9 @@ from gaussx_linalg import (
 )
 from jaxtyping import Array, Bool, Float, Int
 from numpyro import distributions as dist
+from pyrox.likelihoods import _log_marginal_factor
 from pyrox_gauss import MultivariateNormal
+from pyrox_gauss._utils import _psd_operator
 
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import (
@@ -71,15 +73,13 @@ from pyrox_gp._masks import (
     noise_shift,
     observed_jitter,
 )
+from pyrox_gp._mean import _MeanFunction
 from pyrox_gp._protocols import Kernel, Likelihood
 from pyrox_gp._solvers import compose_solver_fields
 
 
 if TYPE_CHECKING:
-    from pyrox_gp._grid import KroneckerGPPrior
     from pyrox_gp._inference_nongauss import ConditionedNonGaussGP, ConditionedSitesGP
-    from pyrox_gp._vecchia import VecchiaGPPrior
-    from pyrox_gp._vif import VIFGPPrior
 
 
 class _NonGaussStrategy(Protocol):
@@ -98,16 +98,7 @@ class _NonGaussStrategy(Protocol):
     ) -> ConditionedNonGaussGP: ...
 
 
-def _psd_operator(K: Float[Array, "N N"]) -> lx.AbstractLinearOperator:
-    """Wrap a Gram matrix as a PSD ``lineax`` operator.
-
-    The positive-semidefinite tag lets gaussx route the matrix to
-    Cholesky-based solvers / logdets when using ``AutoSolver``.
-    """
-    return lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag)
-
-
-class GPPrior(eqx.Module):
+class GPPrior(_MeanFunction):
     """Finite-dimensional GP prior over a fixed training input set.
 
     Holds a kernel, training inputs ``X``, an optional mean function, the
@@ -264,12 +255,6 @@ class GPPrior(eqx.Module):
     def __check_init__(self) -> None:
         # rejected combinations raise here, naming the fields (type checks only)
         self.solver_strategy()
-
-    def mean(self, X: Float[Array, "N D"]) -> Float[Array, " N"]:
-        """Evaluate the mean function at ``X``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros(X.shape[0], dtype=X.dtype)
-        return self.mean_fn(X)
 
     def _matrix_free_operator(
         self,
@@ -1692,38 +1677,61 @@ class ConditionedGP(eqx.Module):
 
 def gp_factor(
     name: str,
-    prior: GPPrior | KroneckerGPPrior | VecchiaGPPrior | VIFGPPrior,
-    y: Float[Array, " N"],
-    noise_var: Float[Array, ""] | Float[Array, " N"],
-    *,
-    mask: Bool[Array, " N"] | None = None,
+    prior: Any,
+    y: Any,
+    *args: Any,
+    mask: Bool[Array, ...] | None = None,
+    **kwargs: Any,
 ) -> None:
-    """Register the collapsed GP log marginal likelihood with NumPyro.
+    r"""Add the exact evidence of any GP prior to a NumPyro model.
 
-    Adds
-    ``log p(y | X, theta) = log N(y | mu, K + (jitter + sigma^2) I)``
-    to the NumPyro trace as ``numpyro.factor(name, ...)``. The prior's
-    ``jitter`` is included in addition to the observation noise variance
-    so the covariance matches what `GPPrior.condition` builds. Use
-    this inside a NumPyro model when the likelihood is Gaussian and you
-    want the latent function marginalized analytically. The value is
-    `GPPrior.log_marginal`, `pyrox_gp.KroneckerGPPrior.log_marginal` for
-    the readings of a grid with holes, `pyrox_gp.VecchiaGPPrior.log_marginal`
-    for readings with a few neighbours each, or
-    `pyrox_gp.VIFGPPrior.log_marginal` for inducing points plus neighbours.
+    Registers ``numpyro.factor(name, prior.log_marginal(y, *args, mask=mask,
+    **kwargs))``, with the latent function integrated out. For a `GPPrior` that is
 
-    ``mask`` is that of `GPPrior.log_marginal`, ``True`` where a reading exists;
-    the other priors have no such argument.
+    $$
+    \log p(y \mid X, \theta) = \log \mathcal{N}\bigl(y;\, \mu(X),\,
+        K_{XX} + (\text{jitter} + \sigma^2) I\bigr).
+    $$
+
+    Swap the prior and the rest of the model stays as it is: a dense `GPPrior`, a
+    `KroneckerGPPrior` for a grid, a `VecchiaGPPrior` for readings with a few
+    neighbours each, a `MultiOutputGPPrior`, `OILMMGPPrior` or
+    `OrthogonalMixingGPPrior` for several fields, or a `WarpedGPPrior` over any of
+    them. The arguments are those of the prior's ``log_marginal``.
+
+    Args:
+        name: The factor site name.
+        prior: Any prior with a ``log_marginal``.
+        y: The readings: shape ``(N,)``, or ``(N, P)`` for a prior of $P$ outputs.
+        *args: What ``log_marginal`` takes after them, mostly the noise variance: one,
+            or one per reading or output.
+        mask: ``True`` where a reading exists, for a prior that takes a mask.
+        **kwargs: Likewise.
+
+    Raises:
+        TypeError: If the prior has no ``log_marginal``, like the sparse priors, whose
+            bound is `svgp_factor`.
+        ValueError: If there is a ``mask`` and the prior takes none.
+
+    Examples:
+        One model for the sea level at a gauge, and for two gauges at once:
+
+        >>> import jax.numpy as jnp
+        >>> import numpyro
+        >>> import numpyro.distributions as dist
+        >>> import pyrox_gp as px
+        >>> X = jnp.linspace(0.0, 1.0, 6)[:, None]
+        >>> def model(prior, y):
+        ...     noise = numpyro.sample("noise_var", dist.LogNormal(-3.0, 1.0))
+        ...     px.gp_factor("y", prior, y, noise)
+        >>> gauge = px.GPPrior(px.RBF(), X)
+        >>> kernel = px.ICMKernel(px.RBF(), mixing=jnp.ones((2, 1)))
+        >>> both = px.MultiOutputGPPrior(kernel, X)
+        >>> run = numpyro.handlers.trace(numpyro.handlers.seed(model, 0)).get_trace
+        >>> "y" in run(gauge, jnp.sin(X[:, 0])), "y" in run(both, jnp.zeros((6, 2)))
+        (True, True)
     """
-    if mask is None:
-        value = prior.log_marginal(y, noise_var)
-    elif isinstance(prior, GPPrior):
-        value = prior.log_marginal(y, noise_var, mask=mask)
-    else:
-        raise ValueError(
-            f"gp_factor takes a mask for a GPPrior, not for {type(prior).__name__}."
-        )
-    numpyro.factor(name, value)
+    _log_marginal_factor("gp_factor", name, prior, y, *args, mask=mask, **kwargs)
 
 
 def gp_loo_factor(

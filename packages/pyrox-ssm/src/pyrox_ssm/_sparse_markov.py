@@ -65,17 +65,14 @@ from pyrox_gauss._expected_log_density import (
     _expected_log_density,
     _gaussian_expected_log_density,
 )
+from pyrox_gauss._utils import _psd_operator
 
 from pyrox_ssm._markov import _observation_mask, _require_stationary
 from pyrox_ssm._markov_sites import as_gaussx_likelihood
+from pyrox_ssm._mean import _MeanFunction
 
 
-def _psd_operator(K: Float[Array, "M M"]) -> lx.AbstractLinearOperator:
-    """Wrap a Gram matrix as a PSD ``lineax`` operator."""
-    return lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag)
-
-
-class SparseMarkovGPPrior(eqx.Module):
+class SparseMarkovGPPrior(_MeanFunction):
     r"""Sparse variational GP prior over an SDE kernel and inducing time grid.
 
     Equivalent role to `pyrox_gp.SparseGPPrior` but the
@@ -133,12 +130,6 @@ class SparseMarkovGPPrior(eqx.Module):
     def num_inducing(self) -> int:
         """Number of inducing time points $M$."""
         return self.Z.shape[0]
-
-    def mean(self, times: Float[Array, " N"]) -> Float[Array, " N"]:
-        """Evaluate the mean function at ``times``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros_like(times)
-        return self.mean_fn(times)
 
     def _stationary_variance(self) -> Float[Array, ""]:
         r"""Stationary marginal variance ``H P_inf H^T`` (= kernel variance)."""

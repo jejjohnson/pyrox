@@ -39,8 +39,7 @@ from pyrox_ssm import (
     MaternSDE,
     SharedPlusSiteMarkovGPPrior,
     WeightedMarkovGPPrior,
-    lgssm_factor,
-    shared_plus_site_factor,
+    markov_gp_factor,
 )
 from ssm_reference import matern_kernel
 
@@ -245,7 +244,7 @@ def test_lgssm_factor_on_as_lgssm_matches_log_marginal():
     )
 
     def numpyro_model():
-        lgssm_factor("y", model.as_lgssm(NOISE), y_grid, mask=model.mask)
+        markov_gp_factor("y", model.as_lgssm(NOISE), y_grid, mask=model.mask)
 
     trace = handlers.trace(handlers.seed(numpyro_model, 0)).get_trace()
     assert sorted(trace) == ["y"]
@@ -720,7 +719,7 @@ def test_log_marginal_matches_dense_many_sites():
     )
 
 
-# --- shared_plus_site_factor ----------------------------------------------
+# --- markov_gp_factor ----------------------------------------------
 
 
 def _network_model(times, mask, y_grid):
@@ -729,7 +728,7 @@ def _network_model(times, mask, y_grid):
     noise = numpyro.sample("noise_var", dist.LogNormal(jnp.log(0.05), 0.5))
     shared = MaternSDE(variance=jnp.asarray(1.0), lengthscale=ell, order=1)
     prior = SharedPlusSiteMarkovGPPrior(shared, POOLED_SITE, times, mask)
-    shared_plus_site_factor("y", prior, y_grid, noise)
+    markov_gp_factor("y", prior, y_grid, noise)
 
 
 def test_shared_plus_site_factor_registers_the_log_marginal():
@@ -757,7 +756,7 @@ def test_shared_plus_site_factor_takes_a_noise_per_site():
     )
 
     def per_site_model():
-        shared_plus_site_factor("y", model, y_grid, NOISE_PER_SITE)
+        markov_gp_factor("y", model, y_grid, NOISE_PER_SITE)
 
     tr = handlers.trace(per_site_model).get_trace()
     expected = model.log_marginal(y_grid, NOISE_PER_SITE)

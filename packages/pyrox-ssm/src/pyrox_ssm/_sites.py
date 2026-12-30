@@ -7,13 +7,14 @@ observation and returns the mask that the `pyrox_ssm.MarkovGPPrior` methods
 take, so the padded steps run the Kalman predict only and the log marginal of
 every site is unchanged. `MarkovGPSitesPrior` holds the padded sites as one
 prior, with a summed log marginal and a `condition` whose result predicts every
-site at any times; `markov_gp_sites_factor` scores all the padded sites as one
+site at any times; `markov_gp_factor` scores all the padded sites as one
 factor, and `noncentred_log_normal` draws per-site kernel hyperparameters
 around a population value without NUTS's funnel.
 """
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Callable, Sequence
 from typing import Any
 
@@ -27,7 +28,12 @@ from gaussx_infer import SDEKernel
 from jaxtyping import Array, Bool, Float, PRNGKeyArray
 
 from pyrox_ssm._hierarchical import _site_axes
-from pyrox_ssm._markov import ConditionedMarkovGP, MarkovGPPrior, _observation_mask
+from pyrox_ssm._markov import (
+    ConditionedMarkovGP,
+    MarkovGPPrior,
+    _observation_mask,
+    markov_gp_factor,
+)
 
 
 def pad_sites(
@@ -198,7 +204,7 @@ class MarkovGPSitesPrior(eqx.Module):
     are 0-d, is shared, and a module (an ``eqx.Module``) whose array leaves
     carry a leading ``(S,)`` axis gives each site its own mean.
     ``obs_noise_floor`` is shared by every site. The prior registers no
-    NumPyro sites; `markov_gp_sites_factor` adds its log marginal as one
+    NumPyro sites; `markov_gp_factor` adds its log marginal as one
     factor.
 
     Attributes:
@@ -629,67 +635,21 @@ def markov_gp_sites_factor(
     mean_fn: Callable[[Float[Array, " N"]], Float[Array, " N"]] | None = None,
     obs_noise_floor: float = 0.0,
 ) -> None:
-    r"""Register the summed Markov-GP log marginal of ``S`` sites as one factor.
+    """Deprecated: `pyrox_ssm.markov_gp_factor` with a `MarkovGPSitesPrior`.
 
-    The multi-site form of `markov_gp_factor`, for the ``(S, N)`` padded
-    times, observations and mask that `pyrox_ssm.pad_sites` returns. Site
-    $s$ has its own kernel $\theta_s$ and noise variance $\sigma_s^2$, and the
-    sites are independent given them, so the factor is
-
-    $$
-    \log p(Y \mid \theta) = \sum_{s=1}^{S} \log p(y_s \mid \theta_s, \sigma_s^2),
-    $$
-
-    each term the masked Kalman log marginal of `MarkovGPPrior.log_marginal`.
-    It replaces the hand-written ``jax.vmap`` over sites shown in
-    `markov_gp_factor`'s example, and is one ``numpyro.factor`` site, so it
-    composes with NUTS and SVI as that pattern does. It registers
-    ``MarkovGPSitesPrior(sde_kernel, times, mask=mask, ...).log_marginal(y,
-    noise_var)``; build that prior to condition and predict after a fit.
-
-    One kernel per site is one kernel whose array leaves carry a leading
-    ``(S,)`` axis, such as ``MaternSDE(variance, lengthscale, order=1)`` with
-    ``(S,)`` arrays sampled under a ``numpyro.plate`` over sites. A 0-d leaf
-    (a Python float or a scalar array) is shared by every site.
-
-    Args:
-        name: The factor site name.
-        sde_kernel: An `SDEKernel` whose non-scalar array leaves have a
-            leading site axis of length ``S``.
-        times: ``(S, N)`` strictly increasing times per row.
-        y: ``(S, N)`` observations; masked entries may be ``NaN``.
-        noise_var: Observation noise variance, shared ``()`` or per site
-            ``(S,)``.
-        mask: Optional ``(S, N)`` boolean mask, ``True`` where observed.
-        mean_fn: Optional mean function, as in `MarkovGPPrior`; shared, or
-            one per site through array leaves with a leading ``(S,)`` axis
-            (see `MarkovGPSitesPrior`).
-        obs_noise_floor: Extra observation variance, as in `MarkovGPPrior`.
-
-    Raises:
-        ValueError: If ``times``, ``y`` or ``mask`` is not ``(S, N)``, or if a
-            non-scalar array leaf of the kernel or the mean function, or
-            ``noise_var``, has a leading axis whose length is not ``S``.
-
-    Examples:
-        >>> import jax.numpy as jnp
-        >>> import numpyro
-        >>> import numpyro.distributions as dist
-        >>> import pyrox_ssm as pss
-        >>> t, y, mask = pss.pad_sites(
-        ...     [jnp.arange(5.0), jnp.arange(3.0)], [jnp.ones(5), jnp.zeros(3)]
-        ... )
-        >>> def model():
-        ...     with numpyro.plate("site", 2):
-        ...         ell = numpyro.sample("lengthscale", dist.LogNormal(0.0, 1.0))
-        ...     kernel = pss.MaternSDE(1.0, ell, order=1)
-        ...     noise = jnp.asarray(0.1)
-        ...     pss.markov_gp_sites_factor("y", kernel, t, y, noise, mask=mask)
+    The same factor is ``markov_gp_factor(name, MarkovGPSitesPrior(sde_kernel, times,
+    mask=mask, mean_fn=mean_fn, obs_noise_floor=obs_noise_floor), y, noise_var)``.
     """
+    warnings.warn(
+        "pyrox_ssm.markov_gp_sites_factor is deprecated; use "
+        "pyrox_ssm.markov_gp_factor(name, MarkovGPSitesPrior(...), y, noise_var).",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     prior = MarkovGPSitesPrior(
         sde_kernel, times, mask=mask, mean_fn=mean_fn, obs_noise_floor=obs_noise_floor
     )
-    numpyro.factor(name, prior.log_marginal(y, noise_var))
+    markov_gp_factor(name, prior, y, noise_var)
 
 
 def noncentred_log_normal(
@@ -745,8 +705,8 @@ def noncentred_log_normal(
         ...     with numpyro.plate("site", 2):
         ...         ell = pss.noncentred_log_normal("lengthscale", loc, scale)
         ...     kernel = pss.MaternSDE(1.0, ell, order=1)
-        ...     noise = jnp.asarray(0.1)
-        ...     pss.markov_gp_sites_factor("y", kernel, t, y, noise, mask=mask)
+        ...     prior = pss.MarkovGPSitesPrior(kernel, t, mask=mask)
+        ...     pss.markov_gp_factor("y", prior, y, jnp.asarray(0.1))
     """
     z = numpyro.sample(f"{name}_z", dist.Normal(0.0, 1.0))
     # log θ_n = m + τ z_n

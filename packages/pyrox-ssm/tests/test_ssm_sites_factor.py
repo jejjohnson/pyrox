@@ -1,4 +1,4 @@
-"""`markov_gp_sites_factor`: the summed per-site Markov-GP log marginal as one factor.
+"""`markov_gp_factor` on a `MarkovGPSitesPrior`: the summed log marginal of all sites.
 
 The reference is the sum of per-site `markov_gp_factor` log densities on
 ragged sites padded by `pad_sites`; both run the same masked Kalman filter,
@@ -18,6 +18,7 @@ from numpyro.infer import MCMC, NUTS
 from numpyro.infer.util import log_density
 from pyrox_ssm import (
     MarkovGPPrior,
+    MarkovGPSitesPrior,
     MaternSDE,
     markov_gp_factor,
     markov_gp_sites_factor,
@@ -40,7 +41,8 @@ def _ragged():
 
 def _sites_log_density(kernel, t, y, noise, mask):
     def model():
-        markov_gp_sites_factor("y", kernel, t, y, noise, mask=mask)
+        prior = MarkovGPSitesPrior(kernel, t, mask=mask)
+        markov_gp_factor("y", prior, y, noise)
 
     return log_density(model, (), {}, {})[0]
 
@@ -82,9 +84,8 @@ def test_registers_one_factor_site() -> None:
     def model():
         with numpyro.plate("site", 3):
             ell = numpyro.sample("lengthscale", dist.LogNormal(0.0, 0.5))
-        markov_gp_sites_factor(
-            "y", MaternSDE(1.0, ell, order=1), t, y, jnp.asarray(0.1), mask=mask
-        )
+        prior = MarkovGPSitesPrior(MaternSDE(1.0, ell, order=1), t, mask=mask)
+        markov_gp_factor("y", prior, y, jnp.asarray(0.1))
 
     tr = handlers.trace(handlers.seed(model, rng_seed=0)).get_trace()
     assert [k for k, v in tr.items() if v["type"] == "sample"] == ["lengthscale", "y"]
@@ -98,9 +99,8 @@ def test_runs_under_nuts_smoke() -> None:
     def model():
         with numpyro.plate("site", 3):
             ell = numpyro.sample("lengthscale", dist.LogNormal(0.0, 0.5))
-        markov_gp_sites_factor(
-            "y", MaternSDE(1.0, ell, order=1), t, y, jnp.asarray(0.1), mask=mask
-        )
+        prior = MarkovGPSitesPrior(MaternSDE(1.0, ell, order=1), t, mask=mask)
+        markov_gp_factor("y", prior, y, jnp.asarray(0.1))
 
     mcmc = MCMC(NUTS(model), num_warmup=5, num_samples=5, progress_bar=False)
     mcmc.run(jr.key(0))
@@ -118,3 +118,24 @@ def test_rejects_mismatched_shapes() -> None:
         _sites_log_density(kernel, t, y[:, :-1], 0.1, mask)
     with pytest.raises(ValueError, match=r"times must be \(S, N\)"):
         _sites_log_density(kernel, t[0], y[0], 0.1, None)
+
+
+def test_the_old_name_warns_and_registers_the_same_factor() -> None:
+    t, y, mask = pad_sites(*_ragged())
+    kernel = MaternSDE(0.7, jnp.array([0.5, 1.2, 2.0]), order=1)
+    noise = jnp.asarray(0.1)
+
+    def old():
+        markov_gp_sites_factor("y", kernel, t, y, noise, mask=mask)
+
+    with pytest.warns(DeprecationWarning, match="MarkovGPSitesPrior"):
+        trace = handlers.trace(old).get_trace()
+    got = trace["y"]["fn"].log_factor
+    assert jnp.allclose(got, _sites_log_density(kernel, t, y, noise, mask), rtol=1e-12)
+
+
+def test_a_mask_for_a_prior_that_holds_its_own_is_refused() -> None:
+    t, y, mask = pad_sites(*_ragged())
+    prior = MarkovGPSitesPrior(MaternSDE(1.0, 1.0, order=1), t, mask=mask)
+    with pytest.raises(ValueError, match="log_marginal of a MarkovGPSitesPrior"):
+        markov_gp_factor("y", prior, y, jnp.asarray(0.1), mask=mask)

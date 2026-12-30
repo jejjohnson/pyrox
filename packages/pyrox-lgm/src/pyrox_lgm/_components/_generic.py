@@ -13,10 +13,10 @@ from numpyro.distributions.transforms import Transform
 from pyrox_lgm._components._base import (
     AbstractComponent,
     Constraint,
+    _tau_prior,
     default_transform,
     scale_operator,
 )
-from pyrox_lgm._priors import PCPrecision
 
 
 class Generic(AbstractComponent):
@@ -78,7 +78,7 @@ class Generic(AbstractComponent):
                 )
             self.null_space = V
         self.name = name
-        self.tau_prior = PCPrecision(1.0, 0.01) if tau_prior is None else tau_prior
+        self.tau_prior = _tau_prior(tau_prior)
 
     @property
     def n_nodes(self) -> int:

@@ -2,7 +2,7 @@
 
 Pinned here: the factor is the particle filter's log-evidence; on a scalar
 linear-Gaussian model it lies within Monte Carlo error of the exact Kalman log
-marginal of `pyrox_ssm.lgssm_factor`, and maximising it over ρ at a fixed key
+marginal of `pyrox_ssm.markov_gp_factor`, and maximising it over ρ at a fixed key
 lands near the exact maximum-likelihood ρ; the same key and parameters give the
 same value; a guided proposal runs; and its gradient through a NumPyro
 log-density is finite. The import error without filterax is checked in
@@ -69,7 +69,7 @@ def _observations() -> Float[Array, "T 1"]:
 
 
 def _exact(rho, y) -> Float[Array, ""]:
-    """The exact log marginal, as `pss.lgssm_factor` registers it."""
+    """The exact log marginal, as `pss.markov_gp_factor` registers it."""
     prior = pss.LinearGaussianSSMPrior(
         jnp.broadcast_to(rho * jnp.eye(1), (T, 1, 1)),
         jnp.eye(1),
@@ -78,7 +78,7 @@ def _exact(rho, y) -> Float[Array, ""]:
         jnp.zeros(1),
         jnp.eye(1),
     )
-    trace = handlers.trace(lambda: pss.lgssm_factor("y", prior, y)).get_trace()
+    trace = handlers.trace(lambda: pss.markov_gp_factor("y", prior, y)).get_trace()
     return trace["y"]["fn"].log_factor
 
 

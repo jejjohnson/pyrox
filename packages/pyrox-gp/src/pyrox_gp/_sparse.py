@@ -49,6 +49,7 @@ from gaussx_linalg import (
 from jax.scipy.linalg import solve_triangular
 from jaxtyping import Array, Float
 from pyrox_gauss import MultivariateNormal
+from pyrox_gauss._utils import _psd_operator
 
 from pyrox_gp._guides import WhitenedGuide, WhitenedMoments, guide_moments
 from pyrox_gp._inducing import InducingFeatures
@@ -59,14 +60,10 @@ from pyrox_gp._kernel_operator import (
     weighted_cross,
     with_fitted_kernel,
 )
+from pyrox_gp._mean import _MeanFunction
 from pyrox_gp._models import draw_joint, posterior_normal, sum_terms, term_positions
 from pyrox_gp._protocols import Guide, Kernel
 from pyrox_gp._solvers import compose_solver_fields
-
-
-def _psd_operator(K: Float[Array, "M M"]) -> lx.AbstractLinearOperator:
-    """Wrap a Gram matrix as a PSD ``lineax`` operator."""
-    return lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag)
 
 
 def _scaled_cross(
@@ -80,7 +77,7 @@ def _scaled_cross(
     )
 
 
-class SparseGPPrior(eqx.Module):
+class SparseGPPrior(_MeanFunction):
     r"""GP prior parameterized over inducing inputs ``Z``.
 
     Represents the *zero-mean* prior over inducing values ``u = f(Z)``
@@ -158,12 +155,6 @@ class SparseGPPrior(eqx.Module):
             return self.inducing.num_features
         assert self.Z is not None
         return self.Z.shape[0]
-
-    def mean(self, X: Float[Array, "N D"]) -> Float[Array, " N"]:
-        """Evaluate the mean function at ``X``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros(X.shape[0], dtype=X.dtype)
-        return self.mean_fn(X)
 
     def _feature_operator(self) -> lx.AbstractLinearOperator:
         """The features' own ``K_uu``, with their default jitter for ``None``."""
