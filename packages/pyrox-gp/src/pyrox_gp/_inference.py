@@ -46,17 +46,15 @@ from gaussx_linalg import (
 from jaxtyping import Array, Bool, Float, PyTree
 from pyrox.likelihoods import (
     AbstractObservation,
-    DistLikelihood,
     GaussianLikelihood,
     _at_site,
-    _LatentOnly,
+    _site_inputs,
     _site_parameters,
 )
 
 from pyrox_gp._guides import NaturalGuide, WhitenedGuide
 from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._likelihoods import (
-    _GPObservation,
     _observation_sites,
     _site_log_prob,
 )
@@ -141,61 +139,6 @@ def _check_scalar_latent(likelihood: Likelihood) -> None:
 
 
 _StepGuide = TypeVar("_StepGuide", NaturalGuide, WhitenedGuide)
-
-
-def _reads_data(likelihood: Likelihood) -> bool:
-    """Whether the likelihood can read extra arrays; the built-in ones can't."""
-    if isinstance(likelihood, DistLikelihood):
-        return not isinstance(likelihood.make_dist, _LatentOnly)
-    return isinstance(likelihood, AbstractObservation) and not isinstance(
-        likelihood, _GPObservation
-    )
-
-
-def _site_inputs(
-    likelihood: Likelihood,
-    X: Float[Array, "N D"] | None,
-    data: Mapping[str, Array] | None,
-    y: Float[Array, " N"],
-) -> dict[str, Array]:
-    """The ``data`` an observation model's `build` reads, one row per reading.
-
-    Args:
-        likelihood: The observation model.
-        X: The inputs, which it finds in ``data["X"]``.
-        data: The caller's extra arrays, such as an exposure.
-        y: The readings. Floating arrays of ``data`` are cast to their dtype, so
-            float64 exposures from a file don't promote a float32 fit.
-
-    Raises:
-        ValueError: If an extra array has no row per reading, or is named "X".
-        TypeError: If the likelihood would ignore them.
-    """
-    inputs = {} if X is None else {"X": X}
-    if not data:
-        return inputs
-    if not _reads_data(likelihood):
-        raise TypeError(
-            f"{type(likelihood).__name__} would ignore data=. Read extra arrays in a "
-            "DistLikelihood(lambda f, theta, data: ...) or in the build of your own "
-            "observation model."
-        )
-    y = jnp.asarray(y)
-    num_sites = y.shape[0]
-    extra = {}
-    for key, value in data.items():
-        shape = jnp.shape(value)
-        if key == "X":
-            raise ValueError('data["X"] is taken by the inputs; use another name.')
-        if not shape or shape[0] != num_sites:
-            raise ValueError(
-                f"data[{key!r}] needs one row per reading, {num_sites} of them, "
-                f"but has shape {shape}."
-            )
-        value = jnp.asarray(value)
-        floating = all(jnp.issubdtype(a.dtype, jnp.floating) for a in (value, y))
-        extra[key] = value.astype(y.dtype) if floating else value
-    return {**inputs, **extra}
 
 
 def _ell_gaussian(

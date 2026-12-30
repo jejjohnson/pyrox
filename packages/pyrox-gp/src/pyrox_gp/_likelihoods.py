@@ -77,6 +77,8 @@ class _GPObservation(AbstractObservation, Likelihood):
     ``log_prob(...).sum()`` was. ``X`` is passed as given.
     """
 
+    _reads_data: ClassVar[bool] = False
+
     def _gaussx_latents(
         self, f: Float[Array, " N"] | Float[Array, "N L"]
     ) -> Float[Array, " NL"]:

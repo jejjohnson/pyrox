@@ -43,6 +43,7 @@ import numpyro
 from gaussx_infer import AbstractIntegrator, GaussHermiteIntegrator, SDEKernel
 from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 from pyrox.likelihoods import GaussianLikelihood, Likelihood
+from pyrox_gauss._site_loop import _cavity_site_derivatives
 
 from pyrox_ssm._lgssm import _psd_root
 from pyrox_ssm._markov import (
@@ -50,7 +51,7 @@ from pyrox_ssm._markov import (
     _observation_mask,
     _require_stationary,
 )
-from pyrox_ssm._markov_sites import _cavity_site_derivatives, as_gaussx_likelihood
+from pyrox_ssm._markov_sites import as_gaussx_likelihood
 from pyrox_ssm._sparse_markov import _psd_operator
 
 

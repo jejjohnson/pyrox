@@ -16,6 +16,7 @@ One facade, `pyrox_gauss` (`__init__.py` re-exports; implementation in private `
 | The closed-form `kl_divergence` registrations (run on import) | `_numpyro_kl.py` | none |
 | The numerics of a warp $y = G(z)$, for pyrox-gp and pyrox-ssm (private) | `_warp.py` | none |
 | The numbers of the observation models $p(y \mid f)$, for pyrox-gp and pyrox-lgm (private) | `_observations.py` | none |
+| The site loops of Laplace, Gauss-Newton, posterior linearisation and EP over any prior, for pyrox-gp and pyrox-ssm (private) | `_site_loop.py` | none |
 | Reshapes, operator views, `_LOG_2PI` (copied from gaussx, private) | `_utils.py`, `_einx.py` | none |
 
 ## Contracts

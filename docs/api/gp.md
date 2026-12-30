@@ -607,13 +607,43 @@ distribution (EP), or L-BFGS to the MAP with a Laplace covariance at
 convergence (quasi-Newton). Each `fit(prior, likelihood, y)` returns a
 `ConditionedNonGaussGP` that quacks like `ConditionedGP`.
 
-The Laplace and Gauss-Newton loops run on `argminax.solve.laplace_mode_covariance`, the quasi-Newton one on `optimistix.LBFGS`, and the posterior-linearisation and EP loops on `argminax.solve.site_fixed_point`, so all five fits run under `jax.jit` and `jax.vmap` (over datasets, say) and their `n_iter` and `converged` are arrays. Close over the prior rather than passing it through the transform, since its kernel's priors live in a registry that a rebuilt module loses.
+The Laplace and Gauss-Newton loops run on `argminax.solve.laplace_mode_covariance`, the quasi-Newton one on `optimistix.LBFGS`, and the posterior-linearisation and EP loops, and Newton with `max_step`, on `argminax.solve.site_fixed_point`, so all five fits run under `jax.jit` and `jax.vmap` (over datasets, say) and their `n_iter` and `converged` are arrays. Close over the prior rather than passing it through the transform, since its kernel's priors live in a registry that a rebuilt module loses.
 
 `PosteriorLinearization` and `ExpectationPropagation` build the posterior of their sites with `gaussx_infer.site_posterior` and report `gaussx_infer.site_log_evidence`, the Laplace-type evidence at the posterior mean; `ExpectationPropagation(evidence="ep")` reports EP's own evidence, from the cavity normalisers, instead. They take `solver`, `preconditioner` and `logdet`, and each one left `None` comes from the prior, so they work on a `matrix_free=True` prior with an iterative solver. Unlike Laplace, they need the posterior marginal variances at every iteration, because each cavity removes its site from its marginal: with a dense solver that is one Cholesky of $K + \mathrm{diag}(1 / \Lambda)$ per iteration, and with an iterative one it is $N$ solves per iteration, `batch_size` at a time, so the exact route suits a moderate $N$. For a large $N$ they take the stochastic variances of gaussx's `SitePosterior.variance_and_error` ([gaussx#827](https://github.com/jejjohnson/gaussx/issues/827)), `num_probes` solves per iteration whatever $N$: `variance="stochastic"`, or `variance="auto"` with an iterative solver above $N = 2048$. The `key` of `fit` is then required, and one key serves every iteration, so the update is a fixed function of the sites and `converged` refers to that surrogate. Each estimate is clamped for its cavity to at most $(1 - 10^{-3}) / \lambda_n$, so that every cavity precision stays positive, and to at least $10^{-6} K_{nn}$. The `estimator` defaults to SBPV, which draws from the prior and the sites, on a dense prior, and to SPV, which needs only products with $K$, on a matrix-free one, since SBPV would densify the prior for its draws. SPV is much the noisier: on a 200-point Bernoulli problem with 200 probes its standard error was about 4.7 times the variance it estimates, against 0.67 for SBPV, so it needs many more probes. CG's own log-determinant is stochastic Lanczos, so pass `logdet=gaussx_linalg.DenseLogdet()` beside it for an exact evidence at moderate $N$.
 
 `LaplaceInference` and `GaussNewtonInference` take the same `solver`, `preconditioner` and `logdet`, each falling back to the prior's ([#551](https://github.com/jejjohnson/pyrox/issues/551)). Every Newton step solves against $A = K + \mathrm{diag}(1 / \Lambda)$ through that solver on the prior's own operator, so a `matrix_free=True` prior with CG or BBMM never forms the $N \times N$ kernel matrix, and unlike the cavity loops they need no marginal variances until `q_var` is read. Their `variance`, `estimator`, `num_probes` and `batch_size` mean what they mean for the cavity loops, and only `q_var` uses them: a stochastic `q_var` of a fit given no `key` raises. Give the solver a tolerance at least ten times tighter than the strategy's `tol`; an inner solve that misses its tolerance makes `converged` false, and inside a sampler the solver should be built with `throw=False`. With a stochastic log-determinant the evidence is an estimate whose probes come from the `key` of `fit`, `condition_nongauss` or `gp_laplace_factor`. `QuasiNewtonInference` still raises a `ValueError` on a matrix-free prior, since it whitens its search with a Cholesky root of the kernel matrix.
 
 Every fit keeps its posterior as a `gaussx_infer.SitePosterior` (`site_posterior`), with `q_mean`, `site_nat1` and `site_nat2` read from it, and predicts from its weights with the hyperparameters the fit used: a kernel with priors is drawn once per fit, and `predict` registers no new site (before #551 it drew again). Refit to resample.
+
+### Any other prior, and missing readings
+
+Every strategy but `QuasiNewtonInference` also fits a prior that is not a `GPPrior`. The sites stand in for the readings, with targets $\tilde y_n = \lambda^{(1)}_n / \Lambda_n$ and noise variances $1 / \Lambda_n$, and the prior's own `condition` and `log_marginal` do the rest:
+
+```text
+ likelihood ──► sites (λ⁽¹⁾, Λ) ──► prior.condition(ỹ, σ̃²) ──► mean, variance
+     ▲                                                            │
+     └────────────────────── until they settle ◄──────────────────┘
+```
+
+So counts on a map of 10,000 places can use neighbours, and counts on a grid its Kronecker structure:
+
+```python
+fit = LaplaceInference().fit(vecchia_prior, PoissonLikelihood(), counts)
+mean, var = fit.predict(new_places)
+```
+
+| Prior | Laplace, Gauss-Newton | Posterior linearisation, EP |
+| --- | --- | --- |
+| `VecchiaGPPrior`, `VIFGPPrior` | yes | yes |
+| `pyrox_ssm.MarkovGPPrior` | yes | yes |
+| `KroneckerGPPrior` | yes | no: they need a variance per reading at every iteration |
+| `GPPrior` with `mask=` | yes | yes |
+
+Counts say little each, so they need more neighbours than precise readings do. On 60 counts along a line, the largest gap to the dense fit was about 1 posterior standard deviation with 3 neighbours, 0.5 with 5 and 0.2 with 10.
+
+The result is a `ConditionedSitesGP`, which predicts as the prior's own posterior does. A strategy's `solver`, `preconditioner` and `logdet` replace the prior's where it has them. `max_step` keeps a Newton step from overshooting: no latent value moves more than that many prior standard deviations in one iteration.
+
+::: pyrox_gp.ConditionedSitesGP
 
 ::: pyrox_gp.LaplaceInference
 ::: pyrox_gp.GaussNewtonInference

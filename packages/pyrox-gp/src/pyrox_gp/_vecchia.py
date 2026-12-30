@@ -43,6 +43,13 @@ from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._protocols import Kernel
 
 
+def include_itself(near: Int[Array, "N k"]) -> Int[Array, "N k"]:
+    """Rows of neighbours that each hold their own index, in place of the last one."""
+    own = jnp.arange(near.shape[0], dtype=near.dtype)
+    missing = ~jnp.any(near == own[:, None], axis=1)
+    return near.at[:, -1].set(jnp.where(missing, own, near[:, -1]))
+
+
 class VecchiaGPPrior(eqx.Module):
     r"""GP prior on scattered inputs, each reading with a few neighbours.
 
@@ -114,6 +121,25 @@ class VecchiaGPPrior(eqx.Module):
         if self.mean_fn is None:
             return jnp.zeros(X.shape[0], dtype=X.dtype)
         return self.mean_fn(X)
+
+    def _own_neighbors(self) -> Int[Array, "N k"]:
+        """For every reading, itself and its closest others, earlier or later.
+
+        They don't depend on the noise. A non-Gaussian fit changes the noise of the
+        readings at every iteration, and sets that changed with it would keep the fit
+        from settling.
+        """
+        num_neighbors = min(self.neighbors.shape[1] + 1, self.X.shape[0])
+        kernel = self._frozen_kernel()
+        nugget = resolve_jitter(self.jitter, kernel.diag(self.X))
+        near = vecchia_neighbors(
+            kernel,
+            self.X,
+            num_neighbors=num_neighbors,
+            nugget=nugget,
+            new_inputs=self.X,
+        )
+        return include_itself(near)
 
     def _frozen_kernel(self) -> Kernel:
         # gaussx evaluates the kernel inside a loop, where no site may register
@@ -224,11 +250,17 @@ class ConditionedVecchiaGP(eqx.Module):
             nugget=nugget,
             new_inputs=X_star,
         )
+        return self._predict_from(X_star, near)
+
+    def _predict_from(
+        self, X_star: Float[Array, "M D"], near: Int[Array, "M k"]
+    ) -> tuple[Float[Array, " M"], Float[Array, " M"]]:
+        """`predict` from the readings ``near``, one row of them per new place."""
         weights, variances = vecchia_factors(
             self.kernel,
             self.prior.X,
             near,
-            nugget=nugget,
+            nugget=self._nugget(),
             new_inputs=X_star,
             chunk_size=self.prior.chunk_size,
         )
