@@ -287,7 +287,7 @@ print(f"without min_periods, {careless.sel(time=slice('2000', None)).isnull().me
 The windows of ten years take a few seconds and a few hundred MB.
 :::
 
-**So when is a rolling line good?** When the climate moves and the question moves with it: which days are hot for *today's* summers? Then the window must be years long. In València the heavy rain hasn't moved. The constant line has 3.4 days a year above it before 1982 and 3.9 after, and that's well within chance ($p = 0.33$). So there's nothing to follow, and the line of ten years ends up at 21 to 37 mm, close to the constant one. A smoother way to let the line move is a regression, in [3.4](#xev-ch3).
+**So when is a rolling line good?** When the climate moves and the question moves with it: which days are hot for *today's* summers? Then the window must be years long. In València the heavy rain hasn't moved. The constant line has 3.4 days a year above it before 1982 and 3.9 after, and that's well within chance ($p = 0.33$). So there's nothing to follow, and the line of ten years ends up at 21 to 37 mm, close to the constant one. A smoother way to let the line move is a regression, in [3.4](#xev-quantile-regression).
 
 (xev-thresholds-step-4)=
 ### Step 4: From the days above to the storm of 100 years
@@ -451,7 +451,7 @@ The third line is the one that hurts. Everything else gives you a wrong number, 
 | has an amount in it (a drain, a dyke, a heat warning) | that amount |
 | how rare is a storm of this size? | constant, at a percentile of all days |
 | what's unusual for the date? | a line for each month, or smooth over the date |
-| what's unusual for today's climate? | rolling over many years, or a regression ([3.4](#xev-ch3)) |
+| what's unusual for today's climate? | rolling over many years, or a regression ([3.4](#xev-quantile-regression)) |
 | where are the peaks in this series? | don't use a line. Use a peak finder ([3.2](#xev-declustering)) |
 
 If you remember one thing: **a threshold is a question.** Before you compute one, say what the days above it are supposed to be.

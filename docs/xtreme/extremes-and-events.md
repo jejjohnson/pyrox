@@ -69,7 +69,7 @@ L2    verb                    └── 3 Thresholds and clusters
 L3  ✓ verb         primitive      ├── ★ 3.1 Thresholds: constant, quantile, seasonal, rolling  [Valencia]
 L3  ✓ verb         primitive      ├── ★ 3.2 Declustering by runs and by separation  [Valencia]
 L3  ✓ verb         primitive      ├──   3.3 The extremal index: how much extremes clump  [Valencia]
-L3  ◐ adverb       primitive      └──   3.4 Quantile-regression thresholds  [Iberia]
+L3  ✓ adverb       primitive      └──   3.4 Quantile-regression thresholds  [Iberia]
 
                               III · The limit laws (13)
 L2    noun                    ├── 4 Maxima and the GEV
@@ -382,7 +382,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | 3.1 ★ | Thresholds: constant, quantile, seasonal, rolling | verb | `quantile_threshold` (primitive) | Valencia | thresholds, quantiles, seasonal and rolling windows | exists, [thresholds](#xev-thresholds) |
 | 3.2 ★ | Declustering by runs and by separation | verb | `decluster_runs` (primitive) | Valencia | clusters, runs, separation, independent peaks | exists, [declustering](#xev-declustering) |
 | 3.3 | The extremal index: how much extremes clump | verb | `estimate_extremal_index` (primitive) | Valencia | the extremal index, cluster sizes | exists, [the extremal index](#xev-extremal-index) |
-| 3.4 | Quantile-regression thresholds | adverb | `quantile_regression_threshold` (primitive) | Iberia | quantile regression, covariate-dependent thresholds | rework, [quantile-regression thresholds](notebooks/evt_quantile_regression_gpd.ipynb) |
+| 3.4 | Quantile-regression thresholds | adverb | `quantile_regression_threshold` (primitive) | Iberia | quantile regression, covariate-dependent thresholds | exists, [quantile-regression thresholds](#xev-quantile-regression) |
 
 (xev-part-3)=
 ## Part III · The limit laws

@@ -93,7 +93,11 @@ EXTREMES = (
     "hottest_day",
     "minima",
     "normal_tail",
+<<<<<<< Updated upstream
     "seasonal_poisson",
+=======
+    "quantile_regression",
+>>>>>>> Stashed changes
     "space_maxima",
     "thresholds",
 )
