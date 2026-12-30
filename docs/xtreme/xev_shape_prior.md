@@ -376,7 +376,7 @@ The order is the same in all three splits at both ends: learned first, rivers la
 
 If you remember one thing: **a prior on the shape is a claim about rare events. Draw that claim in °C before you use it, and try a second one after.**
 
-So now we have two ways to fit a GEV. Both will happily fit one to data that aren't GEV at all. How would you notice? [That's next](#xev-ch6).
+So now we have two ways to fit a GEV. Both will happily fit one to data that aren't GEV at all. How would you notice? [That's next](#xev-diagnostic-plots).
 
 (xev-shape-prior-words)=
 ## Words and symbols
