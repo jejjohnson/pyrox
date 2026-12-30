@@ -325,7 +325,7 @@ For [A2](#xev-seasonal-poisson-a2) we count the storms of each month and year. I
 | somebody was watching | the gauge is off in winter, or clouds hide the fires | a season that isn't there | take the integral only over the time that was watched |
 | [A1](#xev-seasonal-poisson-a1), the same season | the climate changes, or some years are special | halves that differ | [covariates in the rate](#xev-covariate-poisson), the next tutorial |
 | [A2](#xev-seasonal-poisson-a2), no memory | one storm counts for two days | variance over mean above 1 | [merge what belongs together](#xev-ch3), or [self-exciting events](#xev-ch16) |
-| the waves can follow the season | it starts from one day to the next, like a monsoon | waves that swing below and above | more waves, or [a Gaussian process](#xev-ch17) |
+| the waves can follow the season | it starts from one day to the next, like a monsoon | waves that swing below and above | more waves, or [a Gaussian process](#xev-cox-process) |
 
 The first line is the most dangerous one. A satellite sees no fire under clouds. If the wet season is cloudy, you'll find that fires avoid the wet season, and part of it is only the clouds.
 
