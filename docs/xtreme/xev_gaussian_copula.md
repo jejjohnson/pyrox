@@ -163,10 +163,12 @@ If we use the curve and not the pairs: two pairs with the same distance have the
 ```python
 import jax
 import jax.numpy as jnp
+import lineax as lx
 import numpy as np
 import numpyro
 import numpyro.distributions as dist
 import pandas as pd
+from gaussx_linalg import logdet, solve_matrix
 from numpyro.infer import MCMC, NUTS
 from pyrox_xtreme.primitives import two_range_correlation
 from scipy.stats import norm
@@ -209,7 +211,8 @@ def copula(n, cov):  # the days, and the mean of z zᵀ over them: all that a no
     short = numpyro.sample("short", dist.LogNormal(jnp.log(30.0), 1.0))    # km
     extra = numpyro.sample("extra", dist.LogNormal(jnp.log(600.0), 0.7))   # km
     corr = two_range_correlation(km, share, short, short + extra) + 1e-6 * jnp.eye(len(km))
-    numpyro.factor("z", -0.5 * n * (jnp.linalg.slogdet(corr)[1] + jnp.trace(jnp.linalg.solve(corr, cov))))
+    corr = lx.MatrixLinearOperator(corr, lx.positive_semidefinite_tag)
+    numpyro.factor("z", -0.5 * n * (logdet(corr) + jnp.trace(solve_matrix(corr, cov))))
 
 
 run = MCMC(NUTS(copula), num_warmup=500, num_samples=500, num_chains=2, chain_method="vectorized", progress_bar=False)
@@ -226,7 +229,7 @@ for q in (0.9, 0.99):
         print(f"1 day in {1 / (1 - q):.0f}, at {many} or more of the 8 stations: {100 * seen:.2f} % of the days, copula {100 * says:.2f} %")
 ```
 
-It takes the days on which all eight stations have a value, so $\mathbf{R}$ is learned from all days at once and not only at the 1-in-10 level. It prints that at 1 day in 100, four stations or more pass their level on 0.77 % of the days, and the copula says 0.75 %. With all eight at once on 1-in-10 days, it says a bit too much: 2.4 % against 1.8 %.
+It takes the days on which all eight stations have a value, so $\mathbf{R}$ is learned from all days at once and not only at the 1-in-10 level. It prints that at 1 day in 100, four stations or more pass their level on 0.77 % of the days, and the copula says 0.75 %. With all eight at once on 1-in-10 days, it says a bit too much: 2.3 % against 1.8 %.
 :::
 
 (xev-gaussian-copula-step-4)=
