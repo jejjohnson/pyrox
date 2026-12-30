@@ -136,11 +136,10 @@ class SharedPlusSiteMarkovGPPrior(eqx.Module):
     a grid and mask computed once outside, for example the ``times`` and
     ``mask`` of one `from_sites` call made before sampling.
 
-    The model registers no NumPyro sites; wrap `log_marginal` in
-    ``numpyro.factor`` (or pass `as_lgssm` to `pyrox_ssm.markov_gp_factor`).
-    Shapes are checked at construction, and concrete ``times`` must be
-    strictly increasing (a traced ``times`` is trusted, as in
-    `pyrox_ssm.MarkovGPPrior`).
+    The model registers no NumPyro sites; pass it to
+    `pyrox_ssm.markov_gp_factor`, which adds its `log_marginal`. Shapes are
+    checked at construction, and concrete ``times`` must be strictly increasing
+    (a traced ``times`` is trusted, as in `pyrox_ssm.MarkovGPPrior`).
 
     Attributes:
         shared: The SDE kernel $k_g$ of the shared GP.

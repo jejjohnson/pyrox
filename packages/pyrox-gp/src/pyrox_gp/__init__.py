@@ -58,6 +58,7 @@ with a `DeprecationWarning`, and are the same objects.
 """
 
 import warnings
+from typing import Any
 
 from pyrox_gp._cox import cox_elbo, cox_factor
 from pyrox_gp._deep import (
@@ -278,21 +279,27 @@ _MOVED_TO_SSM = frozenset(
         "sparse_markov_factor",
     }
 )
-_SSM_FLOWS = frozenset({"NormalizingKalmanPrior", "normalizing_kalman_factor"})
-# Moved names that pyrox-ssm has since renamed (pyrox#481).
+_SSM_FLOWS = frozenset({"NormalizingKalmanPrior"})
+# Moved names that pyrox-ssm has since renamed or merged (pyrox#481, pyrox#856).
 _SSM_RENAMED = {
     "NonGaussConditionedMarkovGP": "ConditionedNonGaussMarkovGP",
     "SparseConditionedMarkovGP": "ConditionedSparseMarkovGP",
+    "normalizing_kalman_factor": "markov_gp_factor",
 }
 
 
-# Old names, kept as deprecated aliases of the same objects (pyrox#516).
+# Old names, kept as deprecated aliases of the same objects (pyrox#516, pyrox#856).
 _RENAMED = {
     "mo_gp_factor": "gp_factor",
     "oilmm_factor": "gp_factor",
     "NonGaussConditionedGP": "ConditionedNonGaussGP",
     "MultiOutputConditionedGP": "ConditionedMultiOutputGP",
 }
+
+
+def _outputs_factor(name: str, prior: Any, Y: Any, *args: Any, **kwargs: Any) -> None:
+    """`gp_factor` under the argument names of the old multi-output factors."""
+    gp_factor(name, prior, Y, *args, **kwargs)
 
 
 def __getattr__(name: str):
@@ -304,7 +311,8 @@ def __getattr__(name: str):
             DeprecationWarning,
             stacklevel=2,
         )
-        return globals()[new]
+        # these two called their readings `Y`
+        return _outputs_factor if new == "gp_factor" else globals()[new]
     if name in _MOVED_TO_SSM:
         module = "pyrox_ssm.flows" if name in _SSM_FLOWS else "pyrox_ssm"
         new = _SSM_RENAMED.get(name, name)

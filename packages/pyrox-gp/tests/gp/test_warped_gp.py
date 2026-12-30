@@ -29,6 +29,7 @@ from pyrox_gp import (
     MultiOutputGPPrior,
     OILMMGPPrior,
     OILMMKernel,
+    OrthogonalMixingGPPrior,
     SparseGPPrior,
     VecchiaGPPrior,
     WarpedGPPrior,
@@ -273,6 +274,9 @@ def test_a_mask_goes_through_the_warp_to_the_prior():
     nearest = VecchiaGPPrior(kernel, X, NEIGHBORS)
     with pytest.raises(ValueError, match="log_marginal of a VecchiaGPPrior"):
         factor(nearest)
+    mixed = OrthogonalMixingGPPrior((nearest,), jnp.eye(2)[:, :1])
+    with pytest.raises(ValueError, match="log_marginal of a VecchiaGPPrior"):
+        gp_factor("Y", mixed, y[:, None] * jnp.ones(2), NOISE, mask=seen)
 
 
 def test_a_prior_with_no_evidence_is_refused():

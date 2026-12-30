@@ -795,9 +795,11 @@ def _log_marginal_factor(
 
 
 def _refuses_mask(prior: Any) -> Any | None:
-    """The prior whose ``log_marginal`` has no ``mask``: this one or the one inside."""
-    if "mask" not in inspect.signature(prior.log_marginal).parameters:
+    """The prior whose ``log_marginal`` has no ``mask``: this one or one inside."""
+    parameters = inspect.signature(prior.log_marginal).parameters.values()
+    if not any(p.name == "mask" or p.kind is p.VAR_KEYWORD for p in parameters):
         return prior
-    # a wrapper, such as a warped prior, hands the mask to the prior it holds
-    inner = getattr(prior, "prior", None)
-    return _refuses_mask(inner) if hasattr(inner, "log_marginal") else None
+    # a warped or a mixing prior hands the mask to what it holds
+    held = (getattr(prior, "prior", None), *getattr(prior, "priors", ()))
+    refusals = (_refuses_mask(p) for p in held if hasattr(p, "log_marginal"))
+    return next((p for p in refusals if p is not None), None)
