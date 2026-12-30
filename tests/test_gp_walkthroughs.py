@@ -127,6 +127,7 @@ EXTREMES = (
     "splines",
     "gp_trend",
     "harmonics",
+    "which",
     "all_moving",
     "moving_levels",
 )
