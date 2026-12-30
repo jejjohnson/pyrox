@@ -95,6 +95,7 @@ EXTREMES = (
     "minima",
     "normal_tail",
     "seasonal_poisson",
+    "quantile_regression",
     "space_maxima",
     "three_types",
     "thresholds",

@@ -381,6 +381,8 @@ project:
                   title: "3.2 Declustering by runs and by separation"
                 - file: xtreme/xev_extremal_index.md
                   title: "3.3 The extremal index: how much extremes clump"
+                - file: xtreme/xev_quantile_regression.md
+                  title: "3.4 Quantile-regression thresholds: a line that moves with the climate"
                 - file: xtreme/notebooks/evt_quantile_regression_gpd.ipynb
                   title: "3.4 Quantile-regression thresholds"
         - title: III · The limit laws

@@ -318,7 +318,7 @@ This record is kind to the runs with $r = 1$: after a high day the values fall o
 
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
-| [A1](#xev-extremal-index-a1), one law | there's a season or a trend | the gaps say much less than the runs | a line for each month, or a line that moves ([3.4](#xev-ch3)) |
+| [A1](#xev-extremal-index-a1), one law | there's a season or a trend | the gaps say much less than the runs | a line for each month, or a line that moves ([3.4](#xev-quantile-regression)) |
 | [A2](#xev-extremal-index-a2), far days forget | El Niño, a warm sea for a whole year | the shuffled record isn't at 1 either | longer blocks, or a rate that depends on the state ([chapter 8](#xev-ch8)) |
 | the line is high enough | $\theta$ still rises with it | the curve in [Step 4](#xev-extremal-index-step-4) isn't flat | give $\theta$ at the highest line that has enough days |
 | $r$ is right, for the runs | clumps have holes, or $r$ is too large | $\theta$ falls with every $r$ | compare with the gaps |
@@ -336,7 +336,7 @@ This record is kind to the runs with $r = 1$: after a high day the values fall o
 
 If you remember one thing: **$\theta$ doesn't know who made the clump.** Before you say "extremes cluster here", take away the season and the climate, and look at what's left.
 
-Next in the plan are [thresholds from a regression](#xev-ch3): a line that moves smoothly with the date and the climate, and not in steps of a month and 11 years.
+Next are [thresholds from a regression](#xev-quantile-regression): a line that moves smoothly with the date and the climate, and not in steps of a month and 11 years.
 
 (xev-extremal-index-words)=
 ## Words and symbols

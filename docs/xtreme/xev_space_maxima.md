@@ -312,7 +312,7 @@ block = yearly.sel(seville).values.reshape(76, -1).astype(float)
 print(f"{block.shape[1]} cells, worth {places(block):.2f} places")
 ```
 
-The names of the Greek letters are a trap. $\theta$ is also the letter of the [extremal *index*](#xev-ch3), which does the same job for days: it says how much the extremes of a series clump in time.
+The names of the Greek letters are a trap. $\theta$ is also the letter of the [extremal *index*](#xev-extremal-index), which does the same job for days: it says how much the extremes of a series clump in time.
 :::
 
 (xev-space-maxima-step-5)=
