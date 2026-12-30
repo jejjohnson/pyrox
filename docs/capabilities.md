@@ -1472,7 +1472,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 <!-- upstream -->
 
-Listed at gaussx-linalg 0.11.6, gaussx-infer 0.11.7, kernellib 0.0.30, geonnax 0.2.0, functax 0.0.17.
+Listed at gaussx-linalg 0.11.8, gaussx-infer 0.11.8, kernellib 0.0.31, geonnax 0.2.0, functax 0.0.17.
 
 ## Upstream: `gaussx-linalg`
 
@@ -1505,11 +1505,13 @@ Structured linear algebra: solve / logdet / Cholesky on structured operators, so
 | `EstimateInfo` | class | Re-exported from `gaussx_linalg`. |
 | `FITCPreconditioner` | class | Re-exported from `gaussx_linalg`. |
 | `GaussxDeprecationWarning` | class | Re-exported from `gaussx_linalg`. |
+| `HadamardProduct` | class | Re-exported from `gaussx_linalg`. |
 | `IndefiniteSLQLogdet` | class | Re-exported from `gaussx_linalg`. |
 | `InterpolatedOperator` | class | Re-exported from `gaussx_linalg`. |
 | `JacobiPreconditioner` | class | Re-exported from `gaussx_linalg`. |
 | `KeyedSolver` | class | Re-exported from `gaussx_linalg`. |
 | `Kronecker` | class | Re-exported from `gaussx_linalg`. |
+| `KroneckerNoisePreconditioner` | class | Re-exported from `gaussx_linalg`. |
 | `KroneckerSum` | class | Re-exported from `gaussx_linalg`. |
 | `KroneckerSumSqrt` | class | Re-exported from `gaussx_linalg`. |
 | `KrylovFunction` | class | Re-exported from `gaussx_linalg`. |
@@ -1519,6 +1521,7 @@ Structured linear algebra: solve / logdet / Cholesky on structured operators, so
 | `LowerBlockTriDiag` | class | Re-exported from `gaussx_linalg`. |
 | `MINRESSolver` | class | Re-exported from `gaussx_linalg`. |
 | `MaskedOperator` | class | Re-exported from `gaussx_linalg`. |
+| `MatrixFunctionInfo` | class | Re-exported from `gaussx_linalg`. |
 | `MultigridLevel` | class | Re-exported from `gaussx_linalg`. |
 | `MultigridPreconditioner` | class | Re-exported from `gaussx_linalg`. |
 | `MultigridSolver` | class | Re-exported from `gaussx_linalg`. |
@@ -1527,6 +1530,7 @@ Structured linear algebra: solve / logdet / Cholesky on structured operators, so
 | `OperatorPreconditioner` | class | Re-exported from `gaussx_linalg`. |
 | `PaddedCholesky` | class | Re-exported from `gaussx_linalg`. |
 | `PartialCholeskyPreconditioner` | class | Re-exported from `gaussx_linalg`. |
+| `Permutation` | class | Re-exported from `gaussx_linalg`. |
 | `PreconditionedCGSolver` | class | Re-exported from `gaussx_linalg`. |
 | `RootDecomposition` | class | Re-exported from `gaussx_linalg`. |
 | `SLQLogdet` | class | Re-exported from `gaussx_linalg`. |
@@ -1548,6 +1552,7 @@ Structured linear algebra: solve / logdet / Cholesky on structured operators, so
 | `UDLDecomposition` | class | Re-exported from `gaussx_linalg`. |
 | `UpperBlockTriDiag` | class | Re-exported from `gaussx_linalg`. |
 | `VIFFactors` | class | Re-exported from `gaussx_linalg`. |
+| `VStack` | class | Re-exported from `gaussx_linalg`. |
 | `WeightedJacobi` | class | Re-exported from `gaussx_linalg`. |
 | `add_jitter` | function | Re-exported from `gaussx_linalg`. |
 | `ar1_precision` | function | Re-exported from `gaussx_linalg`. |
@@ -1580,6 +1585,7 @@ Structured linear algebra: solve / logdet / Cholesky on structured operators, so
 | `eigh_generalized` | function | Re-exported from `gaussx_linalg`. |
 | `eigvals` | function | Re-exported from `gaussx_linalg`. |
 | `estimate_spectral_bounds` | function | Re-exported from `gaussx_linalg`. |
+| `expm_multiply` | function | Re-exported from `gaussx_linalg`. |
 | `frobenius_norm` | function | Re-exported from `gaussx_linalg`. |
 | `galerkin_levels` | function | Re-exported from `gaussx_linalg`. |
 | `gauss_newton_operator` | function | Re-exported from `gaussx_linalg`. |
@@ -1588,6 +1594,7 @@ Structured linear algebra: solve / logdet / Cholesky on structured operators, so
 | `ggn_diagonal` | function | Re-exported from `gaussx_linalg`. |
 | `grid_coupling_indices` | function | Re-exported from `gaussx_linalg`. |
 | `grid_data` | function | Re-exported from `gaussx_linalg`. |
+| `hadamard_product` | function | Re-exported from `gaussx_linalg`. |
 | `hessian_operator` | function | Re-exported from `gaussx_linalg`. |
 | `hutchinson_hessian_diag` | function | Re-exported from `gaussx_linalg`. |
 | `iid_precision` | function | Re-exported from `gaussx_linalg`. |
@@ -1603,6 +1610,7 @@ Structured linear algebra: solve / logdet / Cholesky on structured operators, so
 | `is_low_rank` | function | Re-exported from `gaussx_linalg`. |
 | `is_lower_triangular` | function | Re-exported from `lineax`. |
 | `is_negative_semidefinite` | function | Re-exported from `lineax`. |
+| `is_orthonormal` | function | Re-exported from `gaussx_linalg`. |
 | `is_positive_semidefinite` | function | Re-exported from `lineax`. |
 | `is_symmetric` | function | Re-exported from `lineax`. |
 | `is_upper_triangular` | function | Re-exported from `lineax`. |
@@ -1621,8 +1629,10 @@ Structured linear algebra: solve / logdet / Cholesky on structured operators, so
 | `masked_obs_covariance` | function | Re-exported from `gaussx_linalg`. |
 | `matern_spde_params` | function | Re-exported from `gaussx_linalg`. |
 | `matrix_function` | function | Re-exported from `gaussx_linalg`. |
+| `matrix_function_with_info` | function | Re-exported from `gaussx_linalg`. |
 | `maximin_ordering` | function | Re-exported from `gaussx_linalg`. |
 | `negative_semidefinite_tag` | constant | Re-exported from `lineax`. |
+| `orthonormal_tag` | constant | Re-exported from `gaussx_linalg`. |
 | `positive_semidefinite_tag` | constant | Re-exported from `lineax`. |
 | `product_operator` | function | Re-exported from `gaussx_linalg`. |
 | `project` | function | Re-exported from `gaussx_linalg`. |
@@ -1646,7 +1656,12 @@ Structured linear algebra: solve / logdet / Cholesky on structured operators, so
 | `solve_matrix` | function | Re-exported from `gaussx_linalg`. |
 | `solve_rows` | function | Re-exported from `gaussx_linalg`. |
 | `solve_with_known_values` | function | Re-exported from `gaussx_linalg`. |
+| `sparse_block_diag` | function | Re-exported from `gaussx_linalg`. |
 | `sparse_cholesky` | function | Re-exported from `gaussx_linalg`. |
+| `sparse_entries` | function | Re-exported from `gaussx_linalg`. |
+| `sparse_hstack` | function | Re-exported from `gaussx_linalg`. |
+| `sparse_matmul` | function | Re-exported from `gaussx_linalg`. |
+| `sparse_power` | function | Re-exported from `gaussx_linalg`. |
 | `spde_precision` | function | Re-exported from `gaussx_linalg`. |
 | `spde_precision_grid` | function | Re-exported from `gaussx_linalg`. |
 | `split_diagonal` | function | Re-exported from `gaussx_linalg`. |
@@ -1702,6 +1717,7 @@ Gaussians: densities and KLs, GMRFs, GP conditioning, Kalman filters, quadrature
 | `BernoulliLikelihood` | class | Re-exported from `gaussx_infer`. |
 | `BinomialLikelihood` | class | Re-exported from `gaussx_infer`. |
 | `BlockLOOResult` | class | Re-exported from `gaussx_infer`. |
+| `CGEvidenceBounds` | class | Re-exported from `gaussx_infer`. |
 | `CallableLikelihood` | class | Re-exported from `gaussx_infer`. |
 | `ChangePointSDE` | class | Re-exported from `gaussx_infer`. |
 | `ConstantSDE` | class | Re-exported from `gaussx_infer`. |
@@ -1766,6 +1782,7 @@ Gaussians: densities and KLs, GMRFs, GP conditioning, Kalman filters, quadrature
 | `build_prediction_cache` | function | Re-exported from `gaussx_infer`. |
 | `cavity_distribution` | function | Re-exported from `gaussx_infer`. |
 | `cavity_from_marginal` | function | Re-exported from `gaussx_infer`. |
+| `cg_evidence_bounds` | function | Re-exported from `gaussx_infer`. |
 | `collapsed_elbo` | function | Re-exported from `gaussx_infer`. |
 | `collapsed_elbo_from_statistics` | function | Re-exported from `gaussx_infer`. |
 | `collapsed_upper_bound` | function | Re-exported from `gaussx_infer`. |
@@ -1967,6 +1984,7 @@ Kernels (`AbstractKernel`, stationary and dot-product families), kernel operator
 | `GeometricAnisotropy` | class | A rotated, stretched stationary kernel: a correlation ellipse or ellipsoid. |
 | `Gibbs` | class | Gibbs kernel: a lengthscale that varies with location. |
 | `Gneiting` | class | Gneiting's non-separable space-time covariance. |
+| `GramOperator` | class | ``K(X, X)`` of any kernel, without noise, with rows that can be missing. |
 | `Graph` | class | Sparse weighted graph: a static topology and traced edge weights. |
 | `GraphEigenFeatures` | class | Low-rank features of `GraphMatern` / `GraphHeat` from Laplacian eigenpairs. |
 | `GraphHeat` | class | Graph heat (diffusion) kernel on node indices. |
@@ -2086,6 +2104,7 @@ Kernels (`AbstractKernel`, stationary and dot-product families), kernel operator
 | `gabriel_graph` | function | The Gabriel graph of ``X``. |
 | `gamma_to_lengthscale` | function | ``lengthscale = 1 / sqrt(2 gamma)``, the inverse of `lengthscale_to_gamma`. |
 | `gradient` | function | Per-point gradient $\nabla f(x_n)$ of a scalar field. |
+| `gram_plus_diagonal` | function | ``K(X, X) + diag(d)`` as the sum of a `GramOperator` and a diagonal. |
 | `graph_from_adjacency` | function | The sparse graph of a dense, symmetric adjacency matrix. |
 | `graph_from_edges` | function | The sparse graph of an edge list: the seam for other graph libraries. |
 | `graph_from_neighbors` | function | The sparse, symmetric graph of a k-nearest-neighbour relation. |
@@ -2139,6 +2158,7 @@ Kernels (`AbstractKernel`, stationary and dot-product families), kernel operator
 | `to_functax_kernel` | function | ``kernel`` as the callable functax's kernel schemes take. |
 | `to_operator` | function | ``K(X, X) (+ noise * I)`` as a symmetric, PSD-tagged linear operator. |
 | `vector_inputs` | function | Point-major rows ``[x_n, i]`` for the vector-field kernels. |
+| `weighted_cross` | function | ``W K(X1, X2)``: weighted sums over the rows of ``X1``, without the matrix. |
 
 ### `kernellib.functional`
 
