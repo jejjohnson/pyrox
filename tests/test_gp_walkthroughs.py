@@ -96,6 +96,7 @@ EXTREMES = (
     "seasonal_poisson",
     "quantile_regression",
     "space_maxima",
+    "three_types",
     "thresholds",
 )
 FORMS = sorted(

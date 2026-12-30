@@ -389,6 +389,8 @@ project:
           children:
             - title: "4 · Maxima and the GEV"
               children:
+                - file: xtreme/xev_three_types.md
+                  title: "4.1 The GEV and its three types"
                 - file: xtreme/notebooks/evt_distributions_overview.ipynb
                   title: "4.1 A tour of the five distributions"
                 - file: xtreme/notebooks/evt_gevd_block_maxima.ipynb
