@@ -47,7 +47,7 @@ def latent_model(X):
     # ... attach any likelihood to f here, e.g. Bernoulli or Poisson.
 ```
 
-`prior.log_marginal(y, noise_var)` returns the collapsed log marginal likelihood that `gp_factor` registers, for use outside a NumPyro model (an optimiser's loss, a model comparison); `MultiOutputGPPrior.log_marginal(Y, noise_var)` is the same for `mo_gp_factor`, Kronecker-exact where the Gram allows, and `OILMMGPPrior.log_marginal(Y, noise_var)` is the same for `oilmm_factor`, exact at the projected cost under isotropic noise.
+`prior.log_marginal(y, noise_var)` returns the collapsed log marginal likelihood that `gp_factor` registers, for use outside a NumPyro model (an optimiser's loss, a model comparison). `gp_factor` takes any prior that has it, with the prior's own arguments: `MultiOutputGPPrior.log_marginal(Y, noise_var)` is Kronecker-exact where the Gram allows, and `OILMMGPPrior.log_marginal(Y, noise_var)` is exact at the projected cost under isotropic noise. The earlier names `mo_gp_factor` and `oilmm_factor` still work, with a `DeprecationWarning`.
 
 For a non-Gaussian likelihood, `gp_laplace_factor(name, prior, likelihood, y)` registers the Laplace approximate evidence instead, the `log_marginal_approx` of a `LaplaceInference` (or `GaussNewtonInference`) fit. The mode is implicitly differentiable, so NUTS or SVI can run over the kernel hyperparameters with the latent function marginalised, as `pyrox_ssm.markov_laplace_factor` does on a Markov prior.
 
@@ -688,7 +688,6 @@ use `MultiOutputGPPrior` or `pyrox_ssm.WeightedMarkovGPPrior`.
 ::: pyrox_gp.OILMMKernel
 ::: pyrox_gp.OrthogonalMixingGPPrior
 ::: pyrox_gp.ConditionedOrthogonalMixingGP
-::: pyrox_gp.oilmm_factor
 ::: pyrox_gp.MultiOutputInducingVariables
 ::: pyrox_gp.SharedInducingPoints
 

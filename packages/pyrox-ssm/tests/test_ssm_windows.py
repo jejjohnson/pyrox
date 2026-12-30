@@ -23,7 +23,7 @@ from pyrox_ssm import (
     MarkovGPPrior,
     MaternSDE,
     WindowedMarkovGPPrior,
-    windowed_markov_gp_factor,
+    markov_gp_factor,
 )
 
 
@@ -405,7 +405,7 @@ def _model(a, b, s, y):
     ell = numpyro.sample("lengthscale", dist.LogNormal(1.0, 0.5))
     noise = numpyro.sample("noise", dist.HalfNormal(0.3).expand([2]))
     prior = WindowedMarkovGPPrior(MaternSDE(1.0, ell, order=1), a, b, s)
-    windowed_markov_gp_factor("y", prior, y, noise)
+    markov_gp_factor("y", prior, y, noise)
 
 
 def test_factor_registers_the_log_marginal():

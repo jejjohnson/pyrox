@@ -37,14 +37,16 @@ MOVED_TO_SSM = [
     "SumSDE",
     "markov_gp_factor",
     "markov_gp_sample",
+    "normalizing_kalman_factor",
     "sparse_markov_elbo",
     "sparse_markov_factor",
 ]
-MOVED_TO_SSM_FLOWS = ["NormalizingKalmanPrior", "normalizing_kalman_factor"]
+MOVED_TO_SSM_FLOWS = ["NormalizingKalmanPrior"]
 # pyrox-ssm renamed these after the move (pyrox#481); the error names the new class.
 SSM_RENAMED = {
     "NonGaussConditionedMarkovGP": "ConditionedNonGaussMarkovGP",
     "SparseConditionedMarkovGP": "ConditionedSparseMarkovGP",
+    "normalizing_kalman_factor": "markov_gp_factor",
 }
 
 

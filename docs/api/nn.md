@@ -31,6 +31,8 @@ See also: [Geo encoders](nn/geo_encoders.md) for the longitude/latitude and sphe
 
 ::: pyrox_nn.NCPNormalOutput
 
+::: pyrox_nn.SpectralFourierFeatures
+
 ::: pyrox_nn.RBFFourierFeatures
 
 ::: pyrox_nn.RBFCosineFeatures

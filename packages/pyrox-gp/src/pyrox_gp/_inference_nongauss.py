@@ -74,6 +74,7 @@ from jaxtyping import Array, Bool, Float, Int, PyTree
 from pyrox.likelihoods import (
     AbstractObservation,
     _at_site,
+    _check_scalar_latent,
     _site_inputs,
     _site_parameters,
 )
@@ -88,11 +89,15 @@ from pyrox_gauss._site_loop import (
     _SiteFit,
     _SitePrior,
 )
+from pyrox_gauss._utils import _psd_operator
 
 from pyrox_gp._grid import KroneckerGPPrior
-from pyrox_gp._inference import _check_scalar_latent
 from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._kernel_operator import composite_call_context, try_freeze_kernel
+from pyrox_gp._kernel_operator import (
+    _untagged,
+    composite_call_context,
+    try_freeze_kernel,
+)
 from pyrox_gp._likelihoods import _observation_sites, _site_log_prob
 from pyrox_gp._models import GPPrior
 from pyrox_gp._protocols import Kernel, Likelihood
@@ -213,12 +218,6 @@ def _check_variance_options(strategy: str, variance: str, estimator: str) -> Non
         raise ValueError(
             f"{strategy}: estimator must be 'auto', 'sbpv' or 'spv', got {estimator!r}."
         )
-
-
-def _untagged(operator: lx.AbstractLinearOperator) -> lx.AbstractLinearOperator:
-    while isinstance(operator, lx.TaggedLinearOperator):
-        operator = operator.operator
-    return operator
 
 
 def _marginal_variance(
@@ -545,11 +544,6 @@ def _per_point_grad_hess(
     g = jax.vmap(jax.grad(per_n))(f, y)
     h = jax.vmap(jax.grad(jax.grad(per_n)))(f, y)
     return g, h
-
-
-def _psd_operator(M: Float[Array, "N N"]) -> lx.AbstractLinearOperator:
-    """Wrap a symmetric PSD array as a tagged ``lineax`` operator."""
-    return lx.MatrixLinearOperator(M, lx.positive_semidefinite_tag)
 
 
 def _psd_safe_cholesky(M: Float[Array, "N N"]) -> Float[Array, "N N"]:

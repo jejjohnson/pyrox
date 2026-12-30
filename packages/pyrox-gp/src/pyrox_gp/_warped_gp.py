@@ -43,9 +43,8 @@ class WarpedGPPrior(eqx.Module):
     The prior behind it can be a `GPPrior`, a `KroneckerGPPrior`, a
     `VecchiaGPPrior`, a `MultiOutputGPPrior`, an `OILMMGPPrior` or a prior of
     `pyrox_ssm`: it needs ``log_marginal(y, ...)`` and ``condition(y, ...)``.
-    `gp_factor` and `oilmm_factor` take the result; with a ``mask``, pass
-    ``log_marginal(..., mask=mask)`` to ``numpyro.factor``. The mean function and the
-    noise of the prior belong to the warped readings $z$, not to $y$
+    `gp_factor` takes the result, with a ``mask`` if that prior takes one. The mean
+    function and the noise of the prior belong to the warped readings $z$, not to $y$
     (``pyrox_ssm.flows.NormalizingKalmanPrior`` has its mean on $y$).
 
     This class registers no NumPyro sites; those of the prior's kernels keep

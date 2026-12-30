@@ -27,6 +27,7 @@ from jaxtyping import Array, Float, Int
 
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
+from pyrox_gp._mean import _MeanFunction
 from pyrox_gp._protocols import Kernel
 from pyrox_gp._vecchia import include_itself
 
@@ -37,7 +38,7 @@ def _plain(kernel: Kernel) -> Kernel:
         return freeze_kernel(kernel)
 
 
-class VIFGPPrior(eqx.Module):
+class VIFGPPrior(_MeanFunction):
     r"""GP prior made of a low rank and a few neighbours.
 
     With $U U^\top = K_{XZ} K_{ZZ}^{-1} K_{ZX}$ and $R$ what it leaves of the covariance
@@ -101,12 +102,6 @@ class VIFGPPrior(eqx.Module):
                 f"VIFGPPrior needs one row of neighbors per input, got "
                 f"{self.neighbors.shape[0]} rows for {self.X.shape[0]} inputs."
             )
-
-    def mean(self, X: Float[Array, "N D"]) -> Float[Array, " N"]:
-        """Evaluate the mean function at ``X``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros(X.shape[0], dtype=X.dtype)
-        return self.mean_fn(X)
 
     def _own_neighbors(self) -> Int[Array, "N k"]:
         """As `VecchiaGPPrior._own_neighbors`, in what the low rank leaves."""

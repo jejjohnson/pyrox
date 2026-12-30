@@ -29,6 +29,7 @@ from typing import Any, ClassVar
 import equinox as eqx
 import jax
 import jax.numpy as jnp
+import numpyro
 import numpyro.distributions as nd
 from jaxtyping import Array, ArrayLike, Float, PyTree
 from numpyro.distributions.transforms import Transform
@@ -755,3 +756,67 @@ __all__ = [
     "Likelihood",
     "likelihood_accepts_inputs",
 ]
+
+
+def _log_marginal_factor(
+    caller: str, name: str, prior: Any, y: Any, *args: Any, mask: Any, **kwargs: Any
+) -> None:
+    """Add ``prior.log_marginal(y, *args, mask=mask, **kwargs)`` as a factor site.
+
+    The body of `pyrox_gp.gp_factor` and `pyrox_ssm.markov_gp_factor`.
+
+    Args:
+        caller: The public function, for the error messages.
+        name: The factor site name.
+        prior: Any object with a ``log_marginal``.
+        y: The readings, in the shape that the prior takes.
+        *args: Passed on, such as a noise variance.
+        mask: Passed on only if it is not ``None``.
+        **kwargs: Passed on.
+
+    Raises:
+        TypeError: If ``prior`` has no ``log_marginal``.
+        ValueError: If there is a ``mask`` and the prior takes none.
+    """
+    if not callable(getattr(prior, "log_marginal", None)):
+        raise TypeError(
+            f"{caller} needs a prior with a log_marginal, which "
+            f"{type(prior).__name__} has not."
+        )
+    if mask is not None:
+        refuses = _refuses_mask(prior)
+        if refuses is not None:
+            raise ValueError(
+                f"{caller} got a mask, and the log_marginal of a "
+                f"{type(refuses).__name__} takes none."
+            )
+        kwargs["mask"] = mask
+    numpyro.factor(name, prior.log_marginal(y, *args, **kwargs))
+
+
+def _refuses_mask(prior: Any) -> Any | None:
+    """The prior whose ``log_marginal`` has no ``mask``: this one or one inside."""
+    parameters = inspect.signature(prior.log_marginal).parameters.values()
+    if not any(p.name == "mask" or p.kind is p.VAR_KEYWORD for p in parameters):
+        return prior
+    # a warped or a mixing prior hands the mask to what it holds
+    held = (getattr(prior, "prior", None), *getattr(prior, "priors", ()))
+    refusals = (_refuses_mask(p) for p in held if hasattr(p, "log_marginal"))
+    return next((p for p in refusals if p is not None), None)
+
+
+def _check_scalar_latent(likelihood: Likelihood) -> None:
+    """Refuse a likelihood that reads more than one latent per reading.
+
+    The posterior here is over one function. Given one latent, gaussx's
+    heteroscedastic likelihood reads an empty noise latent and returns 0, so
+    without this check the readings would drop out silently (pyrox#770).
+    """
+    latent_dim = getattr(likelihood, "latent_dim", 1)
+    if latent_dim != 1:
+        raise ValueError(
+            f"{type(likelihood).__name__} reads {latent_dim} latent functions per "
+            "reading (latent_dim), but this posterior is over one. No inference "
+            "routine takes a multi-latent likelihood yet; see "
+            "https://github.com/jejjohnson/pyrox/issues/48."
+        )

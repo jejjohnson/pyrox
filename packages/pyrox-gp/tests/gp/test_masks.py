@@ -212,7 +212,7 @@ def test_masked_outputs_match_the_dense_formula():
     assert jnp.allclose(prior.log_marginal(holes, noise, mask=seen), expected)
 
     def model():
-        px.mo_gp_factor("y", prior, holes, noise, mask=seen)
+        px.gp_factor("y", prior, holes, noise, mask=seen)
 
     factor = handlers.trace(model).get_trace()["y"]["fn"].log_factor
     assert jnp.allclose(factor, expected)

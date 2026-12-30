@@ -485,7 +485,7 @@ def lfr_factor(*args, **kwargs) -> None:
     """Register the collapsed latent-factor log-likelihood with NumPyro.
 
     Called as ``lfr_factor(name, prior, Y, Z, noise_var, *, beta=None)``,
-    the order of every other factor (`gp_factor`, `mo_gp_factor`, …).
+    the order of every other factor (`gp_factor`, `svgp_factor`, …).
     Registers the one factor site ``name``: the collapsed likelihood
     `collapsed_lfr_log_prob`, or `warped_lfr_log_prob` when the prior has
     a ``warp``.

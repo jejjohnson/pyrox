@@ -23,6 +23,8 @@ import numpyro.distributions as dist
 from jaxtyping import Array, ArrayLike, Float, Int
 from numpyro.distributions.transforms import Transform
 
+from pyrox_lgm._priors import PCPrecision
+
 
 Constraint = Literal["hard", "soft", "none"]
 
@@ -165,6 +167,11 @@ class AbstractComponent(eqx.Module):
         return sample_component(
             self, index, soft_constraint_scale=soft_constraint_scale
         )
+
+
+def _tau_prior(prior: dist.Distribution | None) -> dist.Distribution:
+    """``prior``, or ``PCPrecision(1, 0.01)`` when it is ``None``."""
+    return PCPrecision(1.0, 0.01) if prior is None else prior
 
 
 def prior_shape(prior: dist.Distribution) -> tuple[int, ...]:

@@ -28,6 +28,7 @@ from pyrox_gauss._utils import (
     _as_operator,
     _materialise,
     _matvec,
+    _psd_operator,
     _reshape_batch,
     _reshape_series,
 )
@@ -38,18 +39,6 @@ _Transition = Float[Array, "N N"] | lx.AbstractLinearOperator
 _Emission = Float[Array, "M N"] | lx.AbstractLinearOperator
 _StateCov = Float[Array, "N N"] | lx.AbstractLinearOperator
 _ObsCov = Float[Array, "M M"] | lx.AbstractLinearOperator
-
-
-def _psd(operand: Float[Array, ...] | lx.AbstractLinearOperator):
-    """Operator view of a covariance, tagged PSD when wrapping an array.
-
-    Args:
-        operand: A covariance, as a dense array or a lineax operator.
-
-    Returns:
-        The operator; an operator passes through untagged.
-    """
-    return _as_operator(operand, lx.positive_semidefinite_tag)
 
 
 def _out_size(operand: Float[Array, "M N"] | lx.AbstractLinearOperator) -> int:
@@ -239,11 +228,11 @@ class LGSSM(dist.Distribution):
         obs_size = self.event_shape[1]
         prior_key, model_noise_key, obs_noise_key = jax.random.split(key, 3)
         # L_x,0 L_x,0ᵀ = Σ_x,0
-        prior_factor = _cholesky(_psd(self.P0))
+        prior_factor = _cholesky(_psd_operator(self.P0))
         # L_η L_ηᵀ = Σ_η
-        model_noise_factor = _cholesky(_psd(self.Q))
+        model_noise_factor = _cholesky(_psd_operator(self.Q))
         # L_ε L_εᵀ = Σ_ε
-        obs_noise_factor = _cholesky(_psd(self.R))
+        obs_noise_factor = _cholesky(_psd_operator(self.R))
 
         # Each noise term is drawn in its factor's dtype, not JAX's default
         # float, so a float32 model stays float32 under x64.
@@ -358,7 +347,9 @@ class LGSSM(dist.Distribution):
             state_covariance_next = propagated + model_noise_covariance
             if obs_operator is not None:
                 # H Σ_x,t Hᵀ, structure-preserving
-                obs_projection = sandwich(obs_operator, _psd(state_covariance_next))
+                obs_projection = sandwich(
+                    obs_operator, _psd_operator(state_covariance_next)
+                )
                 # diag(H Σ_x,t Hᵀ)
                 projected_variance = _diag(obs_projection)
             else:

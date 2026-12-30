@@ -37,9 +37,10 @@ import numpyro
 from gaussx_infer import ChangePointSDE, FilterState, SDEKernel, SumSDE
 from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray, Shaped
 from numpyro import distributions as dist
-from pyrox.likelihoods import Likelihood
+from pyrox.likelihoods import Likelihood, _log_marginal_factor
 
 from pyrox_ssm._lgssm import LinearGaussianSSMPrior
+from pyrox_ssm._mean import _MeanFunction
 
 
 if TYPE_CHECKING:
@@ -328,7 +329,7 @@ def _increasing_times(times: Float[Array, " T"]) -> Float[Array, " T"]:
     return times
 
 
-class MarkovGPPrior(eqx.Module):
+class MarkovGPPrior(_MeanFunction):
     r"""Linear-time temporal GP prior over a sorted 1-D grid.
 
     Wraps any `pyrox_ssm.SDEKernel` (e.g. `pyrox_ssm.MaternSDE`,
@@ -476,12 +477,6 @@ class MarkovGPPrior(eqx.Module):
         return _kernel_initial_covariance(
             self.sde_kernel, self.times[0] if time is None else time
         )
-
-    def mean(self, times: Float[Array, " M"]) -> Float[Array, " M"]:
-        """Evaluate the mean function at ``times``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros_like(times)
-        return self.mean_fn(times)
 
     def _R(
         self, noise_var: Float[Array, ""] | Float[Array, " N"]
@@ -1028,35 +1023,48 @@ def _sample_latent_paths(
 
 def markov_gp_factor(
     name: str,
-    prior: MarkovGPPrior,
-    y: Float[Array, " N"],
-    noise_var: Float[Array, ""],
-    *,
-    mask: Bool[Array, " N"] | None = None,
+    prior: Any,
+    y: Any,
+    *args: Any,
+    mask: Bool[Array, ...] | None = None,
+    **kwargs: Any,
 ) -> None:
-    r"""Register the collapsed Markov-GP marginal log-likelihood with NumPyro.
+    r"""Add the exact evidence of any state-space prior to a NumPyro model.
 
-    Computes ``log p(y | times, theta)`` via Kalman filtering and adds it as
-    ``numpyro.factor(name, ...)``. Use this inside a NumPyro model for
-    Gaussian-likelihood temporal GP regression — the latent function is
-    marginalized analytically. With a mask, only the observed steps score,
+    Registers ``numpyro.factor(name, prior.log_marginal(y, *args, mask=mask,
+    **kwargs))``, computed by the prior's Kalman filter with the latent process
+    integrated out. For a `MarkovGPPrior`, with $o_k$ the mask,
 
     $$
     \log p(y \mid \theta)
       = \sum_k o_k \log \mathcal{N}(y_k;\, H \mu_k^-,\, H P_k^- H^\top + R).
     $$
 
+    It takes a `MarkovGPPrior`, `MarkovGPSitesPrior`, `WindowedMarkovGPPrior`,
+    `WeightedMarkovGPPrior`, `SharedPlusSiteMarkovGPPrior` or
+    `LinearGaussianSSMPrior`. The arguments are those of the prior's
+    ``log_marginal``. `NoisyMarkovGPPrior` and `SpaceTimeMarkovGPPrior` have only a
+    bound on the evidence, with a factor of its own each: `noisy_markov_gp_factor` and
+    `space_time_markov_gp_factor`.
+
     Args:
         name: The factor site name.
-        prior: The `MarkovGPPrior` over the observation times.
-        y: Observations of shape ``(N,)``; masked entries may be ``NaN``.
-        noise_var: Observation noise variance.
-        mask: Optional ``(N,)`` boolean mask, ``True`` where observed.
+        prior: Any prior with a ``log_marginal``.
+        y: The observations, in the shape the prior takes; masked entries may be
+            ``NaN``.
+        *args: What ``log_marginal`` takes after them, mostly the noise variance.
+            A `LinearGaussianSSMPrior` holds its own noise and takes none.
+        mask: ``True`` where observed, for a prior that takes a mask. A
+            `MarkovGPSitesPrior` and a `SharedPlusSiteMarkovGPPrior` hold theirs.
+        **kwargs: Likewise.
+
+    Raises:
+        TypeError: If the prior has no ``log_marginal``.
+        ValueError: If there is a ``mask`` and the prior takes none.
 
     Examples:
-        One factor per site over padded ragged series:
+        Two moorings with records of unequal length, each with its own length scale:
 
-        >>> import jax
         >>> import jax.numpy as jnp
         >>> import numpyro
         >>> import numpyro.distributions as dist
@@ -1067,12 +1075,14 @@ def markov_gp_factor(
         >>> def model():
         ...     with numpyro.plate("site", 2):
         ...         ell = numpyro.sample("lengthscale", dist.LogNormal(0.0, 1.0))
-        ...     def site(ell_s, t_s, y_s, m_s):
-        ...         prior = pss.MarkovGPPrior(pss.MaternSDE(1.0, ell_s, order=1), t_s)
-        ...         return prior.log_marginal(y_s, jnp.asarray(0.1), mask=m_s)
-        ...     numpyro.factor("y", jax.vmap(site)(ell, t, y, mask).sum())
+        ...     kernel = pss.MaternSDE(1.0, ell, order=1)
+        ...     prior = pss.MarkovGPSitesPrior(kernel, t, mask=mask)
+        ...     pss.markov_gp_factor("y", prior, y, jnp.asarray(0.1))
+        >>> trace = numpyro.handlers.trace(numpyro.handlers.seed(model, 0)).get_trace()
+        >>> sorted(trace)
+        ['lengthscale', 'site', 'y']
     """
-    numpyro.factor(name, prior.log_marginal(y, noise_var, mask=mask))
+    _log_marginal_factor("markov_gp_factor", name, prior, y, *args, mask=mask, **kwargs)
 
 
 def markov_gp_sample(

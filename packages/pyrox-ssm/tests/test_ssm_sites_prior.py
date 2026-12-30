@@ -18,7 +18,7 @@ from pyrox_ssm import (
     MarkovGPPrior,
     MarkovGPSitesPrior,
     MaternSDE,
-    markov_gp_sites_factor,
+    markov_gp_factor,
     pad_sites,
 )
 
@@ -65,7 +65,7 @@ def test_log_marginal_is_the_sum_of_site_log_marginals_and_the_factor(
     assert jnp.allclose(got, expected, rtol=1e-10)
 
     def model():
-        markov_gp_sites_factor("y", _kernel(), t, y, noise, mask=mask)
+        markov_gp_factor("y", prior, y, noise)
 
     assert jnp.allclose(log_density(model, (), {}, {})[0], got, rtol=1e-12)
 

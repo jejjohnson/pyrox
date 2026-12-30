@@ -68,7 +68,7 @@ pyrox-ssm is one package of the pyrox workspace; the [workspace README](../../RE
 - 🎲 **Non-Gaussian likelihoods**: Laplace, Gauss-Newton, posterior linearisation and expectation propagation behind `condition_nongauss`, each iteration one Kalman pass, and `markov_laplace_factor` puts the approximate evidence in a NumPyro model for NUTS over the hyperparameters.
 - 🪶 **Sparse Markov GPs**: `SparseMarkovGPPrior` with inducing times and `sparse_markov_elbo`, taking any guide with the pyrox `Guide` protocol.
 - 🧷 **Inducing states**: `InducingStatesPrior` keeps the whole state at a few times, so a long record with any likelihood costs $O(N d^2 + M d^3)$, without a guide.
-- 🗺️ **Many sites**: `pad_sites` pads ragged per-site series to one shape with the mask that skips the padding, `markov_gp_sites_factor` scores them as one factor, and `SharedPlusSiteMarkovGPPrior` fits a shared GP plus one GP per site as one state-space model.
+- 🗺️ **Many sites**: `pad_sites` pads ragged per-site series to one shape with the mask that skips the padding, `markov_gp_factor` scores them as one factor, and `SharedPlusSiteMarkovGPPrior` fits a shared GP plus one GP per site as one state-space model.
 - 🌊 **Beyond Gaussian states**: `pyrox_ssm.flows` warps the observations with a normalizing flow over a Gaussian state (the `flows` extra), and `pyrox_ssm.ensemble.ensemble_factor` adds the ensemble Kalman log likelihood of a filterax run (the `ensemble` extra).
 
 ## 📐 One recursion, many models
@@ -78,13 +78,13 @@ Every model in the package is a Kalman recursion over some state, and they diffe
 | Model | Entry points | The state and the likelihood | Reach for it when |
 |---|---|---|---|
 | Markov GP | `MarkovGPPrior`, `markov_gp_factor`, `.condition()` | an SDE kernel's state; Gaussian noise | a GP over a long series |
-| Markov GP through averages | `WindowedMarkovGPPrior`, `windowed_markov_gp_factor`, `.condition()` | an SDE kernel's state plus one running integral per sensor; Gaussian noise | daily means, 8-day composites and other window averages |
-| Linear-Gaussian SSM | `LinearGaussianSSMPrior`, `lgssm_factor`, `.condition()` | your matrices $`\mathbf{A}_k`$, $`\mathbf{H}_k`$, $`\mathbf{Q}_k`$, $`\mathbf{R}_k`$ | known linear dynamics, or several outputs |
+| Markov GP through averages | `WindowedMarkovGPPrior`, `markov_gp_factor`, `.condition()` | an SDE kernel's state plus one running integral per sensor; Gaussian noise | daily means, 8-day composites and other window averages |
+| Linear-Gaussian SSM | `LinearGaussianSSMPrior`, `markov_gp_factor`, `.condition()` | your matrices $`\mathbf{A}_k`$, $`\mathbf{H}_k`$, $`\mathbf{Q}_k`$, $`\mathbf{R}_k`$ | known linear dynamics, or several outputs |
 | Nonlinear SSM | `NonlinearGaussianSSMPrior`, `nonlinear_ssm_factor`, `.condition()` | dynamics $`f`$ and observation $`h`$, moment-matched | nonlinear dynamics, at the cost of a surrogate likelihood |
 | Non-Gaussian | `.condition_nongauss()`, `markov_laplace_factor` | an SDE kernel's state; a Gaussian site per observation | counts, labels or heavy tails |
 | Sparse | `SparseMarkovGPPrior`, `sparse_markov_elbo` | inducing times; any likelihood, through a guide | a variational fit with fewer inducing times than steps |
 | Sparse, on states | `InducingStatesPrior`, `inducing_states_factor` | inducing times; any likelihood | many readings per lengthscale, or a likelihood that is not Gaussian |
-| Many sites | `pad_sites`, `MarkovGPSitesPrior`, `markov_gp_sites_factor`, `SharedPlusSiteMarkovGPPrior` | one state per site, or a shared state plus one per site | a network of stations |
+| Many sites | `pad_sites`, `MarkovGPSitesPrior`, `markov_gp_factor`, `SharedPlusSiteMarkovGPPrior` | one state per site, or a shared state plus one per site | a network of stations |
 
 <p align="center">
   <picture>
@@ -331,13 +331,13 @@ Each public name sits on one rung of the GeoStack role ladder, by the job it doe
 |---|---|---|
 | SDE kernels (from gaussx) | `MaternSDE`, `PeriodicSDE`, `QuasiPeriodicSDE`, `RBFSDE`, `CosineSDE`, `ConstantSDE`, `IntegratedWienerSDE`, `SumSDE`, `ProductSDE`, `SDEKernel`, `SDEParams` | Kernels as linear SDEs, re-exported unchanged |
 | Markov GP | `MarkovGPPrior`, `ConditionedMarkovGP`, `markov_gp_factor`, `markov_gp_sample`, `markov_gp_from_innovations`, `markov_gp_innovations_sample` | The filter's marginal likelihood, the smoothed posterior, and latent paths in linear time |
-| Linear-Gaussian SSM | `LinearGaussianSSMPrior`, `ConditionedLinearGaussianSSM`, `lgssm_factor` | A state-space model given by its matrices, with per-step or per-entry masks |
+| Linear-Gaussian SSM | `LinearGaussianSSMPrior`, `ConditionedLinearGaussianSSM` | A state-space model given by its matrices, with per-step or per-entry masks |
 | Nonlinear SSM | `NonlinearGaussianSSMPrior`, `ConditionedNonlinearGaussianSSM`, `nonlinear_ssm_factor` | The moment-matched filter and smoother of gaussx, as a prior with a conditioned form and as a factor |
 | Non-Gaussian likelihoods | `LaplaceMarkovInference`, `GaussNewtonMarkovInference`, `PosteriorLinearizationMarkov`, `ExpectationPropagationMarkov`, `ConditionedNonGaussMarkovGP`, `markov_laplace_factor`, `markov_implicit_adjoint` | Strategies for `condition_nongauss`, the approximate evidence as a factor, and the adjoint that makes its gradient safe inside NUTS |
 | Sparse Markov GP | `SparseMarkovGPPrior`, `ConditionedSparseMarkovGP`, `sparse_markov_elbo`, `sparse_markov_factor` | Inducing times and a variational guide |
 | Inducing states | `InducingStatesPrior`, `ConditionedInducingStates`, `inducing_states_factor` | The whole state at the inducing times, linear in their number |
-| Many sites | `pad_sites`, `MarkovGPSitesPrior`, `ConditionedMarkovGPSites`, `markov_gp_sites_factor`, `noncentred_log_normal`, `SharedPlusSiteMarkovGPPrior`, `ConditionedSharedPlusSiteMarkovGP`, `shared_plus_site_factor` | Ragged series on one grid, pooled hyperparameters, and a shared GP plus one per site |
-| `pyrox_ssm.flows` | `NormalizingKalmanPrior`, `ConditionedNormalizingKalman`, `normalizing_kalman_factor` | The normalizing Kalman filter (the `flows` extra) |
+| Many sites | `pad_sites`, `MarkovGPSitesPrior`, `ConditionedMarkovGPSites`, `noncentred_log_normal`, `SharedPlusSiteMarkovGPPrior`, `ConditionedSharedPlusSiteMarkovGP` | Ragged series on one grid, pooled hyperparameters, and a shared GP plus one per site |
+| `pyrox_ssm.flows` | `NormalizingKalmanPrior`, `ConditionedNormalizingKalman` | The normalizing Kalman filter (the `flows` extra) |
 | `pyrox_ssm.ensemble` | `ensemble_factor` | The ensemble Kalman log likelihood of a filterax run (the `ensemble` extra) |
 
 The Markov GPs moved here from pyrox-gp with every name and signature unchanged; `from pyrox_gp import MarkovGPPrior` now raises an `ImportError` that names `pyrox_ssm`.
@@ -398,7 +398,7 @@ packages/pyrox-ssm/
 ├── src/pyrox_ssm/
 │   ├── __init__.py          ← the public names and the gaussx SDE kernels
 │   ├── _markov.py           ← MarkovGPPrior, ConditionedMarkovGP, the factors and samplers
-│   ├── _lgssm.py            ← LinearGaussianSSMPrior, lgssm_factor
+│   ├── _lgssm.py            ← LinearGaussianSSMPrior, its conditioned form
 │   ├── _nonlinear.py        ← NonlinearGaussianSSMPrior, nonlinear_ssm_factor
 │   ├── _inference_nongauss_markov.py ← Laplace, Gauss-Newton, PL and EP on a Markov GP
 │   ├── _sparse_markov.py    ← the sparse Markov GP

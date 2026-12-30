@@ -8,21 +8,21 @@ One facade, `pyrox_ssm` (`__init__.py` re-exports; implementation in private `_*
 
 | Concept | Module | Names |
 |---|---|---|
-| Linear-Gaussian SSM (the one `gaussx_infer.kalman_filter` call site of the core package) | `_lgssm.py` | `LinearGaussianSSMPrior`, `ConditionedLinearGaussianSSM`, `lgssm_factor` |
+| Linear-Gaussian SSM (the one `gaussx_infer.kalman_filter` call site of the core package) | `_lgssm.py` | `LinearGaussianSSMPrior`, `ConditionedLinearGaussianSSM` |
 | Nonlinear SSM (moment-matched `gaussx_infer.nonlinear_kalman_filter`: EKF, UKF, CKF, Gauss-Hermite, Monte Carlo) | `_nonlinear.py` | `NonlinearGaussianSSMPrior`, `ConditionedNonlinearGaussianSSM`, `nonlinear_ssm_factor` |
 | Markov GP (Kalman filter, RTS smoother) | `_markov.py` | `MarkovGPPrior`, `ConditionedMarkovGP`, `markov_gp_factor`, `markov_gp_sample`, `markov_gp_from_innovations`, `markov_gp_innovations_sample` |
-| Markov GP observed through window averages (one running integral per sensor, Bryson-Frazier smoother) | `_windows.py` | `WindowedMarkovGPPrior`, `ConditionedWindowedMarkovGP`, `windowed_markov_gp_factor` |
+| Markov GP observed through window averages (one running integral per sensor, Bryson-Frazier smoother) | `_windows.py` | `WindowedMarkovGPPrior`, `ConditionedWindowedMarkovGP` |
 | Sparse Markov GP | `_sparse_markov.py` | `SparseMarkovGPPrior`, `ConditionedSparseMarkovGP`, `sparse_markov_elbo`, `sparse_markov_factor` |
 | Sparse Markov GP on inducing states (block-tridiagonal posterior, any likelihood) | `_inducing_states.py` | `InducingStatesPrior`, `ConditionedInducingStates`, `inducing_states_factor` |
 | Non-Gaussian likelihoods | `_inference_nongauss_markov.py`; the loops are `pyrox_gauss._site_loop` | `LaplaceMarkovInference`, `GaussNewtonMarkovInference`, `PosteriorLinearizationMarkov`, `ExpectationPropagationMarkov`, `ConditionedNonGaussMarkovGP`, `markov_laplace_factor`, `markov_implicit_adjoint` |
 | Markov GP with a second one for its log noise variance (two alternating smoothers, mean-field bound) | `_noisy.py` | `NoisyMarkovGPPrior`, `ConditionedNoisyMarkovGP`, `noisy_markov_gp_factor` |
-| Ragged sites (padding + observation mask, one prior over the padded sites) | `_sites.py` | `pad_sites`, `MarkovGPSitesPrior`, `ConditionedMarkovGPSites`, `markov_gp_sites_factor`, `noncentred_log_normal` |
-| Shared GP plus one GP per site on a merged grid (block-diagonal LGSSM) | `_hierarchical.py` | `SharedPlusSiteMarkovGPPrior`, `ConditionedSharedPlusSiteMarkovGP`, `shared_plus_site_factor` |
-| Outputs that are known mixes of independent Markov GPs (block-diagonal LGSSM, time-varying rows) | `_weighted.py` | `WeightedMarkovGPPrior`, `ConditionedWeightedMarkovGP`, `weighted_markov_gp_factor` |
+| Ragged sites (padding + observation mask, one prior over the padded sites) | `_sites.py` | `pad_sites`, `MarkovGPSitesPrior`, `ConditionedMarkovGPSites`, `noncentred_log_normal` |
+| Shared GP plus one GP per site on a merged grid (block-diagonal LGSSM) | `_hierarchical.py` | `SharedPlusSiteMarkovGPPrior`, `ConditionedSharedPlusSiteMarkovGP` |
+| Outputs that are known mixes of independent Markov GPs (block-diagonal LGSSM, time-varying rows) | `_weighted.py` | `WeightedMarkovGPPrior`, `ConditionedWeightedMarkovGP` |
 | Mean function driven by a known input through the kernel's drift | `_forcing.py` | `ForcedMean` |
 | Space × time maps: a product kernel filtered in time on spatial features (one block of state per feature, the lost variance added back) | `_space_time.py` | `SpaceTimeMarkovGPPrior`, `ConditionedSpaceTimeMarkovGP`, `PlaceFeatures`, `space_time_markov_gp_factor` |
 | Per-site numerics (private) | `_markov_sites.py` | `as_gaussx_likelihood`, `_cavity_site_derivatives`, `_check_scalar_latent`, `_require_gauss_hermite` |
-| Normalizing Kalman filter (`[flows]`) | `flows/_markov_flow.py` | `pyrox_ssm.flows.NormalizingKalmanPrior`, `ConditionedNormalizingKalman`, `normalizing_kalman_factor` |
+| Normalizing Kalman filter (`[flows]`) | `flows/_markov_flow.py` | `pyrox_ssm.flows.NormalizingKalmanPrior`, `ConditionedNormalizingKalman` |
 | Ensemble Kalman log likelihood of a filterax run (`[ensemble]`) | `ensemble.py` | `pyrox_ssm.ensemble.ensemble_factor` |
 | Particle filter log-evidence of a filterax state-space model (`[ensemble]`) | `particle.py` | `pyrox_ssm.particle.particle_factor` |
 | SDE kernels (re-exported from gaussx) | `__init__.py` | `SDEKernel`, `SDEParams`, `MaternSDE`, `SumSDE`, `ProductSDE`, … |

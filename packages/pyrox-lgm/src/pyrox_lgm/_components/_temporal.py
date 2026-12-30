@@ -29,13 +29,10 @@ from numpyro.distributions.transforms import Transform
 from pyrox_lgm._components._base import (
     AbstractComponent,
     Constraint,
+    _tau_prior,
     default_transform,
 )
-from pyrox_lgm._priors import PCAR1Rho, PCPrecision
-
-
-def _tau_prior(prior: dist.Distribution | None) -> dist.Distribution:
-    return PCPrecision(1.0, 0.01) if prior is None else prior
+from pyrox_lgm._priors import PCAR1Rho
 
 
 class IID(AbstractComponent):

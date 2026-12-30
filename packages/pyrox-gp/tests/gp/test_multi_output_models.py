@@ -1,7 +1,7 @@
 """Tests for the multi-output GP model layer.
 
 Covers :class:`MultiOutputGPPrior` / :class:`ConditionedMultiOutputGP` /
-:func:`mo_gp_factor` (exact) and :class:`MultiOutputSparseGPPrior` /
+:func:`gp_factor` (exact) and :class:`MultiOutputSparseGPPrior` /
 :func:`mo_svgp_elbo` / :func:`mo_svgp_factor` (inducing inputs).
 """
 
@@ -41,7 +41,7 @@ from pyrox_gp import (
     SharedInducingPoints,
     SparseGPPrior,
     WhitenedGuide,
-    mo_gp_factor,
+    gp_factor,
     mo_svgp_elbo,
     mo_svgp_factor,
     svgp_elbo,
@@ -353,7 +353,7 @@ def test_mo_gp_factor_registers_marginal_likelihood():
     prior = MultiOutputGPPrior(kernel=_lmc(), X=X)
 
     def model():
-        mo_gp_factor("mll", prior, Y, noise_var=0.1)
+        gp_factor("mll", prior, Y, noise_var=0.1)
 
     with handlers.trace() as tr, handlers.seed(rng_seed=0):
         model()
@@ -596,7 +596,7 @@ def test_mo_gp_factor_shares_context_for_priored_tied_kernel():
     prior = MultiOutputGPPrior(kernel=lmc, X=X)
 
     def model():
-        mo_gp_factor("mll", prior, Y, noise_var=0.1)
+        gp_factor("mll", prior, Y, noise_var=0.1)
 
     with handlers.trace() as tr, handlers.seed(rng_seed=0):
         model()

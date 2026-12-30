@@ -41,7 +41,7 @@ import jax.random as jr
 import lineax as lx
 from jaxtyping import Array, Float
 
-from pyrox_gp._kernel_operator import KernelOperator
+from pyrox_gp._kernel_operator import KernelOperator, _untagged
 
 
 def _scalar_noise(
@@ -211,12 +211,6 @@ class _NoiseSplitNystromLogdet(gaussx_linalg.AbstractLogdetStrategy):
         # fixed function of the hyperparameters (common random numbers)
         logdet_key = self.key if key is None else key
         return strategy.logdet(operator, key=logdet_key)
-
-
-def _untagged(operator: lx.AbstractLinearOperator) -> lx.AbstractLinearOperator:
-    while isinstance(operator, lx.TaggedLinearOperator):
-        operator = operator.operator
-    return operator
 
 
 class _SystemFITCPreconditioner(gaussx_linalg.AbstractPreconditioner):

@@ -7,7 +7,7 @@ The model surface on top of the multi-output kernels in
   `ConditionedMultiOutputGP` mirror the single-output
   `pyrox_gp.GPPrior` / `pyrox_gp.ConditionedGP` pair for
   vector-valued observations ``Y`` of shape ``(N, P)`` under a Gaussian
-  likelihood with scalar or per-output noise. `mo_gp_factor` is
+  likelihood with scalar or per-output noise. `gp_factor` is
   the collapsed NumPyro hook. Single-Kronecker Grams (ICM, one-latent
   LMC) stay structured end-to-end — see `MultiOutputGPPrior`.
 * **Sparse variational (inducing inputs)** —
@@ -72,12 +72,12 @@ from gaussx_linalg import (
     sum_operator,
 )
 from jaxtyping import Array, Bool, Float, Int
-from pyrox.likelihoods import GaussianLikelihood, _at_site
+from pyrox.likelihoods import GaussianLikelihood, _at_site, _check_scalar_latent
 from pyrox_gauss import MultivariateNormal
 from pyrox_gauss._expected_log_density import _batch_scale
+from pyrox_gauss._utils import _psd_operator
 
 from pyrox_gp._inference import (
-    _check_scalar_latent,
     _expected_log_likelihood,
 )
 from pyrox_gp._jitter import resolve_jitter
@@ -87,6 +87,7 @@ from pyrox_gp._kernel_operator import (
     with_fitted_kernel,
 )
 from pyrox_gp._masks import check_mask, keep_observed, missing_constant, noise_shift
+from pyrox_gp._mean import _MultiOutputMeanFunction
 from pyrox_gp._models import (
     ConditionedGP,
     GPPrior,
@@ -102,7 +103,6 @@ from pyrox_gp._multi_output import (
     SharedInducingPoints,
 )
 from pyrox_gp._orthogonal_mixing import (
-    OrthogonalMixingGPPrior,
     _complement_log_prob,
 )
 from pyrox_gp._protocols import Guide, Kernel, Likelihood
@@ -259,12 +259,7 @@ def _noise_shift_operator(
     )
 
 
-def _psd_operator(K: Float[Array, "N N"]) -> lx.AbstractLinearOperator:
-    """Wrap a Gram matrix as a PSD ``lineax`` operator."""
-    return lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag)
-
-
-class MultiOutputGPPrior(eqx.Module):
+class MultiOutputGPPrior(_MultiOutputMeanFunction):
     """Finite-dimensional multi-output GP prior over fixed training inputs.
 
     The vector-valued analogue of `pyrox_gp.GPPrior`: holds a
@@ -344,12 +339,6 @@ class MultiOutputGPPrior(eqx.Module):
     def num_outputs(self) -> int:
         """Number of observed output channels ``P``."""
         return self.kernel.num_outputs
-
-    def mean(self, X: Float[Array, "N D"]) -> Float[Array, "N P"]:
-        """Evaluate the mean function at ``X``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros((X.shape[0], self.num_outputs), dtype=X.dtype)
-        return self.mean_fn(X)
 
     def _flat_mean(self, X: Float[Array, "N D"]) -> Float[Array, " PN"]:
         return _flatten_outputs(self.mean(X))
@@ -468,7 +457,7 @@ class MultiOutputGPPrior(eqx.Module):
         with $\Sigma$ the scalar or per-output noise. A single-Kronecker
         Gram (`pyrox_gp.ICMKernel`, or `pyrox_gp.LMCKernel` with one latent)
         stays lazy, so this costs $O(P^3 + N^3)$ rather than $O(P^3 N^3)$.
-        `mo_gp_factor` registers this value.
+        `gp_factor` registers this value.
 
         Args:
             Y: Observations, shape ``(N, P)``.
@@ -712,27 +701,7 @@ class ConditionedMultiOutputGP(eqx.Module):
         return posterior_normal(mean, covariance, jnp.diagonal(prior_covariance))
 
 
-def mo_gp_factor(
-    name: str,
-    prior: MultiOutputGPPrior,
-    Y: Float[Array, "N P"],
-    noise_var: Float[Array, ""] | Float[Array, " P"],
-    *,
-    mask: Bool[Array, "N P"] | None = None,
-) -> None:
-    """Register the collapsed multi-output GP marginal likelihood with NumPyro.
-
-    Adds ``log N(vec(Y) | vec(mu), K_ff + (jitter + noise) I)`` to the
-    NumPyro trace as ``numpyro.factor(name, ...)`` — the multi-output
-    analogue of `pyrox_gp.gp_factor`. ``noise_var`` is a scalar or
-    a ``(P,)`` per-output vector. The value is
-    `MultiOutputGPPrior.log_marginal`, whose ``mask`` is ``True`` where a
-    reading exists.
-    """
-    numpyro.factor(name, prior.log_marginal(Y, noise_var, mask=mask))
-
-
-class MultiOutputSparseGPPrior(eqx.Module):
+class MultiOutputSparseGPPrior(_MultiOutputMeanFunction):
     r"""Sparse multi-output GP prior over shared inducing inputs.
 
     The multi-output analogue of `pyrox_gp.SparseGPPrior`: the
@@ -800,12 +769,6 @@ class MultiOutputSparseGPPrior(eqx.Module):
     def num_inducing(self) -> int:
         """Total stacked inducing values ``Q * M`` — size a guide with this."""
         return self.num_latents * self.inducing.num_inducing
-
-    def mean(self, X: Float[Array, "N D"]) -> Float[Array, "N P"]:
-        """Evaluate the mean function at ``X``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros((X.shape[0], self.num_outputs), dtype=X.dtype)
-        return self.mean_fn(X)
 
     def _resolved_solver(self) -> AbstractSolverStrategy:
         return DenseSolver() if self.solver is None else self.solver
@@ -1208,7 +1171,7 @@ def _per_output_noise(
     )
 
 
-class OILMMGPPrior(eqx.Module):
+class OILMMGPPrior(_MultiOutputMeanFunction):
     r"""Orthogonal-mixing multi-output GP prior with a projected exact posterior.
 
     The OILMM workflow (Bruinsma et al., 2020): with a semi-orthogonal
@@ -1227,7 +1190,7 @@ class OILMMGPPrior(eqx.Module):
     approximation ``s_latent = (W ** 2)^T s`` — see
     `pyrox_gp.OILMMKernel.project`. For exact inference under
     general noise, use the dense `MultiOutputGPPrior` instead.
-    With isotropic noise, `log_marginal` and `oilmm_factor` give the
+    With isotropic noise, `log_marginal` and `gp_factor` give the
     exact collapsed log marginal likelihood at the projected cost, so the
     hyperparameters are fitted without the dense ``(P*N, P*N)`` model.
 
@@ -1271,12 +1234,6 @@ class OILMMGPPrior(eqx.Module):
     def num_latents(self) -> int:
         """Number of latent scalar GPs ``Q``."""
         return self.kernel.num_latents
-
-    def mean(self, X: Float[Array, "N D"]) -> Float[Array, "N P"]:
-        """Evaluate the mean function at ``X``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros((X.shape[0], self.num_outputs), dtype=X.dtype)
-        return self.mean_fn(X)
 
     def latent_priors(self) -> tuple[GPPrior, ...]:
         """Return one scalar `pyrox_gp.GPPrior` per latent process.
@@ -1346,7 +1303,7 @@ class OILMMGPPrior(eqx.Module):
 
         It equals the dense `MultiOutputGPPrior` log marginal of the same
         `OILMMKernel` at $Q$ factorisations of $N \times N$ instead of one of
-        $PN \times PN$. `oilmm_factor` registers this value.
+        $PN \times PN$. `gp_factor` registers this value.
 
         Args:
             Y: Observations, shape ``(N, P)``.
@@ -1358,7 +1315,7 @@ class OILMMGPPrior(eqx.Module):
         Raises:
             ValueError: If ``Y`` is not ``(N, P)``, or ``noise_var`` is not a
                 scalar: per-output noise breaks the factorisation, so use the
-                dense `MultiOutputGPPrior` and `mo_gp_factor` for it.
+                dense `MultiOutputGPPrior` and `gp_factor` for it.
 
         Examples:
             >>> import jax.numpy as jnp
@@ -1376,7 +1333,7 @@ class OILMMGPPrior(eqx.Module):
                 "OILMMGPPrior.log_marginal takes a scalar noise_var: per-output "
                 "noise breaks the orthogonal factorisation, so the projected log "
                 "marginal would not be a likelihood. Use MultiOutputGPPrior and "
-                f"mo_gp_factor for it; got noise_var of shape {noise.shape}."
+                f"gp_factor for it; got noise_var of shape {noise.shape}."
             )
         W = self.kernel.mixing
         residual = Y - self.mean(self.X)
@@ -1518,41 +1475,3 @@ class ConditionedOILMMGP(eqx.Module):
         eps = jax.random.normal(key, (n_samples, *mean.shape), dtype=mean.dtype)
         # Scale per-point, per-output std across the S sample rows.
         return einx.multiply("m p, s m p -> s m p", std, eps) + mean
-
-
-def oilmm_factor(
-    name: str,
-    prior: OILMMGPPrior | OrthogonalMixingGPPrior,
-    Y: Float[Array, "N P"],
-    noise_var: Float[Array, ""],
-) -> None:
-    """Register the OILMM collapsed log marginal likelihood with NumPyro.
-
-    Adds ``numpyro.factor(name, prior.log_marginal(Y, noise_var))``: the
-    exact log marginal of the orthogonal-mixing model at the projected
-    cost of `OILMMGPPrior.log_marginal`, the OILMM analogue of
-    `mo_gp_factor`. Registers the one site ``name``.
-
-    Args:
-        name: The factor site name.
-        prior: The `OILMMGPPrior`, or an `OrthogonalMixingGPPrior`.
-        Y: Observations, shape ``(N, P)``.
-        noise_var: The isotropic noise variance, a scalar.
-
-    Examples:
-        >>> import jax.numpy as jnp
-        >>> import numpyro
-        >>> import numpyro.distributions as dist
-        >>> from pyrox_gp import RBF, OILMMGPPrior, OILMMKernel, oilmm_factor
-        >>> X = jnp.linspace(0.0, 1.0, 6)[:, None]
-        >>> W = jnp.array([[0.6], [0.8]])
-        >>> Y = jnp.stack([jnp.sin(4 * X[:, 0]), jnp.cos(4 * X[:, 0])], -1)
-        >>> def model():
-        ...     noise = numpyro.sample("noise_var", dist.LogNormal(-3.0, 1.0))
-        ...     prior = OILMMGPPrior(OILMMKernel(kernels=(RBF(),), mixing=W), X)
-        ...     oilmm_factor("y", prior, Y, noise)
-        >>> trace = numpyro.handlers.trace(numpyro.handlers.seed(model, 0)).get_trace()
-        >>> sorted(trace)
-        ['RBF.lengthscale', 'RBF.variance', 'noise_var', 'y']
-    """
-    numpyro.factor(name, prior.log_marginal(Y, noise_var))

@@ -40,13 +40,13 @@ from jax.scipy.special import logsumexp
 from jax.typing import DTypeLike
 from jaxtyping import Array, Bool, Float
 from kernellib import AbstractFeatureMap
-from pyrox.likelihoods import GaussianLikelihood
+from pyrox.likelihoods import GaussianLikelihood, _check_scalar_latent
 from pyrox_gauss._expected_log_density import _batch_scale
 
 from pyrox_gp._basis import draw_rff_cosine_basis
 from pyrox_gp._guides import WhitenedGuide
 from pyrox_gp._inducing_init import init_inducing
-from pyrox_gp._inference import _check_scalar_latent, _expected_log_likelihood
+from pyrox_gp._inference import _expected_log_likelihood
 from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._masks import check_mask
 from pyrox_gp._pathwise import (

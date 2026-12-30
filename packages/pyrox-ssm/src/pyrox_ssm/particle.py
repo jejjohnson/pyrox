@@ -62,7 +62,7 @@ def particle_factor(
 
     Fitting: SVI or MAP is the default. NUTS works on the fixed-key density
     for a few parameters, but its step size must stay small near resampling
-    jumps. For a linear-Gaussian model, use the exact `pyrox_ssm.lgssm_factor`
+    jumps. For a linear-Gaussian model, use the exact `pyrox_ssm.markov_gp_factor`
     instead.
 
     Registers the one NumPyro site ``name``, a factor. Library code adds no
