@@ -135,14 +135,14 @@ The priors are $\beta_0 \sim \mathcal{N}(1, 1)$ for the level and $\beta_j \sim 
 | Rate | Numbers | Better than constant, on hidden years |
 |---|--:|--:|
 | constant | 1 | 0 |
-| one a month | 12 | 35.9 nats |
+| one a month | 12 | 35.4 nats |
 | 1 wave | 3 | 23.6 nats |
 | 2 waves | 5 | 37.4 nats |
 | **3 waves** | 7 | **41.4 nats** |
 | 4 waves | 9 | 41.4 nats |
 | 5 waves | 11 | 39.8 nats |
 
-One wave isn't enough, because autumn is short and steep. From the third on there's nothing to gain, so we take three. The peak is on 6 October (30 September to 14 October), with 6.9 storms a year. In early July it's 0.5. The ratio of the two is 14, with a range from 8 to 25.
+One wave isn't enough, because autumn is short and steep. From the third on there's nothing to gain, so we take three. The peak is on 6 October (29 September to 14 October), with 6.9 storms a year. In early July it's 0.5. The ratio of the two is 14, with a range from 8 to 25.
 
 :::{dropdown} Code: the storms and the seasonal rate
 
@@ -223,7 +223,7 @@ So the chance of at least one is $1 - e^{-\Lambda}$.
 :css: figures/start.css
 
 {
-  "figure": "window",
+  "figure": "chance",
   "alt": "The seasonal rate with a coloured area under it from 1 to 14 October. The chance of at least one storm in these two weeks is 23 percent, with a range from 19 to 27, and the constant rate says 9 percent. Two sliders move the window and make it longer"
 }
 :::
@@ -234,7 +234,7 @@ Choose your dates. The chance follows from the coloured area.
 | At least one storm in | Seasonal rate | One a month | Constant | Years that had one |
 |---|--:|--:|--:|--:|
 | October | 41 % (35 to 48) | 39 % (32 to 46) | 20 % | 30 of 88 |
-| May | 15 % (11 to 20) | 17 % (12 to 24) | 20 % | 15 of 88 |
+| May | 15 % (11 to 20) | 16 % (11 to 23) | 20 % | 14 of 88 |
 | July | 5 % (3 to 7) | 6 % (3 to 11) | 20 % | 5 of 88 |
 | the whole year | 92 % (90 to 94) | 93 % (91 to 95) | 92 % | 83 of 88 |
 
@@ -271,7 +271,7 @@ If the rate is right, then on this clock the events are a Poisson process with a
 | Clock | Largest distance | Usual, if the model is right |
 |---|--:|--:|
 | calendar | 7.8 points | 4.7 (3.0 to 7.3) |
-| season | 3.7 points | 4.7 (3.0 to 7.3) |
+| season | 3.8 points | 4.7 (3.0 to 7.3) |
 
 By the calendar the gaps are too uneven. On the clock of the season they're as close as those of a true Poisson process.
 
@@ -289,13 +289,13 @@ We draw 1,000 records from the smooth rate, so we know the truth: 41 % for Octob
 | | October, 88 years | October, 22 years | May, 88 years | May, 22 years |
 |---|--:|--:|--:|--:|
 | **Typical error** | | | | |
-| constant | 22.0 | 22.1 | 4.5 | 4.9 |
-| one a month | 4.5 | 8.9 | 3.6 | 7.1 |
-| 3 waves | 3.6 | 7.3 | 2.8 | 5.4 |
+| constant | 22.0 | 22.0 | 4.5 | 4.9 |
+| one a month | 4.5 | 8.8 | 3.6 | 7.0 |
+| 3 waves | 3.6 | 7.1 | 2.7 | 5.2 |
 | **Truth inside the 90 % range** | | | | |
-| constant | 0 % | 0 % | 2 % | 36 % |
-| one a month | 90 % | 89 % | 89 % | 91 % |
-| 3 waves | 91 % | 90 % | 89 % | 90 % |
+| constant | 0 % | 0 % | 1 % | 35 % |
+| one a month | 90 % | 89 % | 90 % | 90 % |
+| 3 waves | 91 % | 91 % | 90 % | 91 % |
 
 The errors are in points of the chance. The smooth rate is a sixth to a quarter better than the months. To get that from more data, you'd need about one and a half times as many years.
 
@@ -307,7 +307,7 @@ That was [A1](#xev-seasonal-poisson-a1). In the first 44 years there were 103 st
 
 | | 1938 to 1981 | 1982 to 2025 |
 |---|--:|--:|
-| peak of the rate | 5 October (28 September to 13 October) | 8 October (23 September to 6 November) |
+| peak of the rate | 5 October (28 September to 13 October) | 8 October (23 September to 8 November) |
 | a storm in October | 45 % (37 to 54) | 37 % (29 to 46) |
 | a storm in July | 3 % (1 to 5) | 7 % (4 to 12) |
 
