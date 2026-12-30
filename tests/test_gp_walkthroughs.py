@@ -90,6 +90,7 @@ EXTREMES = (
     "covariate_poisson",
     "declustering",
     "extremal_index",
+    "frechet",
     "gumbel",
     "homogeneous_poisson",
     "hottest_day",

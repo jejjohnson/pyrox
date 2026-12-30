@@ -266,7 +266,7 @@ The axis is written in return periods, since they're easier to read. For more th
 Two mistakes are easy to make here:
 
 - **$\mu$ isn't the mean.** It's the value that a year stays below with probability $e^{-1} = 37$ %, whatever the shape is. So 63 % of the years should be hotter than 41.7 °C. In Seville it's 47 of 72, and the law expects 46.
-- **$\sigma$ isn't the standard deviation.** With this fit the mean is 42.4 °C and the standard deviation 1.74 °C, against $\mu = 41.7$ °C and $\sigma = 1.67$ °C. Here they're close. For a heavy tail they aren't, and the standard deviation can even be infinite ([4.3](#xev-ch4)).
+- **$\sigma$ isn't the standard deviation.** With this fit the mean is 42.4 °C and the standard deviation 1.74 °C, against $\mu = 41.7$ °C and $\sigma = 1.67$ °C. Here they're close. For a heavy tail they aren't, and the standard deviation can even be infinite ([4.3](#xev-frechet)).
 
 (xev-three-types-step-4)=
 ### Step 4: Three types
@@ -400,7 +400,7 @@ You never see a wrong sign with confidence, though. In none of the 1,000 records
 |---|---|
 | maxima, and no strong reason for a type | the general GEV, with a prior on $\xi$. Nearly always this |
 | a physical reason for an end, and few data | the Weibull ([4.4](#xev-ch4)) |
-| a variable that is known for heavy tails | the general GEV with a prior on the positive side, or the Fréchet ([4.3](#xev-ch4)) |
+| a variable that is known for heavy tails | the general GEV with a prior on the positive side, or the Fréchet ([4.3](#xev-frechet)) |
 | a very short record, or a rule that asks for it | the Gumbel, and say what it assumes ([4.2](#xev-gumbel)) |
 | maxima of another block length | the same law, moved with {eq}`xev-three-types-eq-longer` |
 
