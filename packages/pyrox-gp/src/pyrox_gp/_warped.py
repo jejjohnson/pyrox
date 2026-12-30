@@ -104,7 +104,7 @@ class WarpedGaussianLikelihood(Likelihood):
         warps: piecewise ones such as ``RationalQuadraticSpline`` stall
         around a ``3e-3`` error floor and their error is **non-monotone** in
         quadrature order, so raising the order is not a valid convergence
-        check. ``gauss_flows.MixtureGaussianCDF`` is smooth and reaches
+        check. ``gauss_flows_maps.bijections.MixtureGaussianCDF`` is smooth and reaches
         machine precision.
 
     Note ``eqx.filter_jit`` is required over plain ``jax.jit`` when jitting

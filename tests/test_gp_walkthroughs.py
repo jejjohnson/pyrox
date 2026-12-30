@@ -92,6 +92,7 @@ EXTREMES = (
     "minima",
     "normal_tail",
     "space_maxima",
+    "thresholds",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN

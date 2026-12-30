@@ -219,7 +219,7 @@ def test_recovers_planted_low_rank_signal():
 
 @pytest.mark.slow
 def test_latent_total_correlation_separates_independent_from_mixed():
-    pytest.importorskip("gauss_flows")
+    pytest.importorskip("gauss_flows_models")
     from pyrox_gp import latent_total_correlation
 
     key = jr.PRNGKey(0)
@@ -317,7 +317,7 @@ def test_empty_kernel_tuple_is_rejected():
 def test_latent_total_correlation_handles_a_single_factor():
     """``jnp.cov`` collapses to a scalar at Q = 1; the diagnostic must
     still return the mathematically expected zero."""
-    pytest.importorskip("gauss_flows")
+    pytest.importorskip("gauss_flows_models")
     from pyrox_gp import latent_total_correlation
 
     Z = jr.normal(jr.PRNGKey(0), (500, 1))

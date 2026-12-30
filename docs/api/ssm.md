@@ -485,7 +485,7 @@ Gauss-Hermite pushforward through the warp — the mean is `E[G(z)]`,
 not `G(E[z])`).
 
 `pyrox_ssm.flows` needs the `flows` extra (`pip install 'pyrox-ssm[flows]'`),
-which brings `flowjax` and `gauss_flows`. The `warp` can be any elementwise
+which brings `flowjax` and `gauss_flows_maps`. The `warp` can be any elementwise
 bijection of either library. Because the warp acts on observations,
 the log-det term is independent of the latent state, the Kalman
 recursion stays exact, and none of the non-Gaussian Markov strategies

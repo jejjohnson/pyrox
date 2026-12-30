@@ -1,6 +1,6 @@
 """Tests for the FlowGuide NumPyro variational guide."""
 
-import gauss_flows
+import gauss_flows_models
 import jax.numpy as jnp
 import numpyro
 import numpyro.distributions as dist
@@ -56,7 +56,7 @@ def test_flow_guide_creates_with_kwargs():
     """FlowGuide accepts flow_factory and flow_kwargs."""
     guide = FlowGuide(
         scalar_model,
-        flow_factory=gauss_flows.gaussianization_flow,
+        flow_factory=gauss_flows_models.flows.gaussianization_flow,
         flow_kwargs={"n_layers": 2, "n_components": 4},
     )
     assert guide is not None
@@ -66,7 +66,7 @@ def test_flow_guide_custom_factory():
     """FlowGuide works with coupling_gaussianization_flow as factory."""
     guide = FlowGuide(
         scalar_model,
-        flow_factory=gauss_flows.coupling_gaussianization_flow,
+        flow_factory=gauss_flows_models.flows.coupling_gaussianization_flow,
         flow_kwargs={"n_layers": 2},
     )
     assert guide is not None
@@ -122,7 +122,7 @@ def test_flow_guide_svi_coupling_factory(key):
     obs = jnp.array([1.0])
     guide = FlowGuide(
         scalar_model,
-        flow_factory=gauss_flows.coupling_gaussianization_flow,
+        flow_factory=gauss_flows_models.flows.coupling_gaussianization_flow,
         flow_kwargs={"n_layers": 2},
     )
     svi = SVI(scalar_model, guide, Adam(1e-3), loss=Trace_ELBO())

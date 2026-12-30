@@ -7,7 +7,7 @@ warp, and the closed-form warp direction is numerically equivalent to the
 bisection direction — the recommended ``Invert`` workaround is not a
 silent change of model.
 
-Tests that need ``gauss_flows`` (``RQSplineMarginal``,
+Tests that need ``gauss_flows_maps`` (``RQSplineMarginal``,
 ``MixtureGaussianCDF``) skip when the ``flows`` extra is absent; the rest
 run with ``flowjax`` alone.
 """
@@ -59,8 +59,8 @@ def _affine_warp(p: int = P) -> Affine:
 
 def _perturbed_spline(p: int, key=None, scale: float = 0.3):
     """An ``RQSplineMarginal`` pushed off the identity."""
-    gauss_flows = pytest.importorskip("gauss_flows")
-    warp = gauss_flows.RQSplineMarginal(n_bins=6, shape=(p,), interval=4.0)
+    bijections = pytest.importorskip("gauss_flows_maps.bijections")
+    warp = bijections.RQSplineMarginal(n_bins=6, shape=(p,), interval=4.0)
     leaves, treedef = jax.tree_util.tree_flatten(warp)
     key = jr.key(7) if key is None else key
     keys = jr.split(key, len(leaves))
@@ -104,7 +104,7 @@ def test_warped_density_integrates_to_one_and_log_det_is_load_bearing():
 @pytest.mark.slow
 def test_warped_density_integrates_to_one_spline():
     """Same proper-density check with a genuinely nonlinear warp."""
-    pytest.importorskip("gauss_flows")
+    pytest.importorskip("gauss_flows_maps")
     Z = jnp.asarray([[0.8]])
     s2 = jnp.asarray(0.4)
     warp = _perturbed_spline(1)
@@ -124,9 +124,9 @@ def test_warped_density_integrates_to_one_spline():
 def test_identity_init_spline_reduces_exactly(problem):
     """``RQSplineMarginal`` at construction is the exact identity, so the
     warped likelihood must equal the plain one with zero tolerance."""
-    gauss_flows = pytest.importorskip("gauss_flows")
+    bijections = pytest.importorskip("gauss_flows_maps.bijections")
     Y, Z, s2 = problem
-    warp = gauss_flows.RQSplineMarginal(n_bins=8, shape=(P,), interval=4.0)
+    warp = bijections.RQSplineMarginal(n_bins=8, shape=(P,), interval=4.0)
     warped = warped_lfr_log_prob(Y, Z, s2, warp)
     plain = collapsed_lfr_log_prob(Y, Z, s2)
     assert float(warped) == float(plain)
@@ -172,7 +172,7 @@ def test_gradients_reach_z_noise_and_warp(problem):
 def test_all_four_blocks_move_under_one_svi_step():
     """Z, noise, kernel hyperparameters, and warp params must all update
     under one SVI step of ``lfr_model`` with a warp on the prior."""
-    pytest.importorskip("gauss_flows")
+    pytest.importorskip("gauss_flows_maps")
     import optax
     from numpyro.infer import SVI, Trace_ELBO
     from numpyro.infer.autoguide import AutoDelta
@@ -226,11 +226,11 @@ def test_inverting_a_mixture_cdf_warp_changes_the_model(problem):
     likelihoods — pinned here so the docstring's warning cannot quietly
     become a recommendation again.
     """
-    gauss_flows = pytest.importorskip("gauss_flows")
+    bijections = pytest.importorskip("gauss_flows_maps.bijections")
     from flowjax.bijections import Invert
 
     Y, Z, s2 = problem
-    warp = gauss_flows.MixtureGaussianCDF(n_components=4, shape=(P,))
+    warp = bijections.MixtureGaussianCDF(n_components=4, shape=(P,))
     # Push off the identity so the two directions genuinely differ.
     warp = jax.tree_util.tree_map(
         lambda leaf: leaf + 0.4 if eqx.is_inexact_array(leaf) else leaf, warp
@@ -246,9 +246,9 @@ def test_bisection_inverse_agrees_with_its_own_closed_form_identity(problem):
     """The expensive ``inverse`` and the identity
     ``log|dG^-1/dy|(y) = -log|dG/dx|(G^-1(y))`` describe the same model, so
     they must agree to the bijection's inversion tolerance."""
-    gauss_flows = pytest.importorskip("gauss_flows")
+    bijections = pytest.importorskip("gauss_flows_maps.bijections")
     Y, Z, s2 = problem
-    warp = gauss_flows.MixtureGaussianCDF(n_components=4, shape=(P,))
+    warp = bijections.MixtureGaussianCDF(n_components=4, shape=(P,))
 
     lp_bisection = warped_lfr_log_prob(Y, Z, s2, warp)
     Ytil, _ = warp_to_base(warp, Y)
@@ -281,8 +281,10 @@ def test_wrong_event_shape_rejected(problem):
 def test_unwarped_path_does_not_import_gauss_flows(monkeypatch, problem):
     """The ``warp=None`` path must work with ``gauss_flows`` absent."""
     Y, Z, s2 = problem
-    monkeypatch.delitem(sys.modules, "gauss_flows", raising=False)
-    monkeypatch.setitem(sys.modules, "gauss_flows", None)
+    for name in ("gauss_flows_maps", "gauss_flows_models"):
+        for loaded in [n for n in sys.modules if n.split(".")[0] == name]:
+            monkeypatch.delitem(sys.modules, loaded)
+        monkeypatch.setitem(sys.modules, name, None)
 
     X = jr.uniform(jr.key(1), (N, 2))
     prior = LatentFactorGPPrior(
@@ -374,7 +376,7 @@ def test_predictive_moments_vs_monte_carlo():
 
 @pytest.mark.slow
 def test_cost_stays_linear_in_p():
-    gauss_flows = pytest.importorskip("gauss_flows")
+    bijections = pytest.importorskip("gauss_flows_maps.bijections")
     n, q = 9, 3
     Z = jr.normal(jr.key(0), (n, q))
     # Plain jax.jit fails here: flowjax spline pytrees carry string leaves
@@ -382,7 +384,7 @@ def test_cost_stays_linear_in_p():
     fn = eqx.filter_jit(warped_lfr_log_prob)
 
     def _best_time(p: int) -> float:
-        warp = gauss_flows.RQSplineMarginal(n_bins=8, shape=(p,), interval=4.0)
+        warp = bijections.RQSplineMarginal(n_bins=8, shape=(p,), interval=4.0)
         Y = jr.normal(jr.key(p), (n, p))
         fn(Y, Z, jnp.asarray(0.5), warp).block_until_ready()
         best = float("inf")

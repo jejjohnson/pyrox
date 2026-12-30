@@ -78,7 +78,7 @@ def flow_to_numpyro(
 
     Examples:
         >>> import jax.random as jr
-        >>> from gauss_flows import gaussianization_flow
+        >>> from gauss_flows_models.flows import gaussianization_flow
         >>> from pyrox_flows import flow_to_numpyro
         >>> flow = gaussianization_flow(jr.key(0), n_dims=2)
         >>> flow_dist = flow_to_numpyro(flow)
