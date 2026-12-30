@@ -129,7 +129,8 @@ def matfree_solver(
     The preconditioner reads the system with `gaussx_linalg.split_diagonal`: the
     scalar noise of ``GPPrior(..., matrix_free=True)`` exactly, or a
     per-point $d$ by gaussx's symmetric scaling. A system that is one dense
-    matrix does not split, and raises at solve time. Building it costs
+    matrix does not split, and raises at solve time; so does a $d$ that is
+    not positive, such as no noise and no jitter. Building it costs
     $O(N R^2)$ plus $R$ kernel matvecs, at every solve; reusing a sketch
     across Newton steps is not implemented. Errors, times and memory against
     the dense solver, up to $N = 8000$, are in

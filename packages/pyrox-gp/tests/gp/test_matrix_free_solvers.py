@@ -9,7 +9,7 @@ import jax.random as jr
 import kernellib as kl
 import numpy as np
 import pytest
-from pyrox_gp import Matern
+from pyrox_gp import GPPrior, Matern
 
 
 jax.config.update("jax_enable_x64", True)
@@ -42,3 +42,15 @@ def test_every_solver_runs_matrix_free(name):
     expected = jnp.linalg.solve(operator.as_matrix(), rhs)
     solution = SOLVERS[name].solve(operator, rhs)
     np.testing.assert_allclose(solution, expected, rtol=1e-5, atol=1e-6)
+
+
+def test_kernel_that_need_not_be_psd():
+    # K + noise is the GP's covariance, so conjugate gradients take it even for a
+    # kernel that kernellib does not call positive semidefinite.
+    kernel = KERNEL + kl.Scaled(kl.Tanh(), 1e-3)
+    y = jnp.sin(6.0 * X[:, 0])
+    dense = GPPrior(kernel, X).condition(y, jnp.asarray(0.1)).predict(X[:3])
+    with pytest.warns(UserWarning, match="not positive semidefinite"):
+        prior = GPPrior(kernel, X, solver=SOLVERS["cg"], matrix_free=True)
+        free = prior.condition(y, jnp.asarray(0.1)).predict(X[:3])
+    np.testing.assert_allclose(free[0], dense[0], rtol=1e-5, atol=1e-6)

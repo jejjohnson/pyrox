@@ -439,7 +439,8 @@ class LGMPrior(_Hyperparameters):
             op, V = c.assembly_precision(theta_c, gmrf), c.constraint_basis(gmrf)
             parts.append(gmrf)
             # a precision, whatever its operator says of itself
-            blocks.append(lx.TaggedLinearOperator(op, lx.positive_semidefinite_tag))
+            tags = (lx.symmetric_tag, lx.positive_semidefinite_tag)
+            blocks.append(lx.TaggedLinearOperator(op, tags))
             if V is not None:
                 constraints.append((start, V))
             if isinstance(gmrf, gaussx_infer.IntrinsicGMRF):
@@ -526,6 +527,10 @@ class LGMPrior(_Hyperparameters):
                 blocks.append(project(idx.astype(float)))
             else:
                 blocks.append(c.projector(idx))
+            if (rows := blocks[-1].out_size()) != m:
+                raise ValueError(
+                    f"the index of {c.name!r} has {rows} rows, but the data has {m}"
+                )
         if self.fixed is not None:
             X = self.fixed.design(data, m)
             r, cidx = np.divmod(np.arange(X.size), X.shape[1])

@@ -263,9 +263,11 @@ class GPPrior(_MeanFunction):
         # K + diag(jitter + σ²), and M K M + (I − M) around it with a mask
         kernel = freeze_kernel(self.kernel)
         shift = noise_shift(self.jitter, kernel.diag(self.X), noise_var, mask)
-        return kl.gram_plus_diagonal(
+        system = kl.gram_plus_diagonal(
             kernel, self.X, shift, block_size=self.block_size, mask=mask
         )
+        # a covariance, also when the kernel alone need not be one (`Tanh`)
+        return lx.TaggedLinearOperator(system, lx.positive_semidefinite_tag)
 
     def _prior_operator(self) -> lx.AbstractLinearOperator:
         if self.matrix_free:
