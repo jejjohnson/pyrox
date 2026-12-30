@@ -53,7 +53,7 @@ The name in brackets is the [system](#xev-systems) the notebook runs on.
 The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook of the series that is written, ◐ a notebook in these docs already does part of it, ○ it is still to be written.
 
 ```text
-L1    sentence                Extremes and events (103)   ★ core path (32)   ⚒ needs new code (6)
+L1    sentence                Extremes and events (103)   ★ core path (32)   ⚒ needs new code (5)
 
                               I · The whole path (2)
 L1    sentence                └── 1 One extreme, start to finish
@@ -80,9 +80,9 @@ L3  ✓ noun         model      │   ├──   4.4 Weibull: a tail with an en
 L3  ✓ verb         primitive  │   └── ★ 4.5 Return levels and periods, with error bars  [Seville]
 L2    noun                    ├── 5 Exceedances and the GPD
 L3  ✓ noun         model      │   ├── ★ 5.1 The GPD on peaks over a threshold  [Valencia]
-L3  ◐ verb         model      │   ├── ★ 5.2 Picking the threshold: mean residual life  [Valencia]
-L3  ○ verb         primitive  │   ├──   5.3 Return levels from a rate and a tail  [Valencia]
-L3  ○ noun                    │   └──   5.4 One model for both: the Poisson–GEV  ⚒  [Valencia]
+L3  ✓ verb         model      │   ├── ★ 5.2 Picking the threshold: mean residual life  [Valencia]
+L3  ✓ verb         primitive  │   ├──   5.3 Return levels from a rate and a tail  [Valencia]
+L3  ✓ noun         primitive  │   └──   5.4 One model for both: the Poisson–GEV  [Valencia]
 L2    verb                    └── 6 Fitting and checking
 L3  ✓ adverb       primitive      ├── ★ 6.1 Maximum likelihood with JAX  [Seville]
 L3  ✓ adverb       model          ├── ★ 6.2 A Bayesian GEV in NumPyro: priors on ξ  [Seville]
@@ -463,7 +463,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 - Mean residual life: $E[X - u \mid X > u] = \frac{\tilde{\sigma}_u}{1 - \xi}$, linear in $u$ where the GPD holds
 - $T$-year level: $z_T = u + \frac{\tilde{\sigma}}{\xi} \left[ (T n_y \zeta_u)^{\xi} - 1 \right]$
 
-**Under the hood.** `pyrox_xtreme.distributions.GeneralizedParetoDistribution` is the likelihood, with `conditional_excess_mean`, `threshold_stability_plot_data` and `hill_plot_data`, and `pyrox_xtreme.primitives` holds `gpd_log_prob`, `gpd_return_level` and `expected_exceedances`. The point-process likelihood of the fourth notebook is code we don't have yet.
+**Under the hood.** `pyrox_xtreme.distributions.GeneralizedParetoDistribution` is the likelihood, with `conditional_excess_mean`, `threshold_stability_plot_data` and `hill_plot_data`, and `pyrox_xtreme.primitives` holds `gpd_log_prob`, `gpd_return_level` and `expected_exceedances`. `gev_point_process_log_prob` is the likelihood of the fourth, for storms and quiet days together.
 
 **Read more.** [The GPD](notebooks/evt_gpd_pot.ipynb).
 
@@ -472,9 +472,9 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 5.1 ★ | The GPD on peaks over a threshold | noun | `GeneralizedParetoDistribution` (model) | Valencia | exceedances, the GPD, its shape and scale | exists, [the GPD](#xev-gpd) |
-| 5.2 ★ | Picking the threshold: mean residual life | verb | `GeneralizedParetoDistribution` (model) | Valencia | mean residual life, parameter stability, the bias–variance trade | rework, [the GPD](notebooks/evt_gpd_pot.ipynb) |
-| 5.3 | Return levels from a rate and a tail | verb | `gpd_return_level` (primitive) | Valencia | exceedance rates, tails, N-year levels | new |
-| 5.4 | One model for both: the Poisson–GEV | noun | — | Valencia | the point-process view of extremes, one likelihood | new ⚒ |
+| 5.2 ★ | Picking the threshold: mean residual life | verb | `GeneralizedParetoDistribution` (model) | Valencia | mean residual life, parameter stability, the bias–variance trade | exists, [picking the threshold](#xev-picking-threshold) |
+| 5.3 | Return levels from a rate and a tail | verb | `gpd_return_level` (primitive) | Valencia | exceedance rates, tails, N-year levels | exists, [a rate and a tail](#xev-rate-and-tail) |
+| 5.4 | One model for both: the Poisson–GEV | noun | `gev_point_process_log_prob` (primitive) | Valencia | the point-process view of extremes, one likelihood | exists, [the Poisson–GEV](#xev-poisson-gev) |
 
 (xev-ch6)=
 ### 6 · Fitting and checking
@@ -1321,11 +1321,10 @@ These subjects touch extremes and are taught elsewhere, on purpose.
 (xev-build-list)=
 ## What has to be built first
 
-Six notebooks carry a ⚒, and none of them is on the core path.
+Five notebooks carry a ⚒, and none of them is on the core path.
 
 | For | What is missing | Issue |
 | --- | --- | --- |
-| 5.4 | the Poisson–GEV point-process likelihood for maxima and exceedances together | [pyrox#641](https://github.com/jejjohnson/pyrox/issues/641) |
 | 6.4 | L-moment and probability-weighted-moment estimators for the GEV and GPD | [pyrox#642](https://github.com/jejjohnson/pyrox/issues/642) |
 | 14.1 | the tail-dependence measures $\chi$ and $\bar{\chi}$, with their estimators | [pyrox#643](https://github.com/jejjohnson/pyrox/issues/643) |
 | 14.3 | max-stable processes for spatial extremes | [pyrox#644](https://github.com/jejjohnson/pyrox/issues/644) |

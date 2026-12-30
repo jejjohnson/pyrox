@@ -343,7 +343,7 @@ Now keep the line constant and change its **height**:
 | 40 mm | 162 | 248 mm | 197 to 350 mm | 0.16 |
 | 60 mm | 75 | 231 mm | 193 to 314 mm | 0.04 |
 
-**The height moves the answer more than the kind of line does**, from 319 to 231 mm. It should be flat if [A1](#xev-thresholds-a1) held at every height. How to choose the height is [5.2](#xev-ch5).
+**The height moves the answer more than the kind of line does**, from 319 to 231 mm. It should be flat if [A1](#xev-thresholds-a1) held at every height. How to choose the height is [5.2](#xev-picking-threshold).
 
 :::{dropdown} Code: the 100-year storm from any line
 
@@ -438,7 +438,7 @@ No. 36 of the 319 days come right after another day above the line. On 4 and 5 S
 | enough days in the group | the window is short, or each date is alone | tiny amounts above the line, large ones below | many times $1 / (1-q)$ days |
 | a line on every day | gaps, or the ends of the record | nothing! | set `min_periods`, count the days without a line |
 | [A1](#xev-thresholds-a1), alike | storms are larger in one season | one month passes its level too often | a line for each month, then a scale for each ([7.4](#xev-ch7)) |
-| [A1](#xev-thresholds-a1), high enough | the line is too low | the level drifts as you raise the line | [5.2](#xev-ch5) |
+| [A1](#xev-thresholds-a1), high enough | the line is too low | the level drifts as you raise the line | [5.2](#xev-picking-threshold) |
 | [A2](#xev-thresholds-a2), independent | storms last for days | days in a row above the line | one value per storm ([3.2](#xev-declustering)) |
 
 The third line is the one that hurts. Everything else gives you a wrong number, and this one gives you a quiet record.

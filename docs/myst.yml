@@ -413,6 +413,12 @@ project:
                   title: "5.1 The GPD on peaks over a threshold"
                 - file: xtreme/notebooks/evt_gpd_pot.ipynb
                   title: "5.1 Peaks over a threshold, notebook"
+                - file: xtreme/xev_picking_threshold.md
+                  title: "5.2 Picking the threshold: mean residual life"
+                - file: xtreme/xev_rate_and_tail.md
+                  title: "5.3 Return levels from a rate and a tail"
+                - file: xtreme/xev_poisson_gev.md
+                  title: "5.4 One model for both: the Poisson–GEV"
             - title: "6 · Fitting and checking"
               children:
                 - file: xtreme/xev_likelihood.md
