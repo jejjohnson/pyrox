@@ -253,9 +253,15 @@ def test_float32_matrix_free_cavity_fit_stays_float32(name, variance) -> None:
     strategy = _CLASSES[name](
         solver=solver, variance=variance, estimator="sbpv", num_probes=20, tol=1e-4
     )
-    fit = strategy.fit(prior, BernoulliLikelihood(), y, key=jr.key(1))
-    assert fit.q_mean.dtype == jnp.float32
-    assert bool(fit.converged)
+
+    @jax.jit
+    def fit(labels):
+        result = strategy.fit(prior, BernoulliLikelihood(), labels, key=jr.key(1))
+        return result.q_mean, result.converged
+
+    q_mean, converged = fit(y)
+    assert q_mean.dtype == jnp.float32
+    assert bool(converged)
 
 
 @pytest.mark.parametrize("estimator", ["sbpv", "spv"])

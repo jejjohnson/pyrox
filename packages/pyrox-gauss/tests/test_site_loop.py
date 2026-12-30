@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from functools import partial
+
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -23,6 +25,7 @@ def _poisson(f, y):
     return y * f - jnp.exp(f)
 
 
+@partial(jax.jit, static_argnames="log_density")
 def _target(mean, variance, log_density=_logistic, y=1.0):
     update = _PropagationUpdate(
         GaussHermiteIntegrator(order=20), damping=0.5, precision_floor=1e-6
@@ -96,7 +99,7 @@ def test_the_gradient_on_both_sides_of_the_switch() -> None:
         information, precision = _target(mean + shift, variance)
         return information + precision
 
-    gradient = jax.jacobian(total)(0.0)
+    gradient = jax.jvp(total, (0.0,), (1.0,))[1]
     assert bool(jnp.all(jnp.isfinite(gradient)))
     # Central differences: an error of 1e-3 squared. Not at v = 50, where gaussx
     # holds the place of the second rule fixed and is 3 percent off.
