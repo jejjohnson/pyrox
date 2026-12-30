@@ -91,6 +91,7 @@ EXTREMES = (
     "hottest_day",
     "minima",
     "normal_tail",
+    "seasonal_poisson",
     "space_maxima",
     "thresholds",
 )
