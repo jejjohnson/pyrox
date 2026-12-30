@@ -33,7 +33,7 @@ project convention.
 
 from __future__ import annotations
 
-from typing import ClassVar, Literal
+from typing import Literal
 
 import einx
 import equinox as eqx
@@ -123,9 +123,9 @@ class _MaternFrequencies(dist.Distribution):
     average to a product of 1-D Matérn kernels, which is not isotropic.
     """
 
-    arg_constraints: ClassVar = {"df": constraints.positive}
+    arg_constraints = {"df": constraints.positive}  # noqa: RUF012
     support = constraints.real_matrix
-    reparametrized_params: ClassVar = ["df"]
+    reparametrized_params = ["df"]  # noqa: RUF012
     pytree_aux_fields = ("in_features", "n_features")
 
     def __init__(
@@ -148,13 +148,13 @@ class _MaternFrequencies(dist.Distribution):
         return column.expand([self.n_features]).to_event(1)
 
     def sample(
-        self, key: Array, sample_shape: tuple[int, ...] = ()
+        self, key: Array | None, sample_shape: tuple[int, ...] = ()
     ) -> Float[Array, "*S D_in F"]:
         return jnp.swapaxes(self._columns.sample(key, sample_shape), -1, -2)
 
     @validate_sample
     def log_prob(self, value: Float[Array, "*S D_in F"]) -> Float[Array, "*S"]:
-        return self._columns.log_prob(jnp.swapaxes(value, -1, -2))
+        return jnp.asarray(self._columns.log_prob(jnp.swapaxes(value, -1, -2)))
 
 
 class RBFFourierFeatures(PyroxModule):
