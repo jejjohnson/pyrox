@@ -110,7 +110,7 @@ z_0 &= \mu(x_0) + \frac{\sigma(x_0)}{\sigma(x_1)} \left( z - \mu(x_1) \right)
 \end{aligned}
 $$ (xev-intensity-eq-line)
 
-**The shape has dropped out.** The number that 76 years [can't tell you](#xev-weibull) isn't in there. It's a straight line in $z$, and it works for any $z$, even for one above the ceiling.
+**The shape has dropped out.** The number that 76 years [can't tell you](#xev-weibull) isn't in there. It's a straight line in $z$. (One detail: a $z$ above the ceiling of its own climate has no rank any more. There the line simply goes on, and that's an extrapolation and not an equally rare day.)
 
 (xev-intensity-step-2)=
 ### Step 2: Subtract
