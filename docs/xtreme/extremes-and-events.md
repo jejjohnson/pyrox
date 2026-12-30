@@ -116,7 +116,7 @@ L3  ✓ noun         model      │   └──   10.4 A regional signal plus lo
 L2    noun                    └── 11 ODE-driven extremes
 L3  ✓ noun         model          ├──   11.1 A trend from a neural ODE  [Iberia]
 L3  ✓ noun         setup          ├──   11.2 An energy-balance ODE drives the location  [Iberia]
-L3  ○ noun         setup          └──   11.3 One latent ODE shared by many stations  [Iberia]
+L3  ✓ noun         setup          └──   11.3 One latent ODE shared by many stations  [Iberia]
 
                               VI · Extremes in space (14)
 L2    noun                    ├── 12 Many stations
@@ -727,7 +727,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | --- | --- | --- | --- | --- | --- | --- |
 | 11.1 | A trend from a neural ODE | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | neural ODEs, smooth trends | exists, [a neural ODE](#xev-neural-ode) |
 | 11.2 | An energy-balance ODE drives the location | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | energy balance, forcing, response time | exists, [an energy balance](#xev-energy-balance) |
-| 11.3 | One latent ODE shared by many stations | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | a shared latent ODE, station loadings | new |
+| 11.3 | One latent ODE shared by many stations | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | a shared latent ODE, station loadings | exists, [one ODE for many stations](#xev-shared-ode) |
 
 (xev-part-6)=
 ## Part VI · Extremes in space
