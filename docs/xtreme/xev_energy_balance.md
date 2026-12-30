@@ -400,7 +400,7 @@ I made 100 records for each of three delays, with a rise of 3.75 °C, and asked 
 | 176 | 8 | 7 | 3 to 20 | 91 % |
 | 176 | 30 | 43 | 14 to 86 | 93 % |
 
-With 76 years the range goes over most of what I allowed, whatever the truth is. It's honest, it nearly always holds the truth, but it says very little. With a record from 1850 it would be a different story, since then the forcing was flat first and climbed later, and that bend is where the delay shows. Nobody has such a record of hottest days for Zaragoza. **What you can do instead is to let many stations share one delay.** That's [11.3](#xev-ch11).
+With 76 years the range goes over most of what I allowed, whatever the truth is. It's honest, it nearly always holds the truth, but it says very little. With a record from 1850 it would be a different story, since then the forcing was flat first and climbed later, and that bend is where the delay shows. Nobody has such a record of hottest days for Zaragoza. Could many stations that share one delay do better? That's [11.3](#xev-shared-ode).
 
 (xev-energy-balance-breaks)=
 ## When the assumptions break
@@ -427,7 +427,7 @@ The fourth one is not just theory. Europe had thick smog until the 1980s and has
 
 If you remember one thing: **the maxima tell you how strongly a place answers to the forcing, but not how late. And the lateness decides how much is still to come.**
 
-Next we let 41 stations share the same box: [11.3](#xev-ch11).
+Next we let 41 stations share the same box: [11.3](#xev-shared-ode).
 
 (xev-energy-balance-words)=
 ## Words and symbols
