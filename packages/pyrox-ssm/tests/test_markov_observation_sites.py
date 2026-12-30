@@ -20,6 +20,7 @@ import jax.random as jr
 import numpyro.distributions as dist
 import pytest
 from pyrox.likelihoods import AbstractObservation
+from pyrox_gauss._site_loop import _cavity_site_derivatives
 from pyrox_ssm import (
     ExpectationPropagationMarkov,
     LaplaceMarkovInference,
@@ -27,7 +28,7 @@ from pyrox_ssm import (
     MaternSDE,
     PosteriorLinearizationMarkov,
 )
-from pyrox_ssm._markov_sites import _cavity_site_derivatives, as_gaussx_likelihood
+from pyrox_ssm._markov_sites import as_gaussx_likelihood
 from ssm_reference import BernoulliLikelihood, PoissonLikelihood
 
 

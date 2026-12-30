@@ -212,6 +212,9 @@ class AbstractObservation(eqx.Module):
         (3,)
     """
 
+    # whether `build` can read extra arrays from ``data``, beside the inputs
+    _reads_data: ClassVar[bool] = True
+
     name: eqx.AbstractVar[str]
 
     @property
@@ -636,6 +639,57 @@ def _site_parameters(
             value = value.astype(y.dtype)
         parameters[name] = jnp.broadcast_to(value, (num_sites,))
     return parameters
+
+
+def _site_inputs(
+    likelihood: Likelihood | AbstractObservation,
+    X: Float[Array, "N D"] | None,
+    data: Mapping[str, Array] | None,
+    y: Float[Array, " N"],
+) -> dict[str, Array]:
+    """The ``data`` an observation model's `build` reads, one row per reading.
+
+    Args:
+        likelihood: The observation model.
+        X: The inputs, which it finds in ``data["X"]``.
+        data: The caller's extra arrays, such as an exposure.
+        y: The readings. Floating arrays of ``data`` are cast to their dtype, so
+            float64 exposures from a file don't promote a float32 fit.
+
+    Raises:
+        ValueError: If an extra array has no row per reading, or is named "X".
+        TypeError: If the likelihood would ignore them.
+    """
+    inputs: dict[str, Array] = {} if X is None else {"X": X}
+    if not data:
+        return inputs
+    reads_data = (
+        not isinstance(likelihood.make_dist, _LatentOnly)
+        if isinstance(likelihood, DistLikelihood)
+        else isinstance(likelihood, AbstractObservation) and likelihood._reads_data
+    )
+    if not reads_data:
+        raise TypeError(
+            f"{type(likelihood).__name__} would ignore data=. Read extra arrays in a "
+            "DistLikelihood(lambda f, theta, data: ...) or in the build of your own "
+            "observation model."
+        )
+    y = jnp.asarray(y)
+    num_sites = y.shape[0]
+    extra = {}
+    for key, value in data.items():
+        shape = jnp.shape(value)
+        if key == "X":
+            raise ValueError('data["X"] is taken by the inputs; use another name.')
+        if not shape or shape[0] != num_sites:
+            raise ValueError(
+                f"data[{key!r}] needs one row per reading, {num_sites} of them, "
+                f"but has shape {shape}."
+            )
+        value = jnp.asarray(value)
+        floating = all(jnp.issubdtype(a.dtype, jnp.floating) for a in (value, y))
+        extra[key] = value.astype(y.dtype) if floating else value
+    return {**inputs, **extra}
 
 
 def _at_site[T: Likelihood | AbstractObservation](

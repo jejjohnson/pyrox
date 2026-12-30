@@ -186,6 +186,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 | Name | Kind | What it does |
 |---|---|---|
 | `ConditionedNonGaussGP` | class | GP conditioned on a non-Gaussian likelihood via an advanced strategy. |
+| `ConditionedSitesGP` | class | Any GP prior conditioned on a non-Gaussian likelihood. |
 | `ExpectationPropagation` | class | Parallel expectation propagation (Minka 2001) with damping. |
 | `GaussNewtonInference` | class | Gauss-Newton inference: Newton loop with PSD-projected curvature. |
 | `LaplaceInference` | class | Laplace approximation via Newton iteration on the log posterior. |

@@ -358,7 +358,7 @@ Each public name sits on one rung of the GeoStack role ladder, by the job it doe
 | Guides | `FullRankGuide`, `MeanFieldGuide`, `WhitenedGuide`, `NaturalGuide`, `DeltaGuide`, `DecoupledGuide` | $`q(\mathbf{u})`$ in moment, whitened, natural or point-mass form, or with more inducing values for the mean than for the covariance |
 | SVGP inference | `svgp_elbo`, `svgp_factor`, `ConjugateVI` | The ELBO as a scalar or a NumPyro factor, and natural-gradient steps |
 | Likelihoods | `GaussianLikelihood`, `BernoulliLikelihood`, `BinomialLikelihood`, `PoissonLikelihood`, `NegativeBinomialLikelihood`, `StudentTLikelihood`, `SoftmaxLikelihood`, `HeteroscedasticGaussianLikelihood`, `DistLikelihood`, `WarpedGaussianLikelihood`, `warped_predictive_moments` | Observation models over gaussx, any NumPyro distribution, and a Gaussian through a flowjax warp |
-| Non-Gaussian inference | `LaplaceInference`, `GaussNewtonInference`, `PosteriorLinearization`, `ExpectationPropagation`, `QuasiNewtonInference`, `ConditionedNonGaussGP`, `gp_laplace_factor` | Strategies for `condition_nongauss`, whose Newton and quasi-Newton fits run under `jax.jit` and `jax.vmap`, and the Laplace evidence as a NumPyro factor |
+| Non-Gaussian inference | `LaplaceInference`, `GaussNewtonInference`, `PosteriorLinearization`, `ExpectationPropagation`, `QuasiNewtonInference`, `ConditionedNonGaussGP`, `ConditionedSitesGP`, `gp_laplace_factor` | Strategies for `condition_nongauss` and, through their `fit`, for a Vecchia, VIF, Kronecker or Markov prior, whose Newton and quasi-Newton fits run under `jax.jit` and `jax.vmap`, and the Laplace evidence as a NumPyro factor |
 | Multi-output | `LMCKernel`, `ICMKernel`, `OILMMKernel`, `SharedInducingPoints`, `MultiOutputInducingVariables`, `MultiOutputGPPrior`, `ConditionedMultiOutputGP`, `MultiOutputSparseGPPrior`, `ConditionedMultiOutputSparseGP`, `OILMMGPPrior`, `ConditionedOILMMGP`, `OrthogonalMixingGPPrior`, `ConditionedOrthogonalMixingGP`, `mo_gp_factor`, `mo_svgp_elbo`, `mo_svgp_factor`, `oilmm_factor` | Mixing kernels, and exact, sparse and orthogonal-projection models over them |
 | Latent factor | `LatentFactorGPPrior`, `ConditionedLatentFactorGP`, `collapsed_lfr_log_prob`, `decoder_posterior`, `lfr_predictive_moments`, `lfr_factor`, `lfr_model`, `latent_init`, `latent_total_correlation`, `warp_to_base`, `warped_decoder_posterior`, `warped_lfr_log_prob` | GP latent factors with the linear decoder integrated out; `latent_total_correlation` needs the `flows` extra |
 | Pathwise | `PathwiseSampler`, `DecoupledPathwiseSampler`, `PathwiseFunction` | Posterior function draws for the exact and the sparse GP |
@@ -421,6 +421,7 @@ packages/pyrox-gp/
 │   ├── _sparse.py, _inducing.py, _guides.py, _inference.py ← the sparse variational GP
 │   ├── _likelihoods.py, _warped.py ← observation models
 │   ├── _inference_nongauss.py ← Laplace, Gauss-Newton, PL, EP and quasi-Newton
+│   ├── _site_priors.py        ← how those condition a prior: a solver, or its own `condition`
 │   ├── _multi_output*.py, _latent_factor*.py ← many outputs
 │   └── _pathwise.py         ← Matheron samplers
 ├── tests/                   ← dense references, site sets under trace, the moved-name errors

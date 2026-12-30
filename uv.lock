@@ -2650,6 +2650,7 @@ name = "pyrox-gauss"
 version = "0.1.3"
 source = { editable = "packages/pyrox-gauss" }
 dependencies = [
+    { name = "argminax" },
     { name = "einx" },
     { name = "equinox" },
     { name = "gaussx-infer" },
@@ -2658,10 +2659,12 @@ dependencies = [
     { name = "jaxtyping" },
     { name = "lineax" },
     { name = "numpyro" },
+    { name = "optimistix" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "argminax", git = "https://github.com/jejjohnson/argminax.git?tag=v0.1.2" },
     { name = "einx", specifier = ">=0.4.3" },
     { name = "equinox", specifier = ">=0.13.8" },
     { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-infer-v0.11.7" },
@@ -2670,6 +2673,7 @@ requires-dist = [
     { name = "jaxtyping", specifier = ">=0.2.36" },
     { name = "lineax", specifier = ">=0.1.1" },
     { name = "numpyro", specifier = ">=0.21" },
+    { name = "optimistix", specifier = ">=0.1.0" },
 ]
 
 [[package]]
