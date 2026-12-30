@@ -72,6 +72,26 @@ def test_the_surrogate_passes_through_jit() -> None:
     np.testing.assert_allclose(jitted[1], eager[1], rtol=0.0, atol=1e-12)
 
 
+@pytest.mark.parametrize("bad", [jnp.nan, jnp.inf])
+def test_a_failed_run_is_left_out(bad) -> None:
+    X = jnp.linspace(0.0, 1.0, 12)[:, None]
+    # the failed run is also the edge of the box
+    y = jnp.sin(6.0 * X[:, 0]).at[jnp.array([3, 11])].set(bad)
+    kept = jnp.isfinite(y)
+    fit = surrogate_fit(Matern(nu=2.5))
+    X_star = jnp.linspace(0.05, 0.95, 7)[:, None]
+    want = fit(X[kept], y[kept]).predict(X_star)
+    for run in (fit, jax.jit(fit)):
+        got = run(X, y).predict(X_star)
+        assert jnp.allclose(got[0], want[0], atol=1e-4)
+        assert jnp.allclose(got[1], want[1], atol=1e-4)
+
+
+def test_a_search_without_any_finite_cost_raises() -> None:
+    with pytest.raises(RuntimeError, match="at least one run"):
+        surrogate_fit(Matern(nu=2.5))(jnp.zeros((3, 1)), jnp.full(3, jnp.nan))
+
+
 def test_ard_lengthscales_are_fitted_per_input() -> None:
     key_x, _ = jr.split(jr.key(0))
     X = jr.uniform(key_x, (20, 2))

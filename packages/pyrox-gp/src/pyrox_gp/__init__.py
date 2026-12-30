@@ -122,6 +122,7 @@ from pyrox_gp._inference_nongauss import (
 )
 from pyrox_gp._kernels import (
     RBF,
+    ChangePoints,
     Constant,
     Cosine,
     Index,
@@ -210,6 +211,7 @@ from pyrox_gp._surrogate import (
     surrogate_fit,
 )
 from pyrox_gp._uncertain import (
+    bgplvm_elbo,
     uncertain_bgplvm_predict,
     uncertain_gp_predict,
     uncertain_gp_predict_mc,
@@ -300,6 +302,7 @@ def __getattr__(name: str):
 __all__ = [
     "RBF",
     "BernoulliLikelihood",
+    "ChangePoints",
     "ConditionedFeatureGP",
     "ConditionedGP",
     "ConditionedKroneckerGP",
@@ -391,6 +394,7 @@ __all__ = [
     "Windows",
     "__version__",
     "bbmm_solver",
+    "bgplvm_elbo",
     "collapsed_lfr_log_prob",
     "cox_elbo",
     "cox_factor",

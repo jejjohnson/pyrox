@@ -148,6 +148,7 @@ ALLOWED_SHARED_NAMES: dict[str, str] = {
     **dict.fromkeys(
         [
             "Constant",
+            "ChangePoints",
             "Cosine",
             "DerivativeIndexed",
             "Index",
