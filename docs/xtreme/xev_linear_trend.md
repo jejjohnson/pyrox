@@ -100,7 +100,7 @@ $$ (xev-linear-trend-eq-model)
 
 $x_t$ counts decades from some year $t_0$, so $\beta$ is the slope in °C per ten years. $\mu_0$ is the location in the year $t_0$. It's a linear regression, but the noise around the line is a GEV and not a normal law.
 
-Why does the location get the slope, and not the scale or the shape? Because we can see it best. We'll let the other two move in [8.4](#xev-ch8), and it doesn't go well.
+Why does the location get the slope, and not the scale or the shape? Because we can see it best. We'll let the other two move in [8.4](#xev-all-moving), and it doesn't go well.
 
 ::::{figure}
 :label: fig-xev-linear-trend-dial
@@ -372,7 +372,7 @@ From 1951 to 1971 the slope nearly doubles, and then it comes back. The ranges o
 
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
-| [A1](#xev-linear-trend-a1), only the location moves | summers get more variable as well | the late years scatter more around the line | let the scale move too ([8.4](#xev-ch8)) |
+| [A1](#xev-linear-trend-a1), only the location moves | summers get more variable as well | the late years scatter more around the line | let the scale move too ([8.4](#xev-all-moving)) |
 | [A2](#xev-linear-trend-a2), a straight line | the warming speeds up, or pauses | the slope changes with the first year | a smooth curve ([8.2](#xev-splines)) |
 | [A2](#xev-linear-trend-a2), a straight line | the station moved, or a new thermometer | a step, with flat parts on both sides | find the date, and give each part its own location |
 | [A2](#xev-linear-trend-a2), after the last year | always | nothing, that's the problem | tie it to something that has a future, like the warming of the globe ([7.1](#xev-warming)) |
@@ -393,7 +393,7 @@ The fourth row is the important one. The band in 2072 is 3.4 °C wide, and it's 
 
 If you remember one thing: **a return level in a changing climate has a date. Say which year you mean.**
 
-A line was the simplest guess. Next we let the data draw the curve, and only ask that it's smooth: [P-splines](#xev-ch8).
+A line was the simplest guess. Next we let the data draw the curve, and only ask that it's smooth: [P-splines](#xev-splines).
 
 (xev-linear-trend-words)=
 ## Words and symbols
