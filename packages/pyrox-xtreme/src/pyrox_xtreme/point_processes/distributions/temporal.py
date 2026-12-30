@@ -12,7 +12,7 @@ Shape conventions:
     * ``event_shape`` is empty — samples are variable-length
       sequences, and we deliberately return them as a ``(times, mask)``
       PyTree. NumPyro's validate_sample machinery does not support
-      variable-length events, so :meth:`_validate_sample` is a no-op.
+      variable-length events; `log_prob` checks the tuple instead.
 """
 
 from __future__ import annotations
@@ -20,19 +20,19 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import jax.numpy as jnp
-import numpyro.distributions as dist
 from jax.typing import ArrayLike
 from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 from numpyro.distributions import constraints
 
 from pyrox_xtreme._rng import check_prng_key
+from pyrox_xtreme.point_processes.distributions._base import _event_count, _PointProcess
 from pyrox_xtreme.point_processes.operators.temporal import (
     HomogeneousPoissonProcess as _HppOp,
     InhomogeneousPoissonProcess as _IppOp,
 )
 
 
-class HomogeneousPoissonProcess(dist.Distribution):
+class HomogeneousPoissonProcess(_PointProcess):
     """NumPyro wrapper for a homogeneous temporal Poisson process.
 
     Args:
@@ -40,16 +40,15 @@ class HomogeneousPoissonProcess(dist.Distribution):
         observation_window: Window length ``T > 0``.
         max_events: Static buffer size for ``sample``.
         validate_args: Forwarded to ``numpyro.distributions.Distribution``.
+
+    `log_prob` takes ``(times, mask)`` or ``(times, n_events)``.
     """
 
     arg_constraints = {
         "rate": constraints.positive,
         "observation_window": constraints.positive,
     }
-    # Samples are a ``(times, mask)`` PyTree rather than a vector in ℝⁿ,
-    # so ``dependent`` is the correct constraint to register with NumPyro.
-    support = constraints.dependent
-    reparametrized_params: list[str] = []
+    _counts = True
 
     def __init__(
         self,
@@ -61,58 +60,32 @@ class HomogeneousPoissonProcess(dist.Distribution):
     ) -> None:
         self.rate = jnp.asarray(rate)
         self.observation_window = jnp.asarray(observation_window)
-        self._max_events = int(max_events)
-        self._op = _HppOp(self.rate, self.observation_window)
+        op = _HppOp(self.rate, self.observation_window)
         batch_shape = jnp.broadcast_shapes(
             self.rate.shape, self.observation_window.shape
         )
-        super().__init__(batch_shape=batch_shape, validate_args=validate_args)
-
-    @property
-    def max_events(self) -> int:
-        return self._max_events
+        super().__init__(
+            op, max_events, batch_shape=batch_shape, validate_args=validate_args
+        )
 
     def sample(
-        self,
-        key: PRNGKeyArray,
-        sample_shape: tuple[int, ...] = (),
+        self, key: PRNGKeyArray, sample_shape: tuple[int, ...] = ()
     ) -> tuple[Float[Array, ...], Bool[Array, ...]]:
-        """Return a ``(times, mask)`` PyTree.
-
-        This matches the format :meth:`log_prob` consumes, so
-        ``dist.log_prob(dist.sample(key))`` is a valid round-trip.
-        If you need the uncapped Poisson count, call the operator
-        layer directly or use ``mask.sum(axis=-1)``.
-        """
+        """Return ``(times, mask)``, with any ``sample_shape`` in front."""
         check_prng_key(key)
-        times, mask, _ = self._op.sample(key, self._max_events, sample_shape)
+        times, mask, _ = self._op.sample(key, self.max_events, sample_shape)
         return times, mask
 
-    def log_prob(
+    def _log_prob(
         self,
-        value: tuple[Float[Array, ...], Bool[Array, ...]]
-        | tuple[Float[Array, ...], Int[Array, ...]],
+        event_times: Float[Array, ...],
+        counts_or_mask: Bool[Array, ...] | Int[Array, ...],
     ) -> Float[Array, ...]:
-        """Log-likelihood. ``value`` may be ``(times, mask)`` or
-        ``(times, n_events)``.
-
-        The event *times* of an HPP drop out of the likelihood, so only
-        the count is used.
-        """
-        _, counts_or_mask = value
-        counts_or_mask = jnp.asarray(counts_or_mask)
-        if counts_or_mask.dtype == jnp.bool_:
-            n_events = jnp.sum(counts_or_mask, axis=-1)
-        else:
-            n_events = counts_or_mask
-        return self._op.log_prob(n_events)
-
-    def _validate_sample(self, value) -> None:
-        # Variable-length events — skip NumPyro's per-element validation.
-        return None
+        # The times of an HPP drop out of the likelihood
+        return self._op.log_prob(_event_count(counts_or_mask))
 
 
-class InhomogeneousPoissonProcess(dist.Distribution):
+class InhomogeneousPoissonProcess(_PointProcess):
     """NumPyro wrapper for an inhomogeneous temporal Poisson process.
 
     Args:
@@ -130,9 +103,6 @@ class InhomogeneousPoissonProcess(dist.Distribution):
     arg_constraints = {
         "observation_window": constraints.positive,
     }
-    # Samples are a ``(times, mask)`` PyTree rather than a vector in ℝⁿ.
-    support = constraints.dependent
-    reparametrized_params: list[str] = []
 
     def __init__(
         self,
@@ -146,8 +116,7 @@ class InhomogeneousPoissonProcess(dist.Distribution):
         validate_args: bool | None = None,
     ) -> None:
         self.observation_window = jnp.asarray(observation_window)
-        self._max_candidates = int(max_candidates)
-        self._op = _IppOp(
+        op = _IppOp(
             log_intensity_fn,
             self.observation_window,
             integrated_intensity=integrated_intensity,
@@ -155,43 +124,10 @@ class InhomogeneousPoissonProcess(dist.Distribution):
             n_integration_points=n_integration_points,
         )
         batch_shape = self.observation_window.shape
-        super().__init__(batch_shape=batch_shape, validate_args=validate_args)
+        super().__init__(
+            op, max_candidates, batch_shape=batch_shape, validate_args=validate_args
+        )
 
     @property
     def max_candidates(self) -> int:
-        return self._max_candidates
-
-    def sample(
-        self,
-        key: PRNGKeyArray,
-        sample_shape: tuple[int, ...] = (),
-    ) -> tuple[Float[Array, ...], Bool[Array, ...]]:
-        """Return a ``(times, mask)`` PyTree (matching :meth:`log_prob`).
-
-        ``sample_shape`` must be empty for now — batched IPP sampling
-        over an upper-bound ``λ_max`` requires a shared buffer size,
-        which we leave to the operator layer where the user can
-        ``vmap`` explicitly. Drops the uncapped candidate count
-        returned by the operator; that is available via
-        ``mask.sum()`` for accepted events, or from the operator API
-        if the raw count matters.
-        """
-        check_prng_key(key)
-        if sample_shape != ():
-            raise NotImplementedError(
-                "IPP distribution sample_shape=() only; use vmap over "
-                "PRNG keys at the operator layer for batched draws."
-            )
-        times, mask, _ = self._op.sample(key, self._max_candidates)
-        return times, mask
-
-    def log_prob(
-        self,
-        value: tuple[Float[Array, ...], Bool[Array, ...]],
-    ) -> Float[Array, ...]:
-        """Log-likelihood ``value = (event_times, mask)``."""
-        event_times, mask = value
-        return self._op.log_prob(event_times, mask)
-
-    def _validate_sample(self, value) -> None:
-        return None
+        return self.max_events

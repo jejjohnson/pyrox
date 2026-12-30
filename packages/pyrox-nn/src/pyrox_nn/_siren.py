@@ -3,22 +3,22 @@
 The deterministic ``SIREN`` / ``SirenDense`` primitives and the
 ``SirenLayerSpec`` / ``build_siren_specs`` / ``siren_W_limit`` helpers
 all live in `geonnax`; this module hosts only the pyrox-specific
-Bayesian wrapper that swaps each layer's ``W`` / ``b`` for
-``pyrox_sample`` sites.
+Bayesian wrapper that draws each layer's ``W`` / ``b`` from its prior.
 """
 
 from __future__ import annotations
 
 import math
 
-import einx
 import equinox as eqx
-import jax.numpy as jnp
+import jax
 import numpyro.distributions as dist
-from geonnax.fields import SirenLayerSpec, build_siren_specs, siren_W_limit
+from geonnax.fields import SIREN, SirenLayerSpec, build_siren_specs, siren_W_limit
 from jaxtyping import Array, Float
 from pyrox._core.pyrox_module import PyroxModule, pyrox_method
 
+from pyrox_nn._batching import vmap_over_flat_batch
+from pyrox_nn._bayesian import _draw_weights
 from pyrox_nn._checks import _require_positive
 
 
@@ -164,27 +164,35 @@ class BayesianSIREN(PyroxModule):
         Returns:
             Output tensor of shape ``(*batch, out_features)``.
         """
-        # Normal stddev = (Uniform half-width) / √3 so Var(W) matches
-        # Sitzmann's U(-a, a) init exactly.
-        inv_sqrt3 = 1.0 / math.sqrt(3.0)
-        z = x
-        for i, spec in enumerate(self.specs):
+        # Only the shapes of the network's own weights are used
+        net = eqx.filter_eval_shape(
+            SIREN.init,
+            self.in_features,
+            self.hidden_features,
+            self.out_features,
+            depth=self.depth,
+            key=jax.random.key(0),
+            first_omega=self.first_omega,
+            hidden_omega=self.hidden_omega,
+        )
+        net = _draw_weights(self, net, self._prior, site=_layer_site)
+        return vmap_over_flat_batch(net, x)
+
+    def _prior(self, name: str, weight: Array) -> dist.Distribution:
+        _, index, kind = name.split(".")
+        spec = self.specs[int(index)]
+        # Normal stddev = (Uniform half-width) / √3, so Var(W) is that of
+        # Sitzmann's U(-a, a) init
+        if kind == "W":
             a = siren_W_limit(spec.layer_type, spec.in_features, spec.omega, spec.c)
-            w_scale = self.prior_std * a * inv_sqrt3
-            b_scale = self.prior_std * inv_sqrt3 / math.sqrt(spec.in_features)
-            W = self.pyrox_sample(
-                f"layer_{i}.W",
-                dist.Normal(0.0, w_scale)
-                .expand([spec.in_features, spec.out_features])
-                .to_event(2),
-            )
-            b = self.pyrox_sample(
-                f"layer_{i}.b",
-                dist.Normal(0.0, b_scale).expand([spec.out_features]).to_event(1),
-            )
-            pre = einx.dot("... i, i o -> ... o", z, W) + b
-            z = pre if spec.layer_type == "last" else jnp.sin(spec.omega * pre)
-        return z
+        else:
+            a = 1.0 / math.sqrt(spec.in_features)
+        return dist.Normal(0.0, self.prior_std * a / math.sqrt(3.0))
+
+
+def _layer_site(name: str) -> str:
+    """``layers.0.W`` as ``layer_0.W``."""
+    return name.replace("layers.", "layer_")
 
 
 __all__ = ["BayesianSIREN"]

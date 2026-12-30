@@ -26,6 +26,7 @@ from pyrox_xtreme.point_processes._integration_spatiotemporal import (
     SpatiotemporalMethod,
     integrate_log_intensity_spatiotemporal,
 )
+from pyrox_xtreme.point_processes.operators._base import LiveIntensityMixin
 from pyrox_xtreme.point_processes.primitives import (
     ipp_spatiotemporal_chi_square_gof,
     ipp_spatiotemporal_intensity,
@@ -39,7 +40,7 @@ from pyrox_xtreme.point_processes.primitives import (
 )
 
 
-class InhomogeneousSpatioTemporalPP(eqx.Module):
+class InhomogeneousSpatioTemporalPP(LiveIntensityMixin, eqx.Module):
     """Inhomogeneous Poisson process on ``D × [t0, t1)``.
 
     Args:
@@ -118,20 +119,7 @@ class InhomogeneousSpatioTemporalPP(eqx.Module):
             method=self.integration_method,
         )
 
-    def effective_lambda_max(self) -> Float[Array, ...]:
-        """Return the thinning bound used by :meth:`sample`."""
-        if self.lambda_max is not None:
-            return self.lambda_max
-        max_intensity = getattr(self.log_intensity_fn, "max_intensity", None)
-        if max_intensity is not None:
-            return max_intensity()
-        raise ValueError(
-            "Cannot sample via thinning: no `lambda_max` pinned on the "
-            "operator and `log_intensity_fn` has no `.max_intensity()` "
-            "method. Pass an upper bound at construction (it must be a "
-            "true upper bound on `λ(s, t)` over the slab — too small a "
-            "value silently biases the sampler low in intensity peaks)."
-        )
+    # ``effective_lambda_max`` comes from LiveIntensityMixin.
 
     def log_prob(
         self,

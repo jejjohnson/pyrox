@@ -175,6 +175,25 @@ def test_lanczos_spectrum_agrees_with_dense_at_n_500():
     assert jnp.allclose(slq.log_prob(phis), dense.log_prob(phis), atol=2e-2)
 
 
+@pytest.mark.slow
+@pytest.mark.parametrize("key", [2, 3])
+def test_lanczos_spectrum_in_float32_drops_the_null_space(key):
+    # A Ritz value of the null space, zero up to float32 rounding, was kept for
+    # these keys: tr(R+) came out near 1e7 instead of 415.
+    g = kl.grid_graph((20, 20))
+    V = kl.graph_null_space(g)
+    with jax.enable_x64(False):
+        R = kl.structure_matrix(g, scaled=True)
+        spectrum = lgm.structure_spectrum(
+            R, V.astype(jnp.float32), method="lanczos", key=jax.random.key(key)
+        )
+        trace = jnp.sum(spectrum.weights * spectrum.eigenvalues)
+    exact = lgm.structure_spectrum(R, V, method="dense")
+    expected = jnp.sum(exact.weights * exact.eigenvalues)
+    # measured relative error 3e-3 over 6 keys
+    assert jnp.allclose(trace, expected, rtol=2e-2)
+
+
 def test_grid_spectrum_is_the_exact_kronecker_spectrum():
     g = kl.grid_graph((5, 4))
     R = kl.structure_matrix(g, scaled=True)  # a KroneckerSum

@@ -325,6 +325,9 @@ def _lanczos_spectrum(structure, V, n, c, num_probes, order, deflate, key):
     key = jax.random.key(0) if key is None else key
     k_defl, k_probe = jax.random.split(key)
     dtype = jnp.result_type(float)
+    # Relative rounding level: below it, a Ritz value is the null space leaking
+    # back in, and its reciprocal would swamp the rest (seen in float32).
+    noise = max(1e-8, 10.0 * float(jnp.finfo(dtype).eps))
 
     def projector(basis):
         def project(v):
@@ -350,7 +353,7 @@ def _lanczos_spectrum(structure, V, n, c, num_probes, order, deflate, key):
         resid = jnp.linalg.norm(out.residual) * jnp.abs(S[-1, :])
         scale = jnp.max(jnp.abs(theta))
         # Converged, and not a null-space direction leaking back in rounding.
-        converged = (resid <= 1e-8 * scale) & (theta > 1e-8 * scale)
+        converged = (resid <= noise * scale) & (theta > noise * scale)
         idx = [int(i) for i in jnp.flatnonzero(converged)][:deflate]  # ascending
         if idx:
             Y = out.Q_tall.T @ S[:, jnp.asarray(idx)]
@@ -378,7 +381,7 @@ def _lanczos_spectrum(structure, V, n, c, num_probes, order, deflate, key):
             th, U = jnp.linalg.eigh(J)
             # Drop Ritz values at rounding level: directions leaking back from
             # the projected-out subspace, whose reciprocals would explode.
-            keep = th > 1e-8 * jnp.max(jnp.abs(th))
+            keep = th > noise * jnp.max(jnp.abs(th))
             nodes = jnp.where(keep, 1.0 / jnp.where(keep, th, 1.0), 0.0)
             return nodes, jnp.where(keep, jnp.sum(z**2) * U[0, :] ** 2, 0.0)
 

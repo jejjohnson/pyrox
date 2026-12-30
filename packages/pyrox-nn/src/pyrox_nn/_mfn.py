@@ -9,8 +9,8 @@ Composition is used over inheritance: the geonnax cores are plain
 ``eqx.Module`` subclasses, while the pyrox variants need the
 ``PyroxModule`` sample-site machinery, and mixing the two via MRO is
 brittle. Instead each wrapper holds the deterministic core as a field
-and rebuilds it with sampled weights via `eqx.tree_at` before
-running the single-example forward under `jax.vmap`.
+and draws its weights (`pyrox_nn._bayesian`) before running the
+single-example forward under `jax.vmap`.
 """
 
 from __future__ import annotations
@@ -23,51 +23,15 @@ from geonnax.fields import FourierFilter, FourierNet, GaborFilter, GaborNet
 from jaxtyping import Array, Float, PRNGKeyArray
 from pyrox._core.pyrox_module import PyroxModule, pyrox_method
 
+from pyrox_nn._bayesian import _draw_weights
 from pyrox_nn._checks import _require_positive
 
 
-def _sample_filter_omega_phi(
-    module: PyroxModule,
-    i: int,
-    f: FourierFilter | GaborFilter,
-    prior_std: float,
-) -> tuple[Array, Array]:
-    """Sample the shared MFN filter parameters ``(Omega, phi)``.
-
-    Both filter families share a Normal prior on the frequency matrix
-    ``Omega`` and a Uniform prior on the phase ``phi``.
-    """
-    Omega = module.pyrox_sample(
-        f"filter_{i}.Omega",
-        dist.Normal(0.0, prior_std).expand([f.out_features, f.in_features]).to_event(2),
-    )
-    phi = module.pyrox_sample(
-        f"filter_{i}.phi",
-        dist.Uniform(-jnp.pi, jnp.pi).expand([f.out_features]).to_event(1),
-    )
-    return Omega, phi
-
-
-def _sample_normal_linears(
-    module: PyroxModule,
-    linears: list[eqx.nn.Linear],
-    prior_std: float,
-) -> list[eqx.nn.Linear]:
-    """Sample ``(W, b)`` for each MFN readout linear from a Normal prior."""
-    sampled: list[eqx.nn.Linear] = []
-    for i, lin in enumerate(linears):
-        W = module.pyrox_sample(
-            f"linear_{i}.W",
-            dist.Normal(0.0, prior_std)
-            .expand([lin.out_features, lin.in_features])
-            .to_event(2),
-        )
-        b_vec = module.pyrox_sample(
-            f"linear_{i}.b",
-            dist.Normal(0.0, prior_std).expand([lin.out_features]).to_event(1),
-        )
-        sampled.append(eqx.tree_at(lambda ll: (ll.weight, ll.bias), lin, (W, b_vec)))
-    return sampled
+def _site(name: str) -> str:
+    """``filters.0.phi`` as ``filter_0.phi``, ``linears.0.weight`` as ``linear_0.W``."""
+    group, index, weight = name.split(".")
+    weight = {"weight": "W", "bias": "b"}.get(weight, weight)
+    return f"{group.removesuffix('s')}_{index}.{weight}"
 
 
 class BayesianFourierNet(PyroxModule):
@@ -173,23 +137,12 @@ class BayesianFourierNet(PyroxModule):
         squeeze = x.ndim == 1
         x2d = jnp.atleast_2d(x)
 
-        sampled_filters: list[FourierFilter] = []
-        for i, f in enumerate(self.core.filters):
-            Omega, phi = _sample_filter_omega_phi(self, i, f, self.prior_std)
-            sampled_filters.append(
-                eqx.tree_at(lambda ff: (ff.Omega, ff.phi), f, (Omega, phi))
-            )
+        def prior(name: str, weight: Array) -> dist.Distribution:
+            if name.endswith(".phi"):
+                return dist.Uniform(-jnp.pi, jnp.pi)
+            return dist.Normal(0.0, self.prior_std)
 
-        sampled_linears = _sample_normal_linears(
-            self, self.core.linears, self.prior_std
-        )
-
-        sampled_core = eqx.tree_at(
-            lambda c: (c.filters, c.linears),
-            self.core,
-            (sampled_filters, sampled_linears),
-        )
-        out = jax.vmap(sampled_core)(x2d)
+        out = jax.vmap(_draw_weights(self, self.core, prior, site=_site))(x2d)
         return out[0] if squeeze else out
 
 
@@ -314,37 +267,14 @@ class BayesianGaborNet(PyroxModule):
         x2d = jnp.atleast_2d(x)
         low, high = self.core.domain
 
-        sampled_filters: list[GaborFilter] = []
-        for i, f in enumerate(self.core.filters):
-            Omega, phi = _sample_filter_omega_phi(self, i, f, self.prior_std)
-            mu = self.pyrox_sample(
-                f"filter_{i}.mu",
-                dist.Uniform(low, high)
-                .expand([f.out_features, f.in_features])
-                .to_event(2),
-            )
-            log_gamma = self.pyrox_sample(
-                f"filter_{i}.log_gamma",
-                dist.Normal(0.0, self.prior_std).expand([f.out_features]).to_event(1),
-            )
-            sampled_filters.append(
-                eqx.tree_at(
-                    lambda ff: (ff.Omega, ff.phi, ff.mu, ff.log_gamma),
-                    f,
-                    (Omega, phi, mu, log_gamma),
-                )
-            )
+        def prior(name: str, weight: Array) -> dist.Distribution:
+            if name.endswith(".phi"):
+                return dist.Uniform(-jnp.pi, jnp.pi)
+            if name.endswith(".mu"):
+                return dist.Uniform(low, high)
+            return dist.Normal(0.0, self.prior_std)
 
-        sampled_linears = _sample_normal_linears(
-            self, self.core.linears, self.prior_std
-        )
-
-        sampled_core = eqx.tree_at(
-            lambda c: (c.filters, c.linears),
-            self.core,
-            (sampled_filters, sampled_linears),
-        )
-        out = jax.vmap(sampled_core)(x2d)
+        out = jax.vmap(_draw_weights(self, self.core, prior, site=_site))(x2d)
         return out[0] if squeeze else out
 
 

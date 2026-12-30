@@ -44,10 +44,11 @@ from jax import random
 from jax.typing import ArrayLike
 from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 
+from pyrox_xtreme.point_processes.operators._base import OnOffChainMixin
 from pyrox_xtreme.point_processes.primitives.panel import panel_forward_filter
 
 
-class OnOffRateSource(eqx.Module):
+class OnOffRateSource(OnOffChainMixin, eqx.Module):
     """A single on–off source with S held rate levels, as a CT-HMM.
 
     States are ordered ``(off, level 1, …, level S)``; times are in days.
@@ -130,10 +131,6 @@ class OnOffRateSource(eqx.Module):
             axis=1,
         )
         return jnp.concatenate([off_row[None], on_rows], axis=0)
-
-    def emitting_fraction(self) -> Float[Array, ""]:
-        """π_on = a / (a + b), the long-run fraction of time on."""
-        return self.switch_on_rate / (self.switch_on_rate + self.switch_off_rate)
 
     def stationary_state_probs(self) -> Float[Array, " S+1"]:
         """π = (b, a w₁, …, a w_S) / (a + b), the stationary distribution."""

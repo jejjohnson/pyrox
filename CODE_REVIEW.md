@@ -52,6 +52,9 @@ source is not scanned); review what they cannot see.
   plus gaussx, kernellib, geonnax). A re-implemented solve, Cholesky,
   Gaussian KL, Kalman step, kernel function, basis function or network core
   is a **High** finding, with the existing name to use.
+- Nothing new is written for one class when it uses only what several have:
+  a parameter takes any prior, kernel, flow, solver or network with the
+  methods the code calls on it.
 - Kernel math belongs in kernellib, deterministic network cores and bases in
   geonnax, structured linear algebra in gaussx; the probabilistic wrapper
   belongs here.

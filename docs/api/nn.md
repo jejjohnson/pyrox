@@ -11,6 +11,26 @@ The `pyrox_nn` subpackage ships uncertainty-aware neural network layers in four 
 
 See also: [Geo encoders](nn/geo_encoders.md) for the longitude/latitude and spherical-harmonic API surface.
 
+## Any network, with a prior on its weights
+
+`Bayesian` draws every weight of an Equinox network from a prior, one site per
+weight. Use it for a network that has no layer of its own below.
+
+```python
+import equinox as eqx, jax.numpy as jnp, jax.random as jr
+import numpyro.distributions as dist
+from numpyro import handlers
+from pyrox_nn import Bayesian
+
+# sea surface height from longitude and latitude
+mlp = eqx.nn.MLP(2, 1, width_size=32, depth=2, key=jr.key(0))
+net = Bayesian(mlp, dist.Normal(0.0, 1.0), pyrox_name="ssh")
+with handlers.seed(rng_seed=0):
+    y = net(jnp.zeros((10, 2)))  # (10, 1); sites "ssh.layers.0.weight", …
+```
+
+::: pyrox_nn.Bayesian
+
 ## Dense / Bayesian-linear layers
 
 ::: pyrox_nn.DenseReparameterization

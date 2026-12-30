@@ -8,7 +8,7 @@ cores, plus the Bayesian Neural Field estimator. The root
 
 | Namespace | Holds |
 |---|---|
-| `pyrox_nn` | The layers: Bayesian dense (`_dense.py`), random features (`_features.py`), SIREN (`_siren.py`), MFN (`_mfn.py`), SNGP (`_sngp.py`), deep VSSGP (`_vssgp.py`), ensembles (`_ensemble.py`), heteroscedastic heads, classification and Gaussian regression (`_heteroscedastic.py`), conditioning (`_conditioning.py`), Slepian (`_slepian.py`), BNF layers (`_bnf.py`), the post-hoc `last_layer_laplace` and `LastLayerLaplace` (`_laplace.py`); deterministic geonnax names re-exported for compatibility (`_geonnax.py`) |
+| `pyrox_nn` | A prior on any network (`Bayesian`, `_bayesian.py`); the layers: Bayesian dense (`_dense.py`), random features (`_features.py`), SIREN (`_siren.py`), MFN (`_mfn.py`), SNGP (`_sngp.py`), deep VSSGP (`_vssgp.py`), ensembles (`_ensemble.py`), heteroscedastic heads, classification and Gaussian regression (`_heteroscedastic.py`), conditioning (`_conditioning.py`), Slepian (`_slepian.py`), BNF layers (`_bnf.py`), the post-hoc `last_layer_laplace` and `LastLayerLaplace` (`_laplace.py`); deterministic geonnax names re-exported for compatibility (`_geonnax.py`) |
 | `pyrox_nn.api` | `NeuralFieldEstimator`, `FittedNeuralField` (`api/_field.py`: any field, arrays or xarray), `BNFEstimator`, `BNFEstimatorMLE`, `BNFEstimatorVI`, `FittedBNF` (`api/_bnf.py`: pandas + `BayesianNeuralField` on top of `_field`), `EstimatorBase`, `FittedEstimator` (`[bnf]` extra; `[xarray]` adds xarray to the same dependencies for `fit_xarray`) |
 | `pyrox_nn.preprocessing` | pandas → array preprocessing (`[bnf]` extra) |
 
@@ -33,7 +33,10 @@ import `api` or `preprocessing`, which import pandas at module scope.
   - *wrapped core* — hold a geonnax core (`core: geonnax.XCore`), register
     replacements for its arrays with `pyrox_sample` / `pyrox_param`, splice
     them in with `eqx.tree_at`, then run it (exemplars: `_sngp.py`,
-    `_vssgp.py`, `_heteroscedastic.py`).
+    `_vssgp.py`, `_heteroscedastic.py`). When every weight gets a law of its
+    own, `_bayesian._draw_weights` does the sampling and the splicing: give it
+    the priors and the site names (exemplars: `_siren.py`, `_mfn.py`,
+    `_conditioning.py`). Users have it for any network as `pyrox_nn.Bayesian`.
 - **Per-example cores** run over `(*batch, D)` inputs through
   `_batching.vmap_over_flat_batch`, with the weights sampled once per model
   call.

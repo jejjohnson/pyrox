@@ -10,6 +10,7 @@ copies), so the shared surface now lives here exactly once:
 * :class:`GoodnessOfFitMixin` — needs only ``_compensator_fn``.
 * :class:`LiveIntensityMixin` — pinned ``λ_max`` → module
   ``.max_intensity()`` → raise.
+* :class:`OnOffChainMixin` — the emitting fraction of an on/off source.
 * :class:`SeparableMarkedPP` — ground × mark-distribution composition
   parameterised by the event-coordinate arity ((t) / (s) / (s, t)).
 
@@ -168,6 +169,17 @@ class LiveIntensityMixin:
             "upper bound on the intensity over the domain — too small a "
             "value silently biases the sampler low in intensity peaks)."
         )
+
+
+class OnOffChainMixin:
+    """Long-run share of time on, for a source that switches on and off.
+
+    Reads ``switch_on_rate`` α and ``switch_off_rate`` β from the operator.
+    """
+
+    def emitting_fraction(self) -> Float[Array, ""]:
+        """π_on = α / (α + β), the long-run fraction of time on."""
+        return self.switch_on_rate / (self.switch_on_rate + self.switch_off_rate)
 
 
 class SeparableMarkedPP(eqx.Module):

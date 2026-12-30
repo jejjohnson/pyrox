@@ -203,9 +203,11 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
   marked families subclass `SeparableMarkedPP`. Dispatch over operator
   signatures goes through `call_sequence_log_prob` / `call_sampler` in
   `_base.py`, not `try / except TypeError`.
-- **Distributions** (`distributions/`) wrap an operator as `self._op`, set
-  `support = constraints.dependent` (a sample is a `(times, mask)`-style
-  pytree, not a vector), make `_validate_sample` a no-op, and raise on a
+- **Distributions** (`distributions/`) subclass `_PointProcess` or its spatial
+  or spatiotemporal version (`distributions/_base.py`) and add a constructor;
+  add each to `CASES` in `test_distributions_contract.py`. The base wraps an
+  operator as `self._op`, sets `support = constraints.dependent` (a sample is a `(times, mask)`-style
+  pytree, not a vector), makes `_validate_sample` a no-op, and raises on a
   non-empty `sample_shape` (except the temporal HPP wrapper, whose sampler
   batches). Temporal wrappers take `batch_shape` from their parameters'
   broadcast shape; spatial and spatiotemporal ones have `batch_shape == ()`

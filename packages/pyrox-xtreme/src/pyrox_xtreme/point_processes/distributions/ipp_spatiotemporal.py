@@ -4,22 +4,20 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-import numpyro.distributions as dist
 from jax.typing import ArrayLike
-from jaxtyping import Array, Bool, Float, PRNGKeyArray
-from numpyro.distributions import constraints
+from jaxtyping import Array
 
-from pyrox_xtreme._rng import check_prng_key
 from pyrox_xtreme.point_processes._domain import RectangularDomain, TemporalDomain
 from pyrox_xtreme.point_processes._integration_spatiotemporal import (
     SpatiotemporalMethod,
 )
+from pyrox_xtreme.point_processes.distributions._base import _SpatioTemporalPointProcess
 from pyrox_xtreme.point_processes.operators.ipp_spatiotemporal import (
     InhomogeneousSpatioTemporalPP as _IppStOp,
 )
 
 
-class InhomogeneousSpatioTemporalPP(dist.Distribution):
+class InhomogeneousSpatioTemporalPP(_SpatioTemporalPointProcess):
     """NumPyro wrapper for an inhomogeneous spatiotemporal Poisson process.
 
     Args:
@@ -36,9 +34,6 @@ class InhomogeneousSpatioTemporalPP(dist.Distribution):
         validate_args: Forwarded to ``numpyro``.
     """
 
-    support = constraints.dependent
-    reparametrized_params: list[str] = []
-
     def __init__(
         self,
         log_intensity_fn: Callable[[Array, Array], Array],
@@ -54,8 +49,7 @@ class InhomogeneousSpatioTemporalPP(dist.Distribution):
     ) -> None:
         self.spatial = spatial
         self.temporal = temporal
-        self._max_candidates = int(max_candidates)
-        self._op = _IppStOp(
+        op = _IppStOp(
             log_intensity_fn,
             spatial,
             temporal,
@@ -64,38 +58,8 @@ class InhomogeneousSpatioTemporalPP(dist.Distribution):
             n_integration_points=n_integration_points,
             integration_method=integration_method,
         )
-        super().__init__(batch_shape=(), validate_args=validate_args)
+        super().__init__(op, max_candidates, validate_args=validate_args)
 
     @property
     def max_candidates(self) -> int:
-        return self._max_candidates
-
-    @property
-    def n_dims(self) -> int:
-        return self.spatial.n_dims
-
-    def sample(
-        self,
-        key: PRNGKeyArray,
-        sample_shape: tuple[int, ...] = (),
-    ) -> tuple[Float[Array, ...], Float[Array, ...], Bool[Array, ...]]:
-        """Return ``(locations, times, mask)``."""
-        check_prng_key(key)
-        if sample_shape != ():
-            raise NotImplementedError(
-                "InhomogeneousSpatioTemporalPP supports sample_shape=() only; "
-                "vmap over PRNG keys at the operator layer for batched draws."
-            )
-        locations, times, mask, _ = self._op.sample(key, self._max_candidates)
-        return locations, times, mask
-
-    def log_prob(
-        self,
-        value: tuple[Float[Array, ...], Float[Array, ...], Bool[Array, ...]],
-    ) -> Float[Array, ...]:
-        """Log-likelihood :math:`\\sum_i \\log \\lambda(s_i, t_i) - \\Lambda`."""
-        locations, times, mask = value
-        return self._op.log_prob(locations, times, mask)
-
-    def _validate_sample(self, value) -> None:
-        return None
+        return self.max_events

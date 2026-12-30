@@ -6,19 +6,17 @@ from collections.abc import Callable
 
 import equinox as eqx
 import jax.numpy as jnp
-import numpyro.distributions as dist
 from jax.typing import ArrayLike
-from jaxtyping import Array, Bool, Float, PRNGKeyArray
-from numpyro.distributions import constraints
+from jaxtyping import Array, Bool, Float
 
-from pyrox_xtreme._rng import check_prng_key
 from pyrox_xtreme.point_processes._history import EventHistory
+from pyrox_xtreme.point_processes.distributions._base import _PointProcess
 from pyrox_xtreme.point_processes.operators.thinning import (
     ThinningProcess as _ThinningOp,
 )
 
 
-class ThinningProcess(dist.Distribution):
+class ThinningProcess(_PointProcess):
     """NumPyro wrapper for a thinned TPP.
 
     .. warning::
@@ -39,11 +37,12 @@ class ThinningProcess(dist.Distribution):
         mean_retention_fn: Optional ``(t, history) -> p̄``, the retention
             averaged over the marks at ``t``. Pass it for a mark-dependent
             retention, whose compensator otherwise sees ``proposed_mark=None``.
+
+    A draw, and the value of `log_prob`, is ``(times, mask)`` for an unmarked base
+    and ``(times, mask, marks)`` for a marked one.
     """
 
-    arg_constraints: dict = {}
-    support = constraints.dependent
-    reparametrized_params: list[str] = []
+    _marks = (False, True)
 
     def __init__(
         self,
@@ -56,64 +55,35 @@ class ThinningProcess(dist.Distribution):
         mean_retention_fn: Callable[[Array, EventHistory], Array] | None = None,
         validate_args: bool | None = None,
     ) -> None:
-        self._op = _ThinningOp(
+        op = _ThinningOp(
             base,
             retention_fn,
             observation_window=observation_window,
             n_integration_points=n_integration_points,
         )
-        self.observation_window = jnp.asarray(self._op.observation_window)
-        self._max_events = int(max_events)
+        self.observation_window = jnp.asarray(op.observation_window)
         self._mean_retention_fn = mean_retention_fn
         super().__init__(
-            batch_shape=self.observation_window.shape, validate_args=validate_args
+            op,
+            max_events,
+            batch_shape=self.observation_window.shape,
+            validate_args=validate_args,
         )
 
-    @property
-    def max_events(self) -> int:
-        return self._max_events
+    def _value(self, draw: tuple[Array, ...]) -> tuple[Array, ...]:
+        # The operator ends its draw with the marks of a marked base, and with the
+        # scalar number of events otherwise
+        last = jnp.asarray(draw[-1])
+        if last.ndim == 0 and jnp.issubdtype(last.dtype, jnp.integer):
+            return tuple(draw[:-1])
+        return tuple(draw)
 
-    def sample(
+    def _log_prob(
         self,
-        key: PRNGKeyArray,
-        sample_shape: tuple[int, ...] = (),
-    ) -> (
-        tuple[Float[Array, ...], Bool[Array, ...]]
-        | tuple[Float[Array, ...], Bool[Array, ...], Float[Array, ...]]
-    ):
-        """Return ``(times, mask)`` for an unmarked base, or
-        ``(times, mask, marks)`` when the base is a marked process.
-
-        The triple matches what :meth:`log_prob` accepts so that
-        ``d.log_prob(d.sample(key))`` round-trips for both cases.
-        """
-        check_prng_key(key)
-        if sample_shape != ():
-            raise NotImplementedError(
-                "ThinningProcess distribution supports sample_shape=() only."
-            )
-        times, mask, third = self._op.sample(key, self._max_events)
-        # Marked base: ``third`` is a mark array. Otherwise a scalar
-        # integer count that we drop (users who want the count can
-        # read ``mask.sum()``).
-        third_arr = jnp.asarray(third)
-        if third_arr.ndim == 0 and jnp.issubdtype(third_arr.dtype, jnp.integer):
-            return times, mask
-        return times, mask, third
-
-    def log_prob(
-        self,
-        value: tuple[Float[Array, ...], Bool[Array, ...]]
-        | tuple[Float[Array, ...], Bool[Array, ...], Float[Array, ...]],
+        event_times: Float[Array, ...],
+        mask: Bool[Array, ...],
+        marks: Float[Array, ...] | None = None,
     ) -> Float[Array, ...]:
-        if len(value) == 3:
-            event_times, mask, marks = value
-        else:
-            event_times, mask = value
-            marks = None
         return self._op.log_prob(
             event_times, mask, marks=marks, mean_retention_fn=self._mean_retention_fn
         )
-
-    def _validate_sample(self, value) -> None:
-        return None

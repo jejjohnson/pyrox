@@ -31,6 +31,8 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 import optimistix as optx
+from functax.geometry import Axis, Points
+from functax.interp import CubicSpline
 from jaxtyping import Array, ArrayLike
 
 from pyrox_lgm._condition import constraint_kriging
@@ -822,21 +824,10 @@ def _log_marginal_likelihood(lp_star, u_star, neg_h, points, lp, log_w):
 
 def _natural_cubic(x, y, t):
     """Natural cubic spline through ``(x, y)`` at ``t``, constant outside."""
-    n = x.size
-    h = np.diff(x)
-    a = np.zeros((n, n))
-    r = np.zeros(n)
-    a[0, 0] = a[-1, -1] = 1.0
-    for i in range(1, n - 1):
-        a[i, i - 1 : i + 2] = h[i - 1], 2.0 * (h[i - 1] + h[i]), h[i]
-        r[i] = 3.0 * ((y[i + 1] - y[i]) / h[i] - (y[i] - y[i - 1]) / h[i - 1])
-    c = np.linalg.solve(a, r)
-    b = np.diff(y) / h - h * (2.0 * c[:-1] + c[1:]) / 3.0
-    d = np.diff(c) / (3.0 * h)
-    t = np.clip(t, x[0], x[-1])
-    k = np.clip(np.searchsorted(x, t) - 1, 0, n - 2)
-    dt = t - x[k]
-    return y[k] + dt * (b[k] + dt * (c[k] + dt * d[k]))
+    # (T, 1) targets on one axis
+    targets = jnp.asarray(np.clip(t, x[0], x[-1]))[:, None]
+    plan = CubicSpline("natural").plan(Axis(jnp.asarray(x)), Points(targets))
+    return np.asarray(plan(jnp.asarray(y)))
 
 
 def _theta_marginals(u_star, cov_u, evecs, evals, skew, axis_points=None):

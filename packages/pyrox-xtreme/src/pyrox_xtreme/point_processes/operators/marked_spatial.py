@@ -17,9 +17,6 @@ small ``eqx.Module`` to make the mark law location-dependent.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
-import numpyro.distributions as dist
 from jaxtyping import Array, Bool, Float, PRNGKeyArray
 
 from pyrox_xtreme.point_processes._domain import RectangularDomain
@@ -50,16 +47,6 @@ class MarkedSpatialPP(SeparableMarkedPP):
             operator itself reads the shape from
             ``mark_distribution_fn``.
     """
-
-    def __init__(
-        self,
-        ground: object,
-        mark_distribution_fn: Callable[[Array], dist.Distribution],
-        mark_dim: int | None = None,
-    ) -> None:
-        self.ground = ground
-        self.mark_distribution_fn = mark_distribution_fn
-        self.mark_dim = mark_dim
 
     @property
     def domain(self) -> RectangularDomain:
