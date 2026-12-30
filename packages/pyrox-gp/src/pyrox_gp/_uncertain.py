@@ -21,6 +21,7 @@ from gaussx_infer import (
     GaussHermiteIntegrator,
     GaussianState,
     collapsed_elbo_from_statistics,
+    kl_standard_normal,
 )
 from gaussx_linalg import cholesky, trace_product
 from integrix.expect import kernel_expectations
@@ -557,6 +558,8 @@ def bgplvm_elbo(
     else:
         # one bound per output, each with its own noise
         bound = jax.vmap(likelihood)(Y.T[:, :, None], noise_var).sum()
-    # KL[q(X) ‖ p(X)] = ½ Σ (s + m² − 1 − log s)
-    divergence = 0.5 * jnp.sum(x_var + x_mean**2 - 1.0 - jnp.log(x_var))
+    # KL[q(X) ‖ p(X)], every entry of X on its own
+    divergence = kl_standard_normal(
+        x_mean.ravel(), lx.DiagonalLinearOperator(x_var.ravel())
+    )
     return bound - divergence
