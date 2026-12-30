@@ -300,7 +300,7 @@ Choose how long it has to stand and the chance that you accept. Blue is the leve
 Look at the last column. For a modest wish the doubt costs 0.2 to 0.5 °C. For 1 % in 100 years it costs nearly 3 °C, because then the few laws in the posterior with a high curve decide everything. **The rarer the thing you want to be safe from, the more you pay for not knowing the law, and the less for the weather.**
 
 :::{aside}
-**Rootzén and Katz** proposed to talk about a design life level instead of a return level [@rootzen2013]. The main reason was a climate that changes: "once in 100 years" has no meaning if no two years have the same law, but "10 % between 2030 and 2080" still does. We'll need that in [chapter 8](#xev-ch8).
+**Rootzén and Katz** proposed to talk about a design life level instead of a return level [@rootzen2013]. The main reason was a climate that changes: "once in 100 years" has no meaning if no two years have the same law, but "10 % between 2030 and 2080" still does. We'll need that in [8.5](#xev-moving-levels).
 :::
 
 :::{dropdown} Code: a level for 50 years
