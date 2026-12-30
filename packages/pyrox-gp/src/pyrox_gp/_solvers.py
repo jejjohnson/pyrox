@@ -31,15 +31,13 @@ from __future__ import annotations
 import warnings
 from typing import Literal
 
+import equinox as eqx
 import gaussx_linalg
 import jax
+import jax.numpy as jnp
 import jax.random as jr
-
-from pyrox_gp._preconditioned import (
-    _NoiseSplitNystromLogdet,
-    _NoiseSplitPreconditioner,
-    _SystemFITCPreconditioner,
-)
+import lineax as lx
+from jaxtyping import Array, Float
 
 
 def _field_name(value: object) -> str:
@@ -87,53 +85,21 @@ def compose_solver_fields(
         ) from error
 
 
-def _check_preconditioner(preconditioner: str) -> None:
-    if preconditioner not in ("nystrom", "rpcholesky", "fitc"):
-        raise ValueError(
-            "preconditioner must be 'nystrom', 'rpcholesky' or 'fitc', "
-            f"got {preconditioner!r}"
+def _lazy_preconditioner(
+    kind: Literal["nystrom", "rpcholesky", "fitc"], rank: int, key: jax.Array
+) -> gaussx_linalg.AbstractPreconditioner:
+    """gaussx's preconditioner of A = K + diag(d), which reads d from each system."""
+    if kind == "nystrom":
+        return gaussx_linalg.NystromPreconditioner.lazy(rank, key=key)
+    if kind == "rpcholesky":
+        return gaussx_linalg.PartialCholeskyPreconditioner(
+            rank=rank, shift=None, pivoting="random", key=key
         )
-
-
-def _matfree_solver(
-    *,
-    rank: int,
-    preconditioner: Literal["nystrom", "rpcholesky", "fitc"],
-    logdet: Literal["nystrom", "slq"],
-    num_probes: int,
-    lanczos_order: int,
-    rtol: float | None,
-    atol: float | None,
-    max_steps: int,
-    throw: bool,
-    shift: float | None,
-    key: jax.Array,
-) -> gaussx_linalg.AbstractSolverStrategy:
-    if logdet not in ("slq", "nystrom"):
-        raise ValueError(f"logdet must be 'slq' or 'nystrom', got {logdet!r}")
-    _check_preconditioner(preconditioner)
-    built: gaussx_linalg.AbstractPreconditioner
-    if preconditioner == "fitc":
-        built = _SystemFITCPreconditioner(rank, key)
-    else:
-        built = _NoiseSplitPreconditioner(preconditioner, rank, shift, key)
-    cg = gaussx_linalg.CGSolver(
-        rtol=rtol,
-        atol=atol,
-        max_steps=max_steps,
-        num_probes=num_probes,
-        lanczos_order=lanczos_order,
-        throw=throw,
+    if kind == "fitc":
+        return gaussx_linalg.FITCPreconditioner.lazy(rank, key=key)
+    raise ValueError(
+        f"preconditioner must be 'nystrom', 'rpcholesky' or 'fitc', got {kind!r}"
     )
-    if logdet == "slq":
-        # CG's own SLQ on the system, unpreconditioned
-        return gaussx_linalg.compose_solver(cg, preconditioner=built)
-    # the same key as the preconditioner's sketch, so the estimate is a
-    # fixed function of the hyperparameters (common random numbers)
-    nystrom_logdet = _NoiseSplitNystromLogdet(
-        rank, shift, num_probes, lanczos_order, key
-    )
-    return gaussx_linalg.compose_solver(cg, preconditioner=built, logdet=nystrom_logdet)
 
 
 def matfree_solver(
@@ -163,7 +129,8 @@ def matfree_solver(
     The preconditioner reads the system with `gaussx_linalg.split_diagonal`: the
     scalar noise of ``GPPrior(..., matrix_free=True)`` exactly, or a
     per-point $d$ by gaussx's symmetric scaling. A system that is one dense
-    matrix does not split, and raises at solve time. Building it costs
+    matrix does not split, and raises at solve time; so does a $d$ that is
+    not positive, such as no noise and no jitter. Building it costs
     $O(N R^2)$ plus $R$ kernel matvecs, at every solve; reusing a sketch
     across Newton steps is not implemented. Errors, times and memory against
     the dense solver, up to $N = 8000$, are in
@@ -229,18 +196,29 @@ def matfree_solver(
         stochastic Lanczos quadrature. SIAM J. Matrix Anal. Appl. 38(4),
         1075–1099.
     """
-    return _matfree_solver(
-        rank=rank,
-        preconditioner=preconditioner,
-        logdet=logdet,
-        num_probes=num_probes,
-        lanczos_order=lanczos_order,
+    if logdet not in ("slq", "nystrom"):
+        raise ValueError(f"logdet must be 'slq' or 'nystrom', got {logdet!r}")
+    built = _lazy_preconditioner(preconditioner, rank, key)
+    cg = gaussx_linalg.CGSolver(
         rtol=rtol,
         atol=atol,
         max_steps=max_steps,
+        num_probes=num_probes,
+        lanczos_order=lanczos_order,
         throw=throw,
-        shift=None,
-        key=key,
+    )
+    if logdet == "slq":
+        # CG's own SLQ on the system, unpreconditioned
+        return gaussx_linalg.compose_solver(cg, preconditioner=built)
+    nystrom_logdet = gaussx_linalg.NystromLogdet(
+        shift=None, rank=rank, num_probes=num_probes, lanczos_order=lanczos_order
+    )
+    # the same key as the preconditioner's sketch, so the estimate is a
+    # fixed function of the hyperparameters (common random numbers)
+    return gaussx_linalg.compose_solver(
+        cg,
+        preconditioner=built,
+        logdet=gaussx_linalg.KeyedSolver(nystrom_logdet, key),
     )
 
 
@@ -319,20 +297,9 @@ def bbmm_solver(
         (2022). Preconditioning for scalable Gaussian process hyperparameter
         optimization. ICML, PMLR 162, 23751–23780.
     """
-    _check_preconditioner(preconditioner)
     sketch_key, probe_key = jr.split(key)
-    # gaussx's lazy preconditioners, which read A = K + diag(d) per solve and
-    # give P at the scale of A (the shared pass draws its probes from P)
-    built: gaussx_linalg.AbstractPreconditioner
-    if preconditioner == "nystrom":
-        built = gaussx_linalg.NystromPreconditioner.lazy(rank, key=sketch_key)
-    elif preconditioner == "fitc":
-        # P = U Uᵀ + diag(r + d) matches A on the diagonal, at its scale
-        built = _SystemFITCPreconditioner(rank, sketch_key)
-    else:
-        built = gaussx_linalg.PartialCholeskyPreconditioner(
-            rank=rank, shift=None, pivoting="random", key=sketch_key
-        )
+    # P is at the scale of A: the shared pass draws its probes from it
+    built = _lazy_preconditioner(preconditioner, rank, sketch_key)
     bbmm = gaussx_linalg.BBMMSolver(
         rtol=rtol,
         max_steps=max_steps,
@@ -343,6 +310,43 @@ def bbmm_solver(
     return gaussx_linalg.KeyedSolver(
         gaussx_linalg.compose_solver(bbmm, preconditioner=built), probe_key
     )
+
+
+class _LowerBoundedNoise(gaussx_linalg.AbstractSolverStrategy):
+    """``solver`` for one dense matrix A, read as (A - s I) + s I.
+
+    Serves ``shift=`` of the deprecated `preconditioned_cg_solver`; it goes with it.
+    """
+
+    solver: gaussx_linalg.AbstractSolverStrategy
+    shift: float = eqx.field(static=True)
+
+    def _as_sum(self, operator: lx.AbstractLinearOperator) -> lx.AbstractLinearOperator:
+        if gaussx_linalg.split_diagonal(operator) is not None:
+            warnings.warn(
+                f"shift={self.shift} is ignored: the system is a sum K + diag(d), and "
+                "the diagonal is read from it (pyrox#557).",
+                UserWarning,
+                stacklevel=3,
+            )
+            return operator
+        matrix = operator.as_matrix()
+        noise = jnp.full(matrix.shape[0], self.shift, matrix.dtype)
+        psd = lx.positive_semidefinite_tag
+        kernel_part = lx.MatrixLinearOperator(matrix - jnp.diag(noise), psd)
+        return lx.TaggedLinearOperator(
+            kernel_part + lx.DiagonalLinearOperator(noise), psd
+        )
+
+    def solve(
+        self, operator: lx.AbstractLinearOperator, vector: Float[Array, " N"]
+    ) -> Float[Array, " N"]:
+        return self.solver.solve(self._as_sum(operator), vector)
+
+    def logdet(
+        self, operator: lx.AbstractLinearOperator, *, key: jax.Array | None = None
+    ) -> Float[Array, ""]:
+        return self.solver.logdet(self._as_sum(operator), key=key)
 
 
 def preconditioned_cg_solver(
@@ -403,7 +407,7 @@ def preconditioned_cg_solver(
     )
     if shift is not None and not shift > 0:
         raise ValueError(f"shift must be positive, got {shift}")
-    return _matfree_solver(
+    solver = matfree_solver(
         rank=rank,
         preconditioner=preconditioner,
         logdet=logdet,
@@ -412,7 +416,6 @@ def preconditioned_cg_solver(
         rtol=rtol,
         atol=atol,
         max_steps=max_steps,
-        throw=True,
-        shift=shift,
         key=key,
     )
+    return solver if shift is None else _LowerBoundedNoise(solver, shift)

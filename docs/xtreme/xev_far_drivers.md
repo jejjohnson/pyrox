@@ -355,7 +355,7 @@ The last line tells you what to do. As soon as the globe is in, the maxima have 
 | the link is always there | the winds that carry it change | the halves disagree | fit the halves, [let the effect move](#xev-ch10) |
 | one driver, one cause | something else moves with it | a second column takes the effect away | add the column |
 
-We only searched one index. With twenty of them the price goes up again, and [7.5](#xev-ch7) works that out.
+We only searched one index. With twenty of them the price goes up again, and [7.5](#xev-which-covariates) works that out.
 
 (xev-far-drivers-which)=
 ## Which one to use

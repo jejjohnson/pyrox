@@ -91,13 +91,12 @@ from pyrox_gauss._site_loop import (
 )
 from pyrox_gauss._utils import _psd_operator
 
-from pyrox_gp._grid import KroneckerGPPrior
-from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._kernel_operator import (
-    _untagged,
+from pyrox_gp._frozen import (
     composite_call_context,
     try_freeze_kernel,
 )
+from pyrox_gp._grid import KroneckerGPPrior
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._likelihoods import _observation_sites, _site_log_prob
 from pyrox_gp._models import GPPrior
 from pyrox_gp._protocols import Kernel, Likelihood
@@ -244,7 +243,10 @@ def _marginal_variance(
         method = "exact" if exact else "stochastic"
     estimator = strategy.estimator
     if estimator == "auto":
-        dense = isinstance(_untagged(prior_cov), lx.MatrixLinearOperator)
+        kernel_part = prior_cov
+        while isinstance(kernel_part, lx.TaggedLinearOperator):
+            kernel_part = kernel_part.operator
+        dense = isinstance(kernel_part, lx.MatrixLinearOperator)
         estimator = "sbpv" if dense else "spv"
     return _MarginalVariance(
         method=method,

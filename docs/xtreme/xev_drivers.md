@@ -355,7 +355,7 @@ The last line is a real one. We gave the model the lows that really came. For to
 | bursts that follow a season | waves in the background, before you count children |
 | bursts and a driver | both parts, and take them out one by one |
 | a driver that explains everything | [a Poisson process with covariates](#xev-covariate-poisson) |
-| a driver that nobody measured | [a hidden rate](#xev-ch17), the next chapter |
+| a driver that nobody measured | [a hidden rate](#xev-cox-process), the next chapter |
 
 If you remember one thing: **make records without any triggering and fit your process to them. What you find there is the size of your mistake.**
 

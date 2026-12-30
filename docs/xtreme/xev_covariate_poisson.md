@@ -307,8 +307,8 @@ A strong effect shows up in ten or twenty winters. But if something is missing, 
 
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
-| [A1](#xev-covariate-poisson-a1), the same effect | the rate saturates | groups off the curve | a bend, or [a Gaussian process](#xev-ch17) |
-| [A2](#xev-covariate-poisson-a2), nothing else | a cause is missing | variance over mean above 1 | another covariate, or [a random rate](#xev-ch17) |
+| [A1](#xev-covariate-poisson-a1), the same effect | the rate saturates | groups off the curve | a bend, or [a Gaussian process](#xev-cox-process) |
+| [A2](#xev-covariate-poisson-a2), nothing else | a cause is missing | variance over mean above 1 | another covariate, or [a random rate](#xev-cox-process) |
 | [A2](#xev-covariate-poisson-a2), no memory | one low brings the next one | the same | [self-exciting events](#xev-ch16) |
 | the covariate comes first | it's made from the events | a great fit, and a poor forecast | the value of the month before |
 

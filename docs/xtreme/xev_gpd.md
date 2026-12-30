@@ -239,7 +239,7 @@ rain = rain.reindex(pd.date_range("1938-01-01", "2025-12-31"))
 rain = xr.DataArray(rain.to_numpy(), coords={"time": rain.index.to_numpy()}, dims="time")
 
 u = quantile_threshold(rain, 0.99)
-# a missing day counts as a dry one, or the library would lose the storms next to it
+# a missing day counts as a dry one
 storms = decluster_runs(rain.fillna(0.0), u, min_separation=2).dropna("time")
 excess = jnp.asarray(storms.values - u)
 print(f"{excess.size} storms above {u:.1f} mm, on average by {excess.mean():.1f} mm")

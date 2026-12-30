@@ -162,6 +162,10 @@ def decluster_separation(
     requiring strict inequality between adjacent samples used to drop
     such events entirely, while a naive adjacent-sample tie-break would
     also mark rising shelves (e.g. ``[0, 5, 5, 6]``) as peaks.
+
+    A missing neighbour (NaN) is no constraint, as at the ends of the
+    record: a sample beside a gap is a peak when its other neighbour is
+    lower. The gap still counts towards ``min_separation``.
     """
     # Identify local maxima above threshold.
     #
@@ -175,7 +179,7 @@ def decluster_separation(
     # Plateau-aware peak detection (equal consecutive maxima): group the
     # series into maximal runs of equal values; a run is a peak iff the
     # values adjacent to the *entire* run are strictly lower (a missing
-    # neighbour at the series boundary is no constraint). The peak is
+    # neighbour, at the series boundary or a NaN, is no constraint). The peak is
     # stamped at the run's first sample. Comparing only adjacent samples
     # either dropped flat-topped exceedances entirely (strict on both
     # sides) or marked rising shelves like [0, 5, 5, 6] as peaks
@@ -192,10 +196,10 @@ def decluster_separation(
         change = np.concatenate(([True], values[1:] != values[:-1]))
         starts = np.flatnonzero(change)
         ends = np.append(starts[1:] - 1, n - 1)
-        left_ok = (starts == 0) | (values[np.maximum(starts - 1, 0)] < values[starts])
-        right_ok = (ends == n - 1) | (
-            values[np.minimum(ends + 1, n - 1)] < values[starts]
-        )
+        left = values[np.maximum(starts - 1, 0)]
+        right = values[np.minimum(ends + 1, n - 1)]
+        left_ok = (starts == 0) | np.isnan(left) | (left < values[starts])
+        right_ok = (ends == n - 1) | np.isnan(right) | (right < values[starts])
         peak_starts = starts[left_ok & right_ok & exc[starts]]
         peaks[peak_starts] = True
         return peaks

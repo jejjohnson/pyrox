@@ -477,6 +477,48 @@ class TestDeclusterPlateau:
         assert float(out.values[0]) == 4.0
 
 
+class TestDeclusterMissing:
+    """A missing sample must not delete the peak beside it."""
+
+    @staticmethod
+    def _peaks(values, min_separation=1):
+        """The peaks that are kept: position in the record → value."""
+        day = np.arange(len(values))
+        da = xr.DataArray(np.array(values), dims="time", coords={"time": day})
+        out = decluster_separation(da, threshold=1.0, min_separation=min_separation)
+        return dict(zip(out.time.values.tolist(), out.values.tolist(), strict=True))
+
+    def test_peak_before_and_after_a_gap(self):
+        """València, 11 October 2007: 178.2 mm, and no reading on the 12th."""
+        assert self._peaks([0.0, 24.1, 178.2, np.nan, 0.0]) == {2: 178.2}
+        assert self._peaks([0.0, np.nan, 178.2, 24.1, 0.0]) == {2: 178.2}
+
+    def test_peak_between_two_gaps(self):
+        assert self._peaks([np.nan, 5.0, np.nan, 0.0]) == {1: 5.0}
+
+    def test_plateau_beside_a_gap_is_one_peak(self):
+        assert self._peaks([0.0, 5.0, 5.0, np.nan, 0.0]) == {1: 5.0}
+
+    def test_known_neighbour_still_counts(self):
+        """A shelf beside a gap is no peak when its other side is higher."""
+        assert self._peaks([np.nan, 5.0, 6.0, 0.0]) == {2: 6.0}
+
+    def test_both_sides_of_a_gap_obey_the_separation(self):
+        values = [0.0, 5.0, np.nan, 7.0, 0.0]
+        assert self._peaks(values, min_separation=2) == {1: 5.0, 3: 7.0}
+        assert self._peaks(values, min_separation=3) == {3: 7.0}
+
+    def test_declustered_block_maxima_keeps_the_peak(self):
+        time = pd.date_range("2007-10-08", periods=5, freq="D")
+        da = xr.DataArray(
+            [0.0, 24.1, 178.2, np.nan, 0.0], dims="time", coords={"time": time}
+        )
+        out = declustered_block_maxima(
+            da, threshold=1.0, min_separation=3, method="separation"
+        )
+        assert out.values.tolist() == [178.2]
+
+
 class TestIgnoredParameters:
     """#69 — parameters that used to be silently ignored."""
 

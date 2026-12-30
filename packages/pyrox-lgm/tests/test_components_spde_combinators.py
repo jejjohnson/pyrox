@@ -16,7 +16,6 @@ import numpyro.distributions as dist
 import pyrox_lgm as lgm
 import pytest
 from numpyro.infer import MCMC, NUTS
-from pyrox_lgm._assembly import full_coo
 
 
 jax.config.update("jax_enable_x64", True)
@@ -251,7 +250,7 @@ def test_combinators_assemble_their_factors_sparse_precisions(field, theta):
     # only store densely; inside a product it must stay sparse as it does alone.
     gmrf = field.prior(theta)
     Q = field.assembly_precision(theta, gmrf)
-    rows, cols, _ = full_coo(Q)
+    rows, cols, _ = gaussx_linalg.sparse_entries(Q)
     scale = getattr(gmrf, "precision_scale", 1.0)
     op = gmrf.structure if hasattr(gmrf, "structure") else gmrf.precision
     dense = scale * np.asarray(op.as_matrix())

@@ -441,6 +441,8 @@ project:
                   title: "7.3 ENSO and the AMO"
                 - file: xtreme/xev_harmonics.md
                   title: "7.4 · Seasons as waves"
+                - file: xtreme/xev_which_covariates.md
+                  title: "7.5 · Which covariates?"
             - title: "8 · Priors on the trend"
               children:
                 - file: xtreme/xev_linear_trend.md
@@ -501,8 +503,10 @@ project:
                   title: "16.1 Hawkes, notebook"
             - title: "17 · Latent intensities"
               children:
+                - file: xtreme/xev_cox_process.md
+                  title: "17.1 A GP intensity in time"
                 - file: xtreme/notebooks/latent_ode_ipp.ipynb
-                  title: "17.4 Latent ODE intensity"
+                  title: "17.4 Latent ODE, notebook"
         - title: VIII · Marks, thinning and persistence
           children:
             - title: "19 · Marks"

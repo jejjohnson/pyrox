@@ -95,7 +95,7 @@ L3  ✓ noun         model      │   ├── ★ 7.1 Global warming (GMST) as
 L3  ✓ noun         setup      │   ├── ★ 7.2 Circulation: the NAO and winter rain  [Iberia]
 L3  ✓ noun         setup      │   ├──   7.3 ENSO and the AMO: far-away drivers  [Iberia]
 L3  ✓ noun         setup      │   ├──   7.4 Seasons as harmonics in the parameters  [Valencia]
-L3  ○ verb                    │   └──   7.5 Which covariates? LOO, WAIC and leakage  [Iberia]
+L3  ✓ verb                    │   └──   7.5 Which covariates? LOO, WAIC and leakage  [Iberia]
 L2    noun                    ├── 8 Priors on the trend
 L3  ✓ noun         model      │   ├── ★ 8.1 A linear trend in the location  [Seville]
 L3  ✓ noun         model      │   ├──   8.2 P-splines  [Seville]
@@ -150,7 +150,7 @@ L3  ✓ noun         model      │   ├──   16.2 Kernels: exponential, pow
 L3  ✓ adverb       primitive  │   ├──   16.3 A Bayesian Hawkes and its branching ratio  [Central Italy 2016]
 L3  ✓ noun                    │   └──   16.4 A background that moves with covariates  [Valencia]
 L2    noun                    ├── 17 Latent intensities
-L3  ○ noun         structure  │   ├── ★ 17.1 A GP intensity in time (a Cox process)  [Valencia]
+L3  ✓ noun         structure  │   ├── ★ 17.1 A GP intensity in time (a Cox process)  [Valencia]
 L3  ○ adverb       model      │   ├──   17.2 A Markov GP intensity: Kalman for counts  [Valencia]
 L3  ○ noun         model      │   ├──   17.3 Regimes: a Markov-modulated Poisson  [Valencia]
 L3  ◐ noun         primitive  │   ├──   17.4 A latent ODE intensity  [Valencia]
@@ -565,7 +565,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | 7.2 ★ | Circulation: the NAO and winter rain | noun | `design_matrix` (setup) | Iberia | the NAO, winter rain, a covariate in the location | exists, [a design matrix, and any winter against a known one](#xev-nao-rain) |
 | 7.3 | ENSO and the AMO: far-away drivers | noun | `design_matrix` (setup) | Iberia | teleconnections, lags, ENSO, the AMO | exists, [far-away drivers, and what a search costs](#xev-far-drivers) |
 | 7.4 | Seasons as harmonics in the parameters | noun | `design_matrix` (setup) | Valencia | harmonics, seasonal parameters, monthly maxima | exists, [seasons as waves in the parameters](#xev-harmonics) |
-| 7.5 | Which covariates? LOO, WAIC and leakage | verb | — | Iberia | model comparison, LOO, WAIC, fishing for covariates | new |
+| 7.5 | Which covariates? LOO, WAIC and leakage | verb | — | Iberia | model comparison, LOO, WAIC, fishing for covariates | exists, [LOO and WAIC, and two ways to leak](#xev-which-covariates) |
 
 (xev-ch8)=
 ### 8 · Priors on the trend
@@ -981,7 +981,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 17.1 ★ | A GP intensity in time (a Cox process) | noun | `PoissonLikelihood` (structure) | Valencia | log-Gaussian Cox processes, overdispersion | new |
+| 17.1 ★ | A GP intensity in time (a Cox process) | noun | `markov_gp_innovations_sample` (structure) | Valencia | log-Gaussian Cox processes, overdispersion | exists, [a Cox process](#xev-cox-process) |
 | 17.2 | A Markov GP intensity: Kalman for counts | adverb | `ConditionedNonGaussMarkovGP` (model) | Valencia | a Markov GP log-rate, non-Gaussian smoothing | new, from [Markov GPs, non-Gaussian](#gp-state-space-sites) |
 | 17.3 | Regimes: a Markov-modulated Poisson | noun | `MarkovModulatedPoisson` (model) | Valencia | hidden regimes, the forward filter | new |
 | 17.4 | A latent ODE intensity | noun | `ipp_log_prob` (primitive) | Valencia | latent ODEs, intensities | rework, [a latent ODE intensity](notebooks/latent_ode_ipp.ipynb) |

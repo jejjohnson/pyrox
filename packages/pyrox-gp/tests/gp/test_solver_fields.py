@@ -11,6 +11,7 @@ import numpy as np
 import numpyro
 import numpyro.distributions as dist
 import pytest
+from kernellib import GramOperator
 from numpyro import handlers
 from numpyro.infer import SVI, Trace_ELBO
 from numpyro.infer.util import log_density
@@ -26,7 +27,6 @@ from pyrox_gp import (
     SparseGPPrior,
     gp_factor,
 )
-from pyrox_gp._kernel_operator import KernelOperator
 
 
 jax.config.update("jax_enable_x64", True)
@@ -172,7 +172,7 @@ def test_matrix_free_never_densifies(name, monkeypatch):
         calls.append(self)
         raise AssertionError("the kernel matrix was formed")
 
-    monkeypatch.setattr(KernelOperator, "as_matrix", counting_as_matrix)
+    monkeypatch.setattr(GramOperator, "as_matrix", counting_as_matrix)
     fields = _example_configurations()[name]
     prior = GPPrior(KERNEL, X, matrix_free=True, **fields)
     lml = prior.log_marginal(Y, NOISE_VAR)
