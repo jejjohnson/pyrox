@@ -115,7 +115,7 @@ How fast does it go? We can measure the largest gap between the exact probabilit
 | 365 | 0.001 | 0.000 | 0.000 | 0.021 |
 | 10,000 | 0.000 | 0.000 | 0.000 | 0.014 |
 
-**Look at the normal law.** It's the most famous one, and it's the slowest by far [@hall1979]. A block of 10,000 normal values is less close to its limit than a block of 100 exponential ones. So "in the limit it's a Gumbel" doesn't mean that a Gumbel is good for you. [4.2](#xev-ch4) comes back to this.
+**Look at the normal law.** It's the most famous one, and it's the slowest by far [@hall1979]. A block of 10,000 normal values is less close to its limit than a block of 100 exponential ones. So "in the limit it's a Gumbel" doesn't mean that a Gumbel is good for you. [4.2](#xev-gumbel) comes back to this.
 
 :::{aside}
 **But days aren't independent.** The hot days of one week belong together. The limit survives this, as long as days that are far apart don't know of each other [@leadbetter1974]. It's as if the block had fewer values. The location and the scale change, and the shape doesn't.
@@ -401,12 +401,12 @@ You never see a wrong sign with confidence, though. In none of the 1,000 records
 | maxima, and no strong reason for a type | the general GEV, with a prior on $\xi$. Nearly always this |
 | a physical reason for an end, and few data | the Weibull ([4.4](#xev-ch4)) |
 | a variable that is known for heavy tails | the general GEV with a prior on the positive side, or the Fréchet ([4.3](#xev-ch4)) |
-| a very short record, or a rule that asks for it | the Gumbel, and say what it assumes ([4.2](#xev-ch4)) |
+| a very short record, or a rule that asks for it | the Gumbel, and say what it assumes ([4.2](#xev-gumbel)) |
 | maxima of another block length | the same law, moved with {eq}`xev-three-types-eq-longer` |
 
 If you remember one thing: **height, slope, bend. The data show you the first two, and the third decides what happens beyond them.**
 
-The next three pages take one type each, and the first one is [the straight line](#xev-ch4).
+The next three pages take one type each, and the first one is [the straight line](#xev-gumbel).
 
 (xev-three-types-words)=
 ## Words and symbols
