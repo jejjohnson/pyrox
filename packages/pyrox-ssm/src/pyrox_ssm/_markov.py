@@ -483,14 +483,18 @@ class MarkovGPPrior(eqx.Module):
             return jnp.zeros_like(times)
         return self.mean_fn(times)
 
-    def _R(self, noise_var: Float[Array, ""]) -> Float[Array, ""]:
+    def _R(
+        self, noise_var: Float[Array, ""] | Float[Array, " N"]
+    ) -> Float[Array, ""] | Float[Array, " N"]:
         return jnp.asarray(noise_var) + jnp.asarray(self.obs_noise_floor)
 
     def _observed(self, mask: Bool[Array, " N"] | None) -> Bool[Array, " N"] | None:
         """``mask`` checked against ``times``, or ``None`` when not given."""
         return None if mask is None else _observation_mask(mask, self.times)
 
-    def as_lgssm(self, noise_var: Float[Array, ""]) -> LinearGaussianSSMPrior:
+    def as_lgssm(
+        self, noise_var: Float[Array, ""] | Float[Array, " N"]
+    ) -> LinearGaussianSSMPrior:
         r"""This prior as a `pyrox_ssm.LinearGaussianSSMPrior`.
 
         With $\Delta t_1 = 0$ and $\Delta t_k = t_k - t_{k-1}$, the
@@ -510,7 +514,8 @@ class MarkovGPPrior(eqx.Module):
         the two give the same results bit for bit.
 
         Args:
-            noise_var: Observation noise variance $\sigma_n^2$.
+            noise_var: Observation noise variance $\sigma_n^2$, a scalar or one per
+                time, shape ``(N,)``.
 
         Returns:
             The `pyrox_ssm.LinearGaussianSSMPrior` over ``times``, with
@@ -544,7 +549,7 @@ class MarkovGPPrior(eqx.Module):
     def filter(
         self,
         y: Float[Array, " N"],
-        noise_var: Float[Array, ""],
+        noise_var: Float[Array, ""] | Float[Array, " N"],
         *,
         mask: Bool[Array, " N"] | None = None,
     ) -> tuple[
@@ -569,7 +574,8 @@ class MarkovGPPrior(eqx.Module):
         Args:
             y: Observations of shape ``(N,)``. Masked entries are replaced
                 by zero before the residual, so they may be ``NaN``.
-            noise_var: Observation noise variance $\sigma_n^2$.
+            noise_var: Observation noise variance $\sigma_n^2$, a scalar or one per
+                time, shape ``(N,)``.
             mask: Optional ``(N,)`` boolean mask, ``True`` where a step is
                 observed. ``None`` observes every step.
 
@@ -596,7 +602,7 @@ class MarkovGPPrior(eqx.Module):
     def log_marginal(
         self,
         y: Float[Array, " N"],
-        noise_var: Float[Array, ""],
+        noise_var: Float[Array, ""] | Float[Array, " N"],
         *,
         mask: Bool[Array, " N"] | None = None,
     ) -> Float[Array, ""]:
@@ -614,7 +620,8 @@ class MarkovGPPrior(eqx.Module):
 
         Args:
             y: Observations of shape ``(N,)``; masked entries may be ``NaN``.
-            noise_var: Observation noise variance $\sigma_n^2$.
+            noise_var: Observation noise variance $\sigma_n^2$, a scalar or one per
+                time, shape ``(N,)``.
             mask: Optional ``(N,)`` boolean mask, ``True`` where observed.
 
         Returns:
@@ -634,7 +641,7 @@ class MarkovGPPrior(eqx.Module):
     def smooth(
         self,
         y: Float[Array, " N"],
-        noise_var: Float[Array, ""],
+        noise_var: Float[Array, ""] | Float[Array, " N"],
         *,
         mask: Bool[Array, " N"] | None = None,
     ) -> tuple[Float[Array, "N d"], Float[Array, "N d d"], Float[Array, ""]]:
@@ -645,7 +652,8 @@ class MarkovGPPrior(eqx.Module):
 
         Args:
             y: Observations of shape ``(N,)``; masked entries may be ``NaN``.
-            noise_var: Observation noise variance $\sigma_n^2$.
+            noise_var: Observation noise variance $\sigma_n^2$, a scalar or one per
+                time, shape ``(N,)``.
             mask: Optional ``(N,)`` boolean mask, ``True`` where observed.
 
         Returns:
@@ -667,7 +675,7 @@ class MarkovGPPrior(eqx.Module):
     def condition(
         self,
         y: Float[Array, " N"],
-        noise_var: Float[Array, ""],
+        noise_var: Float[Array, ""] | Float[Array, " N"],
         *,
         mask: Bool[Array, " N"] | None = None,
     ) -> ConditionedMarkovGP:
@@ -675,7 +683,7 @@ class MarkovGPPrior(eqx.Module):
 
         Args:
             y: Observations of shape ``(N,)``; masked entries may be ``NaN``.
-            noise_var: Observation noise variance.
+            noise_var: Observation noise variance, a scalar or one per time.
             mask: Optional ``(N,)`` boolean mask, ``True`` where observed. The
                 conditioned GP keeps it, so `ConditionedMarkovGP.predict`
                 treats the masked steps as unobserved too.
@@ -817,7 +825,8 @@ class ConditionedMarkovGP(eqx.Module):
     Attributes:
         prior: The originating `MarkovGPPrior`.
         y: Observations of shape ``(N,)``.
-        noise_var: Observation variance used for conditioning.
+        noise_var: Observation variance used for conditioning, a scalar or
+            shape ``(N,)``.
         smoothed_means: ``(N, d)`` smoothed state means at training times.
         smoothed_covs: ``(N, d, d)`` smoothed state covariances at training
             times.
@@ -829,7 +838,7 @@ class ConditionedMarkovGP(eqx.Module):
 
     prior: MarkovGPPrior
     y: Float[Array, " N"]
-    noise_var: Float[Array, ""]
+    noise_var: Float[Array, ""] | Float[Array, " N"]
     smoothed_means: Float[Array, "N d"]
     smoothed_covs: Float[Array, "N d d"]
     log_marginal: Float[Array, ""]
@@ -849,7 +858,8 @@ class ConditionedMarkovGP(eqx.Module):
         $\sigma_*^2 + R$, where $R$ = ``noise_var + obs_noise_floor`` is the
         observation variance the posterior was conditioned on. Use it for the
         band a withheld observation should fall in. The mean is the same
-        either way.
+        either way. With a noise variance per reading it raises, since the
+        test times have none.
 
         Implementation: re-run the filter+smoother over the merged grid
         ``sort(times \\cup t_star)`` with the test points masked out of the
@@ -858,6 +868,13 @@ class ConditionedMarkovGP(eqx.Module):
         $O((N + M)\\,d^3)$. Handles training-grid lookups, forecasting,
         backcasting, and within-window interpolation under one code path.
         """
+        if include_noise and jnp.size(self.noise_var) > 1:
+            raise ValueError(
+                "predict(include_noise=True) needs one scalar noise_var, but this "
+                f"posterior was conditioned on {jnp.size(self.noise_var)} of them. "
+                "Predict with include_noise=False and add the noise variance of the "
+                "test times."
+            )
         H = self.prior.sde_kernel.measurement_row()
         times = self.prior.times
         t_star = jnp.asarray(t_star)
@@ -883,7 +900,9 @@ class ConditionedMarkovGP(eqx.Module):
 
         init_cov = self.prior.initial_covariance(merged_sorted[0])
         A_seq, Q_seq = self.prior.sde_kernel.discretise_times(merged_sorted)
-        R_seq = jnp.broadcast_to(self.prior._R(self.noise_var), merged_sorted.shape)
+        # the unit noise of a test time is never used: its step has no update
+        R_train = jnp.broadcast_to(self.prior._R(self.noise_var), times.shape)
+        R_seq = jnp.concatenate([R_train, jnp.ones(M, dtype=R_train.dtype)])[order]
         m_pred, P_pred, m_filt, P_filt, _ = _kalman_filter(
             H,
             init_cov,
