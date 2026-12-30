@@ -167,8 +167,10 @@ ALLOWED_SHARED_NAMES: dict[str, str] = {
     **dict.fromkeys(
         [
             "BernoulliLikelihood",
+            "BinomialLikelihood",
             "GaussianLikelihood",
             "HeteroscedasticGaussianLikelihood",
+            "NegativeBinomialLikelihood",
             "PoissonLikelihood",
             "SoftmaxLikelihood",
             "StudentTLikelihood",

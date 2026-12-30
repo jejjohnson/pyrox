@@ -18,7 +18,9 @@ pyrox-gp's likelihoods are observation models too: each one's `build(y, theta, d
 |---|---|
 | `pyrox_gp.GaussianLikelihood` | `gaussx_infer.GaussianLikelihood` |
 | `pyrox_gp.BernoulliLikelihood` | `gaussx_infer.BernoulliLikelihood` |
+| `pyrox_gp.BinomialLikelihood` | `gaussx_infer.BinomialLikelihood` |
 | `pyrox_gp.PoissonLikelihood` | `gaussx_infer.PoissonLikelihood` |
+| `pyrox_gp.NegativeBinomialLikelihood` | `gaussx_infer.NegativeBinomialLikelihood` |
 | `pyrox_gp.StudentTLikelihood` | `gaussx_infer.StudentTLikelihood` |
 | `pyrox_gp.SoftmaxLikelihood` | `gaussx_infer.SoftmaxLikelihood` |
 | `pyrox_gp.HeteroscedasticGaussianLikelihood` | `gaussx_infer.HeteroscedasticGaussianLikelihood` |

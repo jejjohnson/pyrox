@@ -433,7 +433,9 @@ any `numpyro.distributions.Distribution` factory for one-off models.
 ::: pyrox_gp.GaussianLikelihood
 ::: pyrox_gp.HeteroscedasticGaussianLikelihood
 ::: pyrox_gp.BernoulliLikelihood
+::: pyrox_gp.BinomialLikelihood
 ::: pyrox_gp.PoissonLikelihood
+::: pyrox_gp.NegativeBinomialLikelihood
 ::: pyrox_gp.SoftmaxLikelihood
 ::: pyrox_gp.StudentTLikelihood
 ::: pyrox_gp.DistLikelihood

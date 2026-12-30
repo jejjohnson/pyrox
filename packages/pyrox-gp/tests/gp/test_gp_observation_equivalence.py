@@ -26,6 +26,7 @@ from pyrox.likelihoods import (
 from pyrox_gp import (
     RBF,
     BernoulliLikelihood,
+    BinomialLikelihood,
     ConjugateVI,
     ExpectationPropagation,
     FullRankGuide,
@@ -34,6 +35,7 @@ from pyrox_gp import (
     GPPrior,
     HeteroscedasticGaussianLikelihood,
     LaplaceInference,
+    NegativeBinomialLikelihood,
     PoissonLikelihood,
     PosteriorLinearization,
     SoftmaxLikelihood,
@@ -82,6 +84,24 @@ class _OldStudentT(Likelihood):
         return nd.StudentT(df=self.df, loc=f, scale=self.scale).log_prob(y).sum()
 
 
+class _NumpyroBinomial(Likelihood):
+    n_trials: float
+
+    def log_prob(self, f, y, X=None):
+        return nd.BinomialLogits(f, self.n_trials).log_prob(y).sum()
+
+
+class _NumpyroNegativeBinomial(Likelihood):
+    size: float
+
+    def log_prob(self, f, y, X=None):
+        return (
+            nd.NegativeBinomialLogits(self.size, f - jnp.log(self.size))
+            .log_prob(y)
+            .sum()
+        )
+
+
 def _old_softmax(f, y):
     return nd.Categorical(logits=f).log_prob(y).sum()
 
@@ -110,6 +130,16 @@ def _scalar_cases():
         "gaussian": (GaussianLikelihood(noise_var=0.3), _OldGaussian(0.3), y_real),
         "bernoulli": (BernoulliLikelihood(), _OldBernoulli(), y_binary),
         "poisson": (PoissonLikelihood(), _OldPoisson(), y_count),
+        "binomial": (
+            BinomialLikelihood(n_trials=30.0),
+            _NumpyroBinomial(30.0),
+            y_count,
+        ),
+        "negative_binomial": (
+            NegativeBinomialLikelihood(size=1.7),
+            _NumpyroNegativeBinomial(1.7),
+            y_count,
+        ),
         "student_t": (
             StudentTLikelihood(df=3.5, scale=0.7),
             _OldStudentT(3.5, 0.7),
