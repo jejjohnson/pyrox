@@ -371,6 +371,8 @@ project:
                   title: "2.1 Annual, seasonal and r-largest maxima"
                 - file: xtreme/xev_space_maxima.md
                   title: "2.2 Maxima in space: spatial and sliding blocks"
+                - file: xtreme/xev_minima.md
+                  title: "2.3 Minima: cold nights and low river flows"
             - title: "3 · Thresholds and clusters"
               children:
                 - file: xtreme/notebooks/evt_quantile_regression_gpd.ipynb
