@@ -1032,15 +1032,21 @@ def deep_gp_elbo(
         mask = _readings(mask, mean)
     y = _readings(y, mean)
 
+    # one noise variance, or one per output or reading
+    noise_var = None
+    if isinstance(likelihood, GaussianLikelihood):
+        noise_var = jnp.broadcast_to(_noise_columns(likelihood), y.shape)
+
     def one_output(
-        y_p: Array, mask_p: Array | None, mean_p: Array, var_p: Array
+        y_p: Array, mask_p: Array | None, noise_p: Array | None, mean_p, var_p
     ) -> Float[Array, ""]:
+        model = likelihood if noise_p is None else GaussianLikelihood(noise_p)
         return _expected_log_likelihood(
-            likelihood, y_p, mean_p, var_p, integrator, X, data, mask_p
+            model, y_p, mean_p, var_p, integrator, X, data, mask_p
         )
 
     per_output = jax.vmap(one_output, in_axes=-1)
-    ells = jax.vmap(lambda m, v: per_output(y, mask, m, v).sum())(mean, var)
+    ells = jax.vmap(lambda m, v: per_output(y, mask, noise_var, m, v).sum())(mean, var)
     kl = beta * deep.kl_divergence()
     return _batch_scale(num_data, y.shape[0]) * ells.mean() - kl
 

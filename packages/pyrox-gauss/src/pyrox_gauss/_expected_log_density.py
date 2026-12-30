@@ -51,15 +51,17 @@ def _fill_unobserved(sites: PyTree, observed: Bool[Array, " N"]) -> PyTree:
     """``sites`` with the data of the first observed site in place of the missing.
 
     Those are in the likelihood's support (zero may not be), so that no ``NaN``
-    reaches a derivative. With no site observed there is no such value, and 1/2 is
-    finite in the densities of real, positive and unit-interval data.
+    reaches a derivative. With no site observed the first site's own value stands in if
+    it is finite; else 1/2, which is finite in the densities of real, positive and
+    unit-interval data.
     """
     first = jnp.argmax(observed)
 
     def fill(leaf: Array) -> Array:
+        leaf = jnp.asarray(leaf)  # a traced index can't read a NumPy array
         spare = leaf[first]
         if jnp.issubdtype(leaf.dtype, jnp.floating):
-            spare = jnp.where(observed.any(), spare, 0.5)
+            spare = jnp.where(observed.any() | jnp.isfinite(spare), spare, 0.5)
         keep = jnp.reshape(observed, observed.shape + (1,) * (leaf.ndim - 1))
         return jnp.where(keep, leaf, spare)
 

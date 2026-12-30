@@ -63,7 +63,8 @@ def test_a_mask_equals_leaving_the_readings_out(kind):
         )
 
     everything, seen = jnp.arange(12), jnp.flatnonzero(MASK)
-    np.testing.assert_allclose(bound(everything, MASK), bound(seen, None), rtol=1e-12)
+    got, expected = jax.jit(lambda: (bound(everything, MASK), bound(seen, None)))()
+    np.testing.assert_allclose(got, expected, rtol=1e-12)
 
 
 def test_batches_with_gaps_average_to_the_full_bound():
@@ -81,7 +82,7 @@ def test_batches_with_gaps_average_to_the_full_bound():
 
     # the batches have 3, 3, 3 and 3 rows, but not the same number of readings
     batches = jr.permutation(jr.key(1), 12).reshape(4, 3)
-    average = jnp.mean(jax.vmap(lambda rows: bound(rows, 12))(batches))
+    average = jnp.mean(jax.jit(jax.vmap(lambda rows: bound(rows, 12)))(batches))
     np.testing.assert_allclose(average, bound(jnp.arange(12), None), rtol=1e-12)
 
 
@@ -99,7 +100,7 @@ def test_the_gradient_is_finite_when_nothing_is_observed():
 
 def test_the_multi_output_bound_takes_beta_and_data():
     """Two altimeters, each reading with its own error."""
-    kernel = ICMKernel(Matern(nu=1.5), mixing=jnp.array([[1.0], [0.5]]), kappa=jnp.zeros(2))
+    kernel = ICMKernel(Matern(nu=1.5), mixing=jnp.array([[1.0], [0.5]]))
     prior = MultiOutputSparseGPPrior(kernel, SharedInducingPoints(X[::3]))
     guide = _guide(prior.num_inducing)
     readings = jnp.stack([Y, 0.5 * Y], axis=1)
@@ -107,6 +108,7 @@ def test_the_multi_output_bound_takes_beta_and_data():
     mask = ~jnp.isnan(readings)
     student = _student()
 
+    @jax.jit
     def bound(beta):
         return mo_svgp_elbo(
             prior,
@@ -163,3 +165,74 @@ def test_beta_weighs_the_kl_of_the_cox_bound():
 
     kl = _guide().kl_divergence(PRIOR.inducing_operator())
     np.testing.assert_allclose(bound(0.0) - bound(1.0), kl, rtol=1e-10)
+
+
+def test_numpy_readings_with_gaps_work_under_jit():
+    """Arrays read from a file, closed over by a jitted loss."""
+    layer = InducingLayer(PRIOR, WhitenedGuide(jnp.zeros((1, 4)), jnp.eye(4)[None]))
+    x, y, mask, error = (np.asarray(a) for a in (X, Y, MASK, ERROR))
+    options = {"mask": mask, "data": {"error": error}, "integrator": RULE}
+
+    @jax.jit
+    def bounds():
+        shallow = svgp_elbo(PRIOR, WhitenedGuide.init(4), _student(), x, y, **options)
+        return shallow, deep_gp_elbo(
+            DeepGP([layer]), _student(), x, y, jr.key(0), **options
+        )
+
+    shallow, deep = bounds()
+    np.testing.assert_allclose(shallow, deep, rtol=1e-10)
+
+
+def test_an_empty_batch_keeps_bounds_that_must_differ():
+    """A reading known to lie between ``lo`` and ``hi``: equal ones have no density."""
+
+    class Between(dist.Distribution):
+        support = dist.constraints.real
+
+        def __init__(self, f, low, high):
+            self.f, self.low, self.high = f, low, high
+            super().__init__(jnp.shape(f))
+
+        def log_prob(self, value):
+            cdf = jax.scipy.stats.norm.cdf
+            return jnp.log(cdf(self.high - self.f) - cdf(self.low - self.f))
+
+    likelihood = DistLikelihood(lambda f, theta, d: Between(f, d["lo"], d["hi"]))
+    data = {"lo": -jnp.ones(12), "hi": jnp.ones(12)}
+
+    def bound(scale):
+        guide = WhitenedGuide(scale * jnp.ones(4), 0.3 * jnp.eye(4))
+        return svgp_elbo(
+            PRIOR,
+            guide,
+            likelihood,
+            X,
+            jnp.zeros(12),
+            data=data,
+            mask=jnp.zeros(12, dtype=bool),
+            integrator=RULE,
+        )
+
+    assert jnp.isfinite(jax.grad(bound)(1.0))
+
+
+def test_the_deep_bound_takes_noise_per_output():
+    guide = WhitenedGuide(
+        jr.normal(jr.key(2), (2, 4)), 0.3 * jnp.eye(4)[None].repeat(2, 0)
+    )
+    deep = DeepGP([InducingLayer(PRIOR, guide)])
+    readings = jnp.stack([jnp.sin(X[:, 0]), jnp.cos(X[:, 0])], axis=1)
+    noise = jnp.array([[0.1, 0.4]])
+    got = deep_gp_elbo(deep, GaussianLikelihood(noise), X, readings, jr.key(0))
+    each = [
+        svgp_elbo(
+            PRIOR,
+            WhitenedGuide(guide.mean[p], guide.scale_tril[p]),
+            GaussianLikelihood(noise[0, p]),
+            X,
+            readings[:, p],
+        )
+        for p in range(2)
+    ]
+    np.testing.assert_allclose(got, sum(each), rtol=1e-10)

@@ -1044,9 +1044,9 @@ def mo_svgp_elbo(
     The multi-output analogue of `pyrox_gp.svgp_elbo`:
 
     $$
-    \mathcal{L} = \sum_{n,p} \mathbb{E}_{q(f_{p}(x_n))}
+    \mathcal{L} = \frac{N}{B} \sum_{n,p} o_{n,p}\, \mathbb{E}_{q(f_{p}(x_n))}
                   [\log p(y_{n,p} \mid f_{p}(x_n))]
-                - \mathrm{KL}[q(u) \| p(u)]
+                - \beta\, \mathrm{KL}[q(u) \| p(u)]
     $$
 
     ``guide`` is one guide over the stacked ``Q * M`` inducing values, or a tuple

@@ -367,8 +367,8 @@ def sparse_markov_elbo(
     inducing KL term:
 
     $$
-    \mathcal{L} = \sum_n \mathbb{E}_{q(f_n)}[\log p(y_n \mid f_n)]
-                - \mathrm{KL}[q(u) \\| p(u)].
+    \mathcal{L} = \frac{N}{B} \sum_n o_n\, \mathbb{E}_{q(f_n)}[\log p(y_n \mid f_n)]
+                - \beta\, \mathrm{KL}[q(u) \\| p(u)].
     $$
 
     With an observation mask $o_n \in \{0, 1\}$ only the observed points
