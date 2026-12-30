@@ -144,6 +144,8 @@ EXTREMES = (
     "energy_balance",
     "history",
     "region",
+    "one_by_one",
+    "pooling",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN

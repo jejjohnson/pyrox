@@ -487,6 +487,14 @@ project:
                   title: "11.2 An energy-balance ODE"
                 - file: xtreme/notebooks/evt_nonstat_neural_ode.ipynb
                   title: "11.1 Neural ODE, notebook"
+        - title: VI · Extremes in space
+          children:
+            - title: "12 · Many stations"
+              children:
+                - file: xtreme/xev_one_by_one.md
+                  title: "12.1 One station at a time, and the noise"
+                - file: xtreme/xev_pooling.md
+                  title: "12.2 Pooling: a hierarchical GEV"
         - title: VII · Events in time
           children:
             - title: "15 · Poisson processes"
