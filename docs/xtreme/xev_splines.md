@@ -326,7 +326,7 @@ The line and both curves are the same within the noise of this test. The law tha
 | [A1](#xev-splines-a1), the slope changes slowly | the station moved, or got a new thermometer | the curve makes a ramp out of a step | give each part its own height |
 | [A1](#xev-splines-a1), after the last year | always | the band opens like a trumpet | don't use it there |
 | [A2](#xev-splines-a2), a sensible roughness | another variable or unit | $\tau$ after the data sits at the edge of its prior | think again in the units of the data |
-| only the location moves | the spread of the summers changes too | late residuals are wider | [8.4](#xev-ch8) |
+| only the location moves | the spread of the summers changes too | late residuals are wider | [8.4](#xev-all-moving) |
 
 (xev-splines-which)=
 ## Which one to use
