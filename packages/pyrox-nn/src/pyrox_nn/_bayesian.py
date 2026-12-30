@@ -61,6 +61,11 @@ def _draw_weights[Net](
         law = prior(name, leaf)
         if law is None:
             return leaf
+        if jnp.issubdtype(leaf.dtype, jnp.complexfloating):
+            raise ValueError(
+                f"{name!r} is complex, and NumPyro's laws are over real numbers: "
+                "store its real and imaginary parts as two weights."
+            )
         shape = law.batch_shape + law.event_shape
         if shape == ():
             law = law.expand(leaf.shape)
@@ -92,7 +97,7 @@ class Bayesian(PyroxModule):
 
     Raises:
         ValueError: At the call, if a law has neither the shape of its weight nor
-            that of one number.
+            that of one number, or if a weight with a law is complex.
 
     Examples:
         >>> import equinox as eqx, jax.numpy as jnp, jax.random as jr

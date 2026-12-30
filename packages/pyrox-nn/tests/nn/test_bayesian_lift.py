@@ -75,3 +75,9 @@ def test_a_law_of_another_shape_is_refused():
     net = Bayesian(eqx.nn.Linear(2, 1, key=jr.key(0)), dist.Normal(jnp.zeros(3), 1.0))
     with pytest.raises(ValueError, match="'weight' has shape"):
         handlers.seed(net, 0)(X)
+
+
+def test_a_complex_weight_is_refused():
+    linear = eqx.nn.Linear(2, 1, dtype=jnp.complex64, key=jr.key(0))
+    with pytest.raises(ValueError, match="complex"):
+        handlers.seed(Bayesian(linear, dist.Normal(0.0, 1.0)), 0)(X)
