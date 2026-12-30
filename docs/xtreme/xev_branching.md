@@ -112,7 +112,7 @@ Choose a prior, then a record. Watch how the bars forget the line.
 | above 1 too | 0.96 | 0.74 | 0.75 |
 | | 0.82 to 1.11 | 0.64 to 0.85 | 0.71 to 0.80 |
 
-These are medians and 90 % ranges. **With a hundred quakes your prior is a good part of the answer. With a thousand it's gone.**
+These are medians and 90 % ranges, with the exponential kernel. **With a hundred quakes your prior is a good part of the answer. With a thousand it's gone.** At least for this kernel: [further down](#xev-branching-kernel) the power law isn't done with it.
 
 (xev-branching-step-2)=
 ### Step 2: Draw from the posterior
@@ -285,6 +285,7 @@ We make 200 records with a known $n^\star$, and look how often the 90 % range ha
 
 With enough events both are fine. The last line is the hard one. Near 1 a few families hold most of the events, so 200 quakes are really just a few. The posterior is too low then, since the flat prior has a lot of room below 0.95 and little above. The rival is right more often, but in 78 % of the records it can't tell you if the sequence ends.
 
+(xev-branching-kernel)=
 ### Which kernel?
 
 Here's the whole year again, with all we've changed:
