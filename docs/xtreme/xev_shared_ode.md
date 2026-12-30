@@ -295,7 +295,7 @@ It prints a delay of 2.2 to 3.7 years without the push and 3.1 to 36.1 with it, 
 A station with a gap is no problem: a year without a number adds nothing to the sum.
 
 (xev-shared-ode-results)=
-## What the stations say together
+## What the stations say
 
 ### About the delay
 
@@ -335,7 +335,7 @@ What it means for the future: if the forcing stays where it is, a typical statio
 How much the location rose. Tap a row for its name.
 ::::
 
-Alone, the middle values of the stations go from 0.7 to 5.0 °C, together from 1.5 to 4.8. The odd ones are pulled in, since the model thinks that a part of the spread is just luck of a record. Don't expect more than that. The range of a typical station is 2.1 °C wide alone and 2.0 together, because nearly all of what's unsure now sits in the curve they share.
+Alone, the middle values of the stations go from 0.7 to 5.0 °C, together from 1.5 to 4.8. The odd ones are pulled in, since the model thinks that a part of the spread is just luck of a record. Don't expect more than that. The range of a typical station is 2.1 °C wide alone and 2.0 together, because a good part of what is unsure sits in the curve they share.
 
 Do high stations warm more than the low ones, near the coast and in the plains? I'd have thought so. The 26 stations above 100 m rose by 0.06 (−0.23 to 0.36) °C more than those below. So the maxima don't show it.
 
@@ -351,7 +351,7 @@ I made 20 sets of 41 stations with the gaps of the real ones, a delay of 12 year
 | with the push | 16, 6 to 49 years | 20 of 20 | 2.3 to 3.5 | 17 of 20 |
 | without | 9, 6 to 13 years | 7 of 20 | 2.6 to 3.2 | 10 of 20 |
 
-A 90 % range should hold the truth in about 18 of 20 sets. The model without the push fails, and it fails *quietly*. The curve goes nicely through the data, the 41 real stations give an R-hat of 1.00, and the range is wrong. (NUTS does hint at trouble: 16 of the 20 made-up fits had a few divergent steps, and none with the push.) With the push the range is wide, and it holds the truth at least as often as it should. But that's the best case. These stations were made with exactly the push that the model knows, and the real weather also has heatwaves of one region.
+A 90 % range should hold the truth in about 18 of 20 sets. The model without the push fails, and it fails *quietly*. The curve goes nicely through the data, the 41 real stations give an R-hat of 1.00, and the range is wrong. (NUTS does hint at trouble: 16 of the 20 made-up fits had a few divergent steps, and none with the push.) With the push the range is wide, and it holds the truth about as often as it should. But that's the best case. These stations were made with exactly the push that the model knows, and the real weather also has heatwaves of one region.
 
 ### On years that nobody had seen
 
