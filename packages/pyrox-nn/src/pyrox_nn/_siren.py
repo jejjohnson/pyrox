@@ -19,12 +19,7 @@ from geonnax.fields import SirenLayerSpec, build_siren_specs, siren_W_limit
 from jaxtyping import Array, Float
 from pyrox._core.pyrox_module import PyroxModule, pyrox_method
 
-
-def _require_positive(**values: float) -> None:
-    """Raise ``ValueError`` if any keyword value is non-positive."""
-    for name, v in values.items():
-        if v <= 0:
-            raise ValueError(f"{name} must be > 0, got {v}.")
+from pyrox_nn._checks import _require_positive
 
 
 class BayesianSIREN(PyroxModule):

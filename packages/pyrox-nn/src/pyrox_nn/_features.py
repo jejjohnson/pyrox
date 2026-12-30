@@ -67,6 +67,7 @@ from pyrox._core import freeze
 from pyrox._core.pyrox_module import PyroxModule, pyrox_method
 
 from pyrox_nn._batching import vmap_over_flat_batch
+from pyrox_nn._checks import _require_positive
 
 
 # ---------------------------------------------------------------------------
@@ -107,6 +108,10 @@ class _IndependentFrequencies(dist.Distribution):
         self.n_features = n_features
         event_shape = (*frequency.event_shape, n_features)
         super().__init__((), event_shape, validate_args=validate_args)
+
+    @property
+    def has_rsample(self) -> bool:
+        return self.frequency.has_rsample
 
     @property
     def _columns(self) -> dist.Distribution:
@@ -191,12 +196,6 @@ class _RandomFeatures(PyroxModule):
         return self._feature_map(W, b, lengthscale, x)
 
 
-def _check_lengthscale(lengthscale: float) -> float:
-    if lengthscale <= 0:
-        raise ValueError(f"lengthscale must be > 0, got {lengthscale}.")
-    return lengthscale
-
-
 class SpectralFourierFeatures(_RandomFeatures):
     r"""Random Fourier features for any stationary kernel, from its spectrum.
 
@@ -212,7 +211,11 @@ class SpectralFourierFeatures(_RandomFeatures):
 
     Attributes:
         frequency: The law of one frequency vector, with event shape ``(D_in,)``, for
-            $\ell = 1$. It should be symmetric about zero.
+            $\ell = 1$. It should be symmetric about zero, with a density on all of
+            $\mathbb{R}^D$: NUTS would leave the bounds of a uniform one. It is part of
+            the prior, so keep it fixed when you train the module's leaves by plain
+            gradient descent, and rebuild it before `equinox.tree_deserialise_leaves`,
+            as NumPyro doesn't keep the order of its parameters between processes.
         n_features: Number of frequencies $F$.
         phase: ``False`` gives the pairs
             $\sqrt{1 / F}\, [\cos(x W / \ell), \sin(x W / \ell)]$, ``2 F`` features;
@@ -250,6 +253,11 @@ class SpectralFourierFeatures(_RandomFeatures):
                 f"and no batch; got event shape {self.frequency.event_shape} and "
                 f"batch shape {self.frequency.batch_shape}."
             )
+        if self.frequency.support != constraints.real_vector:
+            raise ValueError(
+                "frequency needs a density on the whole space, so that NUTS and the "
+                f"guides stay in its support; got {self.frequency.support}."
+            )
 
     @property
     def in_features(self) -> int:
@@ -276,7 +284,7 @@ class _SizedFeatures(_RandomFeatures):
     def init(
         cls, in_features: int, n_features: int, *, lengthscale: float = 1.0
     ) -> Self:
-        lengthscale = _check_lengthscale(lengthscale)
+        _require_positive(lengthscale=lengthscale)
         return cls(in_features, n_features, init_lengthscale=lengthscale)
 
 
@@ -329,9 +337,7 @@ class MaternFourierFeatures(_RandomFeatures):
         nu: float = 1.5,
         lengthscale: float = 1.0,
     ) -> Self:
-        lengthscale = _check_lengthscale(lengthscale)
-        if nu <= 0:
-            raise ValueError(f"nu must be > 0, got {nu}.")
+        _require_positive(lengthscale=lengthscale, nu=nu)
         return cls(in_features, n_features, nu=nu, init_lengthscale=lengthscale)
 
     def _frequencies(self) -> dist.Distribution:
@@ -539,7 +545,7 @@ class ArcCosineFourierFeatures(_RandomFeatures):
         order: int = 1,
         lengthscale: float = 1.0,
     ) -> Self:
-        lengthscale = _check_lengthscale(lengthscale)
+        _require_positive(lengthscale=lengthscale)
         return cls(in_features, n_features, order=order, init_lengthscale=lengthscale)
 
     @property

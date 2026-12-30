@@ -14,9 +14,11 @@ import jax.random as jr
 import kernellib as kl
 import numpyro
 import numpyro.distributions as dist
+import optax
 import pytest
 from numpyro import handlers
 from numpyro.infer import SVI, Trace_ELBO
+from numpyro.infer.autoguide import AutoNormal
 from pyrox._core import call_context
 from pyrox_nn import (
     ArcCosineFourierFeatures,
@@ -1287,6 +1289,23 @@ def test_a_spectral_layer_gives_the_kernel_of_a_narrow_band_of_waves():
 def test_a_spectral_layer_wants_the_law_of_a_vector():
     with pytest.raises(ValueError, match="one frequency vector"):
         SpectralFourierFeatures(dist.Normal(0.0, 1.0), 4)
+    band = dist.Uniform(-1.0, 1.0).expand([2]).to_event(1)
+    with pytest.raises(ValueError, match="whole space"):
+        SpectralFourierFeatures(band, 4)
+
+
+def test_a_guide_learns_the_frequencies_of_a_spectral_layer():
+    law = dist.Normal(jnp.zeros(1), jnp.ones(1)).to_event(1)
+    sinks = RandomKitchenSinks.init(SpectralFourierFeatures(law, 4), out_features=1)
+    x = jnp.linspace(-1.0, 1.0, 8)[:, None]
+
+    def model(x, y=None):
+        numpyro.sample("y", dist.Normal(sinks(x), 0.1).to_event(2), obs=y)
+
+    guide = AutoNormal(model)
+    svi = SVI(model, guide, optax.adam(0.05), Trace_ELBO())
+    fit = svi.run(jr.key(0), 100, x, jnp.sin(3.0 * x), progress_bar=False)
+    assert fit.losses[-10:].mean() < 0.5 * fit.losses[:10].mean()
 
 
 def test_kitchen_sinks_take_a_cosine_layer():
