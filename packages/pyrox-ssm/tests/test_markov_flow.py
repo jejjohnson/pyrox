@@ -573,6 +573,7 @@ def test_the_deprecated_prior_predict_warns_and_equals_condition_predict(n_ahead
     assert jnp.array_equal(mean_old, mean) and jnp.array_equal(var_old, var)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("numerical", ["inverse", "transform"])
 def test_masked_gradients_of_a_warp_found_by_bisection(numerical):
     """The gradients match finite differences whichever direction is numerical."""
