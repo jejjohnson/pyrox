@@ -174,12 +174,14 @@ towns = {"Castelló": (39.99, -0.04), "València": (39.47, -0.38), "Gandia": (38
 towns |= {"Requena": (39.49, -1.10), "Cuenca": (40.07, -2.13)}
 X, Z = ball(lat, lon), ball(*np.array(list(towns.values())).T)
 
-maps = []  # 4,000 possible maps of each number, all towns together
+maps = []  # 4,000 possible maps of each number, at a new gauge in each town
 for i, (centre, spread, size, length, own) in enumerate(FIELDS):
     said, error = rows[:, 2 + 2 * i], rows[:, 3 + 2 * i]
     kernel = kl.Matern(nu=1.5, lengthscale=length, variance=size**2) + kl.Constant(spread**2)
     after = GPPrior(kernel, X).condition(jnp.asarray(said - centre), jnp.asarray(own**2 + error**2))
-    maps.append(centre + after.sample(jax.random.PRNGKey(i), Z, 4000, joint=True))
+    field, spot = jax.random.split(jax.random.PRNGKey(i))
+    smooth = centre + after.sample(field, Z, 4000, joint=True)  # all towns together
+    maps.append(smooth + own * jax.random.normal(spot, smooth.shape))  # and what each spot shares with nobody
 
 log_loc, log_ratio, shape = maps
 loc = jnp.exp(log_loc)
@@ -194,7 +196,7 @@ print(f"the wettest town of the middle map: {middles.max():.0f} mm")
 print(f"the wettest town of each map: {np.median(worst):.0f} mm ({np.quantile(worst, 0.05):.0f} to {np.quantile(worst, 0.95):.0f})")
 ```
 
-To keep it short, the GEV of each station is boiled down to its three numbers with their errors, the dials of the fields are fixed at the medians of [13.2](#xev-three-fields), and the land is left out. The last two lines are what [Step 3](#xev-level-maps-step-3) is about: the wettest town of the middle map has 197 mm, but the wettest town of a possible map has 209.
+To keep it short, the GEV of each station is boiled down to its three numbers with their errors, the dials of the fields are fixed at the medians of [13.2](#xev-three-fields), and the land is left out. Each draw is a new gauge in each town, so it gets its own part, too. The last two lines are what [Step 3](#xev-level-maps-step-3) is about: the wettest town of the middle map has 197 mm, but the wettest town of a possible map has 238.
 :::
 
 **The order matters.** Level first, middle second. If you take the middle of $\mu$, $\sigma$ and $\xi$ first and then the level, you don't get the middle of the levels, because the formula is bent. And you lose the ranges.
