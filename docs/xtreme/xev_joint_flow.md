@@ -148,6 +148,7 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
+import lineax as lx
 import numpy as np
 import optax
 import pandas as pd
@@ -155,6 +156,7 @@ import paramax
 from flowjax.bijections import RationalQuadraticSpline
 from flowjax.distributions import Normal
 from flowjax.flows import coupling_flow
+from gaussx_infer import gaussian_log_prob
 from scipy.stats import norm
 
 jax.config.update("jax_enable_x64", True)
@@ -208,15 +210,12 @@ def step(state, _):
 (_, _, best, _), path = jax.lax.scan(step, (params, adam.init(params), params, jnp.inf), length=400)
 
 
-def gaussian(z, rho):
-    s = 1 - rho**2
-    return -jnp.log(2 * jnp.pi) - jnp.log(s) / 2 - (z[:, 0] ** 2 + z[:, 1] ** 2 - 2 * rho * z[:, 0] * z[:, 1]) / (2 * s)
-
-
 rho = np.corrcoef(z[~hidden].T)[0, 1]
+corr = lx.MatrixLinearOperator(jnp.array([[1, rho], [rho, 1]]), lx.positive_semidefinite_tag)
+gaussian = jax.vmap(lambda z: gaussian_log_prob(jnp.zeros(2), corr, z))(test)
 alone = norm.logpdf(test).sum(1)  # two stations that know nothing of each other
 print(f"{len(fit)} days to learn from, {len(test)} hidden ones; the training stopped at step {int(path.argmin())}")
-print(f"Gaussian copula, correlation {rho:.2f}: {(gaussian(test, rho) - alone).mean():.3f} nats a day better than no link")
+print(f"Gaussian copula, correlation {rho:.2f}: {(gaussian - alone).mean():.3f} nats a day better than no link")
 print(f"flow: {(-loss(best, test) - alone.mean()):.3f}")
 ```
 
