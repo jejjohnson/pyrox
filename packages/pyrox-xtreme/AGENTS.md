@@ -105,7 +105,8 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
 | Site-distance matrices, regression design matrices, a copula correlation | `pairwise_distances` (finite gradient on the diagonal), `design_matrix`, `two_range_correlation` |
 | `constraints.interval(lo, hi)` with an infinite bound as a support | the sign dispatch in `distributions._support.concrete_sign` → `greater_than_eq` / `less_than_eq` / `real` |
 | `assert key.shape == (2,)` | `pyrox_xtreme._rng.check_prng_key` |
-| A GEV / GPD likelihood in `numpyro.factor` | the distribution classes; ragged records with `d.mask(m)` |
+| A Poisson count plus a GPD to get the GEV of the maxima from exceedances | `gev_point_process_log_prob` in `numpyro.factor` |
+| Any other GEV / GPD likelihood in `numpyro.factor` | the distribution classes; ragged records with `d.mask(m)` |
 | `da.resample(time="YE").max()`, a percentile threshold, runs declustering | `temporal_block_maxima` / `temporal_block_minima` (a frequency or a number of steps, with `keep_time`, `min_periods`), `quantile_threshold`, `seasonal_threshold`, `rolling_threshold`, `decluster_runs`, `decluster_separation`, `estimate_extremal_index` |
 | `n log λ − λT`, a compensator, a Poisson / Hawkes / renewal sampler | `pyrox_xtreme.point_processes.primitives` (`hpp_*`, `ipp_*`, `exp_hawkes_*`, `general_hawkes_*`, `renewal_*`, `stpp_hawkes_*`, …) or the operators |
 | `∫ exp(log λ)` by hand | `integrate_log_intensity`, `cumulative_log_intensity`, `integrate_log_intensity_spatial`, `integrate_log_intensity_spatiotemporal` |
