@@ -427,6 +427,8 @@ project:
                   title: "15.2 Inhomogeneous Poisson: a seasonal rate"
                 - file: xtreme/notebooks/ipp_from_scratch_and_numpyro.ipynb
                   title: "15.2 Inhomogeneous Poisson"
+                - file: xtreme/xev_covariate_poisson.md
+                  title: "15.3 A rate with covariates: the NAO and storms"
                 - file: xtreme/notebooks/renewal_from_scratch_and_numpyro.ipynb
                   title: "15.5 Renewal"
             - title: "16 · Self-exciting events"

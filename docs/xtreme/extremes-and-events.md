@@ -141,7 +141,7 @@ L3  ○ noun         structure      └──   14.6 Flows with heavy-tailed bas
 L2    noun                    ├── 15 Poisson processes
 L3  ✓ noun         model      │   ├── ★ 15.1 Homogeneous Poisson: counts and gaps  [Atlantic hurricanes]
 L3  ✓ noun         model      │   ├── ★ 15.2 Inhomogeneous Poisson: a seasonal rate  [Valencia]
-L3  ○ noun         model      │   ├──   15.3 A rate with covariates: NAO and storms  [North Atlantic storms]
+L3  ✓ noun         model      │   ├──   15.3 A rate with covariates: NAO and storms  [North Atlantic storms]
 L3  ◐ verb         primitive  │   ├──   15.4 Sampling by inversion and by thinning  [Valencia]
 L3  ◐ noun         model      │   └──   15.5 Renewal: gaps that are not exponential  [Old Faithful]
 L2    noun                    ├── 16 Self-exciting events (Hawkes)
@@ -906,7 +906,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | --- | --- | --- | --- | --- | --- | --- |
 | 15.1 ★ | Homogeneous Poisson: counts and gaps | noun | `HomogeneousPoissonProcess` (model) | Atlantic hurricanes | counts, gaps, the exponential, return periods | exists, [counts and gaps](#xev-homogeneous-poisson) |
 | 15.2 ★ | Inhomogeneous Poisson: a seasonal rate | noun | `InhomogeneousPoissonProcess` (model) | Valencia | a seasonal rate, the cumulative intensity | exists, [a seasonal rate](#xev-seasonal-poisson) |
-| 15.3 | A rate with covariates: NAO and storms | noun | `InhomogeneousPoissonProcess` (model) | North Atlantic storms | a log-linear rate, the NAO | new |
+| 15.3 | A rate with covariates: NAO and storms | noun | `InhomogeneousPoissonProcess` (model) | North Atlantic storms | a log-linear rate, the NAO | exists, [a rate with covariates](#xev-covariate-poisson) |
 | 15.4 | Sampling by inversion and by thinning | verb | `ipp_sample_thinning` (primitive) | Valencia | inversion, thinning, simulation | rework, [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb) |
 | 15.5 | Renewal: gaps that are not exponential | noun | `RenewalProcess` (model) | Old Faithful | renewal processes, gamma and Weibull gaps | rework, [renewal](notebooks/renewal_from_scratch_and_numpyro.ipynb) |
 
