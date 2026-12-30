@@ -141,6 +141,7 @@ EXTREMES = (
     "markov_gp",
     "filtering",
     "latent_ode",
+    "energy_balance",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN

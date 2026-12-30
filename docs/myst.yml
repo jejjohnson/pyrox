@@ -481,6 +481,8 @@ project:
               children:
                 - file: xtreme/xev_neural_ode.md
                   title: "11.1 A trend from a neural ODE"
+                - file: xtreme/xev_energy_balance.md
+                  title: "11.2 An energy-balance ODE"
                 - file: xtreme/notebooks/evt_nonstat_neural_ode.ipynb
                   title: "11.1 Neural ODE, notebook"
         - title: VII · Events in time

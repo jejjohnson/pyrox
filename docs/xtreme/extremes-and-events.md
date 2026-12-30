@@ -115,7 +115,7 @@ L3  ✓ verb                    │   ├──   10.3 Filtering return levels a
 L3  ○ noun         model      │   └──   10.4 A regional signal plus local departures  [Iberia]
 L2    noun                    └── 11 ODE-driven extremes
 L3  ✓ noun         model          ├──   11.1 A trend from a neural ODE  [Iberia]
-L3  ○ noun         setup          ├──   11.2 An energy-balance ODE drives the location  [Iberia]
+L3  ✓ noun         setup          ├──   11.2 An energy-balance ODE drives the location  [Iberia]
 L3  ○ noun         setup          └──   11.3 One latent ODE shared by many stations  [Iberia]
 
                               VI · Extremes in space (14)
@@ -726,7 +726,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 11.1 | A trend from a neural ODE | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | neural ODEs, smooth trends | exists, [a neural ODE](#xev-neural-ode) |
-| 11.2 | An energy-balance ODE drives the location | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | energy balance, forcing, response time | new |
+| 11.2 | An energy-balance ODE drives the location | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | energy balance, forcing, response time | exists, [an energy balance](#xev-energy-balance) |
 | 11.3 | One latent ODE shared by many stations | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | a shared latent ODE, station loadings | new |
 
 (xev-part-6)=
@@ -1372,5 +1372,5 @@ The series takes over the notebooks below, and links the pages of other series f
 | [Spatial extremes 08: GPs on location and scale](tutorials/spatial_extremes/03_spatial_gev/08_spatial_gp_mu_sigma.ipynb) | 13.2 |
 | [Spatial extremes 09: GPs on all three](tutorials/spatial_extremes/03_spatial_gev/09_spatial_gp_mu_sigma_xi.ipynb) | 13.2, 13.4 |
 | [Spatial extremes 10: a parametric trend](tutorials/spatial_extremes/04_nonstationary/10_nonstationary_parametric.ipynb) | 7.1, 8.4, 8.5 |
-| [Spatial extremes 11: ODE trends](tutorials/spatial_extremes/04_nonstationary/11_nonstationary_ode.ipynb) | 11.1 |
+| [Spatial extremes 11: ODE trends](tutorials/spatial_extremes/04_nonstationary/11_nonstationary_ode.ipynb) | 11.2 |
 | [Spatial extremes 12: a GP trend](tutorials/spatial_extremes/04_nonstationary/12_nonstationary_gp.ipynb) | 8.3, 13.5 |
