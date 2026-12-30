@@ -43,6 +43,11 @@ from pyrox_xtreme.primitives.gumbel import (
     gumbel_mean,
     gumbel_return_level,
 )
+from pyrox_xtreme.primitives.lmoments import (
+    gev_fit_l_moments,
+    gpd_fit_l_moments,
+    sample_l_moments,
+)
 from pyrox_xtreme.primitives.nonstationary import (
     assemble_nonstationary_gev_fields,
     expected_exceedances,
@@ -75,6 +80,7 @@ __all__ = [
     "frechet_return_level",
     # GEV
     "gev_cdf",
+    "gev_fit_l_moments",
     "gev_icdf",
     "gev_log_prob",
     "gev_log_survival",
@@ -83,6 +89,7 @@ __all__ = [
     "gev_survival",
     # GPD
     "gpd_cdf",
+    "gpd_fit_l_moments",
     "gpd_icdf",
     "gpd_log_prob",
     "gpd_log_survival",
@@ -98,6 +105,7 @@ __all__ = [
     "nonstationary_return_level",
     "nonstationary_return_period",
     "pairwise_distances",
+    "sample_l_moments",
     "two_range_correlation",
     # Weibull (GEV, ξ < 0)
     "weibull_cdf",

@@ -23,7 +23,7 @@ five distribution classes and every name in `pyrox_xtreme.primitives`.
 
 | Layer | Path | Owns |
 |---|---|---|
-| 0 · Primitives | `primitives/` | Pure JAX per family: `gev_*`, `gpd_*`, `gumbel_*`, `frechet_*`, `weibull_*` (log-prob, CDF, quantile, mean, return level; survival and log-survival for GEV and GPD); non-stationary return levels (`nonstationary.py`); spatial building blocks (`spatial.py`); the shared stable kernels in `_common.py` and cancellation-free moments in `_moments.py` |
+| 0 · Primitives | `primitives/` | Pure JAX per family: `gev_*`, `gpd_*`, `gumbel_*`, `frechet_*`, `weibull_*` (log-prob, CDF, quantile, mean, return level; survival and log-survival for GEV and GPD); non-stationary return levels (`nonstationary.py`); spatial building blocks (`spatial.py`); the shared stable kernels in `_common.py` and cancellation-free moments in `_moments.py`; L-moment fits (`lmoments.py`) |
 | 1 · Distributions | `distributions/` | `numpyro.distributions.Distribution` subclasses that route every quantity to the primitives; the support dispatch in `_support.py` |
 | Point processes · 0 | `point_processes/primitives/` | Pure functions per family (HPP, IPP, renewal, Hawkes, marked, thinning; spatial and spatiotemporal variants): intensities, compensators, log-likelihoods, samplers, diagnostics |
 | Point processes · 1 | `point_processes/operators/` | `equinox.Module` process objects; shared surface in `operators/_base.py` (`GoodnessOfFitMixin`, `LiveIntensityMixin`, `SeparableMarkedPP`) |
@@ -103,6 +103,7 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
 | `icdf(1 - 1/T)` for a return level | `gev_return_level` / `gpd_return_level` (parameterised by the exceedance probability, accurate for large T), `d.return_level(T)` on a GEV or GPD; `gumbel_return_level` still forms `1 - 1/T`, so for a large T use `gev_return_level(T, loc, scale, 0.0)` |
 | A return level / period over a changing climate, expected exceedances | `nonstationary_return_level`, `nonstationary_return_period`, `expected_exceedances`, `assemble_nonstationary_gev_fields` |
 | Site-distance matrices, regression design matrices, a copula correlation | `pairwise_distances` (finite gradient on the diagonal), `design_matrix`, `two_range_correlation` |
+| L-moments of a sample, a GEV or GPD fitted by them, a starting point for maximum likelihood | `sample_l_moments`, `gev_fit_l_moments`, `gpd_fit_l_moments` |
 | `constraints.interval(lo, hi)` with an infinite bound as a support | the sign dispatch in `distributions._support.concrete_sign` → `greater_than_eq` / `less_than_eq` / `real` |
 | `assert key.shape == (2,)` | `pyrox_xtreme._rng.check_prng_key` |
 | A GEV / GPD likelihood in `numpyro.factor` | the distribution classes; ragged records with `d.mask(m)` |

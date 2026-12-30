@@ -253,6 +253,7 @@ Each public name sits on one rung of the GeoStack role ladder, by the job it doe
 | `pyrox_xtreme.distributions` | `GeneralizedExtremeValueDistribution`, `GeneralizedParetoDistribution`, `GumbelType1GEVD`, `FrechetType2GEVD`, `WeibullType3GEVD` | NumPyro distributions with survival, hazard, moments, `return_level` and mean excess |
 | `pyrox_xtreme.primitives` | `gev_log_prob`, `gev_cdf`, `gev_icdf`, `gev_survival`, `gev_log_survival`, `gev_mean`, `gev_return_level`, and the same for `gpd_*`; `gumbel_*`, `frechet_*` and `weibull_*` without the survival pair | Pure JAX; Fréchet and Weibull delegate to the GEV |
 | | `nonstationary_return_level`, `nonstationary_return_period`, `expected_exceedances`, `assemble_nonstationary_gev_fields`, `design_matrix` | Return levels and periods over changing parameters |
+| | `sample_l_moments`, `gev_fit_l_moments`, `gpd_fit_l_moments` | L-moments, and fits by them for short records |
 | | `pairwise_distances`, `two_range_correlation` | Building blocks for spatial models |
 | `pyrox_xtreme.extraction` | `temporal_block_maxima`, `spatial_block_maxima`, `sliding_block_maxima`, `r_largest_block_maxima`, `declustered_block_maxima` | Block maxima on DataArrays |
 | | `constant_threshold`, `quantile_threshold`, `rolling_threshold`, `seasonal_threshold`, `temporal_threshold`, `quantile_regression_threshold`, `XarrayQuantileRegressor` | Thresholds; the last two need the `threshold` extra |
