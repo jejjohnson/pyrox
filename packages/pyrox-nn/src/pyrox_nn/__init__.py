@@ -9,6 +9,7 @@ After the ``geonnax`` split, ``pyrox_nn`` consists of:
   ``_siren``, ``_mfn``, ``_vssgp``, ``_heteroscedastic``, ``_ensemble``,
   ``_sngp``, ``_conditioning``, ``_bnf``, ``_slepian``. Each holds a
   ``geonnax`` core and registers NumPyro sample / param sites.
+* **Any other network** (`pyrox_nn.Bayesian`): a prior on each of its weights.
 * **Post-hoc posteriors** (`pyrox_nn._laplace`): the last-layer GGN Laplace
   posterior of a fitted network, which registers no sites.
 * **BNF + pandas-free helpers** (`pyrox_nn._bnf`,
@@ -25,6 +26,7 @@ from geonnax.encoders import (
     spherical_harmonic_encode,
 )
 
+from pyrox_nn._bayesian import Bayesian
 from pyrox_nn._bnf import (
     BayesianNeuralField,
     FourierFeatures,
@@ -121,6 +123,7 @@ __all__ = [
     "AffineModulation",
     "ArcCosineFourierFeatures",
     "BasisTransform",
+    "Bayesian",
     "BayesianAffineModulation",
     "BayesianConcatConditioner",
     "BayesianFourierNet",

@@ -18,8 +18,8 @@ amortised inference via hypernetworks (NIF, MetaSDF) rather than directly
 over the target weights.
 
 Each Bayesian wrapper holds a frozen `gauss_flows_maps.conditioning` core, samples the
-readout's ``(W, b)`` once per ``model()`` call, swaps the sampled
-arrays into the core's ``eqx.nn.Linear`` via `eqx.tree_at`, and
+readout's ``(W, b)`` once per ``model()`` call, puts the draws
+into the core's ``eqx.nn.Linear`` (`pyrox_nn._bayesian`), and
 then ``jax.vmap`` s the core forward across the batch axis. The
 `HyperFourierFeatures` and `ConditionedRFFNet` follow the
 same pattern, using `functax.basis.features.rff_forward` as the per-example
@@ -46,11 +46,25 @@ from jaxtyping import Array, Float, PRNGKeyArray
 from pyrox._core.pyrox_module import PyroxModule, pyrox_method
 
 from pyrox_nn._batching import vmap_over_flat_batch
+from pyrox_nn._bayesian import _draw_weights
 
 
 # ---------------------------------------------------------------------------
 # Bayesian variants — priors live on the readout only
 # ---------------------------------------------------------------------------
+
+
+def _draw_readout[Core](
+    module: PyroxModule, core: Core, field: str, std: float
+) -> Core:
+    """``core`` with Normal draws for the linear layer ``field``, its readout."""
+    short = {"proj": "proj", "generator": "gen"}[field]
+    sites = {f"{field}.weight": f"{short}_W", f"{field}.bias": f"{short}_b"}
+
+    def prior(name: str, weight: Array) -> dist.Distribution | None:
+        return dist.Normal(0.0, std) if name in sites else None
+
+    return _draw_weights(module, core, prior, site=sites.__getitem__)
 
 
 class BayesianConcatConditioner(PyroxModule):
@@ -126,18 +140,7 @@ class BayesianConcatConditioner(PyroxModule):
         h: Float[Array, "*batch C"],
         c: Float[Array, "*batch K"] | Float[Array, " K"],
     ) -> Float[Array, "*batch C"]:
-        # eqx.nn.Linear stores weight as (out, in); match the core's shape.
-        out_dim, in_dim = self.core.proj.weight.shape
-        W = self.pyrox_sample(
-            "proj_W",
-            dist.Normal(0.0, self.prior_std).expand([out_dim, in_dim]).to_event(2),
-        )
-        b = self.pyrox_sample(
-            "proj_b",
-            dist.Normal(0.0, self.prior_std).expand([out_dim]).to_event(1),
-        )
-        new_proj = eqx.tree_at(lambda m: (m.weight, m.bias), self.core.proj, (W, b))
-        new_core = eqx.tree_at(lambda m: m.proj, self.core, new_proj)
+        core = _draw_readout(self, self.core, "proj", self.prior_std)
 
         # Broadcast and batch via vmap; the core expects a single example and
         # checks the shapes of h and c.
@@ -146,7 +149,7 @@ class BayesianConcatConditioner(PyroxModule):
             h = h[None, :]
         if c.ndim == 1:
             c = jnp.broadcast_to(c, (h.shape[0], c.shape[-1]))
-        out = jax.vmap(new_core, in_axes=(0, 0))(h, c)
+        out = jax.vmap(core, in_axes=(0, 0))(h, c)
         return out[0] if squeeze_h else out
 
 
@@ -250,26 +253,14 @@ class BayesianAffineModulation(PyroxModule):
         h: Float[Array, "*batch C"],
         c: Float[Array, "*batch K"] | Float[Array, " K"],
     ) -> Float[Array, "*batch C"]:
-        # eqx.nn.Linear stores weight as (out, in); the core's generator reads the
-        # trunk's width, or cond_dim without a trunk.
-        out_dim, in_dim = self.core.generator.weight.shape
-        W = self.pyrox_sample(
-            "gen_W",
-            dist.Normal(0.0, self.prior_std).expand([out_dim, in_dim]).to_event(2),
-        )
-        b = self.pyrox_sample(
-            "gen_b",
-            dist.Normal(0.0, self.prior_std).expand([out_dim]).to_event(1),
-        )
-        new_gen = eqx.tree_at(lambda m: (m.weight, m.bias), self.core.generator, (W, b))
-        new_core = eqx.tree_at(lambda m: m.generator, self.core, new_gen)
+        core = _draw_readout(self, self.core, "generator", self.prior_std)
 
         squeeze_h = h.ndim == 1
         if squeeze_h:
             h = h[None, :]
         if c.ndim == 1:
             c = jnp.broadcast_to(c, (h.shape[0], c.shape[-1]))
-        out = jax.vmap(new_core, in_axes=(0, 0))(h, c)
+        out = jax.vmap(core, in_axes=(0, 0))(h, c)
         return out[0] if squeeze_h else out
 
 
@@ -352,25 +343,14 @@ class BayesianHyperLinear(PyroxModule):
         x: Float[Array, "*batch C_in"],
         c: Float[Array, "*batch K"] | Float[Array, " K"],
     ) -> Float[Array, "*batch C_out"]:
-        # eqx.nn.Linear stores weight as (out, in); match the core's shape.
-        flat_size, in_dim = self.core.generator.weight.shape
-        W = self.pyrox_sample(
-            "gen_W",
-            dist.Normal(0.0, self.prior_std).expand([flat_size, in_dim]).to_event(2),
-        )
-        b = self.pyrox_sample(
-            "gen_b",
-            dist.Normal(0.0, self.prior_std).expand([flat_size]).to_event(1),
-        )
-        new_gen = eqx.tree_at(lambda m: (m.weight, m.bias), self.core.generator, (W, b))
-        new_core = eqx.tree_at(lambda m: m.generator, self.core, new_gen)
+        core = _draw_readout(self, self.core, "generator", self.prior_std)
 
         squeeze_x = x.ndim == 1
         if squeeze_x:
             x = x[None, :]
         if c.ndim == 1:
             c = jnp.broadcast_to(c, (x.shape[0], c.shape[-1]))
-        out = jax.vmap(new_core, in_axes=(0, 0))(x, c)
+        out = jax.vmap(core, in_axes=(0, 0))(x, c)
         return out[0] if squeeze_x else out
 
 
