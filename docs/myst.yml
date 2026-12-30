@@ -401,8 +401,10 @@ project:
                   title: "4.3 Fréchet: heavy tails"
                 - file: xtreme/notebooks/evt_frechet_heavy_tails.ipynb
                   title: "4.3 A heavy tail, notebook"
+                - file: xtreme/xev_weibull.md
+                  title: "4.4 Weibull: a tail that ends"
                 - file: xtreme/notebooks/evt_weibull_bounded.ipynb
-                  title: "4.4 Weibull: bounded tails"
+                  title: "4.4 A bounded tail, notebook"
             - title: "5 · Exceedances and the GPD"
               children:
                 - file: xtreme/notebooks/evt_gpd_pot.ipynb

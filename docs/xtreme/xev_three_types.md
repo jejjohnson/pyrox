@@ -399,7 +399,7 @@ You never see a wrong sign with confidence, though. In none of the 1,000 records
 | You have | Take |
 |---|---|
 | maxima, and no strong reason for a type | the general GEV, with a prior on $\xi$. Nearly always this |
-| a physical reason for an end, and few data | the Weibull ([4.4](#xev-ch4)) |
+| a physical reason for an end, and few data | the Weibull ([4.4](#xev-weibull)) |
 | a variable that is known for heavy tails | the general GEV with a prior on the positive side, or the Fréchet ([4.3](#xev-frechet)) |
 | a very short record, or a rule that asks for it | the Gumbel, and say what it assumes ([4.2](#xev-gumbel)) |
 | maxima of another block length | the same law, moved with {eq}`xev-three-types-eq-longer` |
