@@ -248,7 +248,7 @@ Each dot is one made record, and the lines are the medians.
 
 | Marks to learn from | Normal law | Mixture | Flow |
 |---|--:|--:|--:|
-| 30 | **0.082** | 0.165 | 0.299 |
+| 30 | **0.082** | 0.175 | 0.299 |
 | 100 | 0.077 | 0.077 | 0.078 |
 | 300 | 0.070 | **0.014** | **0.015** |
 | 1,000 | 0.068 | **0.005** | **0.005** |
