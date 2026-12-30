@@ -375,7 +375,7 @@ And the hot nights of València? Their 312 nights are 174 events, so they rememb
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
 | a missing day is quiet | the gauge breaks *in* the storm | a storm cut in two, or gone | look at the gaps next to large days |
-| [A1](#xev-declustering-a1), alike | the season changes the size of a storm | one month passes its level too often | [7.4](#xev-ch7) |
+| [A1](#xev-declustering-a1), alike | the season changes the size of a storm | one month passes its level too often | [7.4](#xev-harmonics) |
 | [A2](#xev-declustering-a2), independent | $r$ is too small | more short gaps than by chance | a larger $r$ |
 | [A2](#xev-declustering-a2), independent | hot summers come in groups | many events in some years, none in others | let the rate move, [chapter 8](#xev-ch8) and [chapter 15](#xev-ch15) |
 | one line fits the whole record | the climate moves, like our nights | all events at the end of the record | a line that moves, [3.4](#xev-quantile-regression) |

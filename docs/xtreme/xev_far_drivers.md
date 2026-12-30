@@ -369,7 +369,7 @@ We only searched one index. With twenty of them the price goes up again, and [7.
 
 If you remember one thing: **a far-away driver has to beat the best of all the things you tried, and it has to do it twice.**
 
-Next, in 7.4, comes a driver that nobody has to search for, and that never fails: the season.
+Next, in [7.4](#xev-harmonics), comes a driver that nobody has to search for, and that never fails: the season.
 
 (xev-far-drivers-words)=
 ## Words and symbols

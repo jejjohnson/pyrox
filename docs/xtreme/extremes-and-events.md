@@ -94,7 +94,7 @@ L2    noun                    ├── 7 Covariates
 L3  ✓ noun         model      │   ├── ★ 7.1 Global warming (GMST) as a covariate  [Iberia]
 L3  ✓ noun         setup      │   ├── ★ 7.2 Circulation: the NAO and winter rain  [Iberia]
 L3  ✓ noun         setup      │   ├──   7.3 ENSO and the AMO: far-away drivers  [Iberia]
-L3  ○ noun         setup      │   ├──   7.4 Seasons as harmonics in the parameters  [Valencia]
+L3  ✓ noun         setup      │   ├──   7.4 Seasons as harmonics in the parameters  [Valencia]
 L3  ○ verb                    │   └──   7.5 Which covariates? LOO, WAIC and leakage  [Iberia]
 L2    noun                    ├── 8 Priors on the trend
 L3  ✓ noun         model      │   ├── ★ 8.1 A linear trend in the location  [Seville]
@@ -564,7 +564,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | 7.1 ★ | Global warming (GMST) as a covariate | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | GMST, a linear link, scaling with warming | exists, [the globe in the location of a GEV](#xev-warming) |
 | 7.2 ★ | Circulation: the NAO and winter rain | noun | `design_matrix` (setup) | Iberia | the NAO, winter rain, a covariate in the location | exists, [a design matrix, and any winter against a known one](#xev-nao-rain) |
 | 7.3 | ENSO and the AMO: far-away drivers | noun | `design_matrix` (setup) | Iberia | teleconnections, lags, ENSO, the AMO | exists, [far-away drivers, and what a search costs](#xev-far-drivers) |
-| 7.4 | Seasons as harmonics in the parameters | noun | `design_matrix` (setup) | Valencia | harmonics, seasonal parameters, monthly maxima | new |
+| 7.4 | Seasons as harmonics in the parameters | noun | `design_matrix` (setup) | Valencia | harmonics, seasonal parameters, monthly maxima | exists, [seasons as waves in the parameters](#xev-harmonics) |
 | 7.5 | Which covariates? LOO, WAIC and leakage | verb | — | Iberia | model comparison, LOO, WAIC, fishing for covariates | new |
 
 (xev-ch8)=

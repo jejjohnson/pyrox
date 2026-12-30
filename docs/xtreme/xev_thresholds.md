@@ -404,7 +404,7 @@ For the whole year, the constant line and the monthly one agree. For a single mo
 How often each month passed the amount that should come once in 10 years. Switch between the two lines, and point at a month.
 ::::
 
-One line for all days says 51 mm for every month. No July ever had that much, and 22 Octobers did. With a line for each month it's 28 mm in July and 79 mm in October, and all twelve months are inside what chance allows. October and September are at 14 and 12, a bit high: their storms are also *larger* above the line, and [A1](#xev-thresholds-a1) gives all months the same excess. Letting $\sigma$ move with the season is [7.4](#xev-ch7).
+One line for all days says 51 mm for every month. No July ever had that much, and 22 Octobers did. With a line for each month it's 28 mm in July and 79 mm in October, and all twelve months are inside what chance allows. October and September are at 14 and 12, a bit high: their storms are also *larger* above the line, and [A1](#xev-thresholds-a1) gives all months the same excess. Letting $\sigma$ move with the season is [7.4](#xev-harmonics).
 
 **So the line has to match the question.** For the drain, one line is enough. For a warning in July, it's useless.
 
@@ -437,7 +437,7 @@ No. 36 of the 319 days come right after another day above the line. On 4 and 5 S
 | the percentile | nobody says of which days | the same label, three times the amount | write "of all days" or "of days with 1 mm" |
 | enough days in the group | the window is short, or each date is alone | tiny amounts above the line, large ones below | many times $1 / (1-q)$ days |
 | a line on every day | gaps, or the ends of the record | nothing! | set `min_periods`, count the days without a line |
-| [A1](#xev-thresholds-a1), alike | storms are larger in one season | one month passes its level too often | a line for each month, then a scale for each ([7.4](#xev-ch7)) |
+| [A1](#xev-thresholds-a1), alike | storms are larger in one season | one month passes its level too often | a line for each month, then a scale for each ([7.4](#xev-harmonics)) |
 | [A1](#xev-thresholds-a1), high enough | the line is too low | the level drifts as you raise the line | [5.2](#xev-picking-threshold) |
 | [A2](#xev-thresholds-a2), independent | storms last for days | days in a row above the line | one value per storm ([3.2](#xev-declustering)) |
 

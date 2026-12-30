@@ -329,7 +329,7 @@ Many recipes put in $\hat\lambda = K/n$ as if it were known. Now you see when yo
 | you counted storms, not days | no declustering | a rate that's too high, and levels too | [decluster](#xev-declustering) |
 | [A1](#xev-rate-and-tail-a1), at random | storms come in groups, or in stormy winters | a variance of the yearly count far above its mean | a rate that follows [a driver](#xev-covariate-poisson) |
 | [A1](#xev-rate-and-tail-a1), one rate | warming, or a new gauge | one half can't predict the other | [a rate that moves](#xev-ch8) |
-| [A2](#xev-rate-and-tail-a2), apart | the season with more storms also has the larger ones | large storms pile up in the busy months | a rate and a tail for each season ([7.4](#xev-ch7)) |
+| [A2](#xev-rate-and-tail-a2), apart | the season with more storms also has the larger ones | large storms pile up in the busy months | a rate and a tail for each season ([7.4](#xev-harmonics)) |
 | the level is above the line | $T < 1/\lambda$, here four months | a "level" below 26.5 mm | lower the line |
 
 (xev-rate-and-tail-which)=
