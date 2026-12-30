@@ -151,6 +151,15 @@ from pyrox_gp._latent_factor_models import (
     lfr_model,
 )
 from pyrox_gp._latent_init import latent_init
+from pyrox_gp._latent_inputs import (
+    BayesianGPLVM,
+    ConditionedBayesianGPLVM,
+    GaussianLatentPrior,
+    GPLatentPrior,
+    LatentGuide,
+    LatentPrior,
+    gplvm_elbo,
+)
 from pyrox_gp._likelihoods import (
     BernoulliLikelihood,
     DistLikelihood,
@@ -305,8 +314,10 @@ def __getattr__(name: str):
 
 __all__ = [
     "RBF",
+    "BayesianGPLVM",
     "BernoulliLikelihood",
     "ChangePoints",
+    "ConditionedBayesianGPLVM",
     "ConditionedFeatureGP",
     "ConditionedGP",
     "ConditionedKroneckerGP",
@@ -339,8 +350,10 @@ __all__ = [
     "FourierInducingFeatures",
     "FullRankGuide",
     "FunctionLayer",
+    "GPLatentPrior",
     "GPPrior",
     "GaussNewtonInference",
+    "GaussianLatentPrior",
     "GaussianLikelihood",
     "GradientPosterior",
     "Guide",
@@ -357,6 +370,8 @@ __all__ = [
     "LaplaceInference",
     "LaplacianInducingFeatures",
     "LatentFactorGPPrior",
+    "LatentGuide",
+    "LatentPrior",
     "Likelihood",
     "Linear",
     "LocalGP",
@@ -416,6 +431,7 @@ __all__ = [
     "gp_laplace_factor",
     "gp_loo_factor",
     "gp_sample",
+    "gplvm_elbo",
     "init_inducing",
     "latent_init",
     "latent_total_correlation",
