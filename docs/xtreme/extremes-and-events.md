@@ -81,7 +81,7 @@ L3  ✓ verb         primitive  │   └── ★ 4.5 Return levels and period
 L2    noun                    ├── 5 Exceedances and the GPD
 L3  ✓ noun         model      │   ├── ★ 5.1 The GPD on peaks over a threshold  [Valencia]
 L3  ✓ verb         model      │   ├── ★ 5.2 Picking the threshold: mean residual life  [Valencia]
-L3  ○ verb         primitive  │   ├──   5.3 Return levels from a rate and a tail  [Valencia]
+L3  ✓ verb         primitive  │   ├──   5.3 Return levels from a rate and a tail  [Valencia]
 L3  ○ noun                    │   └──   5.4 One model for both: the Poisson–GEV  ⚒  [Valencia]
 L2    verb                    └── 6 Fitting and checking
 L3  ✓ adverb       primitive      ├── ★ 6.1 Maximum likelihood with JAX  [Seville]
@@ -473,7 +473,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | --- | --- | --- | --- | --- | --- | --- |
 | 5.1 ★ | The GPD on peaks over a threshold | noun | `GeneralizedParetoDistribution` (model) | Valencia | exceedances, the GPD, its shape and scale | exists, [the GPD](#xev-gpd) |
 | 5.2 ★ | Picking the threshold: mean residual life | verb | `GeneralizedParetoDistribution` (model) | Valencia | mean residual life, parameter stability, the bias–variance trade | exists, [picking the threshold](#xev-picking-threshold) |
-| 5.3 | Return levels from a rate and a tail | verb | `gpd_return_level` (primitive) | Valencia | exceedance rates, tails, N-year levels | new |
+| 5.3 | Return levels from a rate and a tail | verb | `gpd_return_level` (primitive) | Valencia | exceedance rates, tails, N-year levels | exists, [a rate and a tail](#xev-rate-and-tail) |
 | 5.4 | One model for both: the Poisson–GEV | noun | — | Valencia | the point-process view of extremes, one likelihood | new ⚒ |
 
 (xev-ch6)=
