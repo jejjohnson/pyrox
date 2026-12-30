@@ -113,16 +113,16 @@ function heaps(box, alt) {
 function season(box, alt) {
   const LINES = DATA.dates, HOW = { seasons: "Four seasons", months: "Twelve months", dates: "Each date alone", smooth: `Dates with ${DATA.around} days around` }; let how = "months", at = 291, f; const LOW = 3, L = Math.log10;
   const slot = WHEN.map((d, i) => Math.round((Date.UTC(2024, MONTH[i], d.getUTCDate()) - Date.UTC(2024, 0, 1)) / DAY)), of_year = WHEN.map((d, i) => Math.round((d - Date.UTC(YEAR[i], 0, 1)) / DAY)), shown = [...RAIN.keys()].filter((i) => RAIN[i] >= LOW);   // the place on the axis, and the day of the year as xarray counts it
-  const by_month = (k) => LINES[k].length === 12, at_day = (i) => LINES[how][by_month(how) ? MONTH[i] : of_year[i]], at_slot = (n) => LINES[how][by_month(how) ? new Date(Date.UTC(2024, 0, 1 + n)).getUTCMonth() : n];
+  const by_month = (k) => LINES[k].length === 12, place = (i) => (by_month(how) ? slot : of_year)[i], at_day = (i) => LINES[how][by_month(how) ? MONTH[i] : of_year[i]], at_slot = (n) => LINES[how][by_month(how) ? new Date(Date.UTC(2024, 0, 1 + n)).getUTCMonth() : n];
   const show = choose(box, Object.entries(HOW), how, (k) => { how = k; p.redraw(); go(); });
   const p = plot(box, alt, (W) => {
-    const H = 350, u = range(0, 365, 1).map(at_slot); f = frame(W, H, [0, 366], [L(LOW), L(320)], { yticks: [], xticks: MONTHS.map((m, i) => [30.5 * i + 15, W < 480 ? m[0] : m.slice(0, 3)]), x: "date", y: "rain of the day, mm, in steps that multiply" }); let s = f.s; const Y = (v) => f.Y(L(Math.max(v, 0.1))), X = (i) => f.X(slot[i] + 0.5);
+    const H = 350, u = range(0, 365, 1).map(at_slot); f = frame(W, H, [0, 366], [L(LOW), L(320)], { yticks: [], xticks: MONTHS.map((m, i) => [30.5 * i + 15, W < 480 ? m[0] : m.slice(0, 3)]), x: "date", y: "rain of the day, mm, in steps that multiply" }); let s = f.s; const Y = (v) => f.Y(L(Math.max(v, 0.1))), X = (i) => f.X(place(i) + 0.5);
     for (const v of [5, 10, 20, 50, 100, 200]) s += `<line x1="${f.L}" x2="${W - f.R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/>` + text(f.L - 6, Y(v) + 4, String(v), "end");
     s += specks(shown.filter((i) => RAIN[i] <= at_day(i)), X, Y, "muted", 1.8, 0.4) + specks(shown.filter((i) => RAIN[i] > at_day(i)), X, Y, "f4", 4, 0.9);
     const xs = u.flatMap((_, n) => [f.X(n), f.X(n + 1)]), ys = u.flatMap((v) => [Y(v), Y(v)]); return [H, s + inBox("sn", f, W, H, line(path(xs, ys), "f1", 2.2)) + `<g class="now">${upright(f, H, f.X(at + 0.5))}</g>`];
   });
   const out = quiet(box); key(box, [["muted", "a day below the line", "dot"], ["f4", "a day above it", "dot"], ["f1", `the line: ${num(100 * DATA.share, 0)} % stay below`]]);
-  const go = () => { const g = p.svg.querySelector(".now"), d = new Date(Date.UTC(2024, 0, 1 + at)), top = shown.reduce((b, i) => (RAIN[i] <= at_day(i) && (b < 0 || RAIN[i] > RAIN[b]) ? i : b), -1); if (g && f) g.innerHTML = upright(f, 350, f.X(at + 0.5)); say(out, `On ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} the line is at `, [mm(at_slot(at))], `. The wettest day of all that stays below its line: `, [mm(RAIN[top])], `, on ${named(top)}.`); };
+  const go = () => { const g = p.svg.querySelector(".now"), d = new Date(Date.UTC(by_month(how) ? 2024 : 2025, 0, 1 + (by_month(how) ? at : Math.min(at, 364)))), top = shown.reduce((b, i) => (RAIN[i] <= at_day(i) && (b < 0 || RAIN[i] > RAIN[b]) ? i : b), -1); if (g && f) g.innerHTML = upright(f, 350, f.X(at + 0.5)); say(out, `On ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} the line is at `, [mm(at_slot(at))], `. The wettest day of all that stays below its line: `, [mm(RAIN[top])], `, on ${named(top)}.`); };
   hover(p.svg, (x) => { at = clamp(Math.floor(f.back(x)), 0, 365); go(); }, () => {}); arrows(p.svg, (d) => { at = clamp(at + d, 0, 365); go(); }); show();
 }
 
