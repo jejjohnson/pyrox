@@ -14,6 +14,7 @@ One facade, `pyrox_gauss` (`__init__.py` re-exports; implementation in private `
 | A Markov chain over states | `_markov_gaussian.py` | `MarkovGaussian` |
 | A gaussx GMRF field as a NumPyro distribution | `_gmrf.py` | `GMRFDistribution` |
 | The closed-form `kl_divergence` registrations (run on import) | `_numpyro_kl.py` | none |
+| The numerics of a warp $y = G(z)$, for pyrox-gp and pyrox-ssm (private) | `_warp.py` | none |
 | Reshapes, operator views, `_LOG_2PI` (copied from gaussx, private) | `_utils.py`, `_einx.py` | none |
 
 ## Contracts

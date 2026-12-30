@@ -426,7 +426,25 @@ any `numpyro.distributions.Distribution` factory for one-off models.
 ::: pyrox_gp.StudentTLikelihood
 ::: pyrox_gp.DistLikelihood
 
+### Warped readings
+
+`WarpedGPPrior` puts an output flow in front of any prior with a closed-form
+marginal likelihood: $y = G(f + \varepsilon)$, so
+$\log p(y) = \log p_z(G^{-1}(y)) + \log |\det \partial G^{-1} / \partial y|$.
+The noise is inside the warp, and nothing is approximated in the fit. For an
+OILMM, `mixing_from_rotation` takes the mixing matrix from a flow's rotation,
+which keeps its columns orthonormal while they are fitted. For a bound instead
+of an evidence, such as `svgp_elbo`, take the readings and the log-determinant
+from `warp_to_base` and add the second to the bound.
+
+::: pyrox_gp.WarpedGPPrior
+::: pyrox_gp.ConditionedWarpedGP
+::: pyrox_gp.mixing_from_rotation
+
 ### Warped (transformed-GP) likelihood
+
+Here the noise comes after the warp, $y = G(f) + \varepsilon$, and the fit
+needs an ELBO and an integrator.
 
 A transformed Gaussian process (Maronas et al., AISTATS 2021) is an SVGP
 whose likelihood composes an elementwise monotone warp `G`; the warp

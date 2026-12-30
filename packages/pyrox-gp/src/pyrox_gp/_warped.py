@@ -20,16 +20,14 @@ the latent space), not correctness.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import ClassVar
 
-import einx
-import gaussx_infer
 import jax
 import jax.numpy as jnp
 import numpyro.distributions as nd
 from flowjax.bijections import AbstractBijection
 from jaxtyping import Array, Float
+from pyrox_gauss._warp import _pushforward_moments
 
 from pyrox_gp._protocols import Likelihood
 
@@ -150,65 +148,6 @@ class WarpedGaussianLikelihood(Likelihood):
         """
         g = _apply_warp(self.warp, f, X)
         return nd.Normal(g, jnp.sqrt(self.noise_var)).log_prob(y).sum()
-
-
-def _pushforward_moments(
-    transform: Callable[[Float[Array, " *batch"]], Float[Array, " *batch"]],
-    mean: Float[Array, " *batch"],
-    var: Float[Array, " *batch"],
-    *,
-    order: int,
-) -> tuple[Float[Array, " *batch"], Float[Array, " *batch"]]:
-    r"""Mean and centred variance of $G(f)$, with $f \sim N(\mu, \sigma^2)$ elementwise.
-
-    With probabilists' Gauss-Hermite nodes $\xi_k$ and normalised weights
-    $\tilde w_k = w_k / \sqrt{2\pi}$,
-
-    $$
-    m_1 = \sum_k \tilde w_k\, G(\mu + \sigma \xi_k), \qquad
-    v = \sum_k \tilde w_k\, (G(\mu + \sigma \xi_k) - m_1)^2 .
-    $$
-
-    Args:
-        transform: The warp $G$, applied to one batch-shaped array per node.
-        mean: The means $\mu$, in any batch shape.
-        var: The variances $\sigma^2$, in the same shape.
-        order: Number of nodes $Q$, in ``[2, 256]``.
-
-    Returns:
-        Tuple ``(m1, v)`` in the shape and dtype of ``mean``.
-
-    Raises:
-        ValueError: If ``order`` is outside ``[2, 256]``.
-    """
-    if not 2 <= order <= 256:
-        # order == 1 places a single node at the mean, so the centred second
-        # moment is zero and every bit of latent uncertainty would be silently
-        # discarded. The rule overflows to NaN by order 512.
-        raise ValueError(
-            f"order must be in [2, 256]; got {order}. A single quadrature "
-            "node cannot represent any spread."
-        )
-    points, raw_weights = gaussx_infer.gauss_hermite_points(order, 1, dtype=mean.dtype)
-    # w̃ₖ = wₖ / √(2π), so ∑ₖ w̃ₖ = 1
-    weights = raw_weights / jnp.sqrt(jnp.asarray(2.0 * jnp.pi, dtype=mean.dtype))
-    # σ = √v_f
-    std = jnp.sqrt(var)
-    # σ ξₖ
-    spread = einx.multiply("q, ... -> q ...", points[:, 0], std)
-    # fₖ = μ + σ ξₖ
-    latent = einx.add("q ..., ... -> q ...", spread, mean)
-    # gₖ = G(fₖ)
-    warped = jax.vmap(transform)(latent)
-    # m₁ = ∑ₖ w̃ₖ gₖ
-    first_moment = jnp.asarray(einx.dot("q, q ... -> ...", weights, warped))
-    # gₖ − m₁. Centred, never E[G²] − m₁², which cancels catastrophically once
-    # G's output carries a large offset relative to its spread: an Affine warp
-    # centred near 1e4 loses the whole variance in float32, and can go negative.
-    centred = einx.subtract("q ..., ... -> q ...", warped, first_moment)
-    # v = ∑ₖ w̃ₖ (gₖ − m₁)²
-    variance = jnp.asarray(einx.dot("q, q ... -> ...", weights, centred**2))
-    return first_moment, variance
 
 
 def warped_predictive_moments(

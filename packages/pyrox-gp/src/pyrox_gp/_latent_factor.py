@@ -209,12 +209,13 @@ def lfr_predictive_moments(
 
 def warp_to_base(
     warp: AbstractBijection,
-    Y: Float[Array, "N P"],
-) -> tuple[Float[Array, "N P"], Float[Array, ""]]:
-    """Map observations into the space where the factor model is linear.
+    Y: Float[Array, "N P"] | Float[Array, " N"],
+) -> tuple[Float[Array, "N P"] | Float[Array, " N"], Float[Array, ""]]:
+    """Map observations into the space where the model is Gaussian.
 
-    The warp has event shape ``(P,)`` -- one marginal transform per output
-    channel -- and is applied independently to each of the ``N`` rows.
+    A warp with event shape ``(P,)`` -- one marginal transform per output
+    channel -- is applied independently to each of the ``N`` rows, and one with
+    event shape ``()`` to every reading.
 
     !!! warning "The warp must be elementwise"
         The event shape check below cannot tell a per-channel bijection
@@ -229,10 +230,10 @@ def warp_to_base(
 
     Args:
         warp: Elementwise bijection with event shape ``(P,)`` — one marginal
-            transform per output channel. flowjax convention:
+            transform per output channel — or ``()``. flowjax convention:
             ``transform`` maps base to data, ``inverse`` maps data to base,
             so this uses ``inverse``.
-        Y: Observations of shape ``(N, P)``.
+        Y: Observations of shape ``(N, P)``, or any shape for a ``()`` warp.
 
     Returns:
         Tuple of ``(Y_tilde, total_log_det)``.
@@ -243,9 +244,12 @@ def warp_to_base(
             "would depend on the inputs, and the per-channel marginal "
             "interpretation no longer holds."
         )
-    if warp.shape != (Y.shape[1],):
+    if warp.shape == ():
+        z, log_det = jax.vmap(warp.inverse_and_log_det)(Y.reshape(-1))
+        return z.reshape(Y.shape), jnp.sum(log_det)
+    if Y.ndim != 2 or warp.shape != (Y.shape[1],):
         raise ValueError(
-            f"Warp event shape must be (P,) = {(Y.shape[1],)} -- one marginal "
+            f"Warp event shape must be () or (P,) = {Y.shape[1:]} -- one marginal "
             f"transform per output channel; got {warp.shape}."
         )
     Ytil, log_det = jax.vmap(warp.inverse_and_log_det)(Y)

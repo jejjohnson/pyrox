@@ -1,7 +1,7 @@
 """Normalizing-flow observation warps over a Gaussian state-space base.
 
 Needs the ``flows`` extra (``pip install 'pyrox-ssm[flows]'``): importing this
-module needs ``flowjax``, and a non-``None`` warp needs ``gauss_flows``.
+module needs ``flowjax``. ``gauss_flows`` supplies warps and is never imported.
 """
 
 try:
