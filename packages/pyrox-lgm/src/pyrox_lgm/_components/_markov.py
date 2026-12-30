@@ -28,9 +28,10 @@ from numpyro.distributions.transforms import Transform
 from pyrox_lgm._components._base import (
     AbstractComponent,
     Constraint,
+    _tau_prior,
     default_transform,
 )
-from pyrox_lgm._priors import PCMatern, PCPrecision
+from pyrox_lgm._priors import PCMatern
 
 
 def _chain_precision(
@@ -173,7 +174,7 @@ class MarkovGP(AbstractComponent):
             if prior is not None:
                 raise ValueError("prior= is for a MaternSDE; pass tau_prior=")
             self.prior_range_sigma = None
-            self.tau_prior = PCPrecision(1.0, 0.01) if tau_prior is None else tau_prior
+            self.tau_prior = _tau_prior(tau_prior)
             unit = gaussx_infer.IntegratedWienerSDE(
                 jnp.asarray(1.0, dtype=t.dtype), order=sde.order
             )

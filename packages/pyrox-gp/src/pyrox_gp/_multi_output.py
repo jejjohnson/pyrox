@@ -28,6 +28,7 @@ import numpy as np
 from gaussx_infer import oilmm_back_project, oilmm_project
 from gaussx_linalg import BlockDiag, Kronecker, sum_operator
 from jaxtyping import Array, Float
+from pyrox_gauss._utils import _psd_operator
 
 from pyrox_gp._kernel_operator import composite_call_context, pyrox_kernels
 from pyrox_gp._protocols import Kernel
@@ -152,11 +153,6 @@ def _check_nonnegative_concrete(arr: Float[Array, " ..."], *, name: str) -> None
         )
 
 
-def _psd_matrix_op(M: Float[Array, "R R"]) -> lx.MatrixLinearOperator:
-    """Wrap a square PSD matrix as a tagged lineax operator."""
-    return lx.MatrixLinearOperator(M, tags=lx.positive_semidefinite_tag)
-
-
 def _matrix_op(M: Float[Array, "R C"]) -> lx.MatrixLinearOperator:
     """Wrap a (possibly rectangular) matrix as an untagged lineax operator.
 
@@ -180,8 +176,8 @@ def _kron_block_op(
     A square but non-symmetric cross-covariance (``N1 == N2`` with
     ``X1 != X2``) is *not* PSD, so shape alone is not a safe inference.
     """
-    B_op = _psd_matrix_op(B)
-    K_op = _psd_matrix_op(K) if psd_K else _matrix_op(K)
+    B_op = _psd_operator(B)
+    K_op = _psd_operator(K) if psd_K else _matrix_op(K)
     return Kronecker(B_op, K_op)  # ty: ignore[invalid-return-type]
 
 
@@ -320,7 +316,7 @@ class ICMKernel(eqx.Module):
                     f"got {self.kappa.shape}."
                 )
             # ``B = W W^T + diag(kappa)`` is downstream wrapped with the
-            # PSD tag (``_psd_matrix_op``). ``W W^T`` is PSD by
+            # PSD tag (``_psd_operator``). ``W W^T`` is PSD by
             # construction, but a negative ``kappa`` entry can pull
             # ``B`` out of PSD and silently break Cholesky-based solver
             # paths. Reject at construction when the value is concrete;
@@ -605,7 +601,7 @@ class SharedInducingPoints(eqx.Module):
         _validate_kernel_scopes_unique(kernels)
         with composite_call_context(kernels):
             blocks = tuple(
-                _psd_matrix_op(kernel(self.locations, self.locations))
+                _psd_operator(kernel(self.locations, self.locations))
                 for kernel in kernels
             )
         return BlockDiag(*blocks)
@@ -767,7 +763,7 @@ class MultiOutputInducingVariables(eqx.Module):
         """
         _validate_kernel_count(kernels, self.num_latents)
         K_uu_blocks, K_uf_blocks = self.inducing.inducing_blocks(X, kernels)
-        K_uu_op = BlockDiag(*(_psd_matrix_op(B) for B in K_uu_blocks))
+        K_uu_op = BlockDiag(*(_psd_operator(B) for B in K_uu_blocks))
         K_uf = self._assemble_K_uf(K_uf_blocks)
         return K_uu_op, K_uf
 

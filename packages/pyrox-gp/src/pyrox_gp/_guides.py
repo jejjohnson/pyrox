@@ -101,6 +101,7 @@ from gaussx_linalg import (
 )
 from jaxtyping import Array, Float
 from pyrox_gauss import MultivariateNormalPrecision
+from pyrox_gauss._utils import _psd_operator
 
 from pyrox_gp._protocols import Guide
 
@@ -115,11 +116,6 @@ def _resolve_solver(
 def _negsemi_cov_operator(M: Float[Array, "M M"]) -> lx.AbstractLinearOperator:
     """Wrap a symmetric negative-(semi)definite array as a tagged operator."""
     return lx.MatrixLinearOperator(M, lx.negative_semidefinite_tag)
-
-
-def _possemi_cov_operator(M: Float[Array, "M M"]) -> lx.AbstractLinearOperator:
-    """Wrap a symmetric positive-(semi)definite array as a tagged operator."""
-    return lx.MatrixLinearOperator(M, lx.positive_semidefinite_tag)
 
 
 def _full_cov_operator(scale_tril: Float[Array, "M M"]) -> lx.AbstractLinearOperator:
@@ -235,7 +231,7 @@ def _whiten_moments(
     # Cholesky via gaussx_linalg.safe_cholesky — adaptive jitter handles the
     # near-singular S=0 case (DeltaGuide) and the float32 paths where a
     # hard-coded jitter rounds to zero. Symmetrize first for numerics.
-    Lv = safe_cholesky(_possemi_cov_operator(symmetrize(Sv)))
+    Lv = safe_cholesky(_psd_operator(symmetrize(Sv)))
     return WhitenedMoments(factor=L_zz, mean=m_v, root=Lv)
 
 
@@ -755,7 +751,7 @@ class NaturalGuide(Guide):
 
     def _precision_operator(self) -> lx.AbstractLinearOperator:
         """Build the precision operator ``Lambda = -2 nat2`` (PSD)."""
-        return _possemi_cov_operator(-2.0 * self.nat2)
+        return _psd_operator(-2.0 * self.nat2)
 
     def _moment_mean(self) -> Float[Array, " M"]:
         """Moment-form mean via one structured solve — no covariance build.
@@ -826,7 +822,7 @@ class NaturalGuide(Guide):
         """
         m, cov = self._moments()
         p_loc = jnp.zeros_like(m)
-        return gaussian_kl(m, _possemi_cov_operator(cov), p_loc, prior_cov)
+        return gaussian_kl(m, _psd_operator(cov), p_loc, prior_cov)
 
     def predict(
         self,
@@ -1102,7 +1098,7 @@ class DecoupledGuide(Guide):
         """``K_cc`` as an operator, ``K_ce`` and ``K_ee``."""
         num_cov = K_zz_op.in_size() - self.weights.shape[0]
         K = K_zz_op.as_matrix()
-        K_cc = _possemi_cov_operator(K[:num_cov, :num_cov])
+        K_cc = _psd_operator(K[:num_cov, :num_cov])
         return K_cc, K[:num_cov, num_cov:], K[num_cov:, num_cov:]
 
     def sample(self, key: Array) -> Float[Array, " C"]:
