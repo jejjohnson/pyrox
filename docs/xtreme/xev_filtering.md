@@ -360,7 +360,7 @@ The filter follows the climb without being told, but not all the way. At the end
 
 If you remember one thing: **a return level has a date on it. It's what we knew at the end of a year, and the next summer can change it.**
 
-One station forgets slowly and learns slowly. Next we let many stations learn from each other: [10.4](#xev-ch10).
+One station forgets slowly and learns slowly. Next we let many stations learn from each other: [10.4](#xev-region).
 
 (xev-filtering-words)=
 ## Words and symbols

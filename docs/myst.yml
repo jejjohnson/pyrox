@@ -477,6 +477,8 @@ project:
                   title: "10.2 · A Markov GP with a GEV likelihood"
                 - file: xtreme/xev_filtering.md
                   title: "10.3 · Filtering return levels"
+                - file: xtreme/xev_region.md
+                  title: "10.4 Regional plus local"
             - title: "11 · ODE-driven extremes"
               children:
                 - file: xtreme/xev_neural_ode.md
