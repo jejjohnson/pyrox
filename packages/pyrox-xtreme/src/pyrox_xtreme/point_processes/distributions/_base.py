@@ -106,7 +106,11 @@ class _PointProcess(dist.Distribution):
                 f"{type(self).__name__} distribution supports sample_shape=() only; "
                 "vmap over PRNG keys at the operator layer for batched draws."
             )
-        return self._value(self._op.sample(key, self._max_events))
+        return self._value(self._draw(key))
+
+    def _draw(self, key: PRNGKeyArray) -> tuple[Array, ...]:
+        """The operator's draw, with the count that ends it."""
+        return self._op.sample(key, self._max_events)
 
     def _value(self, draw: tuple[Array, ...]) -> tuple[Array, ...]:
         """An operator's draw without the count that ends it, if one does."""

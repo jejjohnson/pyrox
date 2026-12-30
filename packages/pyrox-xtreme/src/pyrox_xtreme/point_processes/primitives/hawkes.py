@@ -16,6 +16,11 @@ The compensator on ``[0, T]`` is
 with :math:`\Phi` the integral of :math:`\phi`. The log-likelihood is
 :math:`\sum_i \log \lambda^*(t_i) - \Lambda(T)`.
 
+The background can also move, :math:`\mu(t)`, as in a rate that follows a
+season or a covariate. The log-likelihoods then take its value at every event
+as ``mu`` and :math:`\int_0^T \mu(s)\, ds` as ``mu_integral``, and the
+samplers take the function itself.
+
 This module specialises the common **exponential kernel**
 :math:`\phi(\tau) = \alpha e^{-\beta \tau}` and provides the
 general-kernel machinery that routes through
@@ -37,7 +42,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 import jax
 import jax.numpy as jnp
@@ -55,6 +60,17 @@ def _per_event(param: Float[Array, ...]) -> Array:
     with its own row instead of with the event columns.
     """
     return jnp.asarray(param)[..., None]
+
+
+def _background(
+    mu: Float[Array, ...],
+    mu_integral: Float[Array, ...] | None,
+    T: Float[Array, ...],
+) -> tuple[Array, Array]:
+    """μ along the event axis and its integral over ``[0, T]``."""
+    if mu_integral is None:
+        return _per_event(mu), mu * jnp.asarray(T)
+    return jnp.asarray(mu), jnp.asarray(mu_integral)
 
 
 def _volterra(alpha: Float[Array, ""], beta: Float[Array, ""]):
@@ -348,6 +364,8 @@ def exp_hawkes_log_prob(
     mu: Float[Array, ...],
     alpha: Float[Array, ...],
     beta: Float[Array, ...],
+    *,
+    mu_integral: Float[Array, ...] | None = None,
 ) -> Float[Array, ...]:
     r"""Log-likelihood :math:`\sum_i \log \lambda^*(t_i) - \Lambda(T)` for exp Hawkes.
 
@@ -362,9 +380,12 @@ def exp_hawkes_log_prob(
         event_times: Padded, sorted event times.
         mask: Event mask.
         T: Observation window length.
-        mu: Baseline.
+        mu: Baseline, one per process. With ``mu_integral``, the value of a
+            background that moves at every event, shaped like ``event_times``.
         alpha: Excitation amplitude.
         beta: Excitation decay.
+        mu_integral: :math:`\int_0^T \mu(s)\, ds` of a background that moves,
+            one per process. ``None`` for a constant one.
 
     Returns:
         Scalar log-likelihood (one per process for batched inputs).
@@ -372,17 +393,19 @@ def exp_hawkes_log_prob(
     event_times, mask = _event_rows(event_times, mask)
     T_arr = jnp.asarray(T)
     if event_times.shape[-1] == 0:
-        batch = jnp.broadcast_shapes(event_times.shape[:-1], jnp.shape(mu))
-        return -jnp.broadcast_to(mu * T_arr, batch).astype(event_times.dtype)
+        integral = mu * T_arr if mu_integral is None else jnp.asarray(mu_integral)
+        batch = jnp.broadcast_shapes(event_times.shape[:-1], integral.shape)
+        return -jnp.broadcast_to(integral, batch).astype(event_times.dtype)
+    mu_at_events, integral = _background(mu, mu_integral, T_arr)
     # (𝒱 dN)(tᵢ⁻) at each buffered event and (𝒱 N)(T)
     excitation, integrated = _per_process(
         _events_row, (alpha, beta, T_arr), (event_times, mask)
     )
-    lam_at_events = _per_event(mu) + excitation
+    lam_at_events = mu_at_events + excitation
     # Guard the log at padding positions (masked out of the sum below).
     log_lam = jnp.log(jnp.clip(lam_at_events, 1e-30, jnp.inf))
     sum_log_lam = jnp.sum(jnp.where(mask, log_lam, 0.0), axis=-1)
-    return sum_log_lam - (mu * T_arr + integrated)
+    return sum_log_lam - (integral + integrated)
 
 
 def exp_hawkes_lambda_max(
@@ -395,14 +418,26 @@ def exp_hawkes_lambda_max(
     return mu + alpha * n
 
 
+def _as_function(
+    mu: Float[Array, ...] | Callable[[Array], Array],
+) -> Callable[[Array], Array]:
+    """The background as a function of time."""
+    if callable(mu):
+        return cast("Callable[[Array], Array]", mu)
+    constant = jnp.asarray(mu)
+    return lambda t: constant
+
+
 def exp_hawkes_sample(
     key: PRNGKeyArray,
     T: Float[Array, ...],
-    mu: Float[Array, ...],
+    mu: Float[Array, ...] | Callable[[Array], Array],
     alpha: Float[Array, ...],
     beta: Float[Array, ...],
     max_events: int,
     max_candidates: int | None = None,
+    *,
+    mu_max: Float[Array, ...] | None = None,
 ) -> tuple[Float[Array, ...], Bool[Array, ...], Int[Array, ...]]:
     """Ogata thinning sample of an exponential-kernel Hawkes process.
 
@@ -410,8 +445,19 @@ def exp_hawkes_sample(
     valid for :math:`t \\geq t_k`. With a decaying excitation this
     bound is tight just after each event and loosens in between —
     efficient enough for :math:`\\alpha / \\beta < 1` (sub-critical).
+
+    For a background that moves, ``mu`` is the function ``t -> μ(t)`` and
+    ``mu_max`` a bound of it on ``[0, T]``, which replaces :math:`\\mu` in the
+    envelope. A bound that is too small biases the sample.
     """
-    mu_arr = jnp.asarray(mu)
+    if mu_max is None:
+        if callable(mu):
+            raise ValueError(
+                "A background that is a function of time needs `mu_max`, an "
+                "upper bound of it on [0, T]."
+            )
+        mu_max = mu
+    background, bound = _as_function(mu), jnp.asarray(mu_max)
     alpha_arr = jnp.asarray(alpha)
     beta_arr = jnp.asarray(beta)
 
@@ -419,11 +465,11 @@ def exp_hawkes_sample(
         # one proposal per call inside the thinning loop: the O(n) pairwise
         # sum, not the merged scan (see `_pairwise_intensity`)
         return _pairwise_intensity(
-            t, history.times, history.mask, mu_arr, alpha_arr, beta_arr
+            t, history.times, history.mask, background(t), alpha_arr, beta_arr
         )
 
     def lambda_max(history: EventHistory) -> Array:
-        return exp_hawkes_lambda_max(history, mu_arr, alpha_arr)
+        return exp_hawkes_lambda_max(history, bound, alpha_arr)
 
     return thinning_sample(
         key=key,
@@ -505,6 +551,8 @@ def general_hawkes_log_prob(
     mu: Float[Array, ...],
     kernel_fn: Callable[[Array], Array],
     kernel_integral_fn: Callable[[Array, Array], Array],
+    *,
+    mu_integral: Float[Array, ...] | None = None,
 ) -> Float[Array, ...]:
     r"""Log-likelihood for a general-kernel Hawkes process.
 
@@ -512,12 +560,15 @@ def general_hawkes_log_prob(
         event_times: Padded event times.
         mask: Event mask.
         T: Window length.
-        mu: Baseline rate.
+        mu: Baseline rate, one per process. With ``mu_integral``, the value of a
+            background that moves at every event, shaped like ``event_times``.
         kernel_fn: ``φ(τ) -> Array`` broadcast-friendly.
         kernel_integral_fn: ``(a, b) -> ∫_a^b φ(s) ds`` broadcast-friendly.
             Used for the compensator term; closed-form forms give exact
             gradients, quadrature fallbacks (see the operator layer)
             trade some accuracy for generality.
+        mu_integral: :math:`\int_0^T \mu(s)\, ds` of a background that moves,
+            one per process. ``None`` for a constant one.
 
     Returns:
         Scalar log-likelihood.
@@ -534,20 +585,21 @@ def general_hawkes_log_prob(
     strictly_before = event_times[..., None, :] < event_times[..., :, None]
     pair_valid = strictly_before & mask[..., None, :] & mask[..., :, None]
     per_i = jnp.sum(jnp.where(pair_valid, kernel_vals, 0.0), axis=-1)
-    lam_at_events = mu + per_i
+    mu_at_events, integral = _background(mu, mu_integral, T)
+    lam_at_events = mu_at_events + per_i
     log_lam = jnp.log(jnp.clip(lam_at_events, 1e-30, jnp.inf))
     sum_log_lam = jnp.sum(jnp.where(mask, log_lam, 0.0), axis=-1)
 
-    Lambda_T = general_hawkes_cumulative_intensity(
-        T, event_times, mask, mu, kernel_integral_fn
+    triggered = general_hawkes_cumulative_intensity(
+        T, event_times, mask, jnp.zeros(()), kernel_integral_fn
     )
-    return sum_log_lam - Lambda_T
+    return sum_log_lam - (integral + triggered)
 
 
 def general_hawkes_sample(
     key: PRNGKeyArray,
     T: Float[Array, ...],
-    mu: Float[Array, ...],
+    mu: Float[Array, ...] | Callable[[Array], Array],
     kernel_fn: Callable[[Array], Array],
     kernel_max_fn: Callable[[EventHistory], Array],
     max_events: int,
@@ -560,12 +612,15 @@ def general_hawkes_sample(
     with maximum at :math:`\tau = 0`, a safe choice is
     :math:`\mu + \phi(0) \cdot N(t)`; tighter bounds give higher
     acceptance.
+
+    For a background that moves, ``mu`` is the function ``t -> μ(t)``, and the
+    bound has to hold for its largest value on ``[0, T]``.
     """
-    mu_arr = jnp.asarray(mu)
+    background = _as_function(mu)
 
     def intensity(t: Array, history: EventHistory) -> Array:
         return general_hawkes_intensity(
-            t, history.times, history.mask, mu_arr, kernel_fn
+            t, history.times, history.mask, background(t), kernel_fn
         )
 
     return thinning_sample(
