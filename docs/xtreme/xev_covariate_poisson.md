@@ -273,7 +273,7 @@ A covariate that doesn't help makes the prediction a bit worse, like the NAO for
 
 Now the last line. In January you don't know the NAO of February yet. And the index is made from the pressure of the month, in which the lows themselves are a part. **So the first line explains a month, but it doesn't forecast it.** With the NAO of the month before you do have a forecast. It keeps less than a half of the gain for Portugal and less than a fifth for Iceland.
 
-### Does the effect have the right shape?
+### Is the shape of the effect right?
 
 [A1](#xev-covariate-poisson-a1) says that the curve is an exponential. We split the months into three groups and compare:
 
