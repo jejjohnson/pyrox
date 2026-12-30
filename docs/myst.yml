@@ -473,6 +473,8 @@ project:
               children:
                 - file: xtreme/xev_random_walk.md
                   title: "10.1 A random walk in the GEV location"
+                - file: xtreme/xev_markov_gp.md
+                  title: "10.2 · A Markov GP with a GEV likelihood"
             - title: "11 · ODE-driven extremes"
               children:
                 - file: xtreme/notebooks/evt_nonstat_neural_ode.ipynb

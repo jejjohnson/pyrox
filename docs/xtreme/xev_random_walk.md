@@ -327,7 +327,7 @@ All of them lead a bit, and none leads clearly. It's the same as in chapter 8: o
 |---|---|---|---|
 | [A1](#xev-random-walk-a1), steps without a direction | something pushes the climate | the steps lean to one side, and the forecast stays behind | a line or a covariate under the walk ([7.1](#xev-warming)) |
 | [A1](#xev-random-walk-a1), the same size | the station moved, a sensor was replaced | one large step, smeared over many years | give the record a second location at that date |
-| [A2](#xev-random-walk-a2), one splash per year | you use months, and a hot June comes before a hot July | short waves that the walk takes for climate | a second, faster state ([10.2](#xev-ch10)) |
+| [A2](#xev-random-walk-a2), one splash per year | you use months, and a hot June comes before a hot July | short waves that the walk takes for climate | a second, faster state ([10.2](#xev-markov-gp)) |
 | [A3](#xev-random-walk-a3), small steps | another variable, or another unit | $s$ sits far out in its prior | set the 0.5 °C again, for your own data |
 
 (xev-random-walk-which)=
@@ -343,7 +343,7 @@ All of them lead a bit, and none leads clearly. It's the same as in chapter 8: o
 
 If you remember one thing: **a random walk doesn't say where the climate goes, only how fast it can go. That's little, so it's hard to be wrong with it.**
 
-Next we swap the walk for a state with a memory, and use every month in place of every year: [10.2](#xev-ch10).
+Next we swap the walk for a state with a memory, and use every month in place of every year: [10.2](#xev-markov-gp).
 
 (xev-random-walk-words)=
 ## Words and symbols
