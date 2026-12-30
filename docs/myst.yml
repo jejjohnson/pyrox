@@ -413,6 +413,8 @@ project:
                   title: "5.1 The GPD on peaks over a threshold"
                 - file: xtreme/notebooks/evt_gpd_pot.ipynb
                   title: "5.1 Peaks over a threshold, notebook"
+                - file: xtreme/xev_picking_threshold.md
+                  title: "5.2 Picking the threshold: mean residual life"
         - title: IV · Covariates and trends
           children:
             - title: "8 · Priors on the trend"
