@@ -135,10 +135,11 @@ override-dependencies = [
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
     "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.29",
+    "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows.git@gauss-flows-models-v0.3.3#subdirectory=packages/gauss-flows-maps",
 ]
 ```
 
-Two extras add the rest: `flows` for `latent_total_correlation` (gauss-flows, which brings scikit-learn, diffrax and matfree), and `colab` for what the example notebooks need (matplotlib, watermark and pandas). The quickstart needs none of them.
+Two extras add the rest: `flows` for `latent_total_correlation` and warps (gauss-flows-models and gauss-flows-maps, which bring diffrax and optax), and `colab` for what the example notebooks need (matplotlib, watermark and pandas). The quickstart needs none of them.
 
 ```bash
 uv add "pyrox-gp[flows] @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-gp"

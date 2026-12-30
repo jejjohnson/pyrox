@@ -2,14 +2,14 @@
 
 Load-bearing facts pinned here: ``warp=None`` reduces *exactly* to a
 direct ``gaussx_infer.kalman_filter`` call (the test that catches a mis-wired
-warp default); the warped marginal equals both ``gauss_flows``'
+warp default); the warped marginal equals both ``gauss_flows_models``'
 ``normalizing_kalman_filter`` density and the dense ``(TM, TM)`` joint
 change-of-variables; masking agrees with the exact marginal over
 observed entries; the NumPyro/factor/EnsembleMAP integration works with
 no flow dependencies; and ``predict`` returns the quadrature pushforward
 ``E[G(z)]`` rather than ``G(E[z])``.
 
-The tests that build a gauss_flows warp skip when ``gauss_flows`` is absent.
+The tests that build a gauss_flows warp skip when ``gauss_flows_maps`` is absent.
 
 The 1e-13 agreements against dense references need float64 to be on
 *before* ``gaussx`` is first imported, since its Gaussian log-density
@@ -54,7 +54,7 @@ def _base(T: int = T, M: int = M) -> LGSSM:
 
 def _exp_warp(m: int = M):
     """A non-affine elementwise warp (requires the flows extra)."""
-    pytest.importorskip("gauss_flows")
+    pytest.importorskip("gauss_flows_maps")
     from flowjax.bijections import Exp
 
     return Exp(shape=(m,))
@@ -154,13 +154,12 @@ def test_warp_none_log_marginal_matches_dense_joint():
 
 
 def test_log_marginal_matches_gauss_flows_nkf():
-    """Warped marginal equals ``gauss_flows.normalizing_kalman_filter``."""
-    gauss_flows = pytest.importorskip("gauss_flows")
+    """Warped marginal equals ``gauss_flows_models``' normalizing Kalman filter."""
+    filters = pytest.importorskip("gauss_flows_models.filters")
+    pyrox_flows = pytest.importorskip("pyrox_flows")
     base = _base()
     warp = _exp_warp()
-    nkf = gauss_flows.normalizing_kalman_filter(
-        gauss_flows.NumpyroBase(dist=base), warp
-    )
+    nkf = filters.normalizing_kalman_filter(pyrox_flows.NumpyroBase(dist=base), warp)
     y = nkf.sample(jr.key(2))
     got = NormalizingKalmanPrior(base, warp=warp).log_marginal(y)
     assert jnp.abs(got - nkf.log_prob(y)) < 1e-13
@@ -169,7 +168,7 @@ def test_log_marginal_matches_gauss_flows_nkf():
 def test_log_marginal_matches_dense_joint_change_of_variables():
     """Warped marginal equals the dense joint change-of-variables:
     ``KF(G^{-1}(y)) + sum log-det`` is exact, not an approximation."""
-    pytest.importorskip("gauss_flows")
+    pytest.importorskip("gauss_flows_maps")
     base = _base()
     warp = _exp_warp()
     z = base.sample(jr.key(3))
@@ -197,7 +196,7 @@ def test_masked_log_marginal_matches_dense_marginal_unwarped():
 def test_masked_log_marginal_matches_dense_marginal_warped():
     """Warped: mask agrees with the dense marginal over observed entries
     — the log-det is summed over observed channels only."""
-    pytest.importorskip("gauss_flows")
+    pytest.importorskip("gauss_flows_maps")
     base = _base()
     warp = _exp_warp()
     y = jax.vmap(warp.transform)(base.sample(jr.key(6)))
@@ -317,7 +316,7 @@ def _rts_reference(base, z):
 def test_predict_identity_warp_equals_rts_moments():
     """An identity warp reproduces the RTS smoother moments exactly —
     the quadrature pushforward of the identity is the identity."""
-    pytest.importorskip("gauss_flows")
+    pytest.importorskip("gauss_flows_maps")
     from flowjax.bijections import Identity
 
     base = _base()
@@ -337,7 +336,7 @@ def test_predict_identity_warp_equals_rts_moments():
 def test_predict_is_pushforward_mean_not_warp_of_mean():
     """``predict`` returns ``E[G(z)]``, not ``G(E[z])``: the two differ
     for a non-affine warp, and quadrature matches Monte Carlo."""
-    pytest.importorskip("gauss_flows")
+    pytest.importorskip("gauss_flows_maps")
     base = _base()
     warp = _exp_warp()
     y = jax.vmap(warp.transform)(base.sample(jr.key(13)))
@@ -371,9 +370,10 @@ def test_a_flowjax_warp_works_without_gauss_flows(monkeypatch):
     base = _base()
     y = base.sample(jr.key(15))
 
-    for name in [n for n in sys.modules if n.split(".")[0] == "gauss_flows"]:
-        monkeypatch.delitem(sys.modules, name)
-    monkeypatch.setitem(sys.modules, "gauss_flows", None)
+    for name in ("gauss_flows_maps", "gauss_flows_models"):
+        for loaded in [n for n in sys.modules if n.split(".")[0] == name]:
+            monkeypatch.delitem(sys.modules, loaded)
+        monkeypatch.setitem(sys.modules, name, None)
 
     prior = NormalizingKalmanPrior(base, warp=warp)
     want = NormalizingKalmanPrior(base).log_marginal(y)
@@ -418,7 +418,7 @@ def test_predict_rejects_channel_mixing_warps():
     output depends on the whole vector. ``log_marginal`` is exact for
     the same warp on an unmasked base and must keep working.
     """
-    pytest.importorskip("gauss_flows")
+    pytest.importorskip("gauss_flows_maps")
     from flowjax.bijections import TriangularAffine
 
     base = _base()
@@ -457,7 +457,7 @@ def test_predict_rejects_channel_mixing_warps():
 
 def test_predict_variances_are_non_negative():
     """Centred quadrature variances are sums of squares, so ``sqrt`` is safe."""
-    pytest.importorskip("gauss_flows")
+    pytest.importorskip("gauss_flows_maps")
     base = _base()
     # Near-zero process and observation noise => concentrated marginals.
     tiny = LGSSM(
@@ -486,7 +486,7 @@ def _float32(tree):
 def test_predict_keeps_the_variance_of_a_large_offset_warp_in_float32():
     """A raw ``E[G²] - E[G]²`` cannot resolve this: at a 1e4 offset float32
     spaces ``E[G²] ≈ 1e8`` about 8 apart, far coarser than the unit variance."""
-    pytest.importorskip("gauss_flows")
+    pytest.importorskip("gauss_flows_maps")
     from flowjax.bijections import Affine
 
     base = _float32(_base())
@@ -577,10 +577,10 @@ def test_the_deprecated_prior_predict_warns_and_equals_condition_predict(n_ahead
 @pytest.mark.parametrize("numerical", ["inverse", "transform"])
 def test_masked_gradients_of_a_warp_found_by_bisection(numerical):
     """The gradients match finite differences whichever direction is numerical."""
-    gauss_flows = pytest.importorskip("gauss_flows")
+    gauss_flows_maps = pytest.importorskip("gauss_flows_maps")
     from flowjax.bijections import Invert
 
-    warp = gauss_flows.MixtureGaussianCDF(3, (M,))
+    warp = gauss_flows_maps.bijections.MixtureGaussianCDF(3, (M,))
     warp = warp if numerical == "inverse" else Invert(warp)
     base = _base()
     # 0.3 times a draw keeps G(z) away from the ends of a CDF's range

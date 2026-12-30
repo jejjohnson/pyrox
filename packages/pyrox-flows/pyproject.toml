@@ -27,9 +27,10 @@ dependencies = [
     "equinox>=0.13.8",
     "jax>=0.10.1",
     "jaxtyping>=0.2.36",
-    # Not on PyPI yet; pinned by the commit of the v0.1.9 tag, the same URL
-    # pyrox-gp and pyrox-ssm use, so the workspace resolves one source.
-    "gauss-flows @ git+https://github.com/jejjohnson/gauss_flows.git@v0.1.9",
+    # Not on PyPI yet; pinned by a release tag, the one that pyrox-gp, pyrox-ssm
+    # and pyrox-nn use for either gauss-flows package, so the workspace
+    # resolves one source.
+    "gauss-flows-models @ git+https://github.com/jejjohnson/gauss_flows.git@gauss-flows-models-v0.3.3#subdirectory=packages/gauss-flows-models",
 ]
 
 [project.urls]
@@ -40,7 +41,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.metadata]
-# gauss-flows is pinned by a direct URL until it ships to PyPI.
+# gauss-flows-models is pinned by a direct URL until it ships to PyPI.
 allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]

@@ -130,11 +130,12 @@ override-dependencies = [
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
     "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.29",
+    "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows.git@gauss-flows-models-v0.3.3#subdirectory=packages/gauss-flows-maps",
     "geophysix @ git+https://github.com/jejjohnson/geophysix.git@v0.0.12",
 ]
 ```
 
-Two extras add the rest: `flows` for `pyrox_ssm.flows` (flowjax and gauss-flows) and `ensemble` for `pyrox_ssm.ensemble` (filterax). The quickstart needs neither.
+Two extras add the rest: `flows` for `pyrox_ssm.flows` (flowjax and gauss-flows-maps) and `ensemble` for `pyrox_ssm.ensemble` (filterax). The quickstart needs neither.
 
 ## 🧠 Quickstart: a year of daily data with a month missing
 

@@ -225,8 +225,8 @@ def warp_to_base(
         marginal moments and evaluates every channel at the same scalar
         quadrature node, which silently imposes perfect standardized
         correlation. Pass a genuinely marginal transform such as
-        ``gauss_flows.RQSplineMarginal``; a coupled one would need the full
-        joint covariance and multidimensional integration.
+        ``gauss_flows_maps.bijections.RQSplineMarginal``; a coupled one
+        would need the full joint covariance and multidimensional integration.
 
     Args:
         warp: Elementwise bijection with event shape ``(P,)`` — one marginal
@@ -283,8 +283,8 @@ def warped_lfr_log_prob(
         that is cheap forward and expensive backward costs dearly:
         ``MixtureGaussianCDF.inverse`` runs a bisection solver and is ~40x
         its own forward cost, ~459x slower end-to-end than the
-        alternative. Prefer ``gauss_flows.RQSplineMarginal`` — closed-form
-        in both directions and the exact identity at initialization.
+        alternative. Prefer ``gauss_flows_maps.bijections.RQSplineMarginal``
+        — closed-form in both directions and the exact identity at initialization.
 
         Wrapping a mixture-CDF warp in ``flowjax.bijections.Invert`` is
         cheap, but it is **a different model, not a faster route to the

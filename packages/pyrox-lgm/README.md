@@ -146,6 +146,7 @@ override-dependencies = [
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
     "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.29",
+    "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows.git@gauss-flows-models-v0.3.3#subdirectory=packages/gauss-flows-maps",
 ]
 ```
 

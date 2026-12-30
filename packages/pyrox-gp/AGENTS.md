@@ -105,8 +105,8 @@ The Markov / state-space track (`MarkovGPPrior`, the SDE kernels, the Markov non
   (`_MarginalVariance`, one key per fit, clamped for the cavities;
   `tests/gp/test_inference_nongauss_sites.py`,
   `tests/gp/test_inference_nongauss_stochastic.py`).
-- **Optional dependencies**: `flows` (`gauss_flows`; tests use
-  `pytest.importorskip("gauss_flows")`).
+- **Optional dependencies**: `flows` (`gauss_flows_maps` and `gauss_flows_models`; tests use
+  `pytest.importorskip("gauss_flows_maps")`).
 
 ## Docs
 

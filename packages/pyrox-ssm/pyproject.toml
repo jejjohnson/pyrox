@@ -36,10 +36,10 @@ dependencies = [
 
 [project.optional-dependencies]
 # `pip install pyrox-ssm[flows]` enables normalizing-flow observation warps,
-# as `pyrox-gp[flows]` does. Pinned by commit, matching pyrox-gp.
+# as `pyrox-gp[flows]` does. Pinned by release tag, matching pyrox-gp.
 flows = [
     "flowjax>=0.9",
-    "gauss-flows @ git+https://github.com/jejjohnson/gauss_flows.git@v0.1.9",
+    "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows.git@gauss-flows-models-v0.3.3#subdirectory=packages/gauss-flows-maps",
 ]
 # `pip install pyrox-ssm[ensemble]` enables `pyrox_ssm.ensemble`, the ensemble
 # Kalman log likelihood of a filterax assimilation run. Not on PyPI yet; pinned
@@ -69,7 +69,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.metadata]
-# The flows and ensemble extras pin gauss-flows and filterax by direct URLs
+# The flows and ensemble extras pin gauss-flows-maps and filterax by direct URLs
 # until they ship to PyPI.
 allow-direct-references = true
 

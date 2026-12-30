@@ -116,7 +116,7 @@ In your own project, add the package you want. Each one pulls in the others it n
 uv add "pyrox-gp @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-gp"
 ```
 
-gaussx is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`), all pinned at the one release tag `gaussx-infer-v0.11.7`, and pyrox's git dependencies pin them and kernellib, functax, geonnax and integrix at different tags, which uv refuses. The `ensemble` extra's filterax v0.0.10 pins geophysix v0.0.12 while its diagnostix pins v0.0.11, hence the geophysix line. So for `pyrox-gp`, `pyrox-nn`, `pyrox-lgm` and `pyrox-ssm` add this override to your `pyproject.toml` first, otherwise uv cannot resolve the install; `pyrox`, `pyrox-gauss` and `pyrox-xtreme` need none.
+gaussx is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`), all pinned at the one release tag `gaussx-infer-v0.11.7`, and pyrox's git dependencies pin them and kernellib, functax, geonnax and integrix at different tags, which uv refuses. The `ensemble` extra's filterax v0.0.10 pins geophysix v0.0.12 while its diagnostix pins v0.0.11, hence the geophysix line, and geonnax v0.2.0 pins an older gauss-flows-maps, hence the last one. So for `pyrox-gp`, `pyrox-nn`, `pyrox-lgm` and `pyrox-ssm` add this override to your `pyproject.toml` first, otherwise uv cannot resolve the install; `pyrox`, `pyrox-gauss` and `pyrox-xtreme` need none.
 
 ```toml
 [tool.uv]
@@ -129,10 +129,11 @@ override-dependencies = [
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
     "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.29",
     "geophysix @ git+https://github.com/jejjohnson/geophysix.git@v0.0.12",
+    "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows.git@gauss-flows-models-v0.3.3#subdirectory=packages/gauss-flows-maps",
 ]
 ```
 
-The extras are `pyrox[optax]` (ensemble MAP), `pyrox-gp[flows]` (warps from gauss-flows), `pyrox-nn[optax]`, `pyrox-nn[bnf]` and `pyrox-nn[xarray]` (the neural-field estimator and its tables and grids), `pyrox-lgm[xarray]` (labelled marginals), `pyrox-ssm[flows]` and `pyrox-ssm[ensemble]` (warps, and filterax's ensemble Kalman filter), `pyrox-xtreme[threshold]` (quantile-regression thresholds), and `colab` on `pyrox`, `pyrox-gp` and `pyrox-nn` (what the notebooks need). Each package's README says more.
+The extras are `pyrox[optax]` (ensemble MAP), `pyrox-gp[flows]` (warps and flows from gauss-flows-maps and gauss-flows-models), `pyrox-nn[optax]`, `pyrox-nn[bnf]` and `pyrox-nn[xarray]` (the neural-field estimator and its tables and grids), `pyrox-lgm[xarray]` (labelled marginals), `pyrox-ssm[flows]` and `pyrox-ssm[ensemble]` (warps, and filterax's ensemble Kalman filter), `pyrox-xtreme[threshold]` (quantile-regression thresholds), and `colab` on `pyrox`, `pyrox-gp` and `pyrox-nn` (what the notebooks need). Each package's README says more.
 
 ```bash
 uv add "pyrox-nn[bnf] @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-nn"

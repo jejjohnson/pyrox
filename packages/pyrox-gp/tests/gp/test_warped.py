@@ -107,9 +107,9 @@ def _ell_at_order(warp, order: int) -> float:
 def test_quadrature_convergence_smooth_warp():
     """An analytic warp (``MixtureGaussianCDF``) must converge spectrally:
     successive deltas decreasing past order 32 and below 1e-9 by 128."""
-    gauss_flows = pytest.importorskip("gauss_flows")
+    bijections = pytest.importorskip("gauss_flows_maps.bijections")
     warp = _perturbed(
-        gauss_flows.MixtureGaussianCDF(n_components=4, shape=(1,)), scale=0.3
+        bijections.MixtureGaussianCDF(n_components=4, shape=(1,)), scale=0.3
     )
     orders = [32, 64, 128, 256]
     vals = [_ell_at_order(warp, o) for o in orders]
@@ -390,13 +390,16 @@ def test_predictive_variance_survives_a_large_offset():
 
 
 def _conditioner(seed: int = 3, D: int = 2):
-    gauss_flows = pytest.importorskip("gauss_flows")
-    return gauss_flows.Conditioner(
+    gauss_flows_maps = pytest.importorskip("gauss_flows_maps")
+    return gauss_flows_maps.conditioning.Conditioner(
         key=jr.key(seed),
-        inner=gauss_flows.MixtureGaussianCDF(n_components=4, shape=(1,)),
-        cond_shape=(D,),
+        inner=gauss_flows_maps.bijections.MixtureGaussianCDF(
+            n_components=4, shape=(1,)
+        ),
+        cond_dim=D,
         nn_width=8,
         nn_depth=2,
+        readout_scale=1.0,  # the default 0 starts with the same warp at every X
     )
 
 
