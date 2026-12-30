@@ -153,7 +153,7 @@ L2    noun                    ├── 17 Latent intensities
 L3  ✓ noun         structure  │   ├── ★ 17.1 A GP intensity in time (a Cox process)  [Valencia]
 L3  ✓ adverb       model      │   ├──   17.2 A Markov GP intensity: Kalman for counts  [Valencia]
 L3  ✓ noun         model      │   ├──   17.3 Regimes: a Markov-modulated Poisson  [Valencia]
-L3  ◐ noun         primitive  │   ├──   17.4 A latent ODE intensity  [Valencia]
+L3  ✓ noun         primitive  │   ├──   17.4 A latent ODE intensity  [Valencia]
 L3  ○ noun                    │   └──   17.5 An intensity read from the history  ⚒  [Central Italy 2016]
 L2    verb                    └── 18 Is the model right?
 L3  ◐ verb         primitive      ├── ★ 18.1 Time rescaling: compensators, KS, QQ  [Central Italy 2016]
@@ -984,7 +984,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | 17.1 ★ | A GP intensity in time (a Cox process) | noun | `markov_gp_innovations_sample` (structure) | Valencia | log-Gaussian Cox processes, overdispersion | exists, [a Cox process](#xev-cox-process) |
 | 17.2 | A Markov GP intensity: Kalman for counts | adverb | `ConditionedNonGaussMarkovGP` (model) | Valencia | a Markov GP log-rate, non-Gaussian smoothing | exists, [Kalman for counts](#xev-markov-intensity) |
 | 17.3 | Regimes: a Markov-modulated Poisson | noun | `MarkovModulatedPoisson` (model) | Valencia | hidden regimes, the forward filter | exists, [a switch behind the rain](#xev-regimes) |
-| 17.4 | A latent ODE intensity | noun | `ipp_log_prob` (primitive) | Valencia | latent ODEs, intensities | rework, [a latent ODE intensity](notebooks/latent_ode_ipp.ipynb) |
+| 17.4 | A latent ODE intensity | noun | `ipp_log_prob` (primitive) | Valencia | latent ODEs, intensities | exists, [a latent ODE intensity](#xev-latent-ode) |
 | 17.5 | An intensity read from the history | noun | — | Central Italy 2016 | history encoders, neural intensities | new ⚒ |
 
 (xev-ch18)=
