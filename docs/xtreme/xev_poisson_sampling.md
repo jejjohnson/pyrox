@@ -265,7 +265,7 @@ Another use is to look at your model. If its records don't look like yours, it's
 One of the four is Valencia. Tap the one you think it is.
 ::::
 
-If you can't find it, that's good news for the rate. [Chapter 18](#xev-ch18) turns this game into tests.
+If you can't find it, that's good news for the rate. [Tutorial 18.1](#xev-rescaling) turns this game into tests.
 
 ### How many years do you have to make?
 
