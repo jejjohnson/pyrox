@@ -302,7 +302,7 @@ I like this result. A latent ODE is a flexible thing, and it still didn't invent
 | the years share an equation | the climate changes | later years fit worse than early ones | the year as an input of $f$ |
 | the seen years cover the starts | there are few years | wild curves for rare starts: before the first event our model expects 67 events in a year, and 54 would be right | more years, or a simpler $f$ |
 | two numbers are enough | years differ in more ways | the fits of different runs disagree | more numbers, and an encoder |
-| events don't push others | one event brings the next | bursts that no curve follows | [Hawkes](#xev-hawkes), or [17.5](#xev-ch17) |
+| events don't push others | one event brings the next | bursts that no curve follows | [Hawkes](#xev-hawkes), or [17.5](#xev-history) |
 
 One more warning. A network will always give you an equation. If you want to know what the hidden state *is*, it won't tell you. Turn $\mathbf{z}$ around, and turn $f$ and $\mathbf{w}$ with it, and you get the same rates.
 
@@ -320,7 +320,7 @@ One more warning. A network will always give you an equation. If you want to kno
 
 If you remember one thing: **a latent ODE is for many short stories with the same plot. If yours is one long story, or each one goes its own way, use something else.**
 
-All pages so far had a rate that lives on its own, and the events only show it to us. For earthquakes that's wrong, since a quake makes the next ones. Could a network learn that directly from the list of events? That's [17.5](#xev-ch17).
+All pages so far had a rate that lives on its own, and the events only show it to us. For earthquakes that's wrong, since a quake makes the next ones. Could a network learn that directly from the list of events? That's [17.5](#xev-history).
 
 (xev-latent-ode-words)=
 ## Words and symbols

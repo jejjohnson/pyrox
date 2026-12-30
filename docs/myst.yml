@@ -525,6 +525,8 @@ project:
                   title: "17.3 Regimes"
                 - file: xtreme/xev_latent_ode.md
                   title: "17.4 A latent ODE intensity"
+                - file: xtreme/xev_history.md
+                  title: "17.5 An intensity read from the history"
                 - file: xtreme/notebooks/latent_ode_ipp.ipynb
                   title: "17.4 Latent ODE, notebook"
         - title: VIII · Marks, thinning and persistence
