@@ -421,6 +421,8 @@ project:
                   title: "6.1 Maximum likelihood with JAX"
                 - file: xtreme/xev_rate_and_tail.md
                   title: "5.3 Return levels from a rate and a tail"
+                - file: xtreme/xev_poisson_gev.md
+                  title: "5.4 One model for both: the Poisson–GEV"
         - title: IV · Covariates and trends
           children:
             - title: "8 · Priors on the trend"

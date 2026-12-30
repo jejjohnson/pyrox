@@ -345,7 +345,7 @@ Many recipes put in $\hat\lambda = K/n$ as if it were known. Now you see when yo
 
 If you remember one thing: **the rate moves the curve sideways, the tail bends it, and for anything rare it's the bend that you don't know.**
 
-So far we've fitted the two parts one after the other, and the line is in both. In [5.4](#xev-ch5) we put them into one model, and there the line drops out.
+So far we've fitted the two parts one after the other, and the line is in both. In [5.4](#xev-poisson-gev) we put them into one model, and there the line drops out.
 
 (xev-rate-and-tail-words)=
 ## Words and symbols

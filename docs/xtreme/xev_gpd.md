@@ -291,7 +291,7 @@ $$ (xev-gpd-eq-gev)
 If the yearly maxima follow a GEV with shape $\xi$, the excesses over a high line follow a GPD with the same $\xi$ [@pickands1975; @coles2001].
 :::
 
-For València the 88 yearly maxima gave 0.18, with a range from 0.03 to 0.34 ([4.3](#xev-frechet)). The 270 storms give 0.27, from 0.16 to 0.41. The two ranges share most of their length, and the second is a bit narrower. In [5.4](#xev-ch5) we fit both at once.
+For València the 88 yearly maxima gave 0.18, with a range from 0.03 to 0.34 ([4.3](#xev-frechet)). The 270 storms give 0.27, from 0.16 to 0.41. The two ranges share most of their length, and the second is a bit narrower. In [5.4](#xev-poisson-gev) we fit both at once.
 
 (xev-gpd-step-5)=
 ### Step 5: What if the rain isn't Pareto?
