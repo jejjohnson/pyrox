@@ -98,7 +98,7 @@ L3  ○ noun         setup      │   ├──   7.4 Seasons as harmonics in th
 L3  ○ verb                    │   └──   7.5 Which covariates? LOO, WAIC and leakage  [Iberia]
 L2    noun                    ├── 8 Priors on the trend
 L3  ✓ noun         model      │   ├── ★ 8.1 A linear trend in the location  [Seville]
-L3  ◐ noun         model      │   ├──   8.2 P-splines  [Seville]
+L3  ✓ noun         model      │   ├──   8.2 P-splines  [Seville]
 L3  ◐ noun         model      │   ├── ★ 8.3 A GP in time on the location  [Seville]
 L3  ◐ noun         setup      │   ├──   8.4 Location, scale and shape all moving  [Iberia]
 L3  ◐ verb         primitive  │   └──   8.5 Return levels that change year by year  [Iberia]
@@ -600,7 +600,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 8.1 ★ | A linear trend in the location | noun | `GeneralizedExtremeValueDistribution` (model) | Seville | a linear trend, its prior, its posterior | exists, [a linear trend](#xev-linear-trend) |
-| 8.2 | P-splines | noun | `GeneralizedExtremeValueDistribution` (model) | Seville | B-splines, difference penalties, smooth trends | rework, [P-splines](notebooks/evt_nonstat_splines.ipynb) |
+| 8.2 | P-splines | noun | `GeneralizedExtremeValueDistribution` (model) | Seville | B-splines, difference penalties, smooth trends | exists, [P-splines](#xev-splines) |
 | 8.3 ★ | A GP in time on the location | noun | `GPPrior` (model) | Seville | a GP prior on the trend, lengthscales, extrapolation | rework, [a GP trend at many stations](tutorials/spatial_extremes/04_nonstationary/12_nonstationary_gp.ipynb); from [one trend, four priors](../four_priors.md) |
 | 8.4 | Location, scale and shape all moving | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | non-stationary parameters, link functions | rework, [a parametric trend at many stations](tutorials/spatial_extremes/04_nonstationary/10_nonstationary_parametric.ipynb) |
 | 8.5 | Return levels that change year by year | verb | `nonstationary_return_level` (primitive) | Iberia | effective return levels, design life levels | rework, [a parametric trend at many stations](tutorials/spatial_extremes/04_nonstationary/10_nonstationary_parametric.ipynb) |

@@ -443,6 +443,8 @@ project:
                   title: "8.1 A linear trend in the location"
                 - file: xtreme/notebooks/evt_nonstat_parametric.ipynb
                   title: "8.1 A parametric trend, notebook"
+                - file: xtreme/xev_splines.md
+                  title: "8.2 P-splines"
                 - file: xtreme/notebooks/evt_nonstat_splines.ipynb
                   title: "8.2 P-splines, notebook"
         - title: V · Dynamical extremes
