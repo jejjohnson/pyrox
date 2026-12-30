@@ -402,7 +402,7 @@ In 2075 the network says 43.3 (40.9 to 46.1) °C for the location, and the line 
 | You have | Take |
 |---|---|
 | one record of maxima | a line ([8.1](#xev-linear-trend)), and a GP ([8.3](#xev-gp-trend)) to see if it bends |
-| an idea what pushes the climate, and data of the push | an ODE with physics in it ([11.2](#xev-ch11)) |
+| an idea what pushes the climate, and data of the push | an ODE with physics in it ([11.2](#xev-energy-balance)) |
 | many stations with the same hidden curve | one ODE for all of them ([11.3](#xev-ch11)) |
 | physics with a hole in it, and lots of data | your equations, plus a network for the hole |
 
@@ -410,7 +410,7 @@ For one record the neural ODE is the long way to a line. I wrote it down because
 
 If you remember one thing: **a neural ODE learns how fast, not where. With one maximum per year, the data can check the curve, and the prior decides everything around it.**
 
-Next we throw out the network and write the tendency by hand: sunlight in, heat out, and an ocean that takes its time. That's [11.2](#xev-ch11).
+Next we throw out the network and write the tendency by hand: sunlight in, heat out, and an ocean that takes its time. That's [11.2](#xev-energy-balance).
 
 (xev-neural-ode-words)=
 ## Words and symbols

@@ -141,6 +141,7 @@ EXTREMES = (
     "markov_gp",
     "filtering",
     "latent_ode",
+    "energy_balance",
     "history",
     "region",
 )
