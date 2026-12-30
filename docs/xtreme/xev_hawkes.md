@@ -346,7 +346,7 @@ With 50 events you know that there's triggering, but not much more. With 200 the
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
 | [A1](#xev-hawkes-a1), all events are alike | large ones bring more | made records without the big bursts | children that depend on the size: [ETAS](#xev-ch22) |
-| [A1](#xev-hawkes-a1), an exponential delay | some children come after weeks | the model forgets too soon | [another kernel](#xev-ch16), the next tutorial |
+| [A1](#xev-hawkes-a1), an exponential delay | some children come after weeks | the model forgets too soon | [another kernel](#xev-kernels), the next tutorial |
 | [A1](#xev-hawkes-a1), a constant background | there's a season, or a driver | too many children, since a good season looks like triggering | [a background that moves](#xev-ch16) |
 | nothing was missed | small quakes drown in the noise of a large one | a gap just after each large shock | leave out the first minutes, or use a higher threshold |
 
@@ -365,7 +365,7 @@ The third line is the dangerous one. Events that come together don't have to kno
 
 If you remember one thing: **count the children. If each event brings $n^\star$ others, a share $n^\star$ of your events is triggered, and a family has $1/(1 - n^\star)$ members.**
 
-We've used the exponential because it's easy. But it forgets a quake after a few hours, and the Earth doesn't. In [the next tutorial](#xev-ch16) we ask the quakes what their memory looks like.
+We've used the exponential because it's easy. But it forgets a quake after a few hours, and the Earth doesn't. In [the next tutorial](#xev-kernels) we ask the quakes what their memory looks like.
 
 (xev-hawkes-words)=
 ## Words and symbols
