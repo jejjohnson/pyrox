@@ -225,15 +225,15 @@ Then you can ask the record. If two heavy days had nothing to do with each other
 
 {
   "figure": "gaps",
-  "alt": "Bars for how often the next day above the line comes after 1 to 20 days. For the rain, one day later happens 36 times and chance would do it 7 times, two days later 13 against 6, and after that the bars are at the height of chance. For the hot nights one day later happens 138 times against 57"
+  "alt": "Bars for how often the next day above the line comes after 1 to 20 days. For the rain, one day later happens 36 times and chance would do it 7 times, two days later 13 against 7, and after that the bars are at the height of chance. For the hot nights one day later happens 138 times against 58"
 }
 :::
 
 How many days it takes until the next day above the line. The dashed line is what chance and the season would do alone.
 ::::
 
-- **Rain.** The next day is above the line 36 times, and chance would do it 7 times. Two days later it's 13 against 6. From three days on you can't tell the record from chance. So the storm is over after two days, and $r = 2$ joins just those.
-- **Nights.** Only the next night stands out, 138 against 57. After that there are *fewer* than by chance, because so many nights have already found their neighbour. So $r = 1$. Look at the 57 too: since 2000 a hot summer has so many of these nights that they'd often touch each other by luck.
+- **Rain.** The next day is above the line 36 times, and chance would do it 7 times. Two days later it's 13 against 7. From three days on you can't tell the record from chance. So the storm is over after two days, and $r = 2$ joins just those.
+- **Nights.** Only the next night stands out, 138 against 58. After that there are *fewer* than by chance, because so many nights have already found their neighbour. So $r = 1$. Look at the 58 too: since 2000 a hot summer has so many of these nights that they'd often touch each other by luck.
 
 It's a check and not a proof. But if your $r$ is far from where the bars meet the line, you should have a good reason.
 
@@ -394,7 +394,7 @@ The fourth line is easy to miss. Declustering removes the memory of days. A warm
 
 If you remember one thing: **count parties and not hours.** The number of events is what you know, and the number of days only looks like more.
 
-Next in the plan is [the extremal index](#xev-ch3): one number that says how much a record clumps.
+Next is [the extremal index](#xev-extremal-index): one number that says how much a record clumps.
 
 (xev-declustering-words)=
 ## Words and symbols
