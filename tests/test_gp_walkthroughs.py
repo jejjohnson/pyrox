@@ -111,6 +111,7 @@ EXTREMES = (
     "gpd",
     "picking_threshold",
     "likelihood",
+    "shape_prior",
     "rate_and_tail",
     "poisson_gev",
 )
