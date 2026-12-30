@@ -111,7 +111,7 @@ The step from 0.2 to 0.3 °C of warming does the same as the one from 1.1 to 1.2
 Once you know $x_t$, a hot year says nothing about the next one.
 :::
 
-Why the location, and not the scale or the shape? The location is where the maxima sit, and warming moves the whole summer. The shape is the last one you should touch. One GEV for all years already struggles to pin it down, and a slope on it needs far more years than anybody has [@coles2001]. We test the scale in [Step 4](#xev-warming-step-4), and [8.4](#xev-ch8) lets all three move.
+Why the location, and not the scale or the shape? The location is where the maxima sit, and warming moves the whole summer. The shape is the last one you should touch. One GEV for all years already struggles to pin it down, and a slope on it needs far more years than anybody has [@coles2001]. We test the scale in [Step 4](#xev-warming-step-4), and [8.4](#xev-all-moving) lets all three move.
 
 (xev-warming-step-2)=
 ### Step 2: Fit all four together
@@ -292,7 +292,7 @@ So why bother with the globe? Because of what you can ask afterwards. "The hotte
 Two more things we can put to the same test:
 
 - **Does the slope change?** We give the years after 1987 a slope of their own. It's 3.9 before (1.5 to 6.3) and 3.5 after (2.4 to 4.6). That's the same, and the hidden years get 2 nats worse. So [A2](#xev-warming-a2) stands, as far as we can see.
-- **Does the scale change?** With $\log \sigma_t = \gamma_0 + \gamma_1 x_t$ the hidden years gain 4 more nats, and the scale *shrinks* with warming. The 100-year level of today would then be 43.2 °C (42.5 to 44.3) in place of 44.2. So for Madrid [A1](#xev-warming-a1) is in doubt. In the rest of Iberia it mostly isn't: a shrinking scale is clear in 12 % of the cells, and 5 % would be there by chance. We come back to it in [8.4](#xev-ch8).
+- **Does the scale change?** With $\log \sigma_t = \gamma_0 + \gamma_1 x_t$ the hidden years gain 4 more nats, and the scale *shrinks* with warming. The 100-year level of today would then be 43.2 °C (42.5 to 44.3) in place of 44.2. So for Madrid [A1](#xev-warming-a1) is in doubt. In the rest of Iberia it mostly isn't: a shrinking scale is clear in 12 % of the cells, and 5 % would be there by chance. We come back to it in [8.4](#xev-all-moving).
 
 (xev-warming-test)=
 ## Does it hold?

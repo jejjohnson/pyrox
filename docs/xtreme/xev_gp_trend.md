@@ -310,7 +310,7 @@ This is the most common mistake that I see with GPs in time. The curve looks gre
 | [A1](#xev-gp-trend-a1), only the distance counts | the warming started in 1980 | one lengthscale is too long before and too short after | a mean with a bend, or [the warming of the globe](#xev-warming) |
 | [A1](#xev-gp-trend-a1), after the record | there's a trend | the curve turns back to the mean | the trend goes in the mean ([Step 4](#xev-gp-trend-step-4)) |
 | [A2](#xev-gp-trend-a2), decades and a degree | another variable, or months in place of years | $\ell$ after the data sits at the edge of its prior | think again about what you know |
-| only the location moves | the spread changes too | late years scatter more | [8.4](#xev-ch8) |
+| only the location moves | the spread changes too | late years scatter more | [8.4](#xev-all-moving) |
 
 (xev-gp-trend-which)=
 ## Which one to use
@@ -326,7 +326,7 @@ This is the most common mistake that I see with GPs in time. The curve looks gre
 
 If you remember one thing: **a GP is a good memory and a bad prophet. Whatever should go on after the last year has to be in the mean.**
 
-Three pages, three ways to move the location, and always the same scale and shape. Next we let those two move as well: [8.4](#xev-ch8).
+Three pages, three ways to move the location, and always the same scale and shape. Next we let those two move as well: [8.4](#xev-all-moving).
 
 (xev-gp-trend-words)=
 ## Words and symbols
