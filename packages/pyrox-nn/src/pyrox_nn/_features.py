@@ -33,7 +33,7 @@ project convention.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import ClassVar, Literal
 
 import einx
 import equinox as eqx
@@ -61,6 +61,8 @@ from geonnax.encoders import (
     unstandardize as unstandardize,
 )
 from jaxtyping import Array, Float
+from numpyro.distributions import constraints
+from numpyro.distributions.util import validate_sample
 from pyrox._core import freeze
 from pyrox._core.pyrox_module import PyroxModule, pyrox_method
 
@@ -110,6 +112,49 @@ def _vmap_rff_cosine_forward(
     return vmap_over_flat_batch(
         lambda xi: rff_cosine_forward(W, b, lengthscale, n_features, xi), x
     )
+
+
+class _MaternFrequencies(dist.Distribution):
+    r"""Frequencies of a Matérn kernel, one per column, shape ``(D_in, F)``.
+
+    Every column follows a multivariate Student-t with ``df`` $= 2 \nu$. Its
+    $D$ coordinates share one heavy-tailed scale, so they are uncorrelated but
+    not independent. With an independent Student-t per coordinate the features
+    average to a product of 1-D Matérn kernels, which is not isotropic.
+    """
+
+    arg_constraints: ClassVar = {"df": constraints.positive}
+    support = constraints.real_matrix
+    reparametrized_params: ClassVar = ["df"]
+    pytree_aux_fields = ("in_features", "n_features")
+
+    def __init__(
+        self,
+        df: float,
+        in_features: int,
+        n_features: int,
+        *,
+        validate_args: bool | None = None,
+    ) -> None:
+        self.df = df
+        self.in_features = in_features
+        self.n_features = n_features
+        super().__init__((), (in_features, n_features), validate_args=validate_args)
+
+    @property
+    def _columns(self) -> dist.Distribution:
+        eye = jnp.eye(self.in_features)
+        column = dist.MultivariateStudentT(self.df, jnp.zeros(self.in_features), eye)
+        return column.expand([self.n_features]).to_event(1)
+
+    def sample(
+        self, key: Array, sample_shape: tuple[int, ...] = ()
+    ) -> Float[Array, "*S D_in F"]:
+        return jnp.swapaxes(self._columns.sample(key, sample_shape), -1, -2)
+
+    @validate_sample
+    def log_prob(self, value: Float[Array, "*S D_in F"]) -> Float[Array, "*S"]:
+        return self._columns.log_prob(jnp.swapaxes(value, -1, -2))
 
 
 class RBFFourierFeatures(PyroxModule):
@@ -168,9 +213,9 @@ class RBFFourierFeatures(PyroxModule):
 class MaternFourierFeatures(PyroxModule):
     r"""SSGP-style RFF layer with Matern spectral density.
 
-    Spectral frequencies $W$ have a ``StudentT(df=2\nu)`` prior
-    (the Matern spectral density). The smoothness $\nu$ controls
-    the regularity: ``nu=0.5`` (Laplace), ``nu=1.5`` (Matern-3/2),
+    Every spectral frequency, a column of $W$, has a multivariate Student-t
+    prior with ``df`` $= 2\nu$ (the Matern spectral density). The smoothness $\nu$
+    controls the regularity: ``nu=0.5`` (Laplace), ``nu=1.5`` (Matern-3/2),
     ``nu=2.5`` (Matern-5/2).
 
     Attributes:
@@ -211,9 +256,7 @@ class MaternFourierFeatures(PyroxModule):
     def __call__(self, x: Float[Array, "*batch D_in"]) -> Float[Array, "*batch D_rff"]:
         W = self.pyrox_sample(
             "W",
-            dist.StudentT(df=2.0 * self.nu, loc=0.0, scale=1.0)
-            .expand([self.in_features, self.n_features])
-            .to_event(2),
+            _MaternFrequencies(2.0 * self.nu, self.in_features, self.n_features),
         )
         ls = self.pyrox_sample(
             "lengthscale",
@@ -225,8 +268,8 @@ class MaternFourierFeatures(PyroxModule):
 class LaplaceFourierFeatures(PyroxModule):
     r"""SSGP-style RFF layer with Laplace (Matern-1/2) spectral density.
 
-    Spectral frequencies $W$ have a ``Cauchy`` prior (Student-t
-    with ``df = 1``).
+    Every spectral frequency, a column of $W$, has a multivariate Cauchy prior
+    (Student-t with ``df = 1``).
 
     Attributes:
         in_features: Input dimension.
@@ -260,9 +303,7 @@ class LaplaceFourierFeatures(PyroxModule):
     def __call__(self, x: Float[Array, "*batch D_in"]) -> Float[Array, "*batch D_rff"]:
         W = self.pyrox_sample(
             "W",
-            dist.StudentT(df=1.0, loc=0.0, scale=1.0)
-            .expand([self.in_features, self.n_features])
-            .to_event(2),
+            _MaternFrequencies(1.0, self.in_features, self.n_features),
         )
         ls = self.pyrox_sample(
             "lengthscale",
@@ -396,7 +437,7 @@ class MaternCosineFeatures(PyroxModule):
     \phi(x) = \sqrt{2 / D}\,\cos(x W / \ell + b)
     $$
 
-    where $W \sim \mathrm{StudentT}(2\nu)$ (the Matern spectral
+    where each column $w_j \sim t_{2\nu}(0, I)$ (the Matern spectral
     density) and $b \sim \mathrm{Uniform}(0, 2\pi)$. Output dim is
     ``n_features`` (vs ``2 * n_features`` for the ``[cos, sin]``
     variant). Approximates the same kernel as
@@ -444,9 +485,7 @@ class MaternCosineFeatures(PyroxModule):
     def __call__(self, x: Float[Array, "*batch D_in"]) -> Float[Array, "*batch D_rff"]:
         W = self.pyrox_sample(
             "W",
-            dist.StudentT(df=2.0 * self.nu, loc=0.0, scale=1.0)
-            .expand([self.in_features, self.n_features])
-            .to_event(2),
+            _MaternFrequencies(2.0 * self.nu, self.in_features, self.n_features),
         )
         b = self.pyrox_sample(
             "b",
@@ -469,7 +508,7 @@ class LaplaceCosineFeatures(PyroxModule):
     \phi(x) = \sqrt{2 / D}\,\cos(x W / \ell + b)
     $$
 
-    where $W \sim \mathrm{Cauchy}(0, 1)$ (Student-t with
+    where each column $w_j \sim t_1(0, I)$ (multivariate Student-t with
     ``df = 1``) and $b \sim \mathrm{Uniform}(0, 2\pi)$. Output
     dim is ``n_features``.
 
@@ -508,9 +547,7 @@ class LaplaceCosineFeatures(PyroxModule):
     def __call__(self, x: Float[Array, "*batch D_in"]) -> Float[Array, "*batch D_rff"]:
         W = self.pyrox_sample(
             "W",
-            dist.StudentT(df=1.0, loc=0.0, scale=1.0)
-            .expand([self.in_features, self.n_features])
-            .to_event(2),
+            _MaternFrequencies(1.0, self.in_features, self.n_features),
         )
         b = self.pyrox_sample(
             "b",
