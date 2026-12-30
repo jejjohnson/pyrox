@@ -176,7 +176,7 @@ But look at the globe. By itself it's useless, and if anything the wet spells ge
 
 The NAO isn't quite free of the globe. It was mostly low in the 1960s and mostly high since 1990, and the two have a correlation of 0.46. So two things happened at once. The storms moved away, which makes Seville drier. And the storms that do come bring more rain. If you only look at the globe, the two cancel. **An effect in a design matrix means "with the other columns held fixed". Change the columns, and you change the question.**
 
-Don't bet the house on those 17 mm. The gain is 1.6 nats, the range nearly touches zero, and we've tried three columns to find it. Warm air holds about 7 % more water per degree, and this would be 25 %. But it shows how a driver that you leave out can hide another one. It works the other way round too, and [7.3](#xev-ch7) has a case where a driver takes the credit for something else.
+Don't bet the house on those 17 mm. The gain is 1.6 nats, the range nearly touches zero, and we've tried three columns to find it. Warm air holds about 7 % more water per degree, and this would be 25 %. But it shows how a driver that you leave out can hide another one. It works the other way round too, and [7.3](#xev-far-drivers) has a case where a driver takes the credit for something else.
 
 :::{dropdown} Code: the design matrix and the fit
 
@@ -407,7 +407,7 @@ The same warning as in [7.1](#xev-warming-map): neighbours share their storms, s
 
 If you remember one thing: **a covariate answers the question "given this". Before you use it, ask if you'll be given it.**
 
-Next, in 7.3, we look further away. El Niño is on the other side of the world, and the Atlantic swings once in 60 years. Do they reach Iberia? And how do you find out, if you're allowed to try every season and every lag?
+Next, in [7.3](#xev-far-drivers), we look further away. El Niño is on the other side of the world, and the Atlantic swings once in 60 years. Do they reach Iberia? And how do you find out, if you're allowed to try every season and every lag?
 
 (xev-nao-rain-words)=
 ## Words and symbols

@@ -437,6 +437,8 @@ project:
                   title: "7.1 Global warming"
                 - file: xtreme/xev_nao_rain.md
                   title: "7.2 The NAO and winter rain"
+                - file: xtreme/xev_far_drivers.md
+                  title: "7.3 ENSO and the AMO"
             - title: "8 · Priors on the trend"
               children:
                 - file: xtreme/notebooks/evt_nonstat_parametric.ipynb
