@@ -146,6 +146,11 @@ EXTREMES = (
     "region",
     "one_by_one",
     "pooling",
+    "shared_ode",
+    "rescaling",
+    "next_event",
+    "waiting",
+    "event_skill",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN

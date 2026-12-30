@@ -53,7 +53,7 @@ The name in brackets is the [system](#xev-systems) the notebook runs on.
 The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook of the series that is written, ◐ a notebook in these docs already does part of it, ○ it is still to be written.
 
 ```text
-L1    sentence                Extremes and events (103)   ★ core path (32)   ⚒ needs new code (3)
+L1    sentence                Extremes and events (103)   ★ core path (32)   ⚒ needs new code (2)
 
                               I · The whole path (2)
 L1    sentence                └── 1 One extreme, start to finish
@@ -116,7 +116,7 @@ L3  ✓ noun         model      │   └──   10.4 A regional signal plus lo
 L2    noun                    └── 11 ODE-driven extremes
 L3  ✓ noun         model          ├──   11.1 A trend from a neural ODE  [Iberia]
 L3  ✓ noun         setup          ├──   11.2 An energy-balance ODE drives the location  [Iberia]
-L3  ○ noun         setup          └──   11.3 One latent ODE shared by many stations  [Iberia]
+L3  ✓ noun         setup          └──   11.3 One latent ODE shared by many stations  [Iberia]
 
                               VI · Extremes in space (14)
 L2    noun                    ├── 12 Many stations
@@ -156,10 +156,10 @@ L3  ✓ noun         model      │   ├──   17.3 Regimes: a Markov-modulat
 L3  ✓ noun         primitive  │   ├──   17.4 A latent ODE intensity  [Valencia]
 L3  ✓ noun                    │   └──   17.5 An intensity read from the history  [Central Italy 2016]
 L2    verb                    └── 18 Is the model right?
-L3  ◐ verb         primitive      ├── ★ 18.1 Time rescaling: compensators, KS, QQ  [Central Italy 2016]
-L3  ◐ verb         primitive      ├──   18.2 The next event and the count to come  [Atlantic hurricanes]
-L3  ○ verb                        ├──   18.3 Mean residual life of a varying rate  ⚒  [Valencia]
-L3  ○ verb                        └──   18.4 Event-level skill: hits, misses, false alarms  [Valencia]
+L3  ✓ verb         primitive      ├── ★ 18.1 Time rescaling: compensators, KS, QQ  [Central Italy 2016]
+L3  ✓ verb         primitive      ├──   18.2 The next event and the count to come  [Atlantic hurricanes]
+L3  ✓ verb                        ├──   18.3 Mean residual life of a varying rate  [Valencia]
+L3  ✓ verb                        └──   18.4 Event-level skill: hits, misses, false alarms  [Valencia]
 
                               VIII · Marks, thinning and persistence (8)
 L2    noun                    ├── 19 Marks
@@ -727,7 +727,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | --- | --- | --- | --- | --- | --- | --- |
 | 11.1 | A trend from a neural ODE | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | neural ODEs, smooth trends | exists, [a neural ODE](#xev-neural-ode) |
 | 11.2 | An energy-balance ODE drives the location | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | energy balance, forcing, response time | exists, [an energy balance](#xev-energy-balance) |
-| 11.3 | One latent ODE shared by many stations | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | a shared latent ODE, station loadings | new |
+| 11.3 | One latent ODE shared by many stations | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | a shared latent ODE, station loadings | exists, [one ODE for many stations](#xev-shared-ode) |
 
 (xev-part-6)=
 ## Part VI · Extremes in space
@@ -1012,7 +1012,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 - Time rescaling: if the model is right, $\Lambda(t_k) - \Lambda(t_{k-1})$ are independent with an exponential distribution of mean 1
 - Mean residual life: $m(t) = \int_t^\infty \exp\left( -\int_t^s \lambda(r) \mathrm{d}r \right) \mathrm{d}s$
 
-**Under the hood.** `pyrox_xtreme.point_processes.primitives` holds `compensator_curve`, `ks_statistic_exp1`, `qq_exp1_quantiles`, `hpp_predict_count` and `ipp_predict_count`, and `pyrox_xtreme.point_processes.GoodnessOfFit` runs the checks. The mean residual life of an inhomogeneous rate is open as [pyrox#566](https://github.com/jejjohnson/pyrox/issues/566).
+**Under the hood.** `pyrox_xtreme.point_processes.primitives` holds `compensator_curve`, `ks_statistic_exp1`, `qq_exp1_quantiles`, `hpp_predict_count` and `ipp_predict_count`, and `pyrox_xtreme.point_processes.GoodnessOfFit` runs the checks. `ipp_mean_residual_life` gives the mean wait for a rate that changes.
 
 **Read more.** [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb) and [inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb).
 
@@ -1020,10 +1020,10 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 18.1 ★ | Time rescaling: compensators, KS, QQ | verb | `ks_statistic_exp1` (primitive) | Central Italy 2016 | the compensator, time rescaling, KS and QQ plots | rework, [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb), [inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb) |
-| 18.2 | The next event and the count to come | verb | `hpp_predict_count` (primitive) | Atlantic hurricanes | predictive counts, the next event | rework, [Poisson](notebooks/hpp_from_scratch_and_numpyro.ipynb) |
-| 18.3 | Mean residual life of a varying rate | verb | — | Valencia | waiting time to the next event under a varying rate | new ⚒ |
-| 18.4 | Event-level skill: hits, misses, false alarms | verb | — | Valencia | contingency tables, event matching | new |
+| 18.1 ★ | Time rescaling: compensators, KS, QQ | verb | `ks_statistic_exp1` (primitive) | Central Italy 2016 | the compensator, time rescaling, KS and QQ plots | exists, [a clock for a rate](#xev-rescaling) |
+| 18.2 | The next event and the count to come | verb | `hpp_predict_count` (primitive) | Atlantic hurricanes | predictive counts, the next event | exists, [the hurricanes still to come](#xev-next-event) |
+| 18.3 | Mean residual life of a varying rate | verb | `ipp_mean_residual_life` (primitive) | Valencia | waiting time to the next event under a varying rate | exists, [how long until the next storm](#xev-waiting) |
+| 18.4 | Event-level skill: hits, misses, false alarms | verb | `contingency_table` (diagnostix) | Valencia | contingency tables, event matching | exists, [hits, misses and false alarms](#xev-event-skill) |
 
 (xev-part-8)=
 ## Part VIII · Marks, thinning and persistence
@@ -1322,13 +1322,12 @@ These subjects touch extremes and are taught elsewhere, on purpose.
 (xev-build-list)=
 ## What has to be built first
 
-Three notebooks carry a ⚒, and none of them is on the core path.
+Two notebooks carry a ⚒, and none of them is on the core path.
 
 | For | What is missing | Issue |
 | --- | --- | --- |
 | 14.1 | the tail-dependence measures $\chi$ and $\bar{\chi}$, with their estimators | [pyrox#643](https://github.com/jejjohnson/pyrox/issues/643) |
 | 14.3 | max-stable processes for spatial extremes | [pyrox#644](https://github.com/jejjohnson/pyrox/issues/644) |
-| 18.3 | the mean residual life of an inhomogeneous Poisson process | [pyrox#566](https://github.com/jejjohnson/pyrox/issues/566) |
 
 (xev-written)=
 ## Where the written pages go

@@ -485,6 +485,8 @@ project:
                   title: "11.1 A trend from a neural ODE"
                 - file: xtreme/xev_energy_balance.md
                   title: "11.2 An energy-balance ODE"
+                - file: xtreme/xev_shared_ode.md
+                  title: "11.3 One ODE, many stations"
                 - file: xtreme/notebooks/evt_nonstat_neural_ode.ipynb
                   title: "11.1 Neural ODE, notebook"
         - title: VI · Extremes in space
@@ -541,6 +543,16 @@ project:
                   title: "17.5 An intensity read from the history"
                 - file: xtreme/notebooks/latent_ode_ipp.ipynb
                   title: "17.4 Latent ODE, notebook"
+            - title: "18 · Is the model right?"
+              children:
+                - file: xtreme/xev_rescaling.md
+                  title: "18.1 Time rescaling"
+                - file: xtreme/xev_next_event.md
+                  title: "18.2 The next event and the count to come"
+                - file: xtreme/xev_waiting.md
+                  title: "18.3 The mean wait for the next storm"
+                - file: xtreme/xev_event_skill.md
+                  title: "18.4 Hits, misses and false alarms"
         - title: VIII · Marks, thinning and persistence
           children:
             - title: "19 · Marks"

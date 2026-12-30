@@ -403,7 +403,7 @@ In 2075 the network says 43.3 (40.9 to 46.1) °C for the location, and the line 
 |---|---|
 | one record of maxima | a line ([8.1](#xev-linear-trend)), and a GP ([8.3](#xev-gp-trend)) to see if it bends |
 | an idea what pushes the climate, and data of the push | an ODE with physics in it ([11.2](#xev-energy-balance)) |
-| many stations with the same hidden curve | one ODE for all of them ([11.3](#xev-ch11)) |
+| many stations with the same hidden curve | one ODE for all of them ([11.3](#xev-shared-ode)) |
 | physics with a hole in it, and lots of data | your equations, plus a network for the hole |
 
 For one record the neural ODE is the long way to a line. I wrote it down because the parts come back: a state, a slope, a solver that you can differentiate, and a prior that you check by looking at curves.
