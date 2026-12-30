@@ -19,7 +19,6 @@ model (`pyrox.likelihoods.AbstractObservation`, such as pyrox-gp's
 builds; the core `pyrox.likelihoods.DistLikelihood` through the per-site log
 density its `build` returns; any other `pyrox.likelihoods.Likelihood`
 through its ``log_prob`` on one point.
-`_check_scalar_latent` is a copy of the check in `pyrox_gp._inference`.
 """
 
 from __future__ import annotations
@@ -35,24 +34,13 @@ from pyrox.likelihoods import (
     DistLikelihood,
     Likelihood,
     _at_site,
+    _check_scalar_latent,
     _observation_site_log_prob,
     _site_inputs,
     _site_parameters,
     likelihood_accepts_inputs,
 )
 from pyrox_gauss._site_loop import _masked_likelihood
-
-
-def _check_scalar_latent(lik: Likelihood) -> None:
-    latent_dim = getattr(lik, "latent_dim", 1)
-    if latent_dim != 1:
-        msg = (
-            f"{type(lik).__name__} reads {latent_dim} latent functions per "
-            "reading (latent_dim), but this posterior is over one. No inference "
-            "routine takes a multi-latent likelihood yet; see "
-            "https://github.com/jejjohnson/pyrox/issues/48."
-        )
-        raise ValueError(msg)
 
 
 class _SiteLogDensity(eqx.Module):

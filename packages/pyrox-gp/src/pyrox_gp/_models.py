@@ -54,6 +54,7 @@ from jaxtyping import Array, Bool, Float, Int
 from numpyro import distributions as dist
 from pyrox.likelihoods import _log_marginal_factor
 from pyrox_gauss import MultivariateNormal
+from pyrox_gauss._utils import _psd_operator
 
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import (
@@ -72,6 +73,7 @@ from pyrox_gp._masks import (
     noise_shift,
     observed_jitter,
 )
+from pyrox_gp._mean import _MeanFunction
 from pyrox_gp._protocols import Kernel, Likelihood
 from pyrox_gp._solvers import compose_solver_fields
 
@@ -96,16 +98,7 @@ class _NonGaussStrategy(Protocol):
     ) -> ConditionedNonGaussGP: ...
 
 
-def _psd_operator(K: Float[Array, "N N"]) -> lx.AbstractLinearOperator:
-    """Wrap a Gram matrix as a PSD ``lineax`` operator.
-
-    The positive-semidefinite tag lets gaussx route the matrix to
-    Cholesky-based solvers / logdets when using ``AutoSolver``.
-    """
-    return lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag)
-
-
-class GPPrior(eqx.Module):
+class GPPrior(_MeanFunction):
     """Finite-dimensional GP prior over a fixed training input set.
 
     Holds a kernel, training inputs ``X``, an optional mean function, the
@@ -262,12 +255,6 @@ class GPPrior(eqx.Module):
     def __check_init__(self) -> None:
         # rejected combinations raise here, naming the fields (type checks only)
         self.solver_strategy()
-
-    def mean(self, X: Float[Array, "N D"]) -> Float[Array, " N"]:
-        """Evaluate the mean function at ``X``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros(X.shape[0], dtype=X.dtype)
-        return self.mean_fn(X)
 
     def _matrix_free_operator(
         self,

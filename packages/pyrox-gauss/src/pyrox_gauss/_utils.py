@@ -196,3 +196,17 @@ def _as_operator(
     if isinstance(op_or_array, lx.AbstractLinearOperator):
         return op_or_array
     return lx.MatrixLinearOperator(op_or_array, tags)
+
+
+def _psd_operator(
+    operand: Float[Array, ...] | lx.AbstractLinearOperator,
+) -> lx.AbstractLinearOperator:
+    """Operator view of a covariance, tagged PSD when wrapping an array.
+
+    Args:
+        operand: A covariance, as a dense array or a lineax operator.
+
+    Returns:
+        The operator; an operator passes through untagged.
+    """
+    return _as_operator(operand, lx.positive_semidefinite_tag)

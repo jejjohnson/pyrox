@@ -30,6 +30,7 @@ from pyrox_ssm._markov import (
     _observation_mask,
     _sanitise,
 )
+from pyrox_ssm._mean import _MeanFunction
 
 
 # Gauss-Legendre rule on [-1, 1] for the average of the mean function. With 16
@@ -136,7 +137,7 @@ def _disjoint_groups(starts: np.ndarray, ends: np.ndarray) -> np.ndarray:
     return group
 
 
-class WindowedMarkovGPPrior(eqx.Module):
+class WindowedMarkovGPPrior(_MeanFunction):
     r"""Temporal GP prior observed through averages over time windows.
 
     Window $n$ belongs to sensor $s_n$ and covers $[a_n, b_n]$. With $f$ the
@@ -268,12 +269,6 @@ class WindowedMarkovGPPrior(eqx.Module):
             end=jnp.asarray(end),
             extra=jnp.zeros((0,), dtype=int),
         )
-
-    def mean(self, times: Float[Array, " M"]) -> Float[Array, " M"]:
-        """Evaluate the mean function at ``times``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros_like(times)
-        return self.mean_fn(times)
 
     def window_mean(
         self, starts: Float[Array, " M"], ends: Float[Array, " M"]

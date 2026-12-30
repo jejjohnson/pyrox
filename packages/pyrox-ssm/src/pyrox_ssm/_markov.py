@@ -40,6 +40,7 @@ from numpyro import distributions as dist
 from pyrox.likelihoods import Likelihood, _log_marginal_factor
 
 from pyrox_ssm._lgssm import LinearGaussianSSMPrior
+from pyrox_ssm._mean import _MeanFunction
 
 
 if TYPE_CHECKING:
@@ -328,7 +329,7 @@ def _increasing_times(times: Float[Array, " T"]) -> Float[Array, " T"]:
     return times
 
 
-class MarkovGPPrior(eqx.Module):
+class MarkovGPPrior(_MeanFunction):
     r"""Linear-time temporal GP prior over a sorted 1-D grid.
 
     Wraps any `pyrox_ssm.SDEKernel` (e.g. `pyrox_ssm.MaternSDE`,
@@ -476,12 +477,6 @@ class MarkovGPPrior(eqx.Module):
         return _kernel_initial_covariance(
             self.sde_kernel, self.times[0] if time is None else time
         )
-
-    def mean(self, times: Float[Array, " M"]) -> Float[Array, " M"]:
-        """Evaluate the mean function at ``times``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros_like(times)
-        return self.mean_fn(times)
 
     def _R(
         self, noise_var: Float[Array, ""] | Float[Array, " N"]

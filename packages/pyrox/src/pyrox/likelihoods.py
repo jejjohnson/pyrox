@@ -803,3 +803,20 @@ def _refuses_mask(prior: Any) -> Any | None:
     held = (getattr(prior, "prior", None), *getattr(prior, "priors", ()))
     refusals = (_refuses_mask(p) for p in held if hasattr(p, "log_marginal"))
     return next((p for p in refusals if p is not None), None)
+
+
+def _check_scalar_latent(likelihood: Likelihood) -> None:
+    """Refuse a likelihood that reads more than one latent per reading.
+
+    The posterior here is over one function. Given one latent, gaussx's
+    heteroscedastic likelihood reads an empty noise latent and returns 0, so
+    without this check the readings would drop out silently (pyrox#770).
+    """
+    latent_dim = getattr(likelihood, "latent_dim", 1)
+    if latent_dim != 1:
+        raise ValueError(
+            f"{type(likelihood).__name__} reads {latent_dim} latent functions per "
+            "reading (latent_dim), but this posterior is over one. No inference "
+            "routine takes a multi-latent likelihood yet; see "
+            "https://github.com/jejjohnson/pyrox/issues/48."
+        )

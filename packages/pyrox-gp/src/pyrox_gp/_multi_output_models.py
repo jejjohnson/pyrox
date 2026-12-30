@@ -72,12 +72,12 @@ from gaussx_linalg import (
     sum_operator,
 )
 from jaxtyping import Array, Bool, Float, Int
-from pyrox.likelihoods import GaussianLikelihood, _at_site
+from pyrox.likelihoods import GaussianLikelihood, _at_site, _check_scalar_latent
 from pyrox_gauss import MultivariateNormal
 from pyrox_gauss._expected_log_density import _batch_scale
+from pyrox_gauss._utils import _psd_operator
 
 from pyrox_gp._inference import (
-    _check_scalar_latent,
     _expected_log_likelihood,
 )
 from pyrox_gp._jitter import resolve_jitter
@@ -87,6 +87,7 @@ from pyrox_gp._kernel_operator import (
     with_fitted_kernel,
 )
 from pyrox_gp._masks import check_mask, keep_observed, missing_constant, noise_shift
+from pyrox_gp._mean import _MultiOutputMeanFunction
 from pyrox_gp._models import (
     ConditionedGP,
     GPPrior,
@@ -258,12 +259,7 @@ def _noise_shift_operator(
     )
 
 
-def _psd_operator(K: Float[Array, "N N"]) -> lx.AbstractLinearOperator:
-    """Wrap a Gram matrix as a PSD ``lineax`` operator."""
-    return lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag)
-
-
-class MultiOutputGPPrior(eqx.Module):
+class MultiOutputGPPrior(_MultiOutputMeanFunction):
     """Finite-dimensional multi-output GP prior over fixed training inputs.
 
     The vector-valued analogue of `pyrox_gp.GPPrior`: holds a
@@ -343,12 +339,6 @@ class MultiOutputGPPrior(eqx.Module):
     def num_outputs(self) -> int:
         """Number of observed output channels ``P``."""
         return self.kernel.num_outputs
-
-    def mean(self, X: Float[Array, "N D"]) -> Float[Array, "N P"]:
-        """Evaluate the mean function at ``X``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros((X.shape[0], self.num_outputs), dtype=X.dtype)
-        return self.mean_fn(X)
 
     def _flat_mean(self, X: Float[Array, "N D"]) -> Float[Array, " PN"]:
         return _flatten_outputs(self.mean(X))
@@ -711,7 +701,7 @@ class ConditionedMultiOutputGP(eqx.Module):
         return posterior_normal(mean, covariance, jnp.diagonal(prior_covariance))
 
 
-class MultiOutputSparseGPPrior(eqx.Module):
+class MultiOutputSparseGPPrior(_MultiOutputMeanFunction):
     r"""Sparse multi-output GP prior over shared inducing inputs.
 
     The multi-output analogue of `pyrox_gp.SparseGPPrior`: the
@@ -779,12 +769,6 @@ class MultiOutputSparseGPPrior(eqx.Module):
     def num_inducing(self) -> int:
         """Total stacked inducing values ``Q * M`` — size a guide with this."""
         return self.num_latents * self.inducing.num_inducing
-
-    def mean(self, X: Float[Array, "N D"]) -> Float[Array, "N P"]:
-        """Evaluate the mean function at ``X``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros((X.shape[0], self.num_outputs), dtype=X.dtype)
-        return self.mean_fn(X)
 
     def _resolved_solver(self) -> AbstractSolverStrategy:
         return DenseSolver() if self.solver is None else self.solver
@@ -1187,7 +1171,7 @@ def _per_output_noise(
     )
 
 
-class OILMMGPPrior(eqx.Module):
+class OILMMGPPrior(_MultiOutputMeanFunction):
     r"""Orthogonal-mixing multi-output GP prior with a projected exact posterior.
 
     The OILMM workflow (Bruinsma et al., 2020): with a semi-orthogonal
@@ -1250,12 +1234,6 @@ class OILMMGPPrior(eqx.Module):
     def num_latents(self) -> int:
         """Number of latent scalar GPs ``Q``."""
         return self.kernel.num_latents
-
-    def mean(self, X: Float[Array, "N D"]) -> Float[Array, "N P"]:
-        """Evaluate the mean function at ``X``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros((X.shape[0], self.num_outputs), dtype=X.dtype)
-        return self.mean_fn(X)
 
     def latent_priors(self) -> tuple[GPPrior, ...]:
         """Return one scalar `pyrox_gp.GPPrior` per latent process.

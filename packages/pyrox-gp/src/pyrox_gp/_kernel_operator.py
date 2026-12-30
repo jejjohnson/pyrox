@@ -312,3 +312,10 @@ def weighted_cross(
 
     columns = jax.lax.map(column, X, batch_size=min(block_size, X.shape[0]))
     return einx.id("n j -> j n", columns)
+
+
+def _untagged(operator: lx.AbstractLinearOperator) -> lx.AbstractLinearOperator:
+    """The operator inside any number of `lineax.TaggedLinearOperator`."""
+    while isinstance(operator, lx.TaggedLinearOperator):
+        operator = operator.operator
+    return operator

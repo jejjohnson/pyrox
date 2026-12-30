@@ -26,6 +26,8 @@ from gaussx_linalg import (
 from jaxtyping import Array, Float
 from pyrox_gauss import MultivariateNormal
 
+from pyrox_gp._mean import _MeanFunction
+
 
 __all__ = ["ConditionedFeatureGP", "FeatureGPPrior", "FeatureStatistics"]
 
@@ -56,7 +58,7 @@ class FeatureStatistics(eqx.Module):
         return jax.tree.map(jnp.add, self, other)
 
 
-class FeatureGPPrior(eqx.Module):
+class FeatureGPPrior(_MeanFunction):
     r"""$f(x) = \mu(x) + \phi(x)^\top w$ with $w \sim \mathcal{N}(0, \Sigma_w)$.
 
     Exact inference in the space of the weights (Rasmussen & Williams, section
@@ -116,12 +118,6 @@ class FeatureGPPrior(eqx.Module):
     features: Callable[[Float[Array, "N D"]], Float[Array, "N F"]]
     weight_cov: lx.AbstractLinearOperator
     mean_fn: Callable[[Float[Array, "N D"]], Float[Array, " N"]] | None = None
-
-    def mean(self, X: Float[Array, "N D"]) -> Float[Array, " N"]:
-        """The prior mean at ``X``; zero by default."""
-        if self.mean_fn is None:
-            return jnp.zeros(X.shape[0], X.dtype)
-        return self.mean_fn(X)
 
     def statistics(
         self,
