@@ -457,6 +457,10 @@ project:
                   title: "8.4 Location, scale and shape all moving"
                 - file: xtreme/xev_moving_levels.md
                   title: "8.5 Return levels that change year by year"
+            - title: "9 · Attribution and records"
+              children:
+                - file: xtreme/xev_probability_ratio.md
+                  title: "9.1 How much more likely? The probability ratio"
         - title: V · Dynamical extremes
           children:
             - title: "11 · ODE-driven extremes"

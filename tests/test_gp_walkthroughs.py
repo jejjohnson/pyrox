@@ -129,6 +129,7 @@ EXTREMES = (
     "harmonics",
     "all_moving",
     "moving_levels",
+    "probability_ratio",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN

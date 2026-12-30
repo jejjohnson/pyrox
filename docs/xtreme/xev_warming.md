@@ -253,7 +253,7 @@ Pick a year and a temperature. The dots are the maxima within five years of it.
 | the law that stands still, any year | about 20 % |
 | climate of 2025 | 85 % (70 to 95) |
 
-**A shift of four degrees isn't much for the mean. For the tail it's the difference between "never seen" and "nearly every summer".** You'll find the same with marine heatwaves: a small shift of the mean, and a threshold that was rare is passed every year. How to turn this into "climate change made it so many times more likely" is [9.1](#xev-ch9).
+**A shift of four degrees isn't much for the mean. For the tail it's the difference between "never seen" and "nearly every summer".** You'll find the same with marine heatwaves: a small shift of the mean, and a threshold that was rare is passed every year. How to turn this into "climate change made it so many times more likely" is [9.1](#xev-probability-ratio).
 
 The "100-year level" of the law that stands still, 42.3 °C, comes back once in 5 years in the climate of today (2.6 to 10).
 

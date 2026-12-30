@@ -333,7 +333,7 @@ As in [8.4](#xev-all-moving), don't trust a single cell too much. (The last digi
 
 If you remember one thing: **a return level needs its years next to it. "46.2 °C, passed with a chance of 10 % between 2026 and 2075 if the warming goes on" can be checked and argued about. "The 100-year level" can't.**
 
-That's the end of the chapter. Every trend here was a function of the year, and the scale and the shape could have one too. Next the parameters move on their own, from one year to the next, like the state of an ocean model: [chapter 9](#xev-ch9).
+That's the end of the chapter. Every trend here was a function of the year, and the scale and the shape could have one too. Next we put two climates into one law, and ask how much more likely the warming made a hot day: [9.1](#xev-probability-ratio). Parameters that move on their own, from one year to the next, like the state of an ocean model, come in [chapter 10](#xev-ch10).
 
 (xev-moving-levels-words)=
 ## Words and symbols
