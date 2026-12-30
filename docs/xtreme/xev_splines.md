@@ -341,7 +341,7 @@ The line and both curves are the same within the noise of this test. The law tha
 
 If you remember one thing: **take many bumps and don't worry about them. Worry about the rule that ties them together, because that's your prior.**
 
-A random walk on bumps is one way to say "smooth". The other one is to say it directly, about any two years: how alike are they? That's a GP, and it comes next, in [8.3](#xev-ch8).
+A random walk on bumps is one way to say "smooth". The other one is to say it directly, about any two years: how alike are they? That's a GP, and it comes next, in [8.3](#xev-gp-trend).
 
 (xev-splines-words)=
 ## Words and symbols
