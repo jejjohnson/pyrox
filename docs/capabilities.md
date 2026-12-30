@@ -1471,7 +1471,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 <!-- upstream -->
 
-Listed at gaussx-linalg 0.11.6, gaussx-infer 0.11.7, kernellib 0.0.29, geonnax 0.2.0, functax 0.0.17.
+Listed at gaussx-linalg 0.11.6, gaussx-infer 0.11.7, kernellib 0.0.30, geonnax 0.2.0, functax 0.0.17.
 
 ## Upstream: `gaussx-linalg`
 
@@ -2034,6 +2034,7 @@ Kernels (`AbstractKernel`, stationary and dot-product families), kernel operator
 | `SphereSeries` | class | A sphere kernel from any user spectrum $\Phi(\lambda) \ge 0$. |
 | `Spherical` | class | Spherical covariance model, compactly supported. |
 | `SphericalHarmonicFeatures` | class | Weighted real spherical harmonics up to degree $L$ for a zonal kernel. |
+| `SphericalLinear` | class | Linear kernel on the sphere, for emulators with very many inputs. |
 | `Stable` | class | Stable (powered exponential) covariance model. |
 | `Stretch` | class | Input warp ``x -> x / scale``; ``scale`` is scalar or per dimension. |
 | `Sum` | class | Sum of kernels, ``k(x, x') = sum_i k_i(x, x')``. |
@@ -2173,6 +2174,7 @@ Kernels (`AbstractKernel`, stationary and dot-product families), kernel operator
 | `rbf_kernel` | function | Radial basis function (squared exponential) kernel. |
 | `soar_taper` | function | Second-order auto-regressive (SOAR) taper of a distance. |
 | `spherical_kernel` | function | Spherical covariance model, compactly supported on ``r < 1``. |
+| `spherical_linear_kernel` | function | Linear kernel on the sphere; see `kernellib.SphericalLinear`. |
 | `stable_kernel` | function | Stable (powered exponential) covariance model. |
 | `stable_rbf_kernel` | function | RBF (squared exponential) kernel with mixed-precision stability. |
 | `tanh_kernel` | function | Hyperbolic-tangent (sigmoid) kernel. |

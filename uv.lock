@@ -35,7 +35,7 @@ overrides = [
     { name = "geonnax", git = "https://github.com/jejjohnson/geonnax.git?rev=v0.2.0" },
     { name = "geophysix", git = "https://github.com/jejjohnson/geophysix.git?rev=v0.0.12" },
     { name = "integrix", git = "https://github.com/jejjohnson/integrix.git?rev=v0.0.18" },
-    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?rev=v0.0.29" },
+    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?rev=v0.0.30" },
 ]
 
 [[package]]
@@ -1339,8 +1339,8 @@ wheels = [
 
 [[package]]
 name = "kernellib"
-version = "0.0.29"
-source = { git = "https://github.com/jejjohnson/kernellib.git?rev=v0.0.29#d21a44e1207cc1a5df79b5ec19efd0fcbba136a0" }
+version = "0.0.30"
+source = { git = "https://github.com/jejjohnson/kernellib.git?rev=v0.0.30#533f031b6aefba57cb9fdcc92a592d22c968c851" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
@@ -2713,7 +2713,7 @@ requires-dist = [
     { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-infer-v0.11.7" },
     { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-infer-v0.11.7" },
     { name = "integrix", git = "https://github.com/jejjohnson/integrix.git?tag=v0.0.18" },
-    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.29" },
+    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.30" },
     { name = "lineax", specifier = ">=0.1.1" },
     { name = "matplotlib", marker = "extra == 'colab'", specifier = ">=3.10.9" },
     { name = "optimistix", specifier = ">=0.1.0" },
@@ -2754,7 +2754,7 @@ requires-dist = [
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.7" },
     { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-infer-v0.11.7" },
     { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-infer-v0.11.7" },
-    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.29" },
+    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.30" },
     { name = "matfree", specifier = ">=0.6.0" },
     { name = "numpyro", specifier = ">=0.21" },
     { name = "optimistix", specifier = ">=0.1.0" },
@@ -2905,7 +2905,7 @@ requires-dist = [
     { name = "gauss-flows-maps", git = "https://github.com/jejjohnson/gauss_flows.git?subdirectory=packages%2Fgauss-flows-maps&rev=gauss-flows-models-v0.3.3" },
     { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-infer-v0.11.7" },
     { name = "geonnax", git = "https://github.com/jejjohnson/geonnax.git?rev=v0.2.0" },
-    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.29" },
+    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.30" },
     { name = "lineax", specifier = ">=0.1.1" },
     { name = "matplotlib", marker = "extra == 'colab'", specifier = ">=3.10.9" },
     { name = "optax", marker = "extra == 'bnf'", specifier = ">=0.2.8" },
