@@ -132,8 +132,8 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
   `shape`; the classes call it `concentration`.
 - **No hard branch on the Gumbel / exponential limit.** Write the kernel
   through `log1p_over_x` / `expm1_over_x` so value and gradient are smooth
-  through ξ = 0 (`∂/∂ξ ≠ 0` there). The only remaining class-layer branches
-  (`mode`, the quantile grid of `conditional_excess_mean`) import
+  through ξ = 0 (`∂/∂ξ ≠ 0` there). The only remaining class-layer branch
+  (the quantile grid of `conditional_excess_mean`) imports
   `GUMBEL_THRESHOLD` from `_common`; never cache a local copy.
 - **Stable forms.** Survival never as `1 - F` (the GEV uses
   `-expm1(log F)`), GEV quantiles from `-log q`, return levels from the
@@ -146,7 +146,8 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
   they never feed `0/0` or `inf` to autodiff.
 - **Fréchet and Weibull** are GEV restricted to ξ > 0 / ξ < 0: their
   primitives delegate to `gev_*`, and the sign is a caller obligation (the
-  class enforces it).
+  class enforces it). The classes subclass the GEV class and hold only the
+  constraint, the support and what the tail alone has: fix a method in the GEV.
 
 ### 2. EVT distributions: the NumPyro contract
 

@@ -173,8 +173,12 @@ class FeatureGPPrior(eqx.Module):
             lx.lower_triangular_tag,
         )
         # C⁻¹ L_wᵀ b, so that w = L_w C⁻ᵀ of it
-        explained = lx.linear_solve(inner, root.T.mv(statistics.projection)).value
-        weights = root.mv(lx.linear_solve(inner.T, explained).value)
+        # throw=False: a reading that is NaN gives NaN, also inside jax.vmap
+        half_solved = lx.linear_solve(
+            inner, root.T.mv(statistics.projection), throw=False
+        )
+        explained = half_solved.value
+        weights = root.mv(lx.linear_solve(inner.T, explained, throw=False).value)
         return ConditionedFeatureGP(
             prior=self,
             statistics=statistics,

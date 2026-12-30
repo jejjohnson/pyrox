@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 import einx
 import equinox as eqx
@@ -22,6 +23,64 @@ from pyrox_ssm._markov import (
     _merge_times,
     _reaches_back,
 )
+
+
+def _alike(kernels: tuple[SDEKernel, ...]) -> list[tuple[SDEKernel, ...]]:
+    """Runs of neighbouring kernels that differ only in their numbers."""
+
+    def layout(kernel: SDEKernel) -> object:
+        leaves, structure = jax.tree.flatten(kernel)
+        if not all(eqx.is_array_like(leaf) for leaf in leaves):
+            return object()  # like no other: a function can't be stacked
+        return structure, [(jnp.shape(x), jnp.result_type(x)) for x in leaves]
+
+    runs: list[tuple[SDEKernel, ...]] = []
+    for kernel in kernels:
+        if runs and layout(runs[-1][0]) == layout(kernel):
+            runs[-1] = (*runs[-1], kernel)
+        else:
+            runs.append((kernel,))
+    return runs
+
+
+def _over_run(fn: Callable[[SDEKernel], Any], run: tuple[SDEKernel, ...]) -> Any:
+    """``fn`` of every kernel of a run, stacked on a new leading axis.
+
+    One `jax.vmap` for the whole run, so fifty stations compile as fast as one; a
+    kernel is evaluated once if the whole run has the very same parameters.
+    """
+    first, count = jax.tree.leaves(run[0]), len(run)
+    # the same arrays, not equal ones, which can't be told under jax.jit
+    if all(
+        a is b
+        for kernel in run
+        for a, b in zip(jax.tree.leaves(kernel), first, strict=True)
+    ):
+        return jax.tree.map(
+            lambda x: jnp.broadcast_to(x, (count, *jnp.shape(x))), fn(run[0])
+        )
+
+    def stack(*leaves: Any) -> Array:
+        return jnp.stack([jnp.asarray(leaf) for leaf in leaves])
+
+    return jax.vmap(fn)(jax.tree.map(stack, *run))
+
+
+def _on_diagonal(blocks: Float[Array, "J *T d e"]) -> Float[Array, "*T Jd Je"]:
+    """One matrix per time, with the $J$ blocks on its diagonal."""
+    count, *batch, rows, columns = blocks.shape
+    eye = jnp.eye(count, dtype=blocks.dtype)
+    # Σ_j e_j e_jᵀ ⊗ B_j
+    out = einx.multiply("j ... d e, j r -> ... j d r e", blocks, eye)
+    return out.reshape(*batch, count * rows, count * columns)
+
+
+def _block_diag(runs: list[Array]) -> Array:
+    """The runs of blocks, ``(J, d, e)`` or ``(J, T, d, e)``, on one diagonal."""
+    matrices = [_on_diagonal(blocks) for blocks in runs]
+    if runs[0].ndim == 3:
+        return block_diag(*matrices)
+    return jax.vmap(block_diag)(*matrices)
 
 
 class WeightedMarkovGPPrior(eqx.Module):
@@ -121,7 +180,12 @@ class WeightedMarkovGPPrior(eqx.Module):
 
     def _rows(self) -> Float[Array, "J D"]:
         """The matrix that reads every GP off the joint state, $g = G x$."""
-        return block_diag(*(kernel.measurement_row() for kernel in self.sde_kernels))
+        return _block_diag(
+            [
+                _over_run(lambda k: k.measurement_row(), run)
+                for run in _alike(self.sde_kernels)
+            ]
+        )
 
     def as_lgssm(
         self, noise_var: Float[Array, ""] | Float[Array, " M"]
@@ -162,21 +226,27 @@ class WeightedMarkovGPPrior(eqx.Module):
                 f"noise_var must be a scalar or have shape ({self.n_outputs},), "
                 f"one variance per output, got {tuple(noise_var.shape)!r}"
             )
-        transitions, noises = zip(
-            *(kernel.discretise_times(self.times) for kernel in self.sde_kernels),
-            strict=True,
+
+        def model(kernel: SDEKernel) -> tuple[Array, Array, Array]:
+            A, Q = kernel.discretise_times(self.times)
+            return A, Q, _kernel_initial_covariance(kernel, self.times[0])
+
+        runs = [_over_run(model, run) for run in _alike(self.sde_kernels)]
+        transition, process_noise, init_cov = (
+            _block_diag(list(part)) for part in zip(*runs, strict=True)
         )
-        init_cov = block_diag(
-            *(_kernel_initial_covariance(k, self.times[0]) for k in self.sde_kernels)
-        )
+        # H_k = C_k G
+        obs_model = einx.dot("... m j, j d -> ... m d", self.weights, self._rows())
+        obs_noise = jnp.diag(jnp.broadcast_to(noise_var, (self.n_outputs,)))
+        # the filter scans over the steps, so its matrices need one dtype
+        dtype = transition.dtype
         return LinearGaussianSSMPrior(
-            transition=jax.vmap(block_diag)(*transitions),
-            # H_k = C_k G
-            obs_model=einx.dot("... m j, j d -> ... m d", self.weights, self._rows()),
-            process_noise=jax.vmap(block_diag)(*noises),
-            obs_noise=jnp.diag(jnp.broadcast_to(noise_var, (self.n_outputs,))),
-            init_mean=jnp.zeros(init_cov.shape[0], dtype=init_cov.dtype),
-            init_cov=init_cov,
+            transition=transition,
+            obs_model=obs_model.astype(dtype),
+            process_noise=process_noise.astype(dtype),
+            obs_noise=obs_noise.astype(dtype),
+            init_mean=jnp.zeros(init_cov.shape[0], dtype=dtype),
+            init_cov=init_cov.astype(dtype),
             obs_offset=None if self.mean_fn is None else self.mean_fn(self.times),
         )
 
@@ -429,9 +499,12 @@ class ConditionedWeightedMarkovGP(eqx.Module):
         return weights
 
     def _latent_moments(
-        self, t_star: Float[Array, " S"]
+        self, t_star: Float[Array, " S"] | None
     ) -> tuple[Float[Array, "S J"], Float[Array, "S J J"]]:
-        """Posterior mean and covariance of the GPs at each test time."""
+        """Posterior mean and covariance of the GPs at each test time.
+
+        ``None`` is the prior's own times, without a second row for each.
+        """
         lgssm, y, mask, rows = self._merged(t_star)
         means, covs, _ = lgssm.smooth(y, mask=mask)
         G = self.prior._rows()

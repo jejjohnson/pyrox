@@ -52,7 +52,6 @@ from functax.basis.features import (
     seasonal_features as seasonal_features,
     seasonal_frequencies as seasonal_frequencies,
 )
-from functax.basis.fourier import fourier_basis
 from functax.basis.sphere import harmonic_degrees, real_spherical_harmonics
 from functax.geometry import lonlat_to_unit
 from geonnax.encoders import (
@@ -699,11 +698,14 @@ class HSGPFeatures(PyroxModule):
     kernel-spectral-density prior:
 
     $$
-    \hat{f}(x) = \sum_{j=1}^{M} \alpha_j\,\sqrt{S(\sqrt{\lambda_j})}\,\phi_j(x),
+    \hat{f}(x) = \sum_{j=1}^{M} \alpha_j\,\sqrt{S(\omega_j)}\,\phi_j(x),
     \quad \alpha_j \sim \mathcal{N}(0, 1).
     $$
 
-    This is the NN-side dual of `pyrox_gp.FourierInducingFeatures`
+    The features $\sqrt{S(\omega_j)}\,\phi_j$ are
+    `kernellib.LaplaceEigenfunctionFeatures`, with $\omega_j$ the frequency of
+    the basis function along each axis. This is the NN-side dual of
+    `pyrox_gp.FourierInducingFeatures`
     — same basis, different prior wiring. As ``M`` and ``L`` grow, the
     induced GP converges to the kernel passed in.
 
@@ -715,9 +717,9 @@ class HSGPFeatures(PyroxModule):
         kernel: A stationary kernel whose spectral density supplies the
             per-basis prior variance: a kernellib kernel with a closed-form
             density, or a `pyrox_gp` kernel with priors (`pyrox_gp.RBF`,
-            `pyrox_gp.Matern`), which is frozen once per call. An ARD
-            lengthscale raises ``NotImplementedError``: the basis gives
-            frequency magnitudes, which a per-axis lengthscale cannot use.
+            `pyrox_gp.Matern`), which is frozen once per call. One lengthscale
+            per input is fine, such as currents that reach further along a
+            shelf than across it.
         pyrox_name: Explicit scope name for NumPyro site registration.
     """
 
@@ -771,62 +773,17 @@ class HSGPFeatures(PyroxModule):
 
     @pyrox_method
     def __call__(self, x: Float[Array, "N D_in"]) -> Float[Array, " N"]:
-        Phi, lam = fourier_basis(x, self.num_basis_per_dim, self.L)  # (N, M), (M,)
         # freeze registers any priors on (variance, lengthscale) exactly once.
-        S = _spectral_weights(freeze(self.kernel), lam, self.in_features)
-        sqrt_S = jnp.sqrt(S)
+        basis = kl.LaplaceEigenfunctionFeatures(self.num_basis_per_dim, L=self.L)
+        # kernellib rounds the frequencies to the dtype of x
+        x = jnp.asarray(x, jnp.result_type(x, 0.0))
+        # √S(ω_j) φ_j(x), (N, M)
+        features = basis.fit(freeze(self.kernel), x)(x)
         alpha = self.pyrox_sample(
             "alpha",
             dist.Normal(0.0, 1.0).expand([self.num_basis]).to_event(1),
         )
-        return einx.dot("n m, m -> n", Phi, sqrt_S * alpha)
-
-
-def _spectral_weights(
-    kernel: kl.AbstractKernel,
-    eigenvalues: Float[Array, " M"],
-    in_features: int,
-) -> Float[Array, " M"]:
-    r"""Spectral density at the Laplacian eigenvalues, $S(\sqrt{\lambda_j})$.
-
-    $S(\sqrt{\lambda}) = \sigma^2 \ell^D s(\ell^2 \lambda)$, with $s$ the
-    kernel's unit-lengthscale density in squared magnitudes, which avoids a
-    square root whose gradient is infinite at $\lambda = 0$.
-
-    Args:
-        kernel: A frozen stationary kernel with a closed-form density.
-        eigenvalues: The eigenvalues $\lambda_j$.
-        in_features: The input dimension $D$.
-
-    Returns:
-        The density at each eigenvalue.
-
-    Raises:
-        NotImplementedError: For a kernel that is not stationary, or an ARD
-            lengthscale, which would pair input dimensions with unrelated
-            frequencies.
-    """
-    if not isinstance(kernel, kl.AbstractStationaryKernel):
-        raise NotImplementedError(
-            f"HSGPFeatures needs a stationary kernel with a closed-form spectral "
-            f"density, such as RBF or Matern; got {type(kernel).__name__}."
-        )
-    lengthscale = kernel.lengthscale
-    if jnp.ndim(lengthscale) != 0:
-        # A one-element per-axis lengthscale is a scalar on a 1-D domain only.
-        if jnp.size(lengthscale) != 1 or in_features != 1:
-            raise NotImplementedError(
-                "HSGPFeatures needs an isotropic kernel; got a lengthscale of "
-                f"shape {jnp.shape(lengthscale)} (ARD). Build the kernel without "
-                "input_dim."
-            )
-        lengthscale = jnp.reshape(lengthscale, ())
-    # ℓ² λⱼ
-    scaled = lengthscale**2 * eigenvalues
-    # s(ℓ² λⱼ)
-    unit_density = kernel.unit_spectral_density(scaled, in_features)
-    # S(√λⱼ) = σ² ℓᴰ s(ℓ² λⱼ)
-    return kernel.variance * lengthscale**in_features * unit_density
+        return einx.dot("n m, m -> n", features, alpha)
 
 
 class SphericalHarmonicFeatures(PyroxModule):
@@ -853,7 +810,8 @@ class SphericalHarmonicFeatures(PyroxModule):
     $k_L(n, n') = \sum_{l \le L} a_l \sum_m Y_{lm}(n) Y_{lm}(n')$, linear in
     the number of points. This is the NN-side dual of
     `pyrox_gp.SphericalHarmonicInducingFeatures` (VISH, Dutordoir et al.,
-    2020): same harmonics, same `kernellib.funk_hecke_coefficients`.
+    2020): same harmonics. The weights
+    $\sqrt{a_l}$ are those of `kernellib.SphericalHarmonicFeatures`.
 
     The kernel is any isotropic kernel, kernellib's or a `pyrox_gp` kernel
     with priors, evaluated on the embedded unit vectors (chordal distance), as
@@ -871,7 +829,9 @@ class SphericalHarmonicFeatures(PyroxModule):
         l_max: Maximum harmonic degree $L$ (inclusive); the layer has
             ``(l_max + 1) ** 2`` features.
         kernel: An isotropic kernel (e.g. `pyrox_gp.Matern`, `pyrox_gp.RBF`,
-            `kernellib.Matern`) built without ``input_dim``.
+            `kernellib.Matern`) built without ``input_dim``. A series on the
+            sphere, such as `kernellib.SphereMatern`, needs at least ``l_max``
+            degrees.
         input_mode: ``"xyz"`` for unit vectors ``(N, 3)``, or ``"lonlat"``
             for ``(N, 2)`` longitude / latitude columns.
         input_unit: Unit of the ``"lonlat"`` columns, ``"degrees"`` or
@@ -978,22 +938,20 @@ class SphericalHarmonicFeatures(PyroxModule):
                     "'degrees' or 'radians'."
                 )
             x = lonlat_to_unit(x, unit=self.input_unit)  # (N, 3)
+        # The harmonics come from functax: the gradient of kernellib's own with
+        # respect to the inputs is NaN (kernellib 0.0.29).
         Y = real_spherical_harmonics(x, self.l_max)  # (N, M)
-        # Funk-Hecke coefficients; kernellib rejects ARD lengthscales. freeze
-        # registers any priors on the hyperparameters exactly once.
-        a = kl.funk_hecke_coefficients(
-            freeze(self.kernel), self.l_max, num_quadrature=self.num_quadrature
-        )  # (l_max + 1,)
-        # a_l >= 0 for a kernel restricted from R^3, and kernellib clips the
-        # quadrature round-off below 0. Keep the double where: sqrt(a) at a = 0
-        # has a 0 * inf = NaN gradient.
-        pos = a > 0
-        sqrt_a_l = jnp.where(pos, jnp.sqrt(jnp.where(pos, a, 1.0)), 0.0)
-        degrees = jnp.asarray(harmonic_degrees(self.l_max))  # (M,) degree l per column
-        sqrt_a = sqrt_a_l[degrees]  # (M,)
+        # kernellib rejects ARD lengthscales. freeze registers any priors on the
+        # hyperparameters exactly once.
+        basis = kl.SphericalHarmonicFeatures(
+            max_degree=self.l_max, num_quadrature=self.num_quadrature
+        )
+        # √a_l of each column's degree l, (M,)
+        weights = basis.fit(freeze(self.kernel), x).degree_weights()
+        weights = weights[jnp.asarray(harmonic_degrees(self.l_max))]
         alpha = self.pyrox_sample(
             "alpha",
             dist.Normal(0.0, 1.0).expand([self.num_basis]).to_event(1),
         )
         # The quadrature runs in the default float dtype; keep the input's.
-        return einx.dot("n m, m -> n", Y, (sqrt_a * alpha).astype(Y.dtype))
+        return einx.dot("n m, m -> n", Y, (weights * alpha).astype(Y.dtype))

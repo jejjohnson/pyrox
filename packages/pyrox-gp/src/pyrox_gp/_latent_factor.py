@@ -17,9 +17,12 @@ from __future__ import annotations
 import einx
 import jax
 import jax.numpy as jnp
+import lineax as lx
 from flowjax.bijections import AbstractBijection
-from jax.scipy.linalg import cho_factor, cho_solve
+from gaussx_linalg import cholesky_logdet, solve_columns
 from jaxtyping import Array, Float
+
+from pyrox_gp._features import FeatureGPPrior, FeatureStatistics
 
 
 def _check_rows_match(Y: Float[Array, "N P"], Z: Float[Array, "N Q"]) -> None:
@@ -52,19 +55,44 @@ def _check_scalar_noise(noise_var: Float[Array, ""]) -> None:
         )
 
 
-def _psi_factor(
-    Z: Float[Array, "N Q"],
-    noise_var: Float[Array, ""],
-) -> tuple[Float[Array, "Q Q"], bool]:
-    """Cholesky factor of the capacitance matrix.
+def _decoder(
+    Y: Float[Array, "N P"], Z: Float[Array, "N Q"], noise_var: Float[Array, ""]
+) -> tuple[Float[Array, "Q P"], Float[Array, "Q Q"]]:
+    r"""The posterior of the decoder: linear regression of ``Y`` on ``Z``.
 
-    The capacitance matrix is $\\Psi = I_Q + \\sigma^{-2} Z^\\top Z$. One
-    factorization serves the log-density, the decoder mean, and the decoder
-    covariance, so it is computed here and shared.
+    One `pyrox_gp.FeatureGPPrior` per output, with ``Z`` as its features. The
+    outputs share $\Psi = I_Q + \sigma^{-2} Z^\top Z$, which does not depend on the
+    readings, so `jax.vmap` over the outputs factorises it once.
+
+    Returns:
+        The means of the weights, and the lower Cholesky factor of $\Psi$.
     """
-    Q = Z.shape[1]
-    gram = einx.dot("n q, n r -> q r", Z, Z)
-    return cho_factor(jnp.eye(Q, dtype=Z.dtype) + gram / noise_var, lower=True)
+    dtype = jnp.result_type(Y, Z, noise_var)
+    prior = FeatureGPPrior(
+        features=lambda z: z,
+        weight_cov=lx.DiagonalLinearOperator(jnp.ones(Z.shape[1], dtype)),
+    )
+
+    precision = (einx.dot("n q, n r -> q r", Z, Z) / noise_var).astype(dtype)
+    projections = (einx.dot("n q, n p -> q p", Z, Y) / noise_var).astype(dtype)
+
+    def condition(projection: Float[Array, " Q"]) -> tuple[Array, Array]:
+        # the energy and the noise enter the evidence only, and
+        # `collapsed_lfr_log_prob` has a form of it that keeps its digits in float32
+        unused = jnp.zeros((), dtype)
+        posterior = prior.condition(
+            FeatureStatistics(
+                precision=precision,
+                projection=projection,
+                energy=unused,
+                log_noise=unused,
+                count=unused,
+            )
+        )
+        return posterior.weight_mean, posterior.inner_root.as_matrix()
+
+    # out_axes=None: one factor for all the outputs
+    return jax.vmap(condition, in_axes=1, out_axes=(1, None))(projections)
 
 
 def collapsed_lfr_log_prob(
@@ -110,9 +138,7 @@ def collapsed_lfr_log_prob(
     _check_scalar_noise(noise_var)
     N, P = Y.shape
     s2 = noise_var + jitter
-    c, low = _psi_factor(Z, s2)
-    logdet_psi = 2.0 * jnp.sum(jnp.log(jnp.diagonal(c)))
-    ZTY = einx.dot("n q, n p -> q p", Z, Y)
+    W_map, root = _decoder(Y, Z, s2)
     # Cancellation-free quadratic. The direct Woodbury form
     # ``||Y||^2 / s2 - ||Z^T Y||^2_{Psi^-1} / s2^2`` differences two terms of
     # order ``1 / s2`` whose true difference is order one whenever Y lies
@@ -121,12 +147,15 @@ def collapsed_lfr_log_prob(
     # residual form is a sum of non-negative terms:
     #   y^T C^-1 y = ||Y - Z W_map||_F^2 / s2 + ||W_map||_F^2,
     # with W_map the decoder posterior mean. Same O(NQP) cost.
-    W_map = cho_solve((c, low), ZTY) / s2
     resid = Y - einx.dot("n q, q p -> n p", Z, W_map)
     quad = jnp.sum(resid * resid) / s2 + jnp.sum(W_map * W_map)
-    return -0.5 * (
-        N * P * jnp.log(2.0 * jnp.pi) + N * P * jnp.log(s2) + P * logdet_psi + quad
+    log_prob = -0.5 * (
+        N * P * jnp.log(2.0 * jnp.pi)
+        + N * P * jnp.log(s2)
+        + P * cholesky_logdet(root)
+        + quad
     )
+    return log_prob
 
 
 def decoder_posterior(
@@ -159,10 +188,13 @@ def decoder_posterior(
     _check_rows_match(Y, Z)
     _check_scalar_noise(noise_var)
     s2 = noise_var + jitter
-    c, low = _psi_factor(Z, s2)
-    mean = cho_solve((c, low), einx.dot("n q, n p -> q p", Z, Y)) / s2
-    row_cov = cho_solve((c, low), jnp.eye(Z.shape[1], dtype=Z.dtype))
-    return mean, row_cov
+    mean, root = _decoder(Y, Z, s2)
+    # Ψ⁻¹ = L⁻ᵀ L⁻¹
+    inverse = solve_columns(
+        lx.MatrixLinearOperator(root, lx.lower_triangular_tag),
+        jnp.eye(Z.shape[1], dtype=root.dtype),
+    )
+    return mean, einx.dot("k q, k r -> q r", inverse, inverse)
 
 
 def lfr_predictive_moments(
