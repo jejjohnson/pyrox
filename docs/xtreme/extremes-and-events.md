@@ -64,7 +64,7 @@ L2  ✓ noun                        └── ★ 1.2 Why the mean and the norma
 L2    verb                    ├── 2 Block maxima
 L3  ✓ verb         primitive  │   ├── ★ 2.1 Annual, seasonal and r-largest maxima  [Seville]
 L3  ✓ verb         primitive  │   ├──   2.2 Maxima in space: spatial and sliding blocks  [Iberia]
-L3  ○ verb         primitive  │   └──   2.3 Minima: cold nights and low river flows  [Ebro]
+L3  ✓ verb         primitive  │   └──   2.3 Minima: cold nights and low river flows  [Ebro]
 L2    verb                    └── 3 Thresholds and clusters
 L3  ○ verb         primitive      ├── ★ 3.1 Thresholds: constant, quantile, seasonal, rolling  [Valencia]
 L3  ○ verb         primitive      ├── ★ 3.2 Declustering by runs and by separation  [Valencia]
@@ -345,7 +345,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | --- | --- | --- | --- | --- | --- | --- |
 | 2.1 ★ | Annual, seasonal and r-largest maxima | verb | `temporal_block_maxima` (primitive) | Seville | blocks, seasons, r-largest, missing days | exists, [annual, seasonal and r-largest maxima](#xev-block-maxima) |
 | 2.2 | Maxima in space: spatial and sliding blocks | verb | `spatial_block_maxima` (primitive) | Iberia | spatial blocks, sliding windows, dependence | exists, [maxima in space](#xev-space-maxima) |
-| 2.3 | Minima: cold nights and low river flows | verb | `temporal_block_minima` (primitive) | Ebro | minima as maxima of the negative, low flows | new |
+| 2.3 | Minima: cold nights and low river flows | verb | `temporal_block_minima` (primitive) | Ebro | minima as maxima of the negative, low flows | exists, [minima](#xev-minima) |
 
 (xev-ch3)=
 ### 3 · Thresholds and clusters

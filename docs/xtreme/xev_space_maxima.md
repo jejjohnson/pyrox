@@ -477,7 +477,7 @@ The stations behind the maps also change over the years, so don't take that slop
 
 If you remember one thing: **a neighbour is worth something, but not a whole new record.** Find out how much before you count it.
 
-Next in the plan are [minima](#xev-ch2): cold nights, and rivers that run low.
+Next are [minima](#xev-minima): cold nights, and rivers that run low.
 
 (xev-space-maxima-words)=
 ## Words and symbols
