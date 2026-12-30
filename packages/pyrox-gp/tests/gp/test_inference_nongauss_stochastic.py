@@ -250,12 +250,42 @@ def test_float32_matrix_free_cavity_fit_stays_float32(name, variance) -> None:
     solver = gaussx_linalg.CGSolver(rtol=1e-5, atol=1e-5, max_steps=200)
     # The default tol=1e-6 is a few float32 roundings of the sites: whether EP
     # meets it depends on the draw of X (6 of 12 draws did).
-    # 1000 probes, because in float32 EP also depends on the draw of the probes:
-    # it converged for 61 of 96 keys with 20 probes, 117 of 128 with 200 and 127
-    # of 128 with 1000.
     strategy = _CLASSES[name](
-        solver=solver, variance=variance, estimator="sbpv", num_probes=1000, tol=1e-4
+        solver=solver, variance=variance, estimator="sbpv", num_probes=20, tol=1e-4
     )
     fit = strategy.fit(prior, BernoulliLikelihood(), y, key=jr.key(1))
     assert fit.q_mean.dtype == jnp.float32
     assert bool(fit.converged)
+
+
+@pytest.mark.parametrize("estimator", ["sbpv", "spv"])
+def test_float32_ep_converges_whatever_the_probes(estimator) -> None:
+    """20 probes in float32: every key converges (pyrox#929).
+
+    A poor estimate is clamped to a very narrow cavity, where the site was the
+    rounding of two precisions near 1e6: 40 of 96 keys converged with SBPV and
+    none with SPV.
+    """
+    X = jr.uniform(jr.key(0), (40, 1), dtype=jnp.float32)
+    prior = GPPrior(RBF(), X, matrix_free=True)
+    y = (X[:, 0] > 0.5).astype(jnp.float32)
+    strategy = ExpectationPropagation(
+        solver=gaussx_linalg.CGSolver(rtol=1e-5, atol=1e-5, max_steps=200),
+        variance="stochastic",
+        estimator=estimator,
+        num_probes=20,
+        tol=1e-4,
+    )
+
+    @jax.jit
+    @jax.vmap
+    def fit(key):
+        result = strategy.fit(prior, BernoulliLikelihood(), y, key=key)
+        return result.converged, result.site_posterior.site_precision
+
+    converged, precision = fit(jr.split(jr.key(1), 16))
+    assert bool(jnp.all(converged))
+    # -d^2 log p / df^2 of a logistic reading is in (0, 1/4], and so is the precision
+    # of its site; 1e-3 is for the 1e-4 tolerance and rounding. It reached 47 before.
+    assert float(jnp.max(precision)) <= 0.25 + 1e-3
+    assert float(jnp.min(precision)) > 0.01

@@ -350,7 +350,90 @@ class _PropagationUpdate(_CavityUpdate):
         # mean. With 1 / σ̂ₙ² here, a floored site keeps information that depends
         # on where the scale has its zero (°C or K).
         nat1 = tilted_mean * (nat2 + cavity_precision) - cavity_mean / cavity_variance
+        # Where the reading hardly narrows the cavity, both lines subtract nearly equal
+        # numbers of size 1 / σ²_cav, and in float32 only rounding is left of a cavity
+        # as narrow as a clamped estimate gives (pyrox#929).
+        narrowing = jnp.abs(1.0 - tilted_variance / cavity_variance)
+        flat = narrowing < jnp.finfo(narrowing.dtype).eps ** 0.25
+        # An outlier under a Student-t, or a large count, can keep the width and move
+        # the mean out of reach of a rule on the cavity: those keep the adaptive one.
+        flat = flat & ((tilted_mean - cavity_mean) ** 2 < cavity_variance)
+        # The other sites get a harmless cavity on the likelihood's mass, so that no
+        # NaN of a discarded branch reaches a gradient.
+        tiny = jnp.finfo(narrowing.dtype).eps * cavity_variance
+        flat_nat1, flat_nat2 = self._flat_target(
+            jnp.where(flat, cavity_mean, tilted_mean),
+            jnp.where(flat, cavity_variance, tiny),
+            site_lik,
+        )
+        nat1 = jnp.where(flat, flat_nat1, nat1)
+        nat2 = jnp.where(flat, flat_nat2, nat2)
         return nat1, nat2
+
+    def _flat_target(
+        self,
+        cavity_mean: Float[Array, " N"],
+        cavity_variance: Float[Array, " N"],
+        site_lik: CallableLikelihood,
+    ) -> _Sites:
+        r"""The same new sites, without a difference of two precisions.
+
+        With $g$ and $h$ the first two derivatives of $\log \hat Z_n$ in the cavity
+        mean, the matched site is
+
+        $$
+        \lambda_n = \frac{-h}{1 + \sigma_c^2 h}, \qquad
+        b_n = g \, (1 + \sigma_c^2 \lambda_n) + \lambda_n m_c .
+        $$
+
+        They are derivatives of the log-likelihood at the nodes, so a narrow cavity
+        costs no digits; `gaussx_infer.moment_match` gives $h$ as a difference of
+        precisions, which would. `target` uses this only for a likelihood that is
+        nearly flat across the cavity, which a rule placed on the cavity resolves.
+        """
+
+        def log_normaliser(mean: Float[Array, " N"]) -> Float[Array, ""]:
+            # ∑ₙ log Ẑₙ
+            return jnp.sum(
+                self._log_normalisers(mean, cavity_variance, site_lik, adaptive=False)
+            )
+
+        # g, h: one term per site, so one forward pass reads the Hessian's diagonal
+        gradient, curvature = jax.jvp(
+            jax.grad(log_normaliser), (cavity_mean,), (jnp.ones_like(cavity_mean),)
+        )
+        # b = g + λ μ̂ is a Newton site, taken at the tilted mean μ̂ = μ_cav + σ²_cav g
+        nat1, nat2 = newton_update(
+            cavity_mean + cavity_variance * gradient,
+            gradient,
+            curvature / (1.0 + cavity_variance * curvature),
+            precision_floor=self.precision_floor,
+        )
+        assert isinstance(nat2, jax.Array)  # the sites are diagonal arrays
+        return nat1, nat2
+
+    def _log_normalisers(
+        self,
+        cavity_mean: Float[Array, " N"],
+        cavity_variance: Float[Array, " N"],
+        site_lik: CallableLikelihood,
+        *,
+        adaptive: bool,
+    ) -> Float[Array, " N"]:
+        r"""$\log \hat Z_n = \log \int \mathcal N(f; m^c_n, v^c_n) p(y_n \mid f) df$."""
+
+        def one_site(
+            m_n: Float[Array, ""], v_n: Float[Array, ""], d_n: PyTree
+        ) -> Float[Array, ""]:
+            cavity = GaussianState(m_n[None], lx.DiagonalLinearOperator(v_n[None]))
+            return moment_match(
+                lambda f: site_lik.log_density(f[0], d_n),
+                cavity,
+                self.integrator,
+                adaptive=adaptive,
+            ).log_Z
+
+        return jax.vmap(one_site)(cavity_mean, cavity_variance, site_lik.data)
 
     def data_fit(
         self,
@@ -377,21 +460,10 @@ class _PropagationUpdate(_CavityUpdate):
         assert variance is not None  # `needs_variance`
         information, precision = sites
 
-        def tilted_log_normaliser(
-            m_n: Float[Array, ""], v_n: Float[Array, ""], d_n: PyTree
-        ) -> Float[Array, ""]:
-            cavity = GaussianState(m_n[None], lx.DiagonalLinearOperator(v_n[None]))
-            return moment_match(
-                lambda f: site_lik.log_density(f[0], d_n),
-                cavity,
-                self.integrator,
-                adaptive=True,
-            ).log_Z
-
         cavity_mean, cavity_variance = self.cavity(sites, mean, variance)
         # log Ẑₙ = log ∫ 𝒩(f; μ_cav,n, σ²_cav,n) p(yₙ ∣ f) df
-        log_tilted = jax.vmap(tilted_log_normaliser)(
-            cavity_mean, cavity_variance, site_lik.data
+        log_tilted = self._log_normalisers(
+            cavity_mean, cavity_variance, site_lik, adaptive=True
         )
         # log ∫ 𝒩(f; μ_cav,n, σ²_cav,n) exp(bₙ f − ½ λₙ f²) df, r = b − λ μ_cav
         residual = information - precision * cavity_mean
