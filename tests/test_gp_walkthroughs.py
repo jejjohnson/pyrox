@@ -88,6 +88,7 @@ WRITTEN = (
 EXTREMES = (
     "block_maxima",
     "declustering",
+    "homogeneous_poisson",
     "hottest_day",
     "minima",
     "normal_tail",
