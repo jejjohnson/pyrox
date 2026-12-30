@@ -53,6 +53,24 @@ log-survival form for deep-tail work.
         - gpd_mean
         - gpd_return_level
 
+## L-moments
+
+A first fit without a likelihood or a starting point, for records too short for
+maximum likelihood. `sample_l_moments` gives the mean, the L-scale, the
+L-skewness and the L-kurtosis of a sample, and the two fits return the
+parameters of the law that shares them. A `mask` leaves out missing values, and
+`jax.vmap` batches over stations.
+
+::: pyrox_xtreme.primitives
+    options:
+      merge_init_into_class: true
+      show_root_heading: false
+      show_root_toc_entry: false
+      members:
+        - sample_l_moments
+        - gev_fit_l_moments
+        - gpd_fit_l_moments
+
 ## Gumbel — GEV Type I
 
 The $\xi = 0$ case: exponential tails, closed-form moments
