@@ -137,6 +137,7 @@ EXTREMES = (
     "random_walk",
     "markov_intensity",
     "regimes",
+    "neural_ode",
     "markov_gp",
     "filtering",
     "latent_ode",

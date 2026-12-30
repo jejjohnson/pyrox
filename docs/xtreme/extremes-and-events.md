@@ -114,7 +114,7 @@ L3  ✓ noun         model      │   ├──   10.2 A Markov GP with a GEV li
 L3  ✓ verb                    │   ├──   10.3 Filtering return levels as years arrive  [Seville]
 L3  ○ noun         model      │   └──   10.4 A regional signal plus local departures  [Iberia]
 L2    noun                    └── 11 ODE-driven extremes
-L3  ◐ noun         model          ├──   11.1 A trend from a neural ODE  [Iberia]
+L3  ✓ noun         model          ├──   11.1 A trend from a neural ODE  [Iberia]
 L3  ○ noun         setup          ├──   11.2 An energy-balance ODE drives the location  [Iberia]
 L3  ○ noun         setup          └──   11.3 One latent ODE shared by many stations  [Iberia]
 
@@ -725,7 +725,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.1 | A trend from a neural ODE | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | neural ODEs, smooth trends | rework, [a neural ODE trend](notebooks/evt_nonstat_neural_ode.ipynb), [ODE trends at many stations](tutorials/spatial_extremes/04_nonstationary/11_nonstationary_ode.ipynb) |
+| 11.1 | A trend from a neural ODE | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | neural ODEs, smooth trends | exists, [a neural ODE](#xev-neural-ode) |
 | 11.2 | An energy-balance ODE drives the location | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | energy balance, forcing, response time | new |
 | 11.3 | One latent ODE shared by many stations | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | a shared latent ODE, station loadings | new |
 

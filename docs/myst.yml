@@ -479,8 +479,10 @@ project:
                   title: "10.3 · Filtering return levels"
             - title: "11 · ODE-driven extremes"
               children:
+                - file: xtreme/xev_neural_ode.md
+                  title: "11.1 A trend from a neural ODE"
                 - file: xtreme/notebooks/evt_nonstat_neural_ode.ipynb
-                  title: "11.1 Neural ODE"
+                  title: "11.1 Neural ODE, notebook"
         - title: VII · Events in time
           children:
             - title: "15 · Poisson processes"
