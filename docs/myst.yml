@@ -417,6 +417,8 @@ project:
               children:
                 - file: xtreme/xev_likelihood.md
                   title: "6.1 Maximum likelihood with JAX"
+                - file: xtreme/xev_shape_prior.md
+                  title: "6.2 A Bayesian GEV: priors on ξ"
         - title: IV · Covariates and trends
           children:
             - title: "8 · Priors on the trend"

@@ -183,7 +183,7 @@ $$ (xev-hottest-day-eq-prior)
 $\mu$ and $\sigma$ are in °C, and $\mathcal{N}^{+}$ is a normal cut off at zero.
 :::
 
-The first two are wide: a typical hottest day in southern Spain has 40 °C, give or take 5, and the years differ by some degrees. The third one matters. It says that a shape of 0.6 or −0.6 would be very strange. [Chapter 6](#xev-ch6) shows what happens without it.
+The first two are wide: a typical hottest day in southern Spain has 40 °C, give or take 5, and the years differ by some degrees. The third one matters. It says that a shape of 0.6 or −0.6 would be very strange. [Tutorial 6.2](#xev-shape-prior) shows what happens without it.
 
 With the density $f$ that belongs to {eq}`xev-hottest-day-eq-gev`, the posterior is
 
@@ -405,7 +405,7 @@ The second half is hotter. If we let the location drift along a line, it rises b
 | [A1](#xev-hottest-day-a1), many days in a block | the blocks are short, or only a few days count (rain in a desert) | the points leave the band at the top | longer blocks, or all values over a threshold ([chapter 5](#xev-ch5)) |
 | [A1](#xev-hottest-day-a1), full blocks | days are missing in summer | nothing! | count the days, ask a second source, leave the year out |
 | [A2](#xev-hottest-day-a2), the years are alike | the climate warms, the station moves, the city grows | two halves with different levels | a trend in the location ([chapter 8](#xev-ch8)), or a covariate ([chapter 7](#xev-ch7)) |
-| [A3](#xev-hottest-day-a3), the prior on $\xi$ | the variable is known for a heavy tail | the answer changes with the prior | try two priors and report both ([chapter 6](#xev-ch6)) |
+| [A3](#xev-hottest-day-a3), the prior on $\xi$ | the variable is known for a heavy tail | the answer changes with the prior | try two priors and report both ([6.2](#xev-shape-prior)) |
 
 (xev-hottest-day-which)=
 ## Which number to use

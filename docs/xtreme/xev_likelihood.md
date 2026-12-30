@@ -364,7 +364,7 @@ For a law like Seville's heat, $\xi = -0.22$:
 
 With 72 years it's in good shape. With 30 the error bar is a bit too short, and with 15 it gets worse: 5 % of the records have *no* top at all, because the likelihood keeps growing towards the wall (they count as misses in the table). The average shape is also a bit too low, by 0.03 to 0.04 below 30 years, so short records invent ceilings that are too hard.
 
-But the first column is the one to remember. With 30 years, a scatter of ±0.16 means that a harmless Gumbel can look like a law with a hard ceiling or like a heavy tail, just by luck. **The method is fine. Three decades just don't know the shape.** No optimiser can fix that. More information can, and that's the subject of [the next tutorial](#xev-ch6).
+But the first column is the one to remember. With 30 years, a scatter of ±0.16 means that a harmless Gumbel can look like a law with a hard ceiling or like a heavy tail, just by luck. **The method is fine. Three decades just don't know the shape.** No optimiser can fix that. More information can, and that's the subject of [the next tutorial](#xev-shape-prior).
 
 (xev-likelihood-breaks)=
 ## When the assumptions break
@@ -373,7 +373,7 @@ But the first column is the one to remember. With 30 years, a scatter of ±0.16 
 |---|---|---|---|
 | [A1](#xev-likelihood-a1), years that are alike | the climate warms | late years all pull in the same direction | let the law move ([chapter 8](#xev-ch8)) |
 | [A1](#xev-likelihood-a1), one law | a typo, or a different kind of storm | one year with a huge pull | look at that day first, before you leave it out |
-| [A2](#xev-likelihood-a2), a parabola | fewer than 30 years, or a shape near −0.5 | an error bar that's too short, or a Hessian with a negative direction | a posterior with a prior on the shape ([chapter 6](#xev-ch6)) |
+| [A2](#xev-likelihood-a2), a parabola | fewer than 30 years, or a shape near −0.5 | an error bar that's too short, or a Hessian with a negative direction | a posterior with a prior on the shape ([6.2](#xev-shape-prior)) |
 | there's a top | $\xi$ runs to −1 | the loss goes to minus infinity at the wall | the same, or another start ([4.4](#xev-weibull-step-5)) |
 | 64-bit numbers | JAX's default of 32 bits | steps that stop a bit too early | `jax_enable_x64` |
 
@@ -391,7 +391,7 @@ But the first column is the one to remember. With 30 years, a scatter of ±0.16 
 
 If you remember one thing: **the most likely shape is the opinion of your two or three most extreme years. Always check whose it is.**
 
-Next we add what the record can't know: [a prior on the shape](#xev-ch6).
+Next we add what the record can't know: [a prior on the shape](#xev-shape-prior).
 
 (xev-likelihood-words)=
 ## Words and symbols
