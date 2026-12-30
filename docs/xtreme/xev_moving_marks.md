@@ -275,7 +275,7 @@ So either something else makes the rates larger when it blows, or our hidden lin
 
 ### How many are missed? Don't ask
 
-The model has an answer for how many leaks there are in all. In a wind of 2 m/s you see 18 % of them, it says. But look at the range: 8 to 33 %. At 8 m/s it's 1 to 8 %. The sizes that you never see are pure guesswork: it's the left half of a lognormal curve of which we only know the right half. **So I'd not use this number.** And it's even less sure than that, since the sizes have no level for each flight in this model. To learn what's missed you need looks at places that you know, with and without a plume. This record has them, and [chapter 20](#xev-ch20) uses them.
+The model has an answer for how many leaks there are in all. In a wind of 2 m/s you see 18 % of them, it says. But look at the range: 8 to 33 %. At 8 m/s it's 1 to 8 %. The sizes that you never see are pure guesswork: it's the left half of a lognormal curve of which we only know the right half. **So I'd not use this number.** And it's even less sure than that, since the sizes have no level for each flight in this model. To learn what's missed you need looks at places that you know, with and without a plume. This record has them, and [20.1](#xev-detection) uses them.
 
 ### A trend that isn't sure
 

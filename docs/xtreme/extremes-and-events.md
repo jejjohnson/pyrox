@@ -167,11 +167,11 @@ L3  ✓ noun         model      │   ├── ★ 19.1 Marked events: sizes th
 L3  ✓ noun         setup      │   ├──   19.2 Marks that change with time  [Permian basin]
 L3  ✓ noun         setup      │   └──   19.3 A normalising flow for the marks  [Permian basin]
 L2    noun                    └── 20 Seen and unseen: thinned sources
-L3  ◐ noun         model          ├── ★ 20.1 Detection as thinning: small events vanish  [Permian basin]
-L3  ○ noun         model          ├── ★ 20.2 An on–off source: persistence as a CT-HMM  [Permian basin]
-L3  ○ noun         structure      ├──   20.3 Revisits: overpass schedules as retention  [Permian basin]
-L3  ○ verb         algorithm      ├──   20.4 Many sources: a panel filter  [Permian basin]
-L3  ○ verb                        └──   20.5 Persistence from the history of detections  [Permian basin]
+L3  ✓ noun         model          ├── ★ 20.1 Detection as thinning: small events vanish  [Permian basin]
+L3  ✓ noun         model          ├── ★ 20.2 An on–off source: persistence as a CT-HMM  [Permian basin]
+L3  ✓ noun         structure      ├──   20.3 Revisits: overpass schedules as retention  [Permian basin]
+L3  ✓ verb         algorithm      ├──   20.4 Many sources: a panel filter  [Permian basin]
+L3  ✓ verb                        └──   20.5 Persistence from the history of detections  [Permian basin]
 
                               IX · Events in space and space-time (10)
 L2    noun                    ├── 21 Point patterns
@@ -1082,7 +1082,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **ELI5.** A satellite flies over an oil field once a day, but clouds hide it half the time, and small leaks are too faint to see. A leak can also stop and start again. If you count only what you saw, you'll think the field leaks less often and more strongly than it really does.
 
-**What it is.** The first notebook treats detection as thinning: each event is kept with a probability that depends on its size. The second models a source that switches on and off as a continuous-time hidden Markov chain, with held emission rates. The third turns overpass schedules and clouds into a retention function. The fourth filters many sources at once with a panel filter. The fifth estimates a source's state now from the history of its detections and non-detections.
+**What it is.** The first tutorial treats detection as thinning: each event is kept with a probability that depends on its size. The second models a source that switches on and off as a continuous-time hidden Markov chain, with held emission rates. The third turns overpass schedules and clouds into a retention function. The fourth filters many sources at once with a panel filter. The fifth estimates a source's state now from the history of its detections and non-detections.
 
 **The essence.** A non-detection is data: it says the source was off, hidden, or too small.
 
@@ -1107,11 +1107,11 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 20.1 ★ | Detection as thinning: small events vanish | noun | `ThinningProcess` (model) | Permian basin | detection probability, mark-dependent thinning | rework, [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb) |
-| 20.2 ★ | An on–off source: persistence as a CT-HMM | noun | `OnOffRateSource` (model) | Permian basin | on–off sources, held rates, switching rates | new |
-| 20.3 | Revisits: overpass schedules as retention | noun | `ScheduleRetention` (structure) | Permian basin | overpass schedules, clouds, retention | new |
-| 20.4 | Many sources: a panel filter | verb | `panel_forward_filter` (algorithm) | Permian basin | many sources, the panel forward filter | new |
-| 20.5 | Persistence from the history of detections | verb | — | Permian basin | filtering a source's state from its detections | new |
+| 20.1 ★ | Detection as thinning: small events vanish | noun | `ThinningProcess` (model) | Permian basin | detection probability, mark-dependent thinning | exists, [small leaks go unseen](#xev-detection); the older [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb) notebook has the general case |
+| 20.2 ★ | An on–off source: persistence as a CT-HMM | noun | `OnOffRateSource` (model) | Permian basin | on–off sources, held rates, switching rates | exists, [a source that switches on and off](#xev-on-off) |
+| 20.3 | Revisits: overpass schedules as retention | noun | `ScheduleRetention` (structure) | Permian basin | overpass schedules, clouds, retention | exists, [what the overpasses let through](#xev-overpasses) |
+| 20.4 | Many sources: a panel filter | verb | `panel_forward_filter` (algorithm) | Permian basin | many sources, the panel forward filter | exists, [many sources at once](#xev-panel-filter) |
+| 20.5 | Persistence from the history of detections | verb | — | Permian basin | filtering a source's state from its detections | exists, [is it on now?](#xev-is-it-on) |
 
 (xev-part-9)=
 ## Part IX · Events in space and space-time

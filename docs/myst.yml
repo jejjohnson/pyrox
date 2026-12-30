@@ -591,8 +591,18 @@ project:
                   title: "19.1 Marked events, notebook"
             - title: "20 · Seen and unseen"
               children:
+                - file: xtreme/xev_detection.md
+                  title: "20.1 Small leaks go unseen"
+                - file: xtreme/xev_on_off.md
+                  title: "20.2 A source that switches on and off"
+                - file: xtreme/xev_overpasses.md
+                  title: "20.3 What the overpasses let through"
+                - file: xtreme/xev_panel_filter.md
+                  title: "20.4 Many sources at once"
+                - file: xtreme/xev_is_it_on.md
+                  title: "20.5 Is it on now?"
                 - file: xtreme/notebooks/thinning_from_scratch_and_numpyro.ipynb
-                  title: "20.1 Thinning"
+                  title: "20.1 Thinning, notebook"
         - title: IX · Events in space and space-time
           children:
             - title: "21 · Point patterns"
