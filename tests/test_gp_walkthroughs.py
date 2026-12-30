@@ -85,7 +85,14 @@ WRITTEN = (
     "sensors",
 )
 # the same for the extremes series, `docs/xtreme/xev_<name>*.md`
-EXTREMES = ("block_maxima", "hottest_day", "minima", "normal_tail", "space_maxima")
+EXTREMES = (
+    "block_maxima",
+    "hottest_day",
+    "minima",
+    "normal_tail",
+    "space_maxima",
+    "thresholds",
+)
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN
 )

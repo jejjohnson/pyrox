@@ -401,7 +401,7 @@ The last line isn't academic. In a dry country a small river can stop flowing ev
 
 If you remember one thing: **flipping the sign is the easy half. The other half is to say what you know about the bottom.**
 
-This closes the chapter on blocks. Next in the plan are [thresholds](#xev-ch3), which keep every extreme day and not only one a year.
+This closes the chapter on blocks. Next are [thresholds](#xev-thresholds), which keep every extreme day and not only one a year.
 
 (xev-minima-words)=
 ## Words and symbols
