@@ -375,6 +375,8 @@ project:
                   title: "2.3 Minima: cold nights and low river flows"
             - title: "3 · Thresholds and clusters"
               children:
+                - file: xtreme/xev_thresholds.md
+                  title: "3.1 Thresholds: constant, quantile, seasonal, rolling"
                 - file: xtreme/notebooks/evt_quantile_regression_gpd.ipynb
                   title: "3.4 Quantile-regression thresholds"
         - title: III · The limit laws
