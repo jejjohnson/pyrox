@@ -154,6 +154,10 @@ EXTREMES = (
     "marks",
     "moving_marks",
     "flow_marks",
+    "gp_location",
+    "three_fields",
+    "space_covariates",
+    "level_maps",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN

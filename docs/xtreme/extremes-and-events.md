@@ -123,10 +123,10 @@ L2    noun                    ├── 12 Many stations
 L3  ✓ noun         model      │   ├── ★ 12.1 One station at a time, and the noise  [Iberia]
 L3  ✓ noun         model      │   └── ★ 12.2 Pooling: a hierarchical GEV  [Iberia]
 L2    noun                    ├── 13 Spatial GPs on the parameters
-L3  ◐ noun         model      │   ├── ★ 13.1 A GP on the location  [Iberia]
-L3  ◐ noun         model      │   ├──   13.2 GPs on location, scale and shape  [Iberia]
-L3  ○ noun                    │   ├──   13.3 Covariates in space: height, coast, land  [Alps]
-L3  ◐ verb         primitive  │   ├──   13.4 Return-level maps with uncertainty  [Iberia]
+L3  ✓ noun         model      │   ├── ★ 13.1 A GP on the location  [Iberia]
+L3  ✓ noun         model      │   ├──   13.2 GPs on location, scale and shape  [Iberia]
+L3  ✓ noun                    │   ├──   13.3 Covariates in space: height, coast, land  [Alps]
+L3  ✓ verb         primitive  │   ├──   13.4 Return-level maps with uncertainty  [Iberia]
 L3  ◐ noun         model      │   ├──   13.5 Space and time: a spatial GP with a trend  [Iberia]
 L3  ○ noun         structure  │   └──   13.6 Many stations: random features, sparse GPs  [Iberia]
 L2    noun                    └── 14 Extremes that happen together
@@ -810,10 +810,10 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 13.1 ★ | A GP on the location | noun | `GPPrior` (model) | Iberia | a GP over stations, kriging, lengthscales | rework, [a GP primer](tutorials/spatial_extremes/02_pooling/06_gp_primer.ipynb), [a GP on the location](tutorials/spatial_extremes/03_spatial_gev/07_spatial_gp_mu.ipynb) |
-| 13.2 | GPs on location, scale and shape | noun | `GPPrior` (model) | Iberia | three latent fields, identifiability | rework, [GPs on location and scale](tutorials/spatial_extremes/03_spatial_gev/08_spatial_gp_mu_sigma.ipynb), [GPs on all three](tutorials/spatial_extremes/03_spatial_gev/09_spatial_gp_mu_sigma_xi.ipynb) |
-| 13.3 | Covariates in space: height, coast, land | noun | — | Alps | elevation, distance to coast, a mean function | new |
-| 13.4 | Return-level maps with uncertainty | verb | `gev_return_level` (primitive) | Iberia | return-level maps, posterior bands | rework, [GPs on all three](tutorials/spatial_extremes/03_spatial_gev/09_spatial_gp_mu_sigma_xi.ipynb) |
+| 13.1 ★ | A GP on the location | noun | `GPPrior` (model) | Iberia | a GP over stations, kriging, lengthscales | exists, [110 stations and a map between them](#xev-gp-location) |
+| 13.2 | GPs on location, scale and shape | noun | `GPPrior` (model) | Iberia | three latent fields, identifiability | exists, [which numbers earn a map](#xev-three-fields) |
+| 13.3 | Covariates in space: height, coast, land | noun | — | Alps | elevation, distance to coast, a mean function | exists, [the Alps, with their height](#xev-space-covariates) |
+| 13.4 | Return-level maps with uncertainty | verb | `gev_return_level` (primitive) | Iberia | return-level maps, posterior bands | exists, [return-level maps with their ranges, from draws of whole maps](#xev-level-maps) |
 | 13.5 | Space and time: a spatial GP with a trend | noun | `GPPrior` (model) | Iberia | space-time fields, a trend in each place | rework, [a GP trend at many stations](tutorials/spatial_extremes/04_nonstationary/12_nonstationary_gp.ipynb) |
 | 13.6 | Many stations: random features, sparse GPs | noun | `RBFFourierFeatures` (structure) | Iberia | random Fourier features, inducing points | new |
 
