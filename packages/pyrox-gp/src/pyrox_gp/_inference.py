@@ -43,7 +43,7 @@ from gaussx_linalg import (
     solve_matrix,
     symmetrize,
 )
-from jaxtyping import Array, Float, PyTree
+from jaxtyping import Array, Bool, Float, PyTree
 from pyrox.likelihoods import (
     AbstractObservation,
     DistLikelihood,
@@ -60,6 +60,7 @@ from pyrox_gp._likelihoods import (
     _observation_sites,
     _site_log_prob,
 )
+from pyrox_gp._masks import keep_observed
 from pyrox_gp._protocols import Guide, Likelihood, likelihood_accepts_inputs
 from pyrox_gp._sparse import SparseGPPrior
 
@@ -202,13 +203,17 @@ def _ell_gaussian(
     y: Float[Array, " N"],
     f_loc: Float[Array, " N"],
     f_var: Float[Array, " N"],
+    mask: Bool[Array, " N"] | None = None,
 ) -> Float[Array, ""]:
     r"""$\sum_n \mathbb{E}_{q(f_n)}[\log N(y_n; f_n, \sigma_n^2)]$ in closed form.
 
-    The noise is shared, or one value per reading.
+    The noise is shared, or one value per reading. The sum is over the readings where
+    ``mask`` is ``True``.
     """
     no_kl = jnp.zeros((), dtype=f_loc.dtype)
     parameters = _site_parameters(likelihood, y)
+    if not parameters and mask is not None:
+        parameters = {"noise_var": jnp.broadcast_to(likelihood.noise_var, y.shape)}
     if not parameters:
         noise_var = likelihood.noise_var
         return variational_elbo_gaussian(y, f_loc, f_var, noise_var, no_kl)  # ty: ignore[invalid-argument-type]
@@ -218,7 +223,8 @@ def _ell_gaussian(
             y_n[None], mean_n[None], var_n[None], noise_n, no_kl
         )
 
-    return jax.vmap(one_site)(y, f_loc, f_var, parameters["noise_var"]).sum()
+    terms = jax.vmap(one_site)(y, f_loc, f_var, parameters["noise_var"])
+    return keep_observed(terms, mask).sum()
 
 
 def _site_log_density(
@@ -272,15 +278,17 @@ def _ell_numerical(
     integrator: GaussxIntegrator,
     X: Float[Array, "N D"] | None = None,
     data: Mapping[str, Array] | None = None,
+    mask: Bool[Array, " N"] | None = None,
 ) -> Float[Array, ""]:
     r"""Per-point numerical ELL for non-conjugate likelihoods.
 
     Integrates $\mathbb{E}_{q(f_n)}[\log p(y_n \mid f_n)]$
-    for each data point via the gaussx integrator, then sums. The integrand is
-    `_site_log_density`'s.
+    for each data point via the gaussx integrator, then sums those where ``mask`` is
+    ``True``. The integrand is `_site_log_density`'s.
     """
     log_density, sites = _site_log_density(lik, y, X, data)
-    return _per_site_expectation(integrator, log_density, f_loc, f_var, sites).sum()
+    terms = _per_site_expectation(integrator, log_density, f_loc, f_var, sites)
+    return keep_observed(terms, mask).sum()
 
 
 def _log_expected_density(
