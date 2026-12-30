@@ -414,7 +414,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 | Name | Kind | What it does |
 |---|---|---|
 | `DenseDVI` | class | Deterministic Variational Inference dense layer (Wu et al., 2018). |
-| `DenseFlipout` | class | Bayesian dense layer with Flipout sign-flip structure. |
+| `DenseFlipout` | class | Bayesian dense layer with Flipout weight noise (Wen et al., 2018). |
 | `DenseHierarchical` | class | Hierarchical Bayesian dense layer with multiplicative shrinkage. |
 | `DenseNCP` | class | Noise Contrastive Prior dense layer (Hafner et al., 2019). |
 | `DenseReparameterization` | class | Bayesian dense layer via the reparameterization trick. |

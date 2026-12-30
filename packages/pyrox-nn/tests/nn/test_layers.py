@@ -7,11 +7,16 @@ kernel approximation sanity checks.
 
 from __future__ import annotations
 
+import jax
 import jax.numpy as jnp
 import jax.random as jr
+import kernellib as kl
+import numpyro
 import numpyro.distributions as dist
 import pytest
 from numpyro import handlers
+from numpyro.infer import SVI, Trace_ELBO
+from pyrox._core import call_context
 from pyrox_nn import (
     ArcCosineFourierFeatures,
     DenseDVI,
@@ -83,12 +88,89 @@ def test_flipout_output_shape():
     assert y.shape == (4, 5)
 
 
-def test_flipout_registers_weight_site():
-    layer = DenseFlipout(in_features=3, out_features=2, pyrox_name="flipout")
-    x = jnp.ones((1, 3))
+def test_flipout_sites_and_kl():
+    layer = DenseFlipout(3, 2, prior_scale=0.5, init_scale=0.1, pyrox_name="flip")
     with handlers.trace() as tr, handlers.seed(rng_seed=0):
-        layer(x)
-    assert "flipout.weight" in tr
+        layer(jnp.ones((1, 3)))
+    assert {"flip.weight_loc", "flip.weight_scale", "flip.bias"} <= tr.keys()
+    q = dist.Normal(tr["flip.weight_loc"]["value"], tr["flip.weight_scale"]["value"])
+    divergence = dist.kl_divergence(q, dist.Normal(0.0, 0.5)).sum()
+    # the ELBO subtracts the KL
+    assert jnp.allclose(tr["flip.kl"]["fn"].log_factor, -divergence)
+
+
+def _flipout(x, loc, scale, key):
+    data = {"flip.weight_loc": loc, "flip.weight_scale": scale}
+    layer = DenseFlipout(*loc.shape, bias=False, pyrox_name="flip")
+    return handlers.seed(handlers.substitute(layer, data=data), key)(x)
+
+
+def _shared_weight(x, loc, scale, key):
+    # what DenseReparameterization computes under a mean-field Gaussian guide
+    layer = DenseReparameterization(*loc.shape, bias=False, pyrox_name="rep")
+    weight = loc + scale * jr.normal(key, loc.shape)
+    return handlers.seed(handlers.substitute(layer, data={"rep.weight": weight}), key)(
+        x
+    )
+
+
+def test_flipout_gives_every_example_its_own_noise():
+    """Same marginals as one shared weight, but no correlation in a batch (#848)."""
+    x = jnp.tile(jnp.array([0.5, -1.0, 2.0]), (2, 1))
+    loc = jr.normal(jr.key(1), (3, 2))
+    scale = jnp.full((3, 2), 0.3)
+    keys = jr.split(jr.key(2), 20_000)
+    ours = jax.vmap(lambda k: _flipout(x, loc, scale, k))(keys)
+    shared = jax.vmap(lambda k: _shared_weight(x, loc, scale, k))(keys)
+    std = 0.3 * jnp.sqrt(jnp.sum(x[0] ** 2))
+    for draws in (ours, shared):
+        # five standard errors of a mean and of a variance over 20,000 draws
+        assert jnp.allclose(draws.mean(0), x @ loc, atol=5 * std / 20_000**0.5)
+        assert jnp.allclose(draws.var(0), std**2, rtol=5 * (2 / 20_000) ** 0.5)
+    correlation = jnp.corrcoef(ours[:, 0, 0], ours[:, 1, 0])[0, 1]
+    assert jnp.abs(correlation) < 5 / 20_000**0.5
+    assert jnp.allclose(shared[:, 0], shared[:, 1])
+
+
+def test_flipout_lowers_the_variance_of_a_batch_gradient():
+    x = jr.normal(jr.key(0), (32, 3))
+    y = x @ jnp.array([[1.0], [-2.0], [0.5]])
+    loc, scale = jnp.zeros((3, 1)), jnp.full((3, 1), 0.5)
+
+    def variance(forward):
+        def loss(m, key):
+            return jnp.mean((forward(x, m, scale, key) - y) ** 2)
+
+        grads = jax.vmap(lambda k: jax.grad(loss)(loc, k))(jr.split(jr.key(3), 2000))
+        return grads.var(0).sum()
+
+    # with 32 examples the shared noise dominates; a factor 2 is far from chance
+    assert variance(_flipout) < 0.5 * variance(_shared_weight)
+
+
+def test_flipout_used_twice_in_one_context_counts_its_kl_once():
+    layer = DenseFlipout(3, 2, pyrox_name="flip")
+    x = jnp.ones((2, 3))
+    with handlers.trace() as tr, handlers.seed(rng_seed=0), call_context(layer):
+        first, second = layer(x), layer(x)
+    assert "flip.kl" in tr
+    assert not jnp.allclose(first, second)
+
+
+def test_flipout_trains_with_an_empty_guide():
+    x = jr.normal(jr.key(0), (64, 2))
+    y = x @ jnp.array([1.0, -1.0])
+
+    def model(x, y):
+        f = DenseFlipout(2, 1, pyrox_name="flip")(x)[:, 0]
+        with numpyro.plate("data", 64):
+            numpyro.sample("obs", dist.Normal(f, 0.1), obs=y)
+
+    svi = SVI(model, lambda x, y: None, numpyro.optim.Adam(0.05), Trace_ELBO())
+    result = svi.run(jr.key(1), 400, x, y, progress_bar=False)
+    assert jnp.allclose(
+        result.params["flip.weight_loc"][:, 0], jnp.array([1.0, -1.0]), atol=0.1
+    )
 
 
 def test_flipout_stochastic_across_seeds():
@@ -1132,6 +1214,26 @@ def test_paired_and_cosine_recover_same_kernel_laplace():
     # Cauchy spectrum has infinite variance in 1D → very loose tolerance.
     assert float(jnp.linalg.norm(phi_p @ phi_p.T - K_exact) / norm) < 0.40
     assert float(jnp.linalg.norm(phi_c @ phi_c.T - K_exact) / norm) < 0.50
+
+
+@pytest.mark.parametrize(
+    ("layer", "nu"),
+    [
+        (LaplaceFourierFeatures(2, 20_000, pyrox_name="f"), 0.5),
+        (MaternFourierFeatures(2, 20_000, nu=2.5, pyrox_name="f"), 2.5),
+        (LaplaceCosineFeatures(2, 40_000, pyrox_name="f"), 0.5),
+        (MaternCosineFeatures(2, 40_000, nu=1.5, pyrox_name="f"), 1.5),
+    ],
+)
+def test_matern_features_are_isotropic_in_two_dimensions(layer, nu):
+    """Two points as far apart along an axis and a diagonal covary alike (#847)."""
+    r = 1.5
+    x = jnp.array([[0.0, 0.0], [r, 0.0], [r / 2**0.5, r / 2**0.5]])
+    phi = _phi_under_seed(layer, x, 1.0, seed=0)
+    gram = phi @ phi.T
+    exact = kl.Matern(lengthscale=1.0, nu=nu)(x[:1], x[1:])[0]
+    # 20,000 pairs or 40,000 cosines: a standard error of at most 0.005
+    assert jnp.allclose(gram[0, 1:], exact, atol=0.025)
 
 
 # --- ArcCosineFourierFeatures (ReLU features) ------------------------------
