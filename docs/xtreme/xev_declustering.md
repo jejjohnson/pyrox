@@ -358,7 +358,7 @@ How often the 90 % range holds the truth. It should be 90 %. Go through the thre
 
 | Memory | Every night | Runs, $r = 1$ | Runs, $r = 30$ | Separation, $d = 3$ |
 |---|--:|--:|--:|--:|
-| 0, nights that forget | 89 % | 89 % | **76 %** | 88 % |
+| 0, nights that forget | 89 % | 88 % | **76 %** | 88 % |
 | 0.7, days | 84 % | 90 % | 83 % | 90 % |
 | 0.9, weeks | **61 %** | 90 % | 85 % | 82 % |
 
