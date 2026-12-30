@@ -68,12 +68,15 @@ def test_log_prob_is_the_sum_and_the_integral(kind):
     )
 
 
-@KINDS
-def test_a_flat_background_is_the_constant_one(kind):
-    flat = InhomogeneousPoissonProcess(
+def _flat():
+    return InhomogeneousPoissonProcess(
         lambda t: jnp.full_like(t, jnp.log(0.7)), T, lambda_max=0.7
     )
-    moving, constant = _build(kind, flat), _build(kind, 0.7)
+
+
+@KINDS
+def test_a_flat_background_is_the_constant_one(kind):
+    moving, constant = _build(kind, _flat()), _build(kind, 0.7)
     t = jnp.linspace(0.1, T, 9)
     for name in ("intensity", "cumulative_intensity"):
         a, b = (getattr(op, name)(t, TIMES, MASK) for op in (moving, constant))
@@ -81,6 +84,12 @@ def test_a_flat_background_is_the_constant_one(kind):
     np.testing.assert_allclose(
         moving.log_prob(TIMES, MASK), constant.log_prob(TIMES, MASK), rtol=1e-4
     )
+
+
+@pytest.mark.slow
+@KINDS
+def test_a_flat_background_draws_what_the_constant_one_draws(kind):
+    moving, constant = _build(kind, _flat()), _build(kind, 0.7)
     key = jax.random.key(0)
     for a, b in zip(moving.sample(key, 40), constant.sample(key, 40), strict=True):
         np.testing.assert_allclose(a, b, rtol=1e-5)
@@ -109,10 +118,11 @@ def test_only_the_hawkes_window_counts(kind):
 
 
 @KINDS
-def test_the_last_bin_goes_on_to_the_end_of_the_window(kind):
+@pytest.mark.parametrize("dtype", [int, float])
+def test_the_last_bin_goes_on_to_the_end_of_the_window(kind, dtype):
     """The intensity, the integral and the sampler agree past the last edge."""
     short = InhomogeneousPoissonProcess.from_piecewise_constant(
-        jnp.arange(1.0, 6.0), jnp.full(4, 0.7)
+        jnp.arange(1, 6, dtype=dtype), jnp.full(4, 0.7)
     )
     np.testing.assert_allclose(
         _build(kind, short).log_prob(TIMES, MASK),
@@ -158,6 +168,7 @@ def test_an_integral_for_one_interval_at_a_time(kind):
     )
 
 
+@pytest.mark.slow
 @KINDS
 @pytest.mark.parametrize("layer", ["operator", "distribution"])
 def test_a_sample_follows_the_background(kind, layer):

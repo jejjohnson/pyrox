@@ -86,7 +86,8 @@ class _BackgroundMixin:
         background, rate = self.mu, self.mu.log_intensity_fn
         if isinstance(rate, PiecewiseConstantLogIntensity):
             # Its value goes on past the outer edges, but its integral stops there
-            edges = rate.bin_edges.at[0].set(-jnp.inf).at[-1].set(jnp.inf)
+            edges = rate.bin_edges.astype(rate.log_rates.dtype)
+            edges = edges.at[0].set(-jnp.inf).at[-1].set(jnp.inf)
             background = InhomogeneousPoissonProcess(
                 PiecewiseConstantLogIntensity(edges, log_rates=rate.log_rates), t
             )
