@@ -169,7 +169,17 @@ def _vif(lengthscale=0.7) -> VIFGPPrior:
     return VIFGPPrior(_matern(lengthscale), X, X[::4], near, jitter=JITTER)
 
 
-@pytest.mark.parametrize("make", [_dense, _markov, _vecchia, _vif, _grid])
+@pytest.mark.parametrize(
+    "make",
+    [
+        _dense,
+        _vecchia,
+        # these three take 5 s or more to compile
+        pytest.param(_markov, marks=pytest.mark.slow),
+        pytest.param(_vif, marks=pytest.mark.slow),
+        pytest.param(_grid, marks=pytest.mark.slow),
+    ],
+)
 def test_evidence_gradient_matches_finite_differences(make):
     counts = _grid_counts()[-1] if make is _grid else COUNTS
     strategy = LaplaceInference(max_iter=200, tol=1e-11)
