@@ -298,11 +298,16 @@ Look at 40 °C instead: at least 28 with one law, and at least 9 with the other.
 
 Nobody studies an ordinary summer. The study starts *because* the last value was extreme, and then this value goes into the fit. That's like measuring waves until a huge one comes, and then stopping. Your record ends with a huge wave, and so you'll think that they're common.
 
-Some leave the event out. But then you throw away the one value that says most about the tail. In between there's an honest way [@miralles2023]: keep it, but tell the likelihood why it's there. We *know* that the last value lies above all others, or there would be no study. So divide its density by the chance of that:
+Some leave the event out. But then you throw away the one value that says most about the tail. In between there's an honest way [@miralles2023]: keep it, but tell the likelihood why there's a study at all. We *know* that the last year beat all others. So divide the likelihood of the whole record by the chance of that:
 
 $$
-\frac{f(y_n \mid \mu_n, \sigma, \xi)}{\Pr(Y_n > \max(y_1, \dots, y_{n-1}))}
+\begin{gathered}
+\frac{\prod_{t=1}^{n} f_t(y_t)}{\Pr(Y_n > \text{all others})} \\
+\Pr(Y_n > \text{all others}) = \int f_n(y) \prod_{t<n} F_t(y) \, dy
+\end{gathered}
 $$ (xev-probability-ratio-eq-stopped)
+
+$f_t$ and $F_t$ are the density and the distribution function of year $t$. The integral has one dimension, so a sum over 24 points does it.
 
 We make records of 76 years with a known law and keep 400 of those that end with their hottest year:
 
@@ -310,16 +315,16 @@ We make records of 76 years with a known law and keep 400 of those that end with
 |--:|---|--:|--:|
 | weak, 1.5 °C per °C | in the fit | 1.3 times | 89 % |
 | | left out | 0.9 times | 90 % |
-| | in, with {eq}`xev-probability-ratio-eq-stopped` | 0.9 times | 92 % |
+| | in, with {eq}`xev-probability-ratio-eq-stopped` | 1.2 times | 89 % |
 | like Madrid's, 3.5 | in the fit | 1.0 times | 86 % |
 | | left out | 0.8 times | 86 % |
-| | in, with {eq}`xev-probability-ratio-eq-stopped` | 0.9 times | 84 % |
+| | in, with {eq}`xev-probability-ratio-eq-stopped` | 1.0 times | 85 % |
 
-With the event in the fit you believe that it's more common than it is, and without it, less. The correction didn't win here. It's about as good as leaving the event out, but it never says that the thing which just happened is impossible. (Without the event 1 % of the fits do.) With a strong trend the whole question hardly matters, and all three ranges are a bit too narrow, 84 to 86 % in place of 90.
+With the event in the fit you believe that it's more common than it is, and without it, less. Without it, 1 % of the fits even say that the thing which just happened is impossible. The correction did surprisingly little. Why? Take a climate without a trend. Then each of the $n$ years has the same chance to be the highest, $1/n$, whatever the scale and the shape are. So dividing by it changes nothing. All that the correction can do is doubt the trend a bit, since a rising climate makes it likelier that the last year wins. With a strong trend the whole question hardly matters, and all three ranges are a bit too narrow, 85 or 86 % in place of 90.
 
 And the low end of PR, the number that we'd report? With the weak trend it was below the truth in 96 to 98 % of the records with a finite truth, and 95 % was the promise. With a trend like Madrid's the true ratio has no limit in any of the 400 records, so there we can't check it.
 
-What would a study in the week after 14 August 2021 have said, with only the years until then? Once in 9 years (4 to 27) with the event, 11 years (5 to 40) without it, and 11 years (5 to 38) with the correction. **For Madrid the choice of the law matters far more than what you do with the event.**
+What would a study in the week after 14 August 2021 have said, with only the years until then? Once in 9 years (4 to 27) with the event, 11 years (5 to 40) without it, and 9 years (4 to 28) with the correction. The low end of PR would have been about 120, 120 and 70. All of them say "a lot more likely". **For Madrid the choice of the law matters far more than what you do with the event.**
 
 ### Said in 2000, and what came
 
