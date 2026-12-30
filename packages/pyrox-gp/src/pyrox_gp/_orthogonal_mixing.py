@@ -233,8 +233,21 @@ class ConditionedOrthogonalMixingGP(eqx.Module):
     def sample(self, key: Array, *args: Any, **kwargs: Any) -> Float[Array, "S M P"]:
         """Posterior draws of the outputs: a draw per latent process, mixed.
 
-        The arguments after ``key`` are those of the latent posteriors' ``sample``.
+        The arguments after ``key`` go to every latent posterior's ``sample`` as they
+        are, so all of them must take the same ones: `ConditionedGP` takes
+        ``(X_star, n_samples)`` and a Markov GP ``(n_paths, t_star)``. With latents of
+        both kinds, sample each of ``latents`` and mix the draws with ``mixing``.
+
+        Raises:
+            TypeError: If a latent posterior has no ``sample``, as for a
+                `VIFGPPrior` or a `KroneckerGPPrior`.
         """
+        for latent in self.latents:
+            if not hasattr(latent, "sample"):
+                raise TypeError(
+                    f"{type(latent).__name__} has no sample method, so joint draws of "
+                    "the outputs are not available; predict gives their moments."
+                )
         keys = jax.random.split(key, len(self.latents))
         with composite_call_context(self.latents):
             draws = [

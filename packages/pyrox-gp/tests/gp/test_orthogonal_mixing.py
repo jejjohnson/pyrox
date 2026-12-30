@@ -123,6 +123,12 @@ def test_refuses_what_breaks_the_rotation():
         OrthogonalMixingGPPrior((_latent("dense", 0),), W)
 
 
+def test_a_latent_without_draws_is_named():
+    prior = OrthogonalMixingGPPrior(tuple(_latent("grid", q) for q in range(Q)), W)
+    with pytest.raises(TypeError, match="ConditionedKroneckerGP has no sample"):
+        prior.condition(Y, NOISE).sample(jr.key(0), X_STAR, 3)
+
+
 def test_warps_and_joint_draws_work_over_it():
     prior = OrthogonalMixingGPPrior((_latent("dense", 0), _latent("dense", 1)), W)
     warped = WarpedGPPrior(prior, Exp())
