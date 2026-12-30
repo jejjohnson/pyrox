@@ -67,6 +67,37 @@ class TestAssembleFields:
         # Each block sums the two covariate contributions: 1*1 + 1*1 = 2.
         assert jnp.allclose(loc, 2.0)
 
+    def test_scale_and_shape_trends(self):
+        """log σ_t = η₀ + x_t η₁ and ξ_t = ξ₀ + x_t ξ₁, site by site."""
+        time = jnp.array([0.0, 1.0, 2.0])
+        loc, scale, shape = assemble_nonstationary_gev_fields(
+            jnp.array([10.0, 20.0]),
+            jnp.array([1.0, 2.0]),
+            jnp.log(jnp.array([2.0, 3.0])),
+            jnp.array([-0.2, 0.1]),
+            time,
+            log_sigma1=jnp.log(jnp.array([2.0, 1.0])),
+            shape1=jnp.array([0.1, -0.05]),
+        )
+        assert jnp.allclose(loc[2], jnp.array([12.0, 24.0]))
+        # The first scale doubles with each unit of the covariate.
+        assert jnp.allclose(scale, jnp.array([[2.0, 3.0], [4.0, 3.0], [8.0, 3.0]]))
+        assert jnp.allclose(shape, jnp.array([[-0.2, 0.1], [-0.1, 0.05], [0.0, 0.0]]))
+
+    def test_scale_trend_sums_covariates(self):
+        """Several covariates add up in the log-scale, as in the location."""
+        time = jnp.array([[1.0, 2.0], [0.0, 1.0]])
+        _, scale, shape = assemble_nonstationary_gev_fields(
+            jnp.zeros(1),
+            jnp.zeros((1, 2)),
+            jnp.zeros(1),
+            0.1,
+            time,
+            log_sigma1=jnp.array([[0.5, -0.1]]),
+        )
+        assert jnp.allclose(scale[:, 0], jnp.exp(jnp.array([0.3, -0.1])))
+        assert jnp.allclose(shape, 0.1)
+
 
 class TestSurvival:
     @pytest.mark.slow
