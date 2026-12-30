@@ -77,7 +77,7 @@ L3  ✓ noun         model      │   ├── ★ 4.1 The GEV: location, scale
 L3  ✓ noun         model      │   ├──   4.2 Gumbel: the light tail (ξ = 0)  [Seville]
 L3  ✓ noun         model      │   ├──   4.3 Fréchet: heavy tails, missing moments (ξ > 0)  [Valencia]
 L3  ✓ noun         model      │   ├──   4.4 Weibull: a tail with an end point (ξ < 0)  [Seville]
-L3  ◐ verb         primitive  │   └── ★ 4.5 Return levels and periods, with error bars  [Seville]
+L3  ✓ verb         primitive  │   └── ★ 4.5 Return levels and periods, with error bars  [Seville]
 L2    noun                    ├── 5 Exceedances and the GPD
 L3  ◐ noun         model      │   ├── ★ 5.1 The GPD on peaks over a threshold  [Valencia]
 L3  ◐ verb         model      │   ├── ★ 5.2 Picking the threshold: mean residual life  [Valencia]
@@ -436,7 +436,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | 4.2 | Gumbel: the light tail (ξ = 0) | noun | `GumbelType1GEVD` (model) | Seville | the Gumbel distribution, exponential tails | exists, [Gumbel](#xev-gumbel) |
 | 4.3 | Fréchet: heavy tails, missing moments (ξ > 0) | noun | `FrechetType2GEVD` (model) | Valencia | heavy tails, infinite moments, rain | exists, [Fréchet](#xev-frechet) |
 | 4.4 | Weibull: a tail with an end point (ξ < 0) | noun | `WeibullType3GEVD` (model) | Seville | bounded tails, the upper end point | exists, [Weibull](#xev-weibull) |
-| 4.5 ★ | Return levels and periods, with error bars | verb | `gev_return_level` (primitive) | Seville | return levels, return periods, the delta method, posteriors | rework, [return levels](tutorials/spatial_extremes/01_evt_foundations/03_return_levels.ipynb) |
+| 4.5 ★ | Return levels and periods, with error bars | verb | `gev_return_level` (primitive) | Seville | return levels, return periods, the delta method, posteriors | exists, [return levels](#xev-return-levels) |
 
 (xev-ch5)=
 ### 5 · Exceedances and the GPD
