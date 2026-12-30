@@ -42,7 +42,7 @@ from __future__ import annotations
 
 import contextlib
 import warnings
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from typing import Any, cast
 
 import einx
@@ -74,13 +74,11 @@ from gaussx_linalg import (
 from jaxtyping import Array, Bool, Float, Int
 from pyrox.likelihoods import GaussianLikelihood, _at_site
 from pyrox_gauss import MultivariateNormal
+from pyrox_gauss._expected_log_density import _batch_scale
 
 from pyrox_gp._inference import (
-    _batch_scale,
     _check_scalar_latent,
-    _ell_gaussian,
-    _ell_numerical,
-    _need_integrator,
+    _expected_log_likelihood,
 )
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import (
@@ -152,6 +150,21 @@ def _flatten_outputs(Y: Float[Array, "N P"]) -> Float[Array, " PN"]:
 def _unflatten_outputs(v: Float[Array, " PN"], num_outputs: int) -> Float[Array, "N P"]:
     """Invert `_flatten_outputs` back to the ``(N, P)`` layout."""
     return einx.id("(p n) -> n p", v, p=num_outputs)
+
+
+def _flatten_data(
+    data: Mapping[str, Array] | None, shape: tuple[int, ...]
+) -> dict[str, Array] | None:
+    """Extra arrays, one value per reading, in the order of `_flatten_outputs`."""
+    if data is None:
+        return None
+    for name, value in data.items():
+        if jnp.shape(value) != shape:
+            raise ValueError(
+                f"data[{name!r}] needs one value per reading, the shape {shape} of Y; "
+                f"got {jnp.shape(value)}."
+            )
+    return {name: _flatten_outputs(jnp.asarray(v)) for name, v in data.items()}
 
 
 def _flatten_likelihood(likelihood: Likelihood, Y: Float[Array, "N P"]) -> Likelihood:
@@ -1023,6 +1036,8 @@ def mo_svgp_elbo(
     mask: Bool[Array, "N P"] | Bool[Array, " N"] | None = None,
     num_data: int | None = None,
     integrator: GaussxIntegrator | None = None,
+    beta: float = 1.0,
+    data: Mapping[str, Array] | None = None,
 ) -> Float[Array, ""]:
     r"""Structured multi-output SVGP ELBO as a differentiable scalar.
 
@@ -1078,6 +1093,9 @@ def mo_svgp_elbo(
         integrator: gaussx integrator for the per-point ELL. Required
             for non-conjugate likelihoods; ignored for
             `GaussianLikelihood`.
+        beta: Weight of the KL term, as in `pyrox_gp.svgp_elbo`.
+        data: Extra arrays in the shape of ``Y``, which an observation model reads
+            as ``data[key]``: an exposure, an error, an instrument.
 
     Returns:
         Scalar ELBO value (higher is better).
@@ -1102,13 +1120,8 @@ def mo_svgp_elbo(
     else:
         y = Y
     seen = check_mask(mask, Y.shape)
-    if seen is not None:
-        seen = _flatten_outputs(seen) if output is None else seen
-        # a gap gets a reading that exists, so that no likelihood sees a value
-        # outside its support; its term is dropped. A batch may have none: then 1/2,
-        # which is finite in the densities of real, positive and unit-interval data
-        some = jnp.where(seen.any(), y[jnp.argmax(seen)], jnp.asarray(0.5, y.dtype))
-        y = jnp.where(seen, y, some)
+    if seen is not None and output is None:
+        seen = _flatten_outputs(seen)
     f_loc, f_var, K_uu_op = prior._marginals(guide, X, output)
     if isinstance(guide, tuple):
         blocks = K_uu_op.operators
@@ -1119,16 +1132,17 @@ def mo_svgp_elbo(
         )
     else:
         kl = guide.kl_divergence(K_uu_op)  # ty: ignore[unresolved-attribute]
-    scale = _batch_scale(num_data, X.shape[0])
-
     likelihood = _per_reading_likelihood(likelihood, Y, output, prior.num_outputs)
-
-    if isinstance(likelihood, GaussianLikelihood):
-        return scale * _ell_gaussian(likelihood, y, f_loc, f_var, seen) - kl
-
-    integrator = _need_integrator(integrator)
-    ell = _ell_numerical(likelihood, y, f_loc, f_var, integrator, mask=seen)
-    return scale * ell - kl
+    ell = _expected_log_likelihood(
+        likelihood,
+        y,
+        f_loc,
+        f_var,
+        integrator,
+        data=_flatten_data(data, Y.shape) if output is None else data,
+        mask=seen,
+    )
+    return _batch_scale(num_data, X.shape[0]) * ell - beta * kl
 
 
 def mo_svgp_factor(
@@ -1143,6 +1157,8 @@ def mo_svgp_factor(
     mask: Bool[Array, "N P"] | Bool[Array, " N"] | None = None,
     num_data: int | None = None,
     integrator: GaussxIntegrator | None = None,
+    beta: float = 1.0,
+    data: Mapping[str, Array] | None = None,
 ) -> None:
     """Register the multi-output SVGP ELBO as a NumPyro factor site.
 
@@ -1162,6 +1178,8 @@ def mo_svgp_factor(
             mask=mask,
             num_data=num_data,
             integrator=integrator,
+            beta=beta,
+            data=data,
         ),
     )
 

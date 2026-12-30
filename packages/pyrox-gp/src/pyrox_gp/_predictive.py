@@ -29,11 +29,11 @@ from pyrox.likelihoods import (
     _site_inputs,
     _site_parameters,
 )
+from pyrox_gauss._expected_log_density import _per_site_expectation
 
 from pyrox_gp._inference import (
     _check_scalar_latent,
     _log_expected_density,
-    _per_site_expectation,
 )
 from pyrox_gp._likelihoods import BernoulliLikelihood, _observation_sites
 

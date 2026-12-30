@@ -42,6 +42,8 @@ from gaussx_infer import (
 )
 from jaxtyping import Array, Bool, Float, Int, PyTree
 
+from pyrox_gauss._expected_log_density import _fill_unobserved
+
 
 # (information b, precision λ), one value of each per site
 _Sites = tuple[Float[Array, " N"], Float[Array, " N"]]
@@ -153,18 +155,11 @@ def _masked_likelihood(
 ) -> CallableLikelihood:
     """``site_lik`` without the masked sites, whose data may be ``NaN``.
 
-    A masked site takes the data of the first observed one, which is in the
-    likelihood's support (zero may not be), so no ``NaN`` reaches a derivative.
+    `_fill_unobserved` gives such a site the data of one that is observed.
     """
-    first = jnp.argmax(observed)
-
-    def fill(leaf: Array) -> Array:
-        keep = jnp.reshape(observed, observed.shape + (1,) * (leaf.ndim - 1))
-        return jnp.where(keep, leaf, leaf[first])
-
     return CallableLikelihood(
         _MaskedSiteLogDensity(site_lik.log_density),
-        (jax.tree.map(fill, site_lik.data), observed),
+        (_fill_unobserved(site_lik.data, observed), observed),
     )
 
 

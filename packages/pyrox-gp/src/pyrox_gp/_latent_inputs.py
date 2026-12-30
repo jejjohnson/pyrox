@@ -42,14 +42,16 @@ from integrix.expect import (
     kernel_expectations,
 )
 from jaxtyping import Array, Bool, Float
+from pyrox_gauss._expected_log_density import (
+    _batch_scale,
+    _gaussian_expected_log_density,
+)
 from pyrox_gauss._warp import _masked_warp_to_base
 
-from pyrox_gp._inference import _batch_scale, _ell_gaussian
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._latent_factor import warp_to_base
 from pyrox_gp._latent_init import latent_init
-from pyrox_gp._likelihoods import GaussianLikelihood
 from pyrox_gp._masks import HALF_LOG_2PI, check_mask
 from pyrox_gp._multi_output_models import (
     MultiOutputSparseGPPrior,
@@ -767,7 +769,6 @@ def _infer_rows(
     max_steps: int,
 ) -> tuple[Float[Array, "S Q"], Float[Array, "S Q"]]:
     """The searches of `ConditionedBayesianGPLVM.infer`: means and scales."""
-    likelihood = GaussianLikelihood(fit.noise_var)
     typical = jnp.sqrt(jnp.mean(fit.latents.var, axis=0) + 1e-12)
     inducing = fit.model.Z[:, -fit.latents.mean.shape[1] :]
     # enough training rows to start near the right one
@@ -783,7 +784,9 @@ def _infer_rows(
             centre, spread = fit._place(mean, var, known_n)
             belief = LatentGuide(mean[None], jnp.exp(log_scale)[None])
             kl = GaussianLatentPrior(a, b).divergence(belief)
-            return kl - _ell_gaussian(likelihood, y, centre, spread, there)
+            return kl - _gaussian_expected_log_density(
+                y, centre, spread, fit.noise_var, there
+            )
 
         width = jnp.log(typical)
         score = jax.vmap(lambda place: loss((place, width)))

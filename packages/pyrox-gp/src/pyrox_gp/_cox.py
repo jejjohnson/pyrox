@@ -25,6 +25,7 @@ def cox_elbo(
     weights: Float[Array, " J"],
     *,
     mask: Bool[Array, " N"] | None = None,
+    beta: float = 1.0,
 ) -> Float[Array, ""]:
     r"""ELBO of a log-Gaussian Cox process with inducing values.
 
@@ -35,7 +36,7 @@ def cox_elbo(
     $$
     \mathcal{L} = \sum_n \mu(x_n)
         - \sum_j w_j \, e^{\mu(z_j) + \sigma^2(z_j) / 2}
-        - \mathrm{KL}[q(u) \| p(u)], \qquad
+        - \beta\, \mathrm{KL}[q(u) \| p(u)], \qquad
     w_j = c(z_j) \, \lvert \text{cell}_j \rvert
     $$
 
@@ -56,6 +57,7 @@ def cox_elbo(
         weights: Area of each node's cell times its coverage, in the unit that the
             rate is per.
         mask: ``False`` where a row of ``events`` is padding. ``None`` keeps all.
+        beta: Weight of the KL term, as in `pyrox_gp.svgp_elbo`.
 
     Returns:
         The ELBO, a scalar (higher is better).
@@ -99,7 +101,7 @@ def cox_elbo(
     watched = weights > 0
     expected = weights.astype(f_loc.dtype) * jnp.exp(jnp.where(watched, log_rate, 0.0))
     kl = guide.kl_divergence(K_zz_op)  # ty: ignore[unresolved-attribute]
-    return at_events.sum() - expected.sum() - kl
+    return at_events.sum() - expected.sum() - beta * kl
 
 
 def cox_factor(
@@ -111,9 +113,11 @@ def cox_factor(
     weights: Float[Array, " J"],
     *,
     mask: Bool[Array, " N"] | None = None,
+    beta: float = 1.0,
 ) -> None:
     """Register `cox_elbo` as the NumPyro factor site ``name``.
 
     Use it with SVI and an empty NumPyro guide, as `svgp_factor`.
     """
-    numpyro.factor(name, cox_elbo(prior, guide, events, nodes, weights, mask=mask))
+    elbo = cox_elbo(prior, guide, events, nodes, weights, mask=mask, beta=beta)
+    numpyro.factor(name, elbo)

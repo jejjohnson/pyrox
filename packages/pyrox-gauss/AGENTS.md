@@ -17,6 +17,7 @@ One facade, `pyrox_gauss` (`__init__.py` re-exports; implementation in private `
 | The numerics of a warp $y = G(z)$, for pyrox-gp and pyrox-ssm (private) | `_warp.py` | none |
 | The numbers of the observation models $p(y \mid f)$, for pyrox-gp and pyrox-lgm (private) | `_observations.py` | none |
 | The site loops of Laplace, Gauss-Newton, posterior linearisation and EP over any prior, for pyrox-gp and pyrox-ssm (private) | `_site_loop.py` | none |
+| The likelihood term of every sparse variational bound, with its mask and batch scale, for pyrox-gp and pyrox-ssm (private) | `_expected_log_density.py` | none |
 | Reshapes, operator views, `_LOG_2PI` (copied from gaussx, private) | `_utils.py`, `_einx.py` | none |
 
 ## Contracts

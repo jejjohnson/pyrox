@@ -43,7 +43,7 @@ from pyrox_gp import (
     StudentTLikelihood,
     svgp_elbo,
 )
-from pyrox_gp._inference import _ell_numerical
+from pyrox_gp._inference import _expected_log_likelihood
 from pyrox_gp._inference_nongauss import (
     _log_prob_per_point_factory,
     _per_point_grad_hess,
@@ -252,8 +252,8 @@ def test_expected_log_likelihood_equals_the_old_implementation(name) -> None:
     var = jnp.exp(jr.normal(jr.key(13), (N,)) - 1.0)
     X = jr.normal(jr.key(14), (N, 2))
     rule = gaussx_infer.GaussHermiteIntegrator(order=20)
-    got = _ell_numerical(new, y, mean, var, rule, X)
-    expected = _ell_numerical(old, y, mean, var, rule, X)
+    got = _expected_log_likelihood(new, y, mean, var, rule, X)
+    expected = _expected_log_likelihood(old, y, mean, var, rule, X)
     assert jnp.allclose(got, expected, rtol=RTOL, atol=0.0)
 
 
@@ -351,7 +351,7 @@ def test_heteroscedastic_model_gets_each_site_its_input_in_the_ell() -> None:
     mean = jnp.zeros_like(y)
     var = 0.4 * jnp.ones_like(y)
     std = lik.noise_std(X)
-    got = _ell_numerical(
+    got = _expected_log_likelihood(
         lik, y, mean, var, gaussx_infer.GaussHermiteIntegrator(order=10), X
     )
     # E[log N(y; f, s²)] = log N(y; m, s²) - v / (2 s²), per site

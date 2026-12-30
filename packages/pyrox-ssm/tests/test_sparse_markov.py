@@ -24,10 +24,14 @@ notebook (the latter requires the JIT plumbing documented near
 
 from __future__ import annotations
 
+import jax
 import jax.numpy as jnp
 import jax.random as jr
+import numpy as np
+import numpyro.distributions as dist
 import pytest
-from pyrox.likelihoods import GaussianLikelihood
+from gaussx_infer import GaussHermiteIntegrator
+from pyrox.likelihoods import DistLikelihood, GaussianLikelihood
 from pyrox_ssm import (
     ConditionedSparseMarkovGP,
     MaternSDE,
@@ -159,3 +163,45 @@ def test_condition_equals_the_direct_construction() -> None:
         t_star
     )
     assert jnp.array_equal(mean, mean_ref) and jnp.array_equal(var, var_ref)
+
+
+def test_the_bound_equals_the_kernel_form_on_the_same_prior() -> None:
+    """A Matérn-3/2 chain and the Matérn-3/2 kernel give one bound, at equal jitter."""
+    from pyrox_gp import Matern, SparseGPPrior, svgp_elbo
+
+    prior, times, y = _make_problem()
+    kernel = Matern(nu=1.5, init_variance=1.0, init_lengthscale=0.6)
+    dense = SparseGPPrior(kernel, prior.Z[:, None], jitter=1e-6)
+    guide = FullRankGuide.init(prior.num_inducing, scale=0.3)
+    options = {"mask": jnp.arange(12) % 4 != 2, "num_data": 40, "beta": 0.5}
+    noise = GaussianLikelihood(0.05)
+    chain = sparse_markov_elbo(prior, guide, noise, times, y, **options)
+    kernel_form = svgp_elbo(dense, guide, noise, times[:, None], y, **options)
+    np.testing.assert_allclose(chain, kernel_form, rtol=1e-8)
+
+
+def test_minibatches_average_to_the_full_bound() -> None:
+    """Counts whose exposure (the area scanned) differs per reading, in ``data``."""
+    prior, times, _ = _make_problem()
+    counts = jr.poisson(jr.key(1), 3.0, (12,)).astype(float)
+    area = 1.0 + 0.1 * jnp.arange(12)
+    likelihood = DistLikelihood(
+        lambda f, theta, data: dist.Poisson(data["area"] * jnp.exp(f))
+    )
+    guide = FullRankGuide.init(prior.num_inducing, scale=0.3)
+
+    def bound(rows, num_data):
+        return sparse_markov_elbo(
+            prior,
+            guide,
+            likelihood,
+            times[rows],
+            counts[rows],
+            data={"area": area[rows]},
+            num_data=num_data,
+            integrator=GaussHermiteIntegrator(order=8),
+        )
+
+    batches = jnp.arange(12).reshape(4, 3).T.reshape(3, 4)
+    average = jnp.mean(jax.vmap(lambda rows: bound(rows, 12))(batches))
+    np.testing.assert_allclose(average, bound(jnp.arange(12), None), rtol=1e-12)

@@ -27,7 +27,7 @@ same way, over random samples.
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Protocol
 
 import einx
@@ -38,15 +38,17 @@ from functax.basis.features import rff_forward
 from gaussx_infer import AbstractIntegrator as GaussxIntegrator
 from jax.scipy.special import logsumexp
 from jax.typing import DTypeLike
-from jaxtyping import Array, Float
+from jaxtyping import Array, Bool, Float
 from kernellib import AbstractFeatureMap
 from pyrox.likelihoods import GaussianLikelihood
+from pyrox_gauss._expected_log_density import _batch_scale
 
 from pyrox_gp._basis import draw_rff_cosine_basis
 from pyrox_gp._guides import WhitenedGuide
 from pyrox_gp._inducing_init import init_inducing
-from pyrox_gp._inference import _batch_scale, _check_scalar_latent, _ell_numerical
+from pyrox_gp._inference import _check_scalar_latent, _expected_log_likelihood
 from pyrox_gp._kernel_operator import composite_call_context
+from pyrox_gp._masks import check_mask
 from pyrox_gp._pathwise import (
     PathwiseFunction,
     _decoupled_paths,
@@ -981,13 +983,16 @@ def deep_gp_elbo(
     num_samples: int = 1,
     num_data: int | None = None,
     integrator: GaussxIntegrator | None = None,
+    beta: float = 1.0,
+    data: Mapping[str, Array] | None = None,
+    mask: Bool[Array, " N"] | Bool[Array, "N P"] | None = None,
 ) -> Float[Array, ""]:
     r"""The doubly stochastic bound of a deep GP (Salimbeni & Deisenroth, 2017).
 
     $$
     \mathcal{L} = \frac{N}{B} \sum_{n} \mathbb{E}\!\left[
       \mathbb{E}_{q(f_n \mid h_n)} \log p(y_n \mid f_n) \right]
-      - \sum_l \mathrm{KL}[q(w_l) \Vert p(w_l)],
+      - \beta \sum_l \mathrm{KL}[q(w_l) \Vert p(w_l)],
     $$
 
     with the outer average over samples $h_n$ of the last layer's input. It is
@@ -1004,6 +1009,11 @@ def deep_gp_elbo(
         num_data: Size $N$ of the whole data set when ``X``, ``y`` are a batch.
         integrator: gaussx integrator of the last expectation; required for a
             likelihood that is not a `GaussianLikelihood`.
+        beta: Weight of the KL terms, as in `pyrox_gp.svgp_elbo`.
+        data: Extra arrays with one row per input, as in `pyrox_gp.svgp_elbo`; the
+            outputs share them.
+        mask: ``True`` where a reading exists, in the shape of ``y``. The others
+            don't count and may be NaN.
 
     Returns:
         A scalar (higher is better).
@@ -1017,26 +1027,22 @@ def deep_gp_elbo(
         key, (num_samples, X.shape[0], deep.hidden_width), dtype=X.dtype
     )
     mean, var = deep.propagate(X, noise)
+    mask = check_mask(mask, y.shape)
+    if mask is not None:
+        mask = _readings(mask, mean)
     y = _readings(y, mean)
-    if isinstance(likelihood, GaussianLikelihood):
-        # E log 𝒩(y; f, σ²) = log 𝒩(y; μ, σ²) − v / 2σ²
-        noise_var = _noise_columns(likelihood)
-        each = -0.5 * (
-            jnp.log(2 * jnp.pi * noise_var) + ((y - mean) ** 2 + var) / noise_var
+
+    def one_output(
+        y_p: Array, mask_p: Array | None, mean_p: Array, var_p: Array
+    ) -> Float[Array, ""]:
+        return _expected_log_likelihood(
+            likelihood, y_p, mean_p, var_p, integrator, X, data, mask_p
         )
-        ells = einx.sum("s [n p]", jnp.broadcast_to(each, mean.shape))
-    elif integrator is None:
-        raise ValueError(
-            "Non-conjugate likelihoods require an integrator "
-            "(e.g. gaussx_infer.GaussHermiteIntegrator)."
-        )
-    else:
-        per_output = jax.vmap(
-            lambda y_p, m, v: _ell_numerical(likelihood, y_p, m, v, integrator, X),
-            in_axes=-1,
-        )
-        ells = jax.vmap(lambda m, v: per_output(y, m, v).sum())(mean, var)
-    return _batch_scale(num_data, y.shape[0]) * ells.mean() - deep.kl_divergence()
+
+    per_output = jax.vmap(one_output, in_axes=-1)
+    ells = jax.vmap(lambda m, v: per_output(y, mask, m, v).sum())(mean, var)
+    kl = beta * deep.kl_divergence()
+    return _batch_scale(num_data, y.shape[0]) * ells.mean() - kl
 
 
 def deep_gp_predictive_objective(

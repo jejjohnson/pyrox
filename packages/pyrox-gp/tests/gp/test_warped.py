@@ -34,7 +34,7 @@ from pyrox_gp import (
     svgp_elbo,
     warped_predictive_moments,
 )
-from pyrox_gp._inference import _ell_numerical
+from pyrox_gp._inference import _expected_log_likelihood
 from pyrox_gp._protocols import Likelihood
 from pyrox_gp._warped import _apply_warp
 
@@ -83,7 +83,9 @@ def test_identity_warp_reduces_to_closed_form_gaussian_ell():
     f_var = jnp.asarray([0.7, 0.2, 1.1])
     s2 = 0.1
     lik = WarpedGaussianLikelihood(warp=_identity_spline(), noise_var=jnp.asarray(s2))
-    ell = _ell_numerical(lik, y, f_loc, f_var, GaussHermiteIntegrator(order=32))
+    ell = _expected_log_likelihood(
+        lik, y, f_loc, f_var, GaussHermiteIntegrator(order=32)
+    )
     closed = jnp.sum(
         -0.5 * jnp.log(2.0 * jnp.pi * s2) - ((y - f_loc) ** 2 + f_var) / (2.0 * s2)
     )
@@ -99,7 +101,9 @@ def _ell_at_order(warp, order: int) -> float:
     f_var = jnp.asarray([0.7])
     lik = WarpedGaussianLikelihood(warp=warp, noise_var=jnp.asarray(0.1))
     return float(
-        _ell_numerical(lik, y, f_loc, f_var, GaussHermiteIntegrator(order=order))
+        _expected_log_likelihood(
+            lik, y, f_loc, f_var, GaussHermiteIntegrator(order=order)
+        )
     )
 
 
@@ -144,7 +148,9 @@ def test_nonidentity_warp_ell_matches_monte_carlo():
     f_var = jnp.asarray([0.7])
     s2 = 0.1
     lik = WarpedGaussianLikelihood(warp=warp, noise_var=jnp.asarray(s2))
-    ell = _ell_numerical(lik, y, f_loc, f_var, GaussHermiteIntegrator(order=64))
+    ell = _expected_log_likelihood(
+        lik, y, f_loc, f_var, GaussHermiteIntegrator(order=64)
+    )
 
     n = 300_000
     f = f_loc + jnp.sqrt(f_var) * jr.normal(jr.key(1), (n, 1))
@@ -414,8 +420,8 @@ def test_x_none_path_is_not_silently_batched():
     f_var = jnp.asarray([0.7, 0.2, 1.1])
     X = jnp.arange(6.0).reshape(3, 2)
     integ = GaussHermiteIntegrator(order=16)
-    without = _ell_numerical(lik, y, f_loc, f_var, integ)
-    with_x = _ell_numerical(lik, y, f_loc, f_var, integ, X)
+    without = _expected_log_likelihood(lik, y, f_loc, f_var, integ)
+    with_x = _expected_log_likelihood(lik, y, f_loc, f_var, integ, X)
     assert jnp.allclose(without, with_x, atol=1e-12)
 
 

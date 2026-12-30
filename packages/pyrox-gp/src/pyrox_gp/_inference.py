@@ -33,9 +33,7 @@ from gaussx_infer import (
     GaussHermiteIntegrator,
     GaussianState,
     mean_chol_to_natural,
-    mean_expectation,
     moment_match,
-    variational_elbo_gaussian,
 )
 from gaussx_linalg import (
     AbstractSolverStrategy,
@@ -51,6 +49,13 @@ from pyrox.likelihoods import (
     _site_inputs,
     _site_parameters,
 )
+from pyrox_gauss._expected_log_density import (
+    _batch_scale,
+    _expected_log_density,
+    _gaussian_expected_log_density,
+    _need_integrator,
+    _site_expectation,
+)
 
 from pyrox_gp._guides import NaturalGuide, WhitenedGuide
 from pyrox_gp._kernel_operator import composite_call_context
@@ -58,67 +63,9 @@ from pyrox_gp._likelihoods import (
     _observation_sites,
     _site_log_prob,
 )
-from pyrox_gp._masks import keep_observed
+from pyrox_gp._masks import check_mask
 from pyrox_gp._protocols import Guide, Likelihood, likelihood_accepts_inputs
 from pyrox_gp._sparse import SparseGPPrior
-
-
-def _site_expectation(
-    integrator: GaussxIntegrator,
-    fn: Callable[[Float[Array, ""], PyTree], Float[Array, ""]],
-    mean_n: Float[Array, ""],
-    var_n: Float[Array, ""],
-    y_n: PyTree,
-) -> Float[Array, ""]:
-    r"""Gaussian expectation at one site, $\mathbb{E}_{f_n}[\text{fn}(f_n, y_n)]$.
-
-    With $f_n \sim \mathcal{N}(\text{mean}_n, \text{var}_n)$. Point rules take
-    the weighted sum alone through `gaussx_infer.mean_expectation`, with no output
-    covariance built; a rule with no points, such as Taylor, falls back to
-    ``integrate``. Any `gaussx_infer.AbstractIntegrator` works.
-
-    Args:
-        integrator: The rule for the 1-D Gaussian.
-        fn: The integrand, from the site's scalar $f_n$ and its $y_n$.
-        mean_n: The site mean.
-        var_n: The site variance.
-        y_n: The site's data.
-
-    Returns:
-        The expectation, a scalar.
-    """
-    # q(fₙ) = N(mₙ, vₙ), a 1-D GaussianState
-    cov = lx.MatrixLinearOperator(var_n[None, None], lx.positive_semidefinite_tag)
-    state = GaussianState(mean=mean_n[None], cov=cov)
-    # 𝔼[fn(fₙ, yₙ)] = ∑ₚ wₚ fn(χₚ, yₙ)
-    expectation = mean_expectation(
-        lambda f: jnp.atleast_1d(fn(f[0], y_n)), state, integrator
-    )
-    return expectation[0]
-
-
-def _per_site_expectation(
-    integrator: GaussxIntegrator,
-    fn: Callable[[Float[Array, ""], PyTree], Float[Array, ""]],
-    mean: Float[Array, " N"],
-    var: Float[Array, " N"],
-    y: PyTree[Float[Array, " N ..."]],
-) -> Float[Array, " N"]:
-    """`_site_expectation` at every site.
-
-    Args:
-        integrator: The rule for each 1-D Gaussian.
-        fn: The integrand, from one site's scalar $f_n$ and its $y_n$.
-        mean: The site means.
-        var: The site variances.
-        y: The per-site data, a pytree with a leading site axis on each leaf.
-
-    Returns:
-        The expectation at each site.
-    """
-    return jax.vmap(lambda m, v, d: _site_expectation(integrator, fn, m, v, d))(
-        mean, var, y
-    )
 
 
 def _check_scalar_latent(likelihood: Likelihood) -> None:
@@ -139,35 +86,6 @@ def _check_scalar_latent(likelihood: Likelihood) -> None:
 
 
 _StepGuide = TypeVar("_StepGuide", NaturalGuide, WhitenedGuide)
-
-
-def _ell_gaussian(
-    likelihood: GaussianLikelihood,
-    y: Float[Array, " N"],
-    f_loc: Float[Array, " N"],
-    f_var: Float[Array, " N"],
-    mask: Bool[Array, " N"] | None = None,
-) -> Float[Array, ""]:
-    r"""$\sum_n \mathbb{E}_{q(f_n)}[\log N(y_n; f_n, \sigma_n^2)]$ in closed form.
-
-    The noise is shared, or one value per reading. The sum is over the readings where
-    ``mask`` is ``True``.
-    """
-    no_kl = jnp.zeros((), dtype=f_loc.dtype)
-    parameters = _site_parameters(likelihood, y)
-    if not parameters and mask is not None:
-        parameters = {"noise_var": jnp.broadcast_to(likelihood.noise_var, y.shape)}
-    if not parameters:
-        noise_var = likelihood.noise_var
-        return variational_elbo_gaussian(y, f_loc, f_var, noise_var, no_kl)  # ty: ignore[invalid-argument-type]
-
-    def one_site(y_n, mean_n, var_n, noise_n):
-        return variational_elbo_gaussian(
-            y_n[None], mean_n[None], var_n[None], noise_n, no_kl
-        )
-
-    terms = jax.vmap(one_site)(y, f_loc, f_var, parameters["noise_var"])
-    return keep_observed(terms, mask).sum()
 
 
 def _site_log_density(
@@ -213,25 +131,27 @@ def _site_log_density(
     )
 
 
-def _ell_numerical(
-    lik: Likelihood,
+def _expected_log_likelihood(
+    likelihood: Likelihood,
     y: Float[Array, " N"],
     f_loc: Float[Array, " N"],
     f_var: Float[Array, " N"],
-    integrator: GaussxIntegrator,
+    integrator: GaussxIntegrator | None,
     X: Float[Array, "N D"] | None = None,
     data: Mapping[str, Array] | None = None,
     mask: Bool[Array, " N"] | None = None,
 ) -> Float[Array, ""]:
-    r"""Per-point numerical ELL for non-conjugate likelihoods.
+    r"""$\sum_n \mathbb{E}_{q(f_n)}[\log p(y_n \mid f_n)]$ over the observed readings.
 
-    Integrates $\mathbb{E}_{q(f_n)}[\log p(y_n \mid f_n)]$
-    for each data point via the gaussx integrator, then sums those where ``mask`` is
-    ``True``. The integrand is `_site_log_density`'s.
+    In closed form for a `GaussianLikelihood`, with one noise variance or one per
+    reading. Any other likelihood goes through the integrator, one reading at a time.
     """
-    log_density, sites = _site_log_density(lik, y, X, data)
-    terms = _per_site_expectation(integrator, log_density, f_loc, f_var, sites)
-    return keep_observed(terms, mask).sum()
+    if isinstance(likelihood, GaussianLikelihood):
+        _site_inputs(likelihood, X, data, y)  # shape check
+        noise = _site_parameters(likelihood, y).get("noise_var", likelihood.noise_var)
+        return _gaussian_expected_log_density(y, f_loc, f_var, noise, mask)
+    log_density, sites = _site_log_density(likelihood, y, X, data)
+    return _expected_log_density(log_density, sites, f_loc, f_var, integrator, mask)
 
 
 def _log_expected_density(
@@ -260,21 +180,6 @@ def _log_expected_density(
     return jax.vmap(one_place)(f_loc, f_var, sites)
 
 
-def _need_integrator(integrator: GaussxIntegrator | None) -> GaussxIntegrator:
-    if integrator is None:
-        raise ValueError(
-            "Non-conjugate likelihoods require an integrator "
-            "(e.g. gaussx_infer.GaussHermiteIntegrator). "
-            "Pass integrator=GaussHermiteIntegrator(order=20)."
-        )
-    return integrator
-
-
-def _batch_scale(num_data: int | None, batch: int) -> float:
-    """How many readings each one of the batch stands for, $N / B$."""
-    return 1.0 if num_data is None else num_data / batch
-
-
 def _svgp_marginals(
     prior: SparseGPPrior, guide: Guide, likelihood: Likelihood, X: Float[Array, "N D"]
 ) -> tuple[Float[Array, " N"], Float[Array, " N"], lx.AbstractLinearOperator]:
@@ -295,15 +200,14 @@ def _svgp_terms(
     integrator: GaussxIntegrator | None,
     num_data: int | None,
     data: Mapping[str, Array] | None,
+    mask: Bool[Array, " N"] | None,
 ) -> tuple[Float[Array, ""], lx.AbstractLinearOperator]:
     r"""The scaled expected log-likelihood and the $K_{ZZ}$ it was computed with."""
     f_loc, f_var, K_zz_op = _svgp_marginals(prior, guide, likelihood, X)
-    if isinstance(likelihood, GaussianLikelihood):
-        _site_inputs(likelihood, X, data, y)  # shape check
-        ell = _ell_gaussian(likelihood, y, f_loc, f_var)
-    else:
-        rule = _need_integrator(integrator)
-        ell = _ell_numerical(likelihood, y, f_loc, f_var, rule, X, data)
+    mask = check_mask(mask, y.shape)
+    ell = _expected_log_likelihood(
+        likelihood, y, f_loc, f_var, integrator, X, data, mask
+    )
     return _batch_scale(num_data, y.shape[0]) * ell, K_zz_op
 
 
@@ -318,6 +222,7 @@ def svgp_elbo(
     num_data: int | None = None,
     beta: float = 1.0,
     data: Mapping[str, Array] | None = None,
+    mask: Bool[Array, " N"] | None = None,
 ) -> Float[Array, ""]:
     r"""Structured SVGP ELBO as a differentiable scalar.
 
@@ -335,6 +240,8 @@ def svgp_elbo(
     ```python
     loss = -svgp_elbo(prior, guide, lik, X[batch], y[batch], num_data=len(y))
     ```
+
+    With a ``mask``, $N$ and $B$ still count rows, observed or not.
 
     For `GaussianLikelihood` the expected log-likelihood has a
     closed form and no integrator is needed:
@@ -371,6 +278,9 @@ def svgp_elbo(
         data: Extra arrays with one row per reading, which an observation model
             reads as ``data[key]``: an exposure, an error, an instrument. For a
             random batch, pass the batch's rows.
+        mask: ``True`` where a reading exists, shape ``(N,)``. The others don't count
+            and may be NaN, in ``y``, in ``data`` and in a noise per reading. The
+            shapes stay the same from batch to batch.
 
     Returns:
         Scalar ELBO value (higher is better).
@@ -378,11 +288,11 @@ def svgp_elbo(
     Raises:
         ValueError: If a non-conjugate likelihood is used without an
             integrator, the likelihood reads several latent functions
-            (``latent_dim > 1``), or an array of ``data`` has another number
-            of rows than ``y``.
+            (``latent_dim > 1``), an array of ``data`` has another number
+            of rows than ``y``, or ``mask`` is not boolean and shaped like ``y``.
     """
     ell, K_zz_op = _svgp_terms(
-        prior, guide, likelihood, X, y, integrator, num_data, data
+        prior, guide, likelihood, X, y, integrator, num_data, data, mask
     )
     return ell - beta * guide.kl_divergence(K_zz_op)  # ty: ignore[unresolved-attribute]
 
@@ -397,6 +307,7 @@ def svgp_expected_log_likelihood(
     integrator: GaussxIntegrator | None = None,
     num_data: int | None = None,
     data: Mapping[str, Array] | None = None,
+    mask: Bool[Array, " N"] | None = None,
 ) -> Float[Array, ""]:
     r"""The likelihood term of `svgp_elbo`, without the KL.
 
@@ -427,6 +338,7 @@ def svgp_expected_log_likelihood(
         integrator: As in `svgp_elbo`.
         num_data: As in `svgp_elbo`.
         data: As in `svgp_elbo`.
+        mask: As in `svgp_elbo`.
 
     Returns:
         The expected log-likelihood, a scalar.
@@ -434,7 +346,9 @@ def svgp_expected_log_likelihood(
     Raises:
         ValueError: As `svgp_elbo`.
     """
-    ell, _ = _svgp_terms(prior, guide, likelihood, X, y, integrator, num_data, data)
+    ell, _ = _svgp_terms(
+        prior, guide, likelihood, X, y, integrator, num_data, data, mask
+    )
     return ell
 
 
@@ -536,6 +450,7 @@ def svgp_factor(
     num_data: int | None = None,
     beta: float = 1.0,
     data: Mapping[str, Array] | None = None,
+    mask: Bool[Array, " N"] | None = None,
 ) -> None:
     """Register the structured SVGP ELBO as a NumPyro factor site.
 
@@ -567,6 +482,7 @@ def svgp_factor(
             num_data=num_data,
             beta=beta,
             data=data,
+            mask=mask,
         ),
     )
 

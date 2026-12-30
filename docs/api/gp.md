@@ -560,6 +560,8 @@ likelihood = DistLikelihood(lambda f, theta, d: TwoInstruments(f, d["yes_no"]))
 
 `svgp_predictive_objective` takes the same arguments and fits the density of the predictions. Which one? Use `svgp_elbo` for the best mean, to compare kernels, and if the noise has to be that of the instrument. Try the predictive objective when there are too few inducing points for the field and the error bars are part of your product, e.g. wide at a front and narrow in calm water. Then compare the held-out log score of both.
 
+Every bound, `svgp_elbo`, `mo_svgp_elbo`, `deep_gp_elbo` and `pyrox_ssm.sparse_markov_elbo`, takes the same four options, each under one name. `mask=` is `True` where a reading exists, so a satellite track with gaps over land can keep its `NaN` values. `num_data=` is the number of rows of the whole record when `X`, `y` are a random batch of it; rows count whether they were observed or not, so the average over random batches is the full bound. `beta=` weighs the KL term, and `data=` holds the extra arrays per reading. The Cox bound (`cox_elbo`) takes `beta=` and has its own `mask=` over the events and nodes.
+
 For several fields, `mo_svgp_elbo` also takes readings that are of one field each (`output=`), random batches (`num_data=`), and a tuple with one guide per latent function.
 
 ::: pyrox_gp.svgp_elbo
