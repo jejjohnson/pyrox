@@ -202,8 +202,10 @@ walk = RW1(N, name="walk", tau_prior=PCPrecision(large, chance), scale_model=Fal
 
 
 def by_its_places():
-    """The walk through its places, as pyrox-lgm writes it, with the prior on its mean: 1/τ is the square of the step size."""
-    return numpyro.sample("middle", dist.Normal(40.0, 5.0)) + walk.sample()
+    """The walk through its places, as pyrox-lgm writes it, moved so that it begins at `first`: 1/τ is the square of the step size."""
+    first = numpyro.sample("first", dist.Normal(40.0, 5.0))
+    places = walk.sample()  # they add up to zero
+    return first + places - places[0]
 
 
 def model(y, path=by_its_steps):
@@ -227,7 +229,7 @@ for year in (1951, 2022, 2072):
 ```
 :::
 
-Why? With the places, the prior is a rule for neighbours: "stay within $s$ of each other". When $s$ gets close to zero, all 122 places have to move together, and the sampler gets stuck in a narrow funnel. With the steps, each number is a standard normal, whatever $s$ is. In 2,000 draws the places gave me 35 independent values of $s$, and the steps 640. The curves are the same. If your data are strong, with a clear walk and little noise, it's the other way round. Then use `by_its_places`.
+Why? With the places, the prior is a rule for neighbours: "stay within $s$ of each other". When $s$ gets close to zero, all 122 places have to move together, and the sampler gets stuck in a narrow funnel. With the steps, each number is a standard normal, whatever $s$ is. In 2,000 draws the places gave me about 6 independent values of $s$, and the steps 640. It's the same model, and the curves agree as well as so few values let them. If your data are strong, with a clear walk and little noise, it's the other way round. Then use `by_its_places`.
 
 For the figures I didn't sample at all. The state is one number per year, so its whole distribution fits on a grid, and that is what [10.3](#xev-ch10) is about. In the four years that I compared, from 1951 to 2032, the middles of the location agree to 0.02 °C.
 
