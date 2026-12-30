@@ -90,6 +90,26 @@ def test_a_kink_keeps_its_precision(offset) -> None:
     np.testing.assert_allclose(precision, want, rtol=0.1)
 
 
+def test_a_jump_keeps_its_site() -> None:
+    """A step has no slope at any node; its site comes from the moments.
+
+    Cavities whose step is far enough to narrow them by less than 2 percent, where
+    the slopes alone gave the precision floor.
+    """
+    mean = jnp.array([3.2, 3.5, 3.8])
+    variance = jnp.ones_like(mean)
+
+    def step(f, y):
+        return jnp.log(jnp.where(y * f > 0.0, 0.9, 0.1))
+
+    want = _target(mean, variance, step)
+    got = _target(mean.astype(jnp.float32), variance.astype(jnp.float32), step)
+    # a few eps of the moments, over a narrowing of at least 1e-3
+    for single, double in zip(got, want, strict=True):
+        np.testing.assert_allclose(single, double, rtol=1e-3, atol=1e-5)
+    assert float(jnp.min(jnp.abs(want[1]))) > 1e-4
+
+
 def test_the_gradient_on_both_sides_of_the_switch() -> None:
     """Right for each form of the site, and finite where one of them is discarded."""
     variance = jnp.array([1e-6, 1e-4, 1.0, 50.0])

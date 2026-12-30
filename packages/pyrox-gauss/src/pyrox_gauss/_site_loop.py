@@ -313,6 +313,11 @@ class _LinearisationUpdate(_CavityUpdate):
         return nat1, nat2
 
 
+# The rounding of a tilted moment, in units of eps (sd + |mean|) of its cavity: at most
+# 2.7 for logistic, Gaussian, Poisson and Student-t readings in float32.
+_MOMENT_ROUNDING = 8.0
+
+
 class _PropagationUpdate(_CavityUpdate):
     """Expectation propagation: the moments of cavity times likelihood.
 
@@ -361,30 +366,45 @@ class _PropagationUpdate(_CavityUpdate):
         # The other sites get a harmless cavity on the likelihood's mass, so that no
         # NaN of a discarded branch reaches a gradient.
         tiny = jnp.finfo(narrowing.dtype).eps * cavity_variance
-        flat_nat1, flat_nat2 = self._flat_target(
-            jnp.where(flat, cavity_mean, tilted_mean),
-            jnp.where(flat, cavity_variance, tiny),
-            site_lik,
+        flat_mean = jnp.where(flat, cavity_mean, tilted_mean)
+        flat_variance = jnp.where(flat, cavity_variance, tiny)
+        gradient, curvature = self._slope_derivatives(
+            flat_mean, flat_variance, site_lik
         )
+        # The moments of the slopes, μ̂ = m + v g and σ̂² = v + v² h. A likelihood with a
+        # jump has no slope there, so they must give the moments above to rounding.
+        slope_mean = flat_mean + flat_variance * gradient
+        slope_variance = flat_variance * (1.0 + flat_variance * curvature)
+        scale = jnp.sqrt(cavity_variance)
+        rounding = (
+            _MOMENT_ROUNDING
+            * jnp.finfo(narrowing.dtype).eps
+            * (scale + jnp.abs(cavity_mean))
+        )
+        flat = (
+            flat
+            & (jnp.abs(slope_mean - tilted_mean) <= rounding)
+            & (jnp.abs(slope_variance - tilted_variance) <= rounding * scale)
+        )
+        # b = g + λ μ̂, λ = −h / (1 + v h): a Newton site, taken at the tilted mean
+        flat_nat1, flat_nat2 = newton_update(
+            slope_mean,
+            gradient,
+            curvature / (1.0 + flat_variance * curvature),
+            precision_floor=self.precision_floor,
+        )
+        assert isinstance(flat_nat2, jax.Array)  # the sites are diagonal arrays
         nat1 = jnp.where(flat, flat_nat1, nat1)
         nat2 = jnp.where(flat, flat_nat2, nat2)
         return nat1, nat2
 
-    def _flat_target(
+    def _slope_derivatives(
         self,
         cavity_mean: Float[Array, " N"],
         cavity_variance: Float[Array, " N"],
         site_lik: CallableLikelihood,
-    ) -> _Sites:
-        r"""The same new sites, without a difference of two precisions.
-
-        With $g$ and $h$ the first two derivatives of $\log \hat Z_n$ in the cavity
-        mean, the matched site is
-
-        $$
-        \lambda_n = \frac{-h}{1 + v_c h}, \qquad
-        b_n = g + \lambda_n (m_c + v_c g) .
-        $$
+    ) -> tuple[Float[Array, " N"], Float[Array, " N"]]:
+        r"""The derivatives of $\log \hat Z_n$ in the cavity mean, from slopes.
 
         Stein's lemma gives both from the slope of the log-likelihood at the nodes
         $f = m_c + \sqrt{v_c}\, x$, averaged over the tilted density,
@@ -397,8 +417,8 @@ class _PropagationUpdate(_CavityUpdate):
         so a narrow cavity costs few digits, and a likelihood with a kink (Laplace
         noise) keeps its curvature, which $\ell''$ at the nodes would miss.
         `gaussx_infer.moment_match` gives $h$ as a difference of precisions, which
-        loses the digits. `target` uses this only for a likelihood that is nearly flat
-        across the cavity, which a rule placed on the cavity resolves.
+        loses the digits. The rule sits on the cavity alone, so it is for a
+        likelihood that is nearly flat across it.
         """
         unit = jnp.ones((1,), cavity_mean.dtype)
         # x, w of 𝒩(0, 1)
@@ -421,18 +441,7 @@ class _PropagationUpdate(_CavityUpdate):
             gradient = jnp.sum(tilted * slope)
             return gradient, jnp.sum(tilted * (slope - gradient) * nodes) / scale
 
-        gradient, curvature = jax.vmap(derivatives)(
-            cavity_mean, cavity_variance, site_lik.data
-        )
-        # b = g + λ μ̂ is a Newton site, taken at the tilted mean μ̂ = μ_cav + σ²_cav g
-        nat1, nat2 = newton_update(
-            cavity_mean + cavity_variance * gradient,
-            gradient,
-            curvature / (1.0 + cavity_variance * curvature),
-            precision_floor=self.precision_floor,
-        )
-        assert isinstance(nat2, jax.Array)  # the sites are diagonal arrays
-        return nat1, nat2
+        return jax.vmap(derivatives)(cavity_mean, cavity_variance, site_lik.data)
 
     def data_fit(
         self,
