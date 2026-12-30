@@ -296,16 +296,21 @@ It's the end of 2000. For each date we take its records until then, a line on th
 
 | Records of the dates, 2001 to 2025 | Foreseen, no warming | Foreseen, with the warming | Came |
 |---|--:|--:|--:|
-| hot | 138 | 327 | **255** |
+| hot | 138 | 328 | **255** |
 | cold | 151 | 84 | **91** |
 
-It got the direction right, and the cold ones very well. But it overshot the hot ones by nearly a third. Most of that comes from the line: with all 75 years it's 1.7 °C for each degree, not 2.1, and with that line, which nobody had in 2000, the forecast would have been 277. Fifty years don't know a slope better than that. And we gave no range here, so take the 327 as a guess and not as a promise.
+It got the direction right, and the cold ones very well. But it overshot the hot ones by nearly a third. Most of that comes from the line: with all 75 years it's 1.7 °C for each degree, not 2.1, and with that line, which nobody had in 2000, the forecast would have been 277. Fifty years don't know a slope better than that. And we gave no range here, so take the 328 as a guess and not as a promise.
 
 ### The next one
 
-When will the 46.6 °C of 1995 fall? If the climate stood still, 2026 would break it with a chance of 1.3 %, one in 76. The law that moves with the globe says **5 % (1 to 13)**, and within ten years, in the climate of 2025, **41 % (13 to 74)** in place of 12.
+When will the 46.6 °C of 1995 fall? "One in 76" is the answer for a record of any height. But we know how high this one is, so a law can do better:
 
-(Why more than the 2.3 % of the formula? The ceiling makes it 3.7, as we saw. The rest is the globe, which warms faster now than on average since 1951.)
+| The chance of more than 46.6 °C | In 2026 | Within ten years |
+|---|--:|--:|
+| a law that stands still | 0.9 % (0.1 to 3.4) | 9 % (1 to 30) |
+| a law that moves with the globe, in the climate of 2025 | **5 % (1 to 13)** | **41 % (13 to 74)** |
+
+(Why is the moving one more than the 2.3 % of the formula? The ceiling makes it 3.7, as we saw. The rest is the globe, which warms faster now than on average since 1951.)
 
 By October 2026 the hottest day of the year had 44.0 °C. No record.
 
