@@ -217,7 +217,7 @@ def ripleys_k(
         >>> [round(float(v), 3) for v in k]  # 0, then |W|^2 / gamma = 64 / 6
         [0.0, 10.667]
     """
-    r = jnp.asarray(r)
+    r, locations = jnp.asarray(r), jnp.asarray(locations)
     if locations.shape[0] == 0:  # `lax.map` traces its body even over nothing
         return jnp.zeros(r.shape, locations.dtype)
     pairs = _pair_weights(locations, mask, set_covariance, intensity)
@@ -264,7 +264,7 @@ def pair_correlation(
     Returns:
         $\hat g(r)$. Pairs at distance zero are left out: they have no density.
     """
-    r = jnp.asarray(r)
+    r, locations = jnp.asarray(r), jnp.asarray(locations)
     if locations.shape[0] == 0:  # `lax.map` traces its body even over nothing
         return jnp.zeros(r.shape, locations.dtype)
     d = locations.shape[-1]
