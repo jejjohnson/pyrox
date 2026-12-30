@@ -218,6 +218,7 @@ def test_a_sample_needs_a_bound() -> None:
         process.sample(jax.random.key(0), 16)
 
 
+@pytest.mark.slow
 def test_a_sample_is_padded_with_the_window() -> None:
     times, mask, _ = hawkes().sample(jax.random.key(0), 64)
     n = int(mask.sum())
