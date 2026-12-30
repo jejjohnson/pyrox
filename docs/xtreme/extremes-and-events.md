@@ -120,8 +120,8 @@ L3  ✓ noun         setup          └──   11.3 One latent ODE shared by ma
 
                               VI · Extremes in space (14)
 L2    noun                    ├── 12 Many stations
-L3  ◐ noun         model      │   ├── ★ 12.1 One station at a time, and the noise  [Iberia]
-L3  ◐ noun         model      │   └── ★ 12.2 Pooling: a hierarchical GEV  [Iberia]
+L3  ✓ noun         model      │   ├── ★ 12.1 One station at a time, and the noise  [Iberia]
+L3  ✓ noun         model      │   └── ★ 12.2 Pooling: a hierarchical GEV  [Iberia]
 L2    noun                    ├── 13 Spatial GPs on the parameters
 L3  ◐ noun         model      │   ├── ★ 13.1 A GP on the location  [Iberia]
 L3  ◐ noun         model      │   ├──   13.2 GPs on location, scale and shape  [Iberia]
@@ -751,20 +751,21 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **ELI5.** Each town has only a few decades of records, so each town's guess about its own tail is shaky. But nearby towns have similar weather, so if they share what they learn, each guess gets much better.
 
-**What it is.** The first notebook fits each Iberian station on its own and shows how noisy the shapes are. The second pools them with a hierarchical GEV that shares the shape and draws the locations from a common distribution.
+**What it is.** The first tutorial fits the wettest day of the year at 110 Iberian stations, each on its own, and shows how much of the map of the shape is luck. The second draws the location, the relative spread and the shape of all stations from one group, and lets the data say how alike they are.
 
 **The essence.** Pool the parameter that is hardest to learn, usually the shape.
 
 **Objectives.** By the end of the chapter you can:
 
-- fit many stations independently;
-- fit a hierarchical GEV and read its shrinkage.
+- fit many stations independently, and say which of their maps would come back;
+- fit a hierarchical GEV and read its shrinkage;
+- find the places where one group is too few.
 
-**Symbols.** $j$ indexes stations, and $\bar{\mu}$ and $\tau_\mu$ are the mean and spread of the station locations.
+**Symbols.** $j$ indexes stations, and $\bar{\mu}$ and $\tau_\mu$ are the centre and spread of the station locations in the group ($\bar{\xi}$ and $\tau_\xi$ for the shapes).
 
 **Key equations**
 
-- Hierarchy: $\mu_j \sim \mathcal{N}(\bar{\mu}, \tau_\mu^2)$, with one $\xi$ for all stations, and $y_{jn} \sim \mathrm{GEV}(\mu_j, \sigma_j, \xi)$
+- Hierarchy: $\log \mu_j \sim \mathcal{N}(\log \bar{\mu}, \tau_\mu^2)$, $\xi_j \sim \mathcal{N}(\bar{\xi}, \tau_\xi^2)$, and $y_{jn} \sim \mathrm{GEV}(\mu_j, \sigma_j, \xi_j)$
 
 **Under the hood.** NumPyro plates hold the stations, and `pyrox_xtreme.distributions.GeneralizedExtremeValueDistribution` is the likelihood.
 
@@ -774,8 +775,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 12.1 ★ | One station at a time, and the noise | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | independent fits, noisy shapes | rework, [independent stations](tutorials/spatial_extremes/02_pooling/04_many_stations_independent.ipynb) |
-| 12.2 ★ | Pooling: a hierarchical GEV | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | partial pooling, shared shape, Laplace | rework, [Laplace at many stations](tutorials/spatial_extremes/02_pooling/04_many_stations_laplace.ipynb), [hierarchical pooling](tutorials/spatial_extremes/02_pooling/05_hierarchical_pooling.ipynb) |
+| 12.1 ★ | One station at a time, and the noise | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | independent fits, noisy shapes | exists, [110 stations, one by one](#xev-one-by-one) |
+| 12.2 ★ | Pooling: a hierarchical GEV | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | partial pooling, shared shape, Laplace | exists, [110 stations in a group](#xev-pooling) |
 
 (xev-ch13)=
 ### 13 · Spatial GPs on the parameters

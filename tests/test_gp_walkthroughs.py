@@ -144,6 +144,8 @@ EXTREMES = (
     "energy_balance",
     "history",
     "region",
+    "one_by_one",
+    "pooling",
     "shared_ode",
     "rescaling",
     "next_event",
