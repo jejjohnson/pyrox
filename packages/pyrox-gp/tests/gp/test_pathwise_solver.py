@@ -13,6 +13,8 @@ import jax.numpy as jnp
 import jax.random as jr
 import numpy as np
 import pytest
+from gaussx_linalg import NystromPreconditioner
+from kernellib import GramOperator
 from pyrox_gp import (
     RBF,
     DecoupledPathwiseSampler,
@@ -22,8 +24,6 @@ from pyrox_gp import (
     SparseGPPrior,
     preconditioned_cg_solver,
 )
-from pyrox_gp._kernel_operator import KernelOperator
-from pyrox_gp._preconditioned import _NoiseSplitPreconditioner
 
 from .test_inference_nongauss_solvers import _avals
 
@@ -54,13 +54,13 @@ def test_matrix_free_paths_never_densify(monkeypatch):
     # The issue's reproducer: sample_paths called as_matrix once before
     # pyrox#558, for the N x N kernel matrix.
     count = [0]
-    original = KernelOperator.as_matrix
+    original = GramOperator.as_matrix
 
     def counted(self):
         count[0] += 1
         return original(self)
 
-    monkeypatch.setattr(KernelOperator, "as_matrix", counted)
+    monkeypatch.setattr(GramOperator, "as_matrix", counted)
     posterior = _matrix_free_posterior()
     posterior.predict(X[:5])
     assert count[0] == 0
@@ -84,14 +84,15 @@ def test_preconditioner_is_built_once_for_many_paths(monkeypatch):
     # The correction solves are vmapped over paths, and the preconditioner
     # depends on the operator only, so it is traced once for the batch.
     count = [0]
-    original = _NoiseSplitPreconditioner.as_operator
+    original = NystromPreconditioner.as_operator
 
     def counted(self, operator=None):
-        count[0] += 1
+        # the lazy one builds another, whose factors are stored
+        count[0] += self.basis is None
         return original(self, operator)
 
     posterior = _matrix_free_posterior()
-    monkeypatch.setattr(_NoiseSplitPreconditioner, "as_operator", counted)
+    monkeypatch.setattr(NystromPreconditioner, "as_operator", counted)
     PathwiseSampler(posterior, n_features=64).sample_paths(jr.key(2), n_paths=5)
     assert count[0] == 1
 

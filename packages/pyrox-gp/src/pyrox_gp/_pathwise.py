@@ -41,9 +41,9 @@ from pyrox_gp._basis._rff import (
     draw_rff_cosine_basis,
     evaluate_rff_cosine_paths,
 )
+from pyrox_gp._frozen import composite_call_context, freeze_kernel
 from pyrox_gp._guides import WhitenedGuide
 from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._masks import keep_observed, noise_shift
 from pyrox_gp._models import ConditionedGP
 from pyrox_gp._protocols import Guide, Kernel

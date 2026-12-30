@@ -34,7 +34,7 @@ from kernellib import functional as _k
 from pyrox._core import Parameterized, pyrox_method
 from pyrox._core.parameterized import Mode
 
-from pyrox_gp._kernel_operator import (
+from pyrox_gp._frozen import (
     composite_call_context,
     freeze_kernel,
     pyrox_kernels,

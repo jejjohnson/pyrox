@@ -27,7 +27,7 @@ import jax.numpy as jnp
 import kernellib as kl
 from jaxtyping import Array, Float, Int
 
-from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
+from pyrox_gp._frozen import composite_call_context, freeze_kernel
 from pyrox_gp._protocols import Kernel
 
 

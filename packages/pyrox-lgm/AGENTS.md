@@ -13,7 +13,7 @@ One facade, `pyrox_lgm`:
 | Components | `_components/` — `_temporal.py` (`IID`, `RW1`, `RW2`, `AR1`), `_markov.py` (`MarkovGP`), `_areal.py` (`Besag`, `BYM2`, `CAR`, `Leroux`), `_spde.py` (`SPDE`), `_generic.py` (`Generic`), `_combinators.py` (`Kronecker`, `Replicate`), `_base.py` (`AbstractComponent`) |
 | Priors | `_priors/_pc.py` — `PCPrecision`, `PCAR1Rho`, `PCBYM2Phi`, `PCMatern`, `StructureSpectrum` |
 | Observations | `_likelihood.py` — `Gaussian`, `Poisson`, `Bernoulli`, `Binomial`, `NegativeBinomial`, over `AbstractObservation`, which lives in the core (`pyrox.likelihoods`) and is re-exported here |
-| Model and fitting | `_model.py` (`LGMPrior`, `LGM`, `FixedEffects`), `_condition.py` (`ConditionedLGM`, `ConditionedNonGaussLGM`), `_formula.py` (`f`), `_assembly.py`, `_inla.py` (`inla`), `_result.py` (`INLAResult`, `Summary`), `_diagnostics.py`, `_numpyro.py` (`lgm_factor`, `lgm_laplace_factor`, `sample_component`) |
+| Model and fitting | `_model.py` (`LGMPrior`, `LGM`, `FixedEffects`), `_condition.py` (`ConditionedLGM`, `ConditionedNonGaussLGM`), `_formula.py` (`f`), `_inla.py` (`inla`), `_result.py` (`INLAResult`, `Summary`), `_diagnostics.py`, `_numpyro.py` (`lgm_factor`, `lgm_laplace_factor`, `sample_component`) |
 
 ## Contracts
 
@@ -32,8 +32,8 @@ One facade, `pyrox_lgm`:
   `_temporal.py`.
 - **Wiring a new component:** export it from `_components/__init__.py` and
   the package `__init__`; register it in `_MODELS` in `_formula.py`; extend
-  `_inla._vb_layout` for a combinator; make sure `_assembly.full_coo`
-  supports its precision (else it densifies); a θ-dependent intrinsic
+  `_inla._vb_layout` for a combinator; make sure `gaussx_linalg.sparse_entries`
+  reads its precision (else it densifies); a θ-dependent intrinsic
   structure sets `include_normalizer=True`.
 - **Keep precisions sparse.** Assembly builds a block-diagonal sparse `Q` on a
   fixed host pattern so the symbolic Cholesky is cached; a component that

@@ -48,8 +48,8 @@ from gaussx_linalg import (
 )
 from jaxtyping import Array, Bool, Float
 
+from pyrox_gp._frozen import composite_call_context
 from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._protocols import Kernel
 from pyrox_gp._solvers import compose_solver_fields
 

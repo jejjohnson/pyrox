@@ -51,15 +51,15 @@ from jaxtyping import Array, Float
 from pyrox_gauss import MultivariateNormal
 from pyrox_gauss._utils import _psd_operator
 
-from pyrox_gp._guides import WhitenedGuide, WhitenedMoments, guide_moments
-from pyrox_gp._inducing import InducingFeatures
-from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._kernel_operator import (
+from pyrox_gp._frozen import (
     composite_call_context,
     try_freeze_kernel,
     weighted_cross,
     with_fitted_kernel,
 )
+from pyrox_gp._guides import WhitenedGuide, WhitenedMoments, guide_moments
+from pyrox_gp._inducing import InducingFeatures
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._mean import _MeanFunction
 from pyrox_gp._models import draw_joint, posterior_normal, sum_terms, term_positions
 from pyrox_gp._protocols import Guide, Kernel

@@ -45,9 +45,9 @@ from gaussx_linalg import AbstractSolverStrategy, masked_obs_covariance
 from jax.flatten_util import ravel_pytree
 from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 
+from pyrox_gp._frozen import composite_call_context, freeze_kernel
 from pyrox_gp._guides import _resolve_solver
 from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._masks import missing_constant
 from pyrox_gp._protocols import Kernel
 

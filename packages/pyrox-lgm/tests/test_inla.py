@@ -312,14 +312,13 @@ def test_laplace_log_marginal_gradient_matches_central_differences():
 def test_any_generic_structure_assembles():
     # Tridiagonal has a sparse form; any other operator is assembled densely.
     import lineax as lx
-    from pyrox_lgm._assembly import full_coo
 
     d, e = jnp.array([2.0, 3.0, 4.0]), jnp.array([-1.0, -0.5])
     tri = lx.TridiagonalLinearOperator(d, e, e)
     other = lx.AddLinearOperator(tri, lx.IdentityLinearOperator(tri.in_structure()))
     kron = gaussx_linalg.Kronecker(tri, tri, tri)  # more than two factors
     for op in (tri, other, kron):
-        r, c, v = full_coo(op)
+        r, c, v = gaussx_linalg.sparse_entries(op, densify=True)
         n = op.in_size()
         dense = np.zeros((n, n))
         np.add.at(dense, (r, c), np.asarray(v))

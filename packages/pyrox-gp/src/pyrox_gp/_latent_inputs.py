@@ -48,8 +48,8 @@ from pyrox_gauss._expected_log_density import (
 )
 from pyrox_gauss._warp import _masked_warp_to_base
 
+from pyrox_gp._frozen import composite_call_context, freeze_kernel
 from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._latent_factor import warp_to_base
 from pyrox_gp._latent_init import latent_init
 from pyrox_gp._masks import HALF_LOG_2PI, check_mask

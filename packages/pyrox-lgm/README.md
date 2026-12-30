@@ -384,7 +384,7 @@ packages/pyrox-lgm/
 │   ├── _components/         ← temporal, areal, SPDE, generic and combinator components
 │   ├── _priors/             ← the PC priors
 │   ├── _likelihood.py       ← the observation models
-│   ├── _model.py, _formula.py, _assembly.py ← LGM and LGMPrior, f(...) and the sparse assembly
+│   ├── _model.py, _formula.py ← LGM and LGMPrior, f(...)
 │   ├── _condition.py        ← the field conditioned at fixed hyperparameters
 │   ├── _inla.py, _result.py ← inla() and INLAResult
 │   ├── _diagnostics.py      ← DIC, WAIC, CPO, PIT

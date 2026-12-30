@@ -26,7 +26,7 @@ diff touches.
      `pyrox.inference`, `pyrox_gp`, `pyrox_nn`, `pyrox_lgm`, then the
      gaussx, kernellib and geonnax sections;
    - the shared helpers: `pyrox._core` (`call_context`, `call_contexts`,
-     `freeze`), `pyrox_gp._basis`, `pyrox_gp._kernel_operator`,
+     `freeze`), `pyrox_gp._basis`, `pyrox_gp._frozen`,
      `pyrox_gp._guides._resolve_solver`, the `_inference_nongauss` helpers,
      `pyrox_nn._batching.vmap_over_flat_batch`, `pyrox_lgm._components._base`
      (`default_transform`, `scale_operator`);

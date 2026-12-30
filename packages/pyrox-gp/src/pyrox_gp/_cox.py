@@ -12,7 +12,7 @@ import jax.numpy as jnp
 import numpyro
 from jaxtyping import Array, Bool, Float
 
-from pyrox_gp._kernel_operator import composite_call_context
+from pyrox_gp._frozen import composite_call_context
 from pyrox_gp._protocols import Guide
 from pyrox_gp._sparse import SparseGPPrior
 

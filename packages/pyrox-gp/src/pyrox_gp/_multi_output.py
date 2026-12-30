@@ -30,7 +30,7 @@ from gaussx_linalg import BlockDiag, Kronecker, sum_operator
 from jaxtyping import Array, Float
 from pyrox_gauss._utils import _psd_operator
 
-from pyrox_gp._kernel_operator import composite_call_context, pyrox_kernels
+from pyrox_gp._frozen import composite_call_context, pyrox_kernels
 from pyrox_gp._protocols import Kernel
 
 

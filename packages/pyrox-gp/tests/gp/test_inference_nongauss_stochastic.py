@@ -243,7 +243,7 @@ def test_matrix_free_auto_turns_stochastic_without_n_by_n(name) -> None:
 def test_float32_matrix_free_cavity_fit_stays_float32(name, variance) -> None:
     # The jitter's I in a matrix-free prior has a default-float diagonal in
     # lineax, so under x64 the first cavities came out float64 and the next
-    # site system no longer matched the float32 KernelOperator.
+    # site system no longer matched the float32 GramOperator.
     X = jr.uniform(jr.key(0), (40, 1), dtype=jnp.float32)
     y = (X[:, 0] > 0.5).astype(jnp.float32)
     prior = GPPrior(RBF(), X, matrix_free=True)
