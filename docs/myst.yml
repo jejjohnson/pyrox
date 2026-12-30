@@ -405,6 +405,8 @@ project:
                   title: "4.4 Weibull: a tail that ends"
                 - file: xtreme/notebooks/evt_weibull_bounded.ipynb
                   title: "4.4 A bounded tail, notebook"
+                - file: xtreme/xev_return_levels.md
+                  title: "4.5 Return levels, with error bars"
             - title: "5 · Exceedances and the GPD"
               children:
                 - file: xtreme/notebooks/evt_gpd_pot.ipynb
