@@ -105,7 +105,7 @@ We have not put pyrox-nn on PyPI, and the name `pyrox` there belongs to an unrel
 uv add "pyrox-nn @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-nn"
 ```
 
-gaussx is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`) and a thin `gaussx` that re-exports them, all pinned at the one release tag `gaussx-infer-v0.11.7`. pyrox-nn declares the split packages, while the releases of argminax (v0.0.11) and filterax (v0.0.8) that it installs still declare the one-package `gaussx` at older tags, and uv refuses two refs of one package. So add this override to your project's `pyproject.toml`; without it uv cannot resolve the install.
+gaussx is three packages (`gaussx-sketch`, `gaussx-linalg`, `gaussx-infer`) and a thin `gaussx` that re-exports them, all pinned at the one release tag `gaussx-infer-v0.11.7`. pyrox-nn declares the split packages, while the releases of argminax (v0.0.11) and filterax (v0.0.8) that it installs still declare the one-package `gaussx` at older tags, and uv refuses two refs of one package. So add this override to your project's `pyproject.toml`; it also moves the older gauss-flows-maps that geonnax v0.2.0 pins to the release pyrox-nn uses. Without it uv cannot resolve the install.
 
 ```toml
 [tool.uv]
@@ -118,6 +118,7 @@ override-dependencies = [
     "geonnax @ git+https://github.com/jejjohnson/geonnax.git@v0.2.0",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
     "kernellib @ git+https://github.com/jejjohnson/kernellib.git@v0.0.29",
+    "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows.git@gauss-flows-models-v0.3.3#subdirectory=packages/gauss-flows-maps",
 ]
 ```
 

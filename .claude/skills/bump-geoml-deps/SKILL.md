@@ -15,7 +15,7 @@ several files that must agree.
 | gaussx | `packages/pyrox-gp/pyproject.toml` and `packages/pyrox-lgm/pyproject.toml` (`>=` floor in `dependencies`, `tag` in `[tool.uv.sources]`); root `pyproject.toml` `[tool.uv] override-dependencies` (kernellib pins its own gaussx tag, so the override keeps one gaussx) |
 | kernellib | `packages/pyrox-gp/pyproject.toml`, `packages/pyrox-lgm/pyproject.toml` (floor + `[tool.uv.sources]` tag) |
 | geonnax | `packages/pyrox-gp/pyproject.toml`, `packages/pyrox-nn/pyproject.toml` (direct `geonnax @ git+…@vX` reference); root `pyproject.toml` `[tool.uv] override-dependencies` (kernellib pins its own geonnax tag) |
-| gauss-flows-maps, gauss-flows-models | the `[flows]` extras of `packages/pyrox-gp` and `packages/pyrox-ssm`, the dependencies of `packages/pyrox-flows` and `packages/pyrox-nn`, and the root override and README snippet: one `gauss-flows-models-v…` tag for both packages |
+| gauss-flows-maps, gauss-flows-models | the `[flows]` extras of `packages/pyrox-gp` and `packages/pyrox-ssm`, the dependencies of `packages/pyrox-flows` and `packages/pyrox-nn`, and the root override and the override snippets of the root, gp, nn, lgm and ssm READMEs: one `gauss-flows-models-v…` tag for both packages |
 
 Also update the README's installation note (the `override-dependencies`
 snippet names the kernellib / gaussx versions and has lagged behind the
