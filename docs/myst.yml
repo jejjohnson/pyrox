@@ -411,6 +411,8 @@ project:
           children:
             - title: "15 · Poisson processes"
               children:
+                - file: xtreme/xev_homogeneous_poisson.md
+                  title: "15.1 Homogeneous Poisson: counts and gaps"
                 - file: xtreme/notebooks/hpp_from_scratch_and_numpyro.ipynb
                   title: "15.1 Poisson"
                 - file: xtreme/notebooks/ipp_from_scratch_and_numpyro.ipynb
