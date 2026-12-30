@@ -39,6 +39,12 @@ from pyrox_xtreme.point_processes.primitives.hawkes_spatiotemporal import (
     stpp_hawkes_log_prob,
     stpp_hawkes_sample,
 )
+from pyrox_xtreme.point_processes.primitives.history import (
+    history_cumulative_intensity,
+    history_intensity,
+    history_intensity_log_prob,
+    history_intensity_sample,
+)
 from pyrox_xtreme.point_processes.primitives.hpp import (
     hpp_cumulative_intensity,
     hpp_exceedance_log_prob,
@@ -148,6 +154,10 @@ __all__ = [
     "general_hawkes_intensity",
     "general_hawkes_log_prob",
     "general_hawkes_sample",
+    "history_cumulative_intensity",
+    "history_intensity",
+    "history_intensity_log_prob",
+    "history_intensity_sample",
     "hpp_cumulative_intensity",
     "hpp_exceedance_log_prob",
     "hpp_hazard",

@@ -20,6 +20,8 @@ Families currently available:
 * Inhomogeneous Poisson (``InhomogeneousPoissonProcess``).
 * Renewal (``RenewalProcess``) — any NumPyro inter-event distribution.
 * Self-exciting Hawkes (``ExponentialHawkes``, ``GeneralHawkesProcess``).
+* Read from the history by an encoder (``HistoryIntensityProcess``) — a state
+  updated at each event, a recurrent cell for example.
 * Marked (``MarkedTemporalPointProcess``) — ground × mark-distribution.
 * Thinning (``ThinningProcess``) — base TPP × retention callable; the
   retention protocol ``AbstractRetention`` composes stages by product
