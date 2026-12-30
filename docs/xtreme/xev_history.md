@@ -13,7 +13,7 @@ abbreviations:
 
 +++ {"part": "abstract"}
 
-On the other pages of this chapter the rate lives on its own, and the events only show it to us. Here the events *make* the rate, as in [chapter 16](#xev-hawkes). But now we don't write down how. A recurrent network reads the list of quakes, one after the other, and says what the rate is. That's a *neural point process*. On ten hidden months of quakes in Central Italy it loses badly against a power law with five numbers: two months with 202 quakes are far too few to learn from. On made quakes we see that it needs thousands to get where the power law starts. But there's a way out. **Let it read made quakes first, as many as you like. Then it does nearly as well as the power law on the real ones.**
+On the other pages of this chapter the rate lives on its own, and the events only show it to us. Here the events *make* the rate, as in [chapter 16](#xev-hawkes). But now we don't write down how. A recurrent network reads the list of quakes, one after the other, and says what the rate is. That's a *neural point process*. On ten hidden months of quakes in Central Italy it loses badly against a power law with five numbers: two months with 202 quakes are far too few to learn from. On made quakes we see that it needs more than a thousand to get where the power law starts. But there's a way out. **Let it read made quakes first, as many as you like. Then it does nearly as well as the power law on the real ones.**
 
 +++
 
@@ -26,7 +26,7 @@ Machine learning has an answer to "I don't know the formula". You take a network
 
 ### Running example: the quakes of Central Italy
 
-The same year as in [chapter 16](#xev-hawkes): 1,038 quakes of magnitude 3 or more, from 15 August 2016 on. The first 62 days, with 202 quakes and the shock of Amatrice, are there to learn from. The other 304 days are hidden, with the two large shocks of late October. Now we also use the magnitudes. Here's what comes out for those days:
+The same year as in [chapter 16](#xev-hawkes): 1,038 quakes of magnitude 3 or more, from 15 August 2016 on. The first 62 days, with 202 quakes and the shock of Amatrice, are there to learn from. The other 304 days are hidden, with the large shocks of 26 and 30 October. Now we also use the magnitudes. Here's what comes out for those days:
 
 ::::{figure}
 :label: fig-xev-history-days
@@ -36,11 +36,11 @@ The same year as in [chapter 16](#xev-hawkes): 1,038 quakes of magnitude 3 or mo
 
 {
   "figure": "days",
-  "alt": "Quakes from 24 October to 5 November on top, with bursts after 26 and 30 October. Below, on a log scale, the rate from the power law jumps to more than a hundred a day at both and falls slowly. The network that read 202 quakes jumps too, but less, and after 1 November it's ten to twenty times below the power law. The network that was taught on made quakes mostly stays within a factor of two of the power law"
+  "alt": "Quakes from 24 October to 5 November on top, with bursts after 26 and 30 October. Below, on a log scale, the rate from the power law jumps to more than a hundred a day at both and falls slowly. The network that read 202 quakes jumps too, but less, and after 1 November it's typically about seventeen times below the power law. The network that was taught on made quakes mostly stays within a factor of two of the power law"
 }
 :::
 
-Two shocks that none of them has seen. Choose the network that was taught on made quakes, and see how the picture changes.
+Shocks that none of them has seen. For Italy you see the middle one of five networks, and for the made quakes the first of three. Choose the network that was taught on made quakes, and see how the picture changes.
 ::::
 
 (xev-history-idea)=
@@ -87,7 +87,7 @@ $\ell$ puts times on a log scale, from seconds to months, so that the network se
 All that matters from the past fits into 16 numbers, and they can be updated quake by quake.
 :::
 
-Now look at the power law of [16.2](#xev-kernels) in the same way. We saw in [16.3](#xev-branching) that it's nearly the same as a sum of 66 exponentials. Each of them only needs one number, which fades in between and jumps up at a quake:
+Now look at the power law of [16.2](#xev-kernels) in the same way. As [16.2](#xev-kernels) said, you can get close to it with a sum of exponentials. We take 66. Each of them only needs one number, which fades in between and jumps up at a quake:
 
 $$
 \begin{aligned}
@@ -112,7 +112,7 @@ $$
 \end{aligned}
 $$ (xev-history-eq-loglik)
 
-A network has no closed integral. So each gap gets 16 points. But where? The rate falls within minutes, and some gaps last for days. Points that are even in time would all miss the start. **We place them evenly in $\log \tau$.** This is easy to get wrong, and you won't see an error message. The network finds out that nobody looks at the first minutes, puts a spike there, and gets a wonderful likelihood that isn't true.
+A network has no closed integral. So each gap gets 16 points. But where? The rate falls within minutes, and some gaps last for days. Points that are even in time would all miss the start. **We place them on a log scale, in $\ell(\tau)$.** This is easy to get wrong, and you won't see an error message. The network finds out that nobody looks at the first minutes, puts a spike there, and gets a wonderful likelihood that isn't true.
 
 :::{dropdown} Code: a network that reads quakes
 
@@ -158,7 +158,7 @@ def reader(net, days):
         said = jax.vmap(lambda u: out(jnp.append(h, u))[0])(scale(since))
         return jnp.exp(said) / (since + 0.01)
 
-    def integral(h, since):  # 16 points for each gap, even in the logarithm of the time
+    def integral(h, since):  # 16 points for each gap, on a log scale of the time
         end = jnp.log1p(since / short)[:, None]
         u = 0.5 * end * (x + 1)
         values = rate(h, (short * jnp.expm1(u)).ravel()).reshape(u.shape)
@@ -233,7 +233,7 @@ All readers learn from the first 62 days and are scored on the 836 quakes of the
 
 **The network is far behind, and it depends on luck.** The runs only differ in the weights they start from. Some of them are worse than a constant rate. The magnitudes help the power law a little, and they hurt the network, since that's one more thing to misunderstand.
 
-Look at the two rows *before any fit*. A network with random weights already gains about 1.5, and that comes from the one thing we built in: the rate falls like one over the time. **Then it reads 202 quakes, and gets worse.** The power law with typical numbers gains 2.47, and our 202 quakes add only a little to that. So most of what these two know, they knew before the first quake.
+Look at the two rows *before any fit*. A network with random weights already gains about 1.5, and that comes from the one thing we built in: the rate falls like one over the time. **Then it reads 202 quakes, and gets worse.** The power law with typical numbers gains 2.47, and our 202 quakes add only a little to that. To be fair, I chose these numbers after chapter 16, so I had seen these quakes. Still, most of what these two know, they knew before the training.
 
 Even the power law gets worse when you multiply it with a network. It was nearly right at the start of the training, and then it learned the accidents of 202 quakes on top.
 
@@ -270,7 +270,7 @@ For scale, a constant rate loses 1.01 here. **The network needs somewhere betwee
 
 That's unfair, of course. The catalogues were made with a power law, so that one knows the form already and only has to find five numbers. But it's also the point: knowing the form is worth thousands of quakes.
 
-Why were 202 quakes so bad in Italy, when 205 are not that bad here? I think it's because the made quakes to come look like the ones before. In Italy they don't: after two months that end quietly, two large shocks arrive. A network that has seen one large shock guesses, and guesses badly.
+Why were 202 quakes so bad in Italy, when 205 are not that bad here? I think it's because the made quakes to come look like the ones before. In Italy they don't: after two months that end quietly, large shocks arrive. But that's not all of it. [Below](#xev-history-taught), networks that read the 205 made quakes gain 1.5 to 1.9 on the same months of Italy. So the first two months of Italy also seem to be a poor school, and only 13 of their quakes are left for the early stopping. I haven't tested which one matters most.
 
 ### What does it learn?
 
@@ -284,16 +284,16 @@ A network is a black box, but you can ask it questions. Here's one: a single qua
 
 {
   "figure": "after",
-  "alt": "Quakes a day against the time after one quake of magnitude 3, 4, 5 or 6, on log scales. The dashed true rates are flat for some minutes and then fall, for a small quake to the background within a day and for a large one within weeks. The network that read 205 quakes says nearly the same after all magnitudes at first. The one that read 19,199 falls with the truth, and is about three times too high after a day"
+  "alt": "Quakes a day against the time after one quake of magnitude 3, 4, 5 or 6, on log scales. The dashed true rates are flat for some minutes and then fall, for a small quake to the background within a day and for a large one within weeks. The network that read 205 quakes says nearly the same after all magnitudes at first. The one that read 19,199 starts too low, falls more slowly than the truth, and is about three times too high after a day"
 }
 :::
 
-Dashed: the truth. Choose how many quakes the network has read.
+Dashed: the truth. Solid: the first of the three networks. Choose how many quakes the network has read.
 ::::
 
-After 205 quakes the network has learned that a quake brings others. It hardly knows that size matters: one minute after a magnitude 6 it says 50 quakes a day, and about 460 would be right. After 19,199 it knows. The rates start in the right order and fall along the true ones. But they aren't exact. In the first minutes they're too low, and one day after the quake they're about three times too high.
+After 205 quakes the network has learned that a quake brings others. It hardly knows that size matters: one minute after a magnitude 6 it says 50 quakes a day, and about 460 would be right. After 19,199 it knows. The rates start in the right order, but they fall too slowly. In the first minutes they're too low, and one day after the quake they're about three times too high.
 
-It's a hard question for the network. A single quake that starts a catalogue is rare, and a large one that comes out of nowhere is rarer. **A network is good where it has seen data, and this plot asks it about a place where it hasn't.**
+For large quakes that's a hard question, since they rarely come after quiet days, and a network is good where it has seen data. But small quakes after quiet days are common, and there it's off too. **So a network can forecast well on average, and still be wrong about something simple.**
 
 (xev-history-taught)=
 ### Learn from made quakes, then read real ones
@@ -329,7 +329,7 @@ Two more things in this table. When these networks then go through the 202 real 
 | You have | Use |
 |---|---|
 | a formula that people trust | the formula |
-| a formula, doubts, and a thousand events | the formula times a network, and look at what the network changes |
+| a formula, doubts, and some thousand events | the formula times a network, and look at what the network changes |
 | a formula, and few events | the formula. Or teach a network with made events, if you need it for something else |
 | no formula, and thousands of events | a network |
 | no formula, and few events | the kernel without a formula of [16.2](#xev-kernels) |
@@ -356,7 +356,7 @@ That's the end of the chapter. We hid the rate behind a curve, a filter, a switc
 | $\mu$ | the background | $\mathbb{R}_{>0}$ | 1/day |
 | $n$, $\alpha$ | children of a quake of magnitude 3, and how that grows with the magnitude | $\mathbb{R}_{>0}$, $\mathbb{R}$ | — |
 
-The numbers of the power law have wide normal priors on their logarithms. The made catalogues have 0.5 quakes a day in the background, and 0.45 children for a quake of magnitude 3 with $\alpha = 1$. A quake that's one magnitude larger is ten times rarer. That gives 0.8 children for a quake on average. The network and the catalogues know nothing about where a quake was.
+The numbers of the power law have wide normal priors, on their logarithms, and for $\alpha$ on the number itself. The made catalogues have 0.5 quakes a day in the background, and 0.45 children for a quake of magnitude 3 with $\alpha = 1$. A quake that's one magnitude larger is ten times rarer. That gives 0.8 children for a quake on average. The network and the catalogues know nothing about where a quake was.
 :::
 
 The fits, the checks and the drawing code are in GeoBench, in [`reports/xev-central-italy-history/`](https://github.com/jejjohnson/geobench/tree/main/reports/xev-central-italy-history). The data is the catalogue of Tan and others ([Zenodo](https://zenodo.org/records/4736089), CC BY 4.0). Networks like this one started with [@du2016], and [@dascher2023] train them on much larger catalogues of quakes.
