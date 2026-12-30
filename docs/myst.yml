@@ -557,8 +557,14 @@ project:
           children:
             - title: "19 · Marks"
               children:
+                - file: xtreme/xev_marks.md
+                  title: "19.1 Events with a size"
+                - file: xtreme/xev_moving_marks.md
+                  title: "19.2 When the sizes move"
+                - file: xtreme/xev_flow_marks.md
+                  title: "19.3 A normalising flow for the sizes"
                 - file: xtreme/notebooks/marked_from_scratch_and_numpyro.ipynb
-                  title: "19.1 Marked events"
+                  title: "19.1 Marked events, notebook"
             - title: "20 · Seen and unseen"
               children:
                 - file: xtreme/notebooks/thinning_from_scratch_and_numpyro.ipynb

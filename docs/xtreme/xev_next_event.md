@@ -292,7 +292,7 @@ Why the rate went up is another question. The Atlantic got warmer, the air got c
 | [A1](#xev-next-event-a1), one shape | a warm sea makes the season longer | too many early or late events | a shape that depends on a covariate, as in [15.3](#xev-covariate-poisson) |
 | [A2](#xev-next-event-a2), no drift | climate, or better instruments | long forecasts that miss on the same side | a rate that moves, or recent seasons only |
 | events don't bring events | earthquakes | busy weeks that the forecast can't believe | the made futures of [16.3](#xev-branching) |
-| chance counts one by one | you ask for the damage and not the count | the largest one decides | sizes, as in [chapter 19](#xev-ch19) |
+| chance counts one by one | you ask for the damage and not the count | the largest one decides | sizes, as in [19.1](#xev-marks) |
 
 (xev-next-event-which)=
 ## Which one to use

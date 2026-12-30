@@ -151,6 +151,9 @@ EXTREMES = (
     "next_event",
     "waiting",
     "event_skill",
+    "marks",
+    "moving_marks",
+    "flow_marks",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN
