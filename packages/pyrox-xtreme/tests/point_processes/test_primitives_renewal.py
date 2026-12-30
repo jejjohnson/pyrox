@@ -49,6 +49,17 @@ class TestWindowEndsOnLastEvent:
             [float(g) for g in want_grad], rel=1e-4, abs=1e-5
         )
 
+    def test_narrow_law_on_a_short_scale(self):
+        """``(1 / 0.01) ** 25`` overflows float32, so 1 is no safe stand-in for zero."""
+        times = 0.01 * self.times
+        grad = jax.grad(
+            lambda s, k: renewal_log_prob(
+                times[:1], self.mask[:1], times[0], dist.Weibull(s, k)
+            ),
+            (0, 1),
+        )(jnp.float32(0.01), jnp.float32(25.0))
+        assert all(jnp.isfinite(g) for g in grad)
+
     def test_batched_law(self):
         """One gradient per law of a batch, all finite."""
         times, mask = (jnp.broadcast_to(a, (2, 4)) for a in (self.times, self.mask))

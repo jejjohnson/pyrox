@@ -45,7 +45,15 @@ def _elapsed_cdf(
     tiny = jnp.finfo(jnp.result_type(tau, float)).tiny
     slope = jnp.exp(inter_event_dist.log_prob(jnp.full_like(value, tiny)))
     slope = jax.lax.stop_gradient(jnp.where(jnp.isfinite(slope), slope, 0.0))
-    inner = inter_event_dist.cdf(jnp.where(at_edge, 1.0, tau))
+    # The branch not taken still runs, backwards too, so its stand-in for zero has
+    # to suit the scale of the law. Not the mean itself: the incomplete gamma
+    # function is slowest there, by seconds for a very narrow Gamma law.
+    try:
+        typical = 0.01 * jax.lax.stop_gradient(inter_event_dist.mean)
+    except NotImplementedError:
+        typical = jnp.ones_like(value)
+    typical = jnp.where(jnp.isfinite(typical) & (typical > 0), typical, 1.0)
+    inner = inter_event_dist.cdf(jnp.where(at_edge, typical, tau))
     return jnp.where(at_edge, tau * slope, inner)
 
 
