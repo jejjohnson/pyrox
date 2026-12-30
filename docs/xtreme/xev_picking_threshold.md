@@ -354,7 +354,7 @@ The last one is worth a thought here. València's largest rains are cold drops o
 
 If you remember one thing: **when two lines give two answers, that difference is part of the uncertainty.** Put it in the range, and don't choose it away.
 
-In this chapter we stay with 26.5 mm, so that you can compare the pages. Next we take a rate and a tail, and look at [where a return level comes from](#xev-ch5).
+In this chapter we stay with 26.5 mm, so that you can compare the pages. Next we take a rate and a tail, and look at [where a return level comes from](#xev-rate-and-tail).
 
 (xev-picking-threshold-words)=
 ## Words and symbols
