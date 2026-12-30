@@ -24,6 +24,7 @@ import optax
 import pytest
 from flowjax.bijections import Exp, RationalQuadraticSpline
 from gaussx_infer import GaussHermiteIntegrator
+from pyrox_gauss._warp import _pushforward_moments
 from pyrox_gp import (
     RBF,
     FullRankGuide,
@@ -35,7 +36,7 @@ from pyrox_gp import (
 )
 from pyrox_gp._inference import _ell_numerical
 from pyrox_gp._protocols import Likelihood
-from pyrox_gp._warped import _apply_warp, _pushforward_moments
+from pyrox_gp._warped import _apply_warp
 
 
 jax.config.update("jax_enable_x64", True)

@@ -95,6 +95,7 @@ import numpyro
 from flowjax.bijections import AbstractBijection
 from jaxtyping import Array, Float
 from numpyro import distributions as dist
+from pyrox_gauss._warp import _pushforward_moments
 
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context
@@ -108,7 +109,6 @@ from pyrox_gp._latent_factor import (
 from pyrox_gp._models import ConditionedGP, GPPrior
 from pyrox_gp._multi_output import _validate_kernel_scopes_unique
 from pyrox_gp._protocols import Kernel
-from pyrox_gp._warped import _pushforward_moments
 
 
 class LatentFactorGPPrior(eqx.Module):

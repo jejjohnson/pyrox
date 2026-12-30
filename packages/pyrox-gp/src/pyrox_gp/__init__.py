@@ -222,6 +222,11 @@ from pyrox_gp._warped import (
     WarpedGaussianLikelihood,
     warped_predictive_moments,
 )
+from pyrox_gp._warped_gp import (
+    ConditionedWarpedGP,
+    WarpedGPPrior,
+    mixing_from_rotation,
+)
 
 
 __version__ = "0.4.4"  # x-release-please-version
@@ -306,6 +311,7 @@ __all__ = [
     "ConditionedSparseGP",
     "ConditionedVIFGP",
     "ConditionedVecchiaGP",
+    "ConditionedWarpedGP",
     "ConjugateVI",
     "Constant",
     "Cosine",
@@ -378,6 +384,7 @@ __all__ = [
     "SurrogateGP",
     "VIFGPPrior",
     "VecchiaGPPrior",
+    "WarpedGPPrior",
     "WarpedGaussianLikelihood",
     "White",
     "WhitenedGuide",
@@ -406,6 +413,7 @@ __all__ = [
     "lfr_model",
     "lfr_predictive_moments",
     "matfree_solver",
+    "mixing_from_rotation",
     "mo_gp_factor",
     "mo_svgp_elbo",
     "mo_svgp_factor",

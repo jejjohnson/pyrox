@@ -25,21 +25,16 @@ observation model is *not* a non-Gaussian likelihood in the sense that
 module handles (no CVI, no posterior linearisation, no Gauss-Newton), and
 no changes to that module accompany this one.
 
-The base `pyrox_gauss.LGSSM` / `pyrox_gauss.MaskedLGSSM` is a hard
-``pyrox-ssm`` dependency, so the **unwarped** multivariate state-space
-model needs no ``gauss_flows`` at runtime (importing `pyrox_ssm.flows`
-needs ``flowjax``, which the ``flows`` extra installs). Passing a ``warp``
-requires the ``flows`` extra (``pip install 'pyrox-ssm[flows]'``), which supplies
-``gauss_flows.normalizing_kalman_filter`` — including its masked
-change-of-variables handling and its rejection of channel-mixing warps
-over a masked base.
+The warp can be any flowjax bijection. Its numerics (the masked
+change of variables, the test that it is elementwise, the moments) are in
+``pyrox_gauss._warp``, shared with `pyrox_gp.WarpedGPPrior`; ``gauss_flows``,
+which the ``flows`` extra installs, only supplies warps.
 """
 
 from __future__ import annotations
 
 import warnings
 from collections.abc import Callable
-from types import ModuleType
 
 import einx
 import equinox as eqx
@@ -49,24 +44,15 @@ import jax.numpy as jnp
 import lineax as lx
 import numpy as np
 import numpyro
-import pyrox_gauss
 from flowjax.bijections import AbstractBijection
 from jaxtyping import Array, Bool, Float
 from pyrox_gauss import LGSSM, MaskedLGSSM
-
-from pyrox_ssm._markov_sites import _pushforward_moments
-
-
-def _require_flows() -> ModuleType:
-    """Import ``gauss_flows``, with an install hint when it is absent."""
-    try:
-        import gauss_flows
-    except ImportError as exc:
-        raise ImportError(
-            "A non-None warp on NormalizingKalmanPrior requires the flows "
-            "extra: pip install 'pyrox-ssm[flows]'"
-        ) from exc
-    return gauss_flows
+from pyrox_gauss._warp import (
+    _masked_warp_to_base,
+    _push,
+    _pushforward_moments,
+    _require_elementwise,
+)
 
 
 def _dense(
@@ -106,15 +92,14 @@ class NormalizingKalmanPrior(eqx.Module):
             `pyrox_gauss.MaskedLGSSM` base contributes its ``obs_mask``
             whenever no call-time ``mask`` is given.
         warp: Optional bijection with event shape ``(M,)``, applied
-            independently at each step (requires the ``flows`` extra).
+            independently at each step: any flowjax or ``gauss_flows`` one.
             ``None`` means the identity, in which case this is exactly
             the base LGSSM. Conditional warps (non-``None``
             ``cond_shape``) are rejected. A channel-mixing warp is
             usable with `log_marginal` on an unmasked base, but nothing
-            else: ``gauss_flows`` refuses it over a masked base (masking
-            and a non-diagonal Jacobian do not commute), and
-            `ConditionedNormalizingKalman.predict` refuses it because its
-            per-channel quadrature would be wrong (see there). Put
+            else: with a mask (masking and a non-diagonal Jacobian do not
+            commute) and in `ConditionedNormalizingKalman.predict` (its
+            per-channel quadrature would be wrong) it raises at run time. Put
             cross-channel structure in ``H`` and ``R`` instead.
         mean_fn: Optional callable ``times -> (T, M)`` evaluated on the
             integer grid ``0, ..., T-1`` of the base. The mean acts in
@@ -150,7 +135,6 @@ class NormalizingKalmanPrior(eqx.Module):
         mean_fn: Callable[[Float[Array, " T"]], Float[Array, "T M"]] | None = None,
     ) -> None:
         if warp is not None:
-            _require_flows()
             if warp.cond_shape is not None:
                 raise ValueError(
                     "Conditional warps are not supported: the collapsed "
@@ -225,61 +209,26 @@ class NormalizingKalmanPrior(eqx.Module):
                 "it must have the same shape."
             )
 
-    def _require_elementwise_warp(self, flows: ModuleType) -> None:
-        """Raise unless ``gauss_flows`` classifies the warp as elementwise.
+    def _to_base(
+        self, y: Float[Array, "T M"], mask: Bool[Array, "T M"] | None
+    ) -> tuple[Float[Array, "T M"], Float[Array, ""]]:
+        """``G⁻¹(y − m)`` and the log-determinant over the observed entries."""
+        residual = y - self._mean_grid(self.n_steps, y.dtype)
+        if self.warp is None:
+            return residual, jnp.zeros((), dtype=y.dtype)
+        if mask is not None:
+            return _masked_warp_to_base(self.warp, residual, mask)
+        z, log_det = jax.vmap(self.warp.inverse_and_log_det)(residual)
+        return z, jnp.sum(log_det)
 
-        Asked through the public surface rather than a private helper:
-        `gauss_flows.normalizing_kalman_filter` documents that it
-        refuses a channel-mixing warp over a **conditional** (mask-
-        consuming) base, because masking and a non-diagonal Jacobian do
-        not commute. Building that form is construction-only and cheap,
-        so it doubles as the classifier — and it stays correct if
-        ``gauss_flows`` refines what counts as elementwise. Shapes were
-        already validated in ``__init__``, so a ``ValueError`` out of
-        this constructor is that rejection.
-        """
-        try:
-            self._nkf(flows, masked=True)
-        except ValueError as exc:
-            raise ValueError(
-                "predict requires an elementwise warp: it pushes the "
-                "per-channel marginal moments through the warp with a "
-                "scalar Gauss-Hermite rule, which is only the right "
-                "integral when each output channel depends on its own "
-                "input channel alone. This warp mixes channels (or "
-                "cannot be shown not to), so those moments would be "
-                "silently wrong — log_marginal is unaffected and stays "
-                "exact. Put cross-channel structure in H and R instead."
-            ) from exc
-
-    def _nkf(self, flows: ModuleType, *, masked: bool):
-        """Build the ``gauss_flows`` NKF density for the current warp.
-
-        Unmasked: wrap the base directly. Masked: rebuild the base's
-        parameters into a `pyrox_gauss.LGSSMFactory` so the mask arrives as
-        a flowjax ``condition`` — that is what routes the log-det through
-        ``gauss_flows``' masked change-of-variables (observed channels
-        only) and triggers its rejection of channel-mixing warps.
-        """
-        if not masked:
-            return flows.normalizing_kalman_filter(
-                flows.NumpyroBase(dist=self.base), self.warp
-            )
-        factory = pyrox_gauss.LGSSMFactory(
-            self.base.A,
-            self.base.H,
-            self.base.Q,
-            self.base.R,
-            self.base.m0,
-            self.base.P0,
-            self.n_steps,
+    def _filter(
+        self, z: Float[Array, "T M"], mask: Bool[Array, "T M"] | None
+    ) -> gaussx_infer.FilterState:
+        """One Kalman pass over the readings before the warp."""
+        base = self.base
+        return gaussx_infer.kalman_filter(
+            base.A, base.H, base.Q, base.R, z, base.m0, base.P0, mask=mask
         )
-        conditional_base = flows.NumpyroBase(
-            dist_factory=factory,
-            event_shape=tuple(self.base.event_shape),
-            cond_shape=tuple(self.base.event_shape),
-        )
-        return flows.normalizing_kalman_filter(conditional_base, self.warp)
 
     def log_marginal(
         self,
@@ -314,23 +263,12 @@ class NormalizingKalmanPrior(eqx.Module):
         y = jnp.asarray(y)
         mask_eff = self._effective_mask(mask)
         self._check_shapes(y, mask_eff)
-        residual = y - self._mean_grid(y.shape[0], y.dtype)
+        z, log_det = self._to_base(y, mask_eff)
+        value = self._filter(z, mask_eff).log_likelihood + log_det
         if self.warp is None:
-            return gaussx_infer.kalman_filter(
-                self.base.A,
-                self.base.H,
-                self.base.Q,
-                self.base.R,
-                residual,
-                self.base.m0,
-                self.base.P0,
-                mask=mask_eff,
-            ).log_likelihood
-        flows = _require_flows()
-        nkf = self._nkf(flows, masked=mask_eff is not None)
-        if mask_eff is None:
-            return nkf.log_prob(residual)
-        return nkf.log_prob(residual, condition=mask_eff)
+            return value
+        # G⁻¹ of a reading outside the warp's range is NaN; its density is zero
+        return jnp.where(jnp.isnan(value), -jnp.inf, value)
 
     def condition(
         self,
@@ -376,32 +314,8 @@ class NormalizingKalmanPrior(eqx.Module):
         y = jnp.asarray(y)
         mask_eff = self._effective_mask(mask)
         self._check_shapes(y, mask_eff)
-        residual = y - self._mean_grid(self.n_steps, y.dtype)
-
-        if self.warp is None:
-            z = residual
-        else:
-            _require_flows()
-            if mask_eff is not None:
-                # Unobserved slots hold junk (often NaN); substitute an
-                # in-support reference before the inverse warp. The
-                # filter never reads those entries afterwards.
-                reference = self.warp.transform(
-                    jnp.zeros(self.n_channels, dtype=y.dtype)
-                )
-                residual = jnp.where(mask_eff, residual, reference)
-            z = jax.vmap(self.warp.inverse)(residual)  # (T, M)
-
-        state = gaussx_infer.kalman_filter(
-            self.base.A,
-            self.base.H,
-            self.base.Q,
-            self.base.R,
-            z,
-            self.base.m0,
-            self.base.P0,
-            mask=mask_eff,
-        )
+        z, _ = self._to_base(y, mask_eff)
+        state = self._filter(z, mask_eff)
         m_smooth, P_smooth = gaussx_infer.rts_smoother(state, self.base.A)
         return ConditionedNormalizingKalman(
             prior=self,
@@ -521,8 +435,8 @@ class ConditionedNormalizingKalman(eqx.Module):
             so ``sqrt`` on them is always safe.
 
         Raises:
-            ValueError: If the warp is not elementwise, or if ``order`` is
-                outside ``[2, 256]`` with a warp.
+            ValueError: If ``order`` is outside ``[2, 256]`` with a warp.
+            RuntimeError: If the warp is not elementwise.
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
@@ -537,11 +451,6 @@ class ConditionedNormalizingKalman(eqx.Module):
             ((12, 2), (17, 2))
         """
         prior = self.prior
-        if prior.warp is not None:
-            # The scalar per-channel quadrature below is only the right
-            # integral for an elementwise warp, so predict requires one
-            # even when log_marginal would not.
-            prior._require_elementwise_warp(_require_flows())
         mean_grid = prior._mean_grid(prior.n_steps + n_ahead, self.y.dtype)
         m_smooth, P_smooth = self.smoothed_means, self.smoothed_covs
 
@@ -575,11 +484,12 @@ class ConditionedNormalizingKalman(eqx.Module):
             0.0,
         )
 
-        if prior.warp is None:
+        warp = prior.warp
+        if warp is None:
             return mz + mean_grid, vz
 
         first_moment, variance = _pushforward_moments(
-            jax.vmap(prior.warp.transform), mz, vz, order=order
+            lambda z: _push(warp, z), _require_elementwise(warp, mz), vz, order=order
         )
         return first_moment + mean_grid, variance
 
