@@ -409,8 +409,10 @@ project:
                   title: "4.5 Return levels, with error bars"
             - title: "5 · Exceedances and the GPD"
               children:
+                - file: xtreme/xev_gpd.md
+                  title: "5.1 The GPD on peaks over a threshold"
                 - file: xtreme/notebooks/evt_gpd_pot.ipynb
-                  title: "5.1 GPD on peaks over a threshold"
+                  title: "5.1 Peaks over a threshold, notebook"
         - title: IV · Covariates and trends
           children:
             - title: "8 · Priors on the trend"
