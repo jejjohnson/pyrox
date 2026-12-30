@@ -33,8 +33,8 @@ component here wraps it with hyperparameters and constraints.
 - Wire it up: export from `_components/__init__.py` and
   `src/pyrox_lgm/__init__.py`; add a row to `_MODELS` in `_formula.py`
   (`(ctor, "n" | "graph" | "none", {hyper: kwarg})`); extend
-  `_inla._vb_layout` for a combinator; check `_assembly.full_coo` supports
-  its precision (otherwise it is densified); a θ-dependent intrinsic
+  `_inla._vb_layout` for a combinator; check `gaussx_linalg.sparse_entries`
+  reads its precision (otherwise it is densified); a θ-dependent intrinsic
   structure sets `include_normalizer=True`; BYM2 cannot be a Kronecker /
   Replicate factor.
 

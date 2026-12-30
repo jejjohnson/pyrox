@@ -23,7 +23,7 @@ import pyrox_gp as px
 import pytest
 from numpyro import handlers
 from pyrox._core import call_context
-from pyrox_gp._kernel_operator import freeze_kernel
+from pyrox_gp._frozen import freeze_kernel
 
 
 N, M = 20, 7

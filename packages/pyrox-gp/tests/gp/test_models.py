@@ -18,7 +18,7 @@ import numpy as np
 import numpyro.distributions as dist
 import pytest
 from gaussx_linalg import CGSolver, ComposedSolver, DenseLogdet, DenseSolver
-from kernellib import functional as _k
+from kernellib import GramOperator, functional as _k
 from numpyro import handlers
 from numpyro.infer import MCMC, NUTS, SVI, Trace_ELBO
 from numpyro.infer.autoguide import AutoNormal
@@ -32,7 +32,6 @@ from pyrox_gp import (
     gp_sample,
     preconditioned_cg_solver,
 )
-from pyrox_gp._kernel_operator import KernelOperator
 
 
 # --- Fixtures --------------------------------------------------------------
@@ -589,13 +588,13 @@ _X_DRAWS = jr.uniform(jr.key(0), (30, 2))
 
 def _count_as_matrix(monkeypatch):
     count = [0]
-    original = KernelOperator.as_matrix
+    original = GramOperator.as_matrix
 
     def counted(self):
         count[0] += 1
         return original(self)
 
-    monkeypatch.setattr(KernelOperator, "as_matrix", counted)
+    monkeypatch.setattr(GramOperator, "as_matrix", counted)
     return count
 
 

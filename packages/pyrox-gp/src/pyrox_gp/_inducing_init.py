@@ -15,7 +15,7 @@ from typing import Literal
 import kernellib as kl
 from jaxtyping import Array, Float, PRNGKeyArray
 
-from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
+from pyrox_gp._frozen import composite_call_context, freeze_kernel
 from pyrox_gp._kernels import Kernel
 
 
