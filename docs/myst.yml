@@ -455,6 +455,8 @@ project:
                   title: "8.3 A GP in time on the location"
                 - file: xtreme/xev_all_moving.md
                   title: "8.4 Location, scale and shape all moving"
+                - file: xtreme/xev_moving_levels.md
+                  title: "8.5 Return levels that change year by year"
         - title: V · Dynamical extremes
           children:
             - title: "11 · ODE-driven extremes"

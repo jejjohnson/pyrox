@@ -393,7 +393,7 @@ The fourth row is the important one. The band in 2072 is 3.4 °C wide, and it's 
 
 If you remember one thing: **a return level in a changing climate has a date. Say which year you mean.**
 
-A line was the simplest guess. Next we let the data draw the curve, and only ask that it's smooth: [P-splines](#xev-ch8).
+A line was the simplest guess. Next we let the data draw the curve, and only ask that it's smooth: [P-splines](#xev-splines).
 
 (xev-linear-trend-words)=
 ## Words and symbols

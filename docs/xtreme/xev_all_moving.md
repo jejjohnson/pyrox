@@ -336,7 +336,7 @@ The first row is the one that catches people. A scale that grows is often a loca
 
 If you remember one thing: **a trend in the location shows in one record, a trend in the scale needs a big change or many records, and a trend in the shape hardly ever shows. A trend that you can't see can still make your range wrong.**
 
-Now we have laws with a date. What do you tell somebody who builds a bridge that will stand until 2075? That's the last page of this chapter, [8.5](#xev-ch8).
+Now we have laws with a date. What do you tell somebody who builds a bridge that will stand until 2075? That's the last page of this chapter, [8.5](#xev-moving-levels).
 
 (xev-all-moving-words)=
 ## Words and symbols
