@@ -67,18 +67,19 @@ def _decoder(
     Returns:
         The means of the weights, and the lower Cholesky factor of $\Psi$.
     """
+    dtype = jnp.result_type(Y, Z, noise_var)
     prior = FeatureGPPrior(
         features=lambda z: z,
-        weight_cov=lx.DiagonalLinearOperator(jnp.ones(Z.shape[1], Z.dtype)),
+        weight_cov=lx.DiagonalLinearOperator(jnp.ones(Z.shape[1], dtype)),
     )
 
-    precision = einx.dot("n q, n r -> q r", Z, Z) / noise_var
-    projections = einx.dot("n q, n p -> q p", Z, Y) / noise_var
+    precision = (einx.dot("n q, n r -> q r", Z, Z) / noise_var).astype(dtype)
+    projections = (einx.dot("n q, n p -> q p", Z, Y) / noise_var).astype(dtype)
 
     def condition(projection: Float[Array, " Q"]) -> tuple[Array, Array]:
         # the energy and the noise enter the evidence only, and
         # `collapsed_lfr_log_prob` has a form of it that keeps its digits in float32
-        unused = jnp.zeros((), Z.dtype)
+        unused = jnp.zeros((), dtype)
         posterior = prior.condition(
             FeatureStatistics(
                 precision=precision,

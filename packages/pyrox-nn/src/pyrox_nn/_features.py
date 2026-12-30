@@ -775,6 +775,8 @@ class HSGPFeatures(PyroxModule):
     def __call__(self, x: Float[Array, "N D_in"]) -> Float[Array, " N"]:
         # freeze registers any priors on (variance, lengthscale) exactly once.
         basis = kl.LaplaceEigenfunctionFeatures(self.num_basis_per_dim, L=self.L)
+        # kernellib rounds the frequencies to the dtype of x
+        x = jnp.asarray(x, jnp.result_type(x, 0.0))
         # √S(ω_j) φ_j(x), (N, M)
         features = basis.fit(freeze(self.kernel), x)(x)
         alpha = self.pyrox_sample(
@@ -827,7 +829,9 @@ class SphericalHarmonicFeatures(PyroxModule):
         l_max: Maximum harmonic degree $L$ (inclusive); the layer has
             ``(l_max + 1) ** 2`` features.
         kernel: An isotropic kernel (e.g. `pyrox_gp.Matern`, `pyrox_gp.RBF`,
-            `kernellib.Matern`) built without ``input_dim``.
+            `kernellib.Matern`) built without ``input_dim``. A series on the
+            sphere, such as `kernellib.SphereMatern`, needs at least ``l_max``
+            degrees.
         input_mode: ``"xyz"`` for unit vectors ``(N, 3)``, or ``"lonlat"``
             for ``(N, 2)`` longitude / latitude columns.
         input_unit: Unit of the ``"lonlat"`` columns, ``"degrees"`` or

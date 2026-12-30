@@ -28,8 +28,10 @@ from pyrox_ssm._markov import (
 def _alike(kernels: tuple[SDEKernel, ...]) -> list[tuple[SDEKernel, ...]]:
     """Runs of neighbouring kernels that differ only in their numbers."""
 
-    def layout(kernel: SDEKernel) -> tuple[Any, ...]:
+    def layout(kernel: SDEKernel) -> object:
         leaves, structure = jax.tree.flatten(kernel)
+        if not all(eqx.is_array_like(leaf) for leaf in leaves):
+            return object()  # like no other: a function can't be stacked
         return structure, [(jnp.shape(x), jnp.result_type(x)) for x in leaves]
 
     runs: list[tuple[SDEKernel, ...]] = []
@@ -41,26 +43,25 @@ def _alike(kernels: tuple[SDEKernel, ...]) -> list[tuple[SDEKernel, ...]]:
     return runs
 
 
-def _over_run(
-    fn: Callable[[SDEKernel], Any], run: tuple[SDEKernel, ...], dtype: Any
-) -> Any:
+def _over_run(fn: Callable[[SDEKernel], Any], run: tuple[SDEKernel, ...]) -> Any:
     """``fn`` of every kernel of a run, stacked on a new leading axis.
 
     One `jax.vmap` for the whole run, so fifty stations compile as fast as one; a
-    kernel that the whole run shares is evaluated once.
+    kernel is evaluated once if the whole run has the very same parameters.
     """
-    first, count = run[0], len(run)
-    if all(kernel is first for kernel in run):
+    first, count = jax.tree.leaves(run[0]), len(run)
+    # the same arrays, not equal ones, which can't be told under jax.jit
+    if all(
+        a is b
+        for kernel in run
+        for a, b in zip(jax.tree.leaves(kernel), first, strict=True)
+    ):
         return jax.tree.map(
-            lambda x: jnp.broadcast_to(x, (count, *jnp.shape(x))), fn(first)
+            lambda x: jnp.broadcast_to(x, (count, *jnp.shape(x))), fn(run[0])
         )
 
     def stack(*leaves: Any) -> Array:
-        arrays = [jnp.asarray(leaf) for leaf in leaves]
-        # a Python float takes the dtype of the times, as it does unstacked
-        if all(x.weak_type and jnp.issubdtype(x.dtype, jnp.floating) for x in arrays):
-            arrays = [x.astype(dtype) for x in arrays]
-        return jnp.stack(arrays)
+        return jnp.stack([jnp.asarray(leaf) for leaf in leaves])
 
     return jax.vmap(fn)(jax.tree.map(stack, *run))
 
@@ -181,7 +182,7 @@ class WeightedMarkovGPPrior(eqx.Module):
         """The matrix that reads every GP off the joint state, $g = G x$."""
         return _block_diag(
             [
-                _over_run(lambda k: k.measurement_row(), run, self.times.dtype)
+                _over_run(lambda k: k.measurement_row(), run)
                 for run in _alike(self.sde_kernels)
             ]
         )
@@ -230,20 +231,22 @@ class WeightedMarkovGPPrior(eqx.Module):
             A, Q = kernel.discretise_times(self.times)
             return A, Q, _kernel_initial_covariance(kernel, self.times[0])
 
-        runs = [
-            _over_run(model, run, self.times.dtype) for run in _alike(self.sde_kernels)
-        ]
+        runs = [_over_run(model, run) for run in _alike(self.sde_kernels)]
         transition, process_noise, init_cov = (
             _block_diag(list(part)) for part in zip(*runs, strict=True)
         )
+        # H_k = C_k G
+        obs_model = einx.dot("... m j, j d -> ... m d", self.weights, self._rows())
+        obs_noise = jnp.diag(jnp.broadcast_to(noise_var, (self.n_outputs,)))
+        # the filter scans over the steps, so its matrices need one dtype
+        dtype = transition.dtype
         return LinearGaussianSSMPrior(
             transition=transition,
-            # H_k = C_k G
-            obs_model=einx.dot("... m j, j d -> ... m d", self.weights, self._rows()),
-            process_noise=process_noise,
-            obs_noise=jnp.diag(jnp.broadcast_to(noise_var, (self.n_outputs,))),
-            init_mean=jnp.zeros(init_cov.shape[0], dtype=init_cov.dtype),
-            init_cov=init_cov,
+            obs_model=obs_model.astype(dtype),
+            process_noise=process_noise.astype(dtype),
+            obs_noise=obs_noise.astype(dtype),
+            init_mean=jnp.zeros(init_cov.shape[0], dtype=dtype),
+            init_cov=init_cov.astype(dtype),
             obs_offset=None if self.mean_fn is None else self.mean_fn(self.times),
         )
 

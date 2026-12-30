@@ -132,8 +132,8 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
   `shape`; the classes call it `concentration`.
 - **No hard branch on the Gumbel / exponential limit.** Write the kernel
   through `log1p_over_x` / `expm1_over_x` so value and gradient are smooth
-  through ξ = 0 (`∂/∂ξ ≠ 0` there). The only remaining class-layer branches
-  (`mode`, the quantile grid of `conditional_excess_mean`) import
+  through ξ = 0 (`∂/∂ξ ≠ 0` there). The only remaining class-layer branch
+  (the quantile grid of `conditional_excess_mean`) imports
   `GUMBEL_THRESHOLD` from `_common`; never cache a local copy.
 - **Stable forms.** Survival never as `1 - F` (the GEV uses
   `-expm1(log F)`), GEV quantiles from `-log q`, return levels from the

@@ -16,7 +16,7 @@ from numpyro.distributions import constraints
 from numpyro.distributions.util import promote_shapes, validate_sample
 
 from pyrox_xtreme.distributions._support import concrete_sign
-from pyrox_xtreme.primitives._common import GUMBEL_THRESHOLD
+from pyrox_xtreme.primitives._common import GUMBEL_THRESHOLD, expm1_over_x
 from pyrox_xtreme.primitives._moments import (
     gev_excess_kurtosis,
     gev_skewness,
@@ -269,7 +269,8 @@ class GeneralizedExtremeValueDistribution(dist.Distribution):
         # is masked out.
         safe_shape = jnp.where(shape == 0.0, 1.0, shape)
         bounded = loc - scale / safe_shape
-        return jnp.where(shape < 0, bounded, jnp.inf)
+        bound = jnp.where(shape < 0, bounded, jnp.inf)
+        return jnp.where(jnp.isnan(shape), jnp.nan, bound)
 
     def lower_bound(self) -> jnp.ndarray:
         """
@@ -283,7 +284,8 @@ class GeneralizedExtremeValueDistribution(dist.Distribution):
         shape = jnp.asarray(self.concentration)
         safe_shape = jnp.where(shape == 0.0, 1.0, shape)
         bounded = loc - scale / safe_shape
-        return jnp.where(shape > 0, bounded, -jnp.inf)
+        bound = jnp.where(shape > 0, bounded, -jnp.inf)
+        return jnp.where(jnp.isnan(shape), jnp.nan, bound)
 
     @property
     def mean(self) -> jnp.ndarray:
@@ -310,24 +312,11 @@ class GeneralizedExtremeValueDistribution(dist.Distribution):
         """
         loc, scale, shape = self.loc, self.scale, self.concentration
 
-        is_gumbel = jnp.abs(shape) < GUMBEL_THRESHOLD
-        safe_shape = jnp.where(is_gumbel, 1.0, shape)
         has_interior_mode = shape > -1.0
-        safe_base = jnp.where(has_interior_mode, 1.0 + shape, 1.0)
-
-        def gumbel_mode():
-            return loc
-
-        def gevd_mode():
-            interior_mode = loc + (scale / safe_shape) * (
-                jnp.power(safe_base, -shape) - 1.0
-            )
-            return jnp.where(has_interior_mode, interior_mode, self.upper_bound())
-
-        mode_gumbel = gumbel_mode()
-        mode_gevd = gevd_mode()
-
-        return jnp.where(is_gumbel, mode_gumbel, mode_gevd)
+        # (1+ξ)^(-ξ) = exp(-ξ log(1+ξ)), so the mode is smooth through ξ = 0
+        log_base = jnp.log1p(jnp.where(has_interior_mode, shape, 0.0))
+        interior_mode = loc - scale * log_base * expm1_over_x(-shape * log_base)
+        return jnp.where(has_interior_mode, interior_mode, self.upper_bound())
 
     @property
     def variance(self) -> jnp.ndarray:
@@ -502,7 +491,8 @@ class GeneralizedExtremeValueDistribution(dist.Distribution):
         # eagerly in both jnp.where branches, so ξ = 0 raised
         # ZeroDivisionError before the mask applied.
         safe_shape = jnp.where(shape > 0, shape, 1.0)
-        return jnp.where(shape > 0, 1.0 / safe_shape, jnp.inf)
+        index = jnp.where(shape > 0, 1.0 / safe_shape, jnp.inf)
+        return jnp.where(jnp.isnan(shape), jnp.nan, index)
 
     def exceedance_probability(self, threshold: jnp.ndarray) -> jnp.ndarray:
         """

@@ -103,6 +103,10 @@ intervals — at the cost of an assumption the data can no longer overturn.
 | `FrechetType2GEVD` | II ($\xi > 0$) | Heavy polynomial, lower-bounded |
 | `WeibullType3GEVD` | III ($\xi < 0$) | Bounded above |
 
+`FrechetType2GEVD` and `WeibullType3GEVD` are subclasses of
+`GeneralizedExtremeValueDistribution` and have every method listed for it above.
+The entries below show only what they add or change.
+
 ::: pyrox_xtreme.distributions
     options:
       merge_init_into_class: true

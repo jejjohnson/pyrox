@@ -355,6 +355,31 @@ def test_hsgp_with_one_lengthscale_per_input_approaches_the_kernel():
     assert errors[2] < 5e-3
 
 
+def test_hsgp_takes_integer_inputs_and_a_sum_of_kernels():
+    """Day numbers, with a slow and a fast part."""
+    slow, fast = kl.RBF(lengthscale=2.0), kl.Matern(nu=1.5, lengthscale=0.5)
+    days = jnp.arange(-2, 3)[:, None]
+
+    def features(kernel, x):
+        layer = HSGPFeatures.init(
+            in_features=1, num_basis_per_dim=6, L=4.0, kernel=kernel
+        )
+        return _hsgp_features(layer, x)
+
+    of_sum = features(slow + fast, days)
+    np.testing.assert_allclose(of_sum, features(slow + fast, days.astype(float)))
+    # the variances of the weights add
+    parts = features(slow, days) ** 2 + features(fast, days) ** 2
+    np.testing.assert_allclose(of_sum**2, parts, atol=1e-12)
+
+
+def test_hsgp_rejects_a_lengthscale_of_the_wrong_size():
+    kernel = kl.RBF(lengthscale=jnp.array([0.5, 1.0, 2.0]))
+    layer = HSGPFeatures.init(in_features=2, num_basis_per_dim=3, L=2.0, kernel=kernel)
+    with handlers.seed(rng_seed=0), pytest.raises(ValueError):
+        layer(jnp.zeros((2, 2)))
+
+
 def test_hsgp_kernel_prior_registers_one_site_per_hyperparameter():
     kernel = RBF(init_lengthscale=0.6, init_variance=1.3)
     kernel.set_prior("lengthscale", dist.LogNormal(0.0, 1.0))

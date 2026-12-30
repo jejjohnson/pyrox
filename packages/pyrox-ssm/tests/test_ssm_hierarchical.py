@@ -164,6 +164,26 @@ def test_is_the_weighted_prior_with_fixed_weights(site):
     np.testing.assert_allclose(site_var, expected_var[:, 1:], atol=1e-10)
 
 
+@pytest.mark.parametrize("dtype", [jnp.float32, jnp.float64])
+def test_kernels_with_empty_fields_and_mixed_dtypes(dtype):
+    """A Wiener site has no ``P_0``; a filter needs one dtype for all its matrices."""
+    times = jnp.arange(6.0, dtype=dtype)
+    mask = jnp.ones((6, 3), dtype=bool)
+    diffusion = jnp.array([0.3, 0.5, 0.2])
+    y = jr.normal(jr.key(0), (6, 3), dtype)
+    noise = NOISE_PER_SITE.astype(jnp.float32)
+
+    def log_marginal(site, y):
+        model = SharedPlusSiteMarkovGPPrior(SHARED, site, times, mask)
+        return model.log_marginal(y, noise)
+
+    got = log_marginal(IntegratedWienerSDE(diffusion, order=0), y)
+    start = IntegratedWienerSDE(diffusion[0], order=0).initial_covariance()
+    given = jnp.broadcast_to(start, (3, 1, 1))
+    explicit = IntegratedWienerSDE(diffusion, order=0, P_0=given)
+    np.testing.assert_allclose(got, log_marginal(explicit, y), rtol=1e-6)
+
+
 # --- dense reference -----------------------------------------------------
 
 

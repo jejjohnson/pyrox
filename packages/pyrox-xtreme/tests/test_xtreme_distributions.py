@@ -1388,6 +1388,24 @@ class TestOneSidedGEVs:
         assert jnp.isnan(WeibullType3GEVD(1.0, 2.0, -0.2).tail_index())
         assert FrechetType2GEVD(1.0, 2.0, 0.2).tail_index() == pytest.approx(5.0)
 
+    @pytest.mark.parametrize("cls", [FrechetType2GEVD, WeibullType3GEVD])
+    def test_a_nan_shape_stays_nan(self, cls):
+        d = cls(1.0, 2.0, jnp.nan)
+        values = [d.mode, d.lower_bound(), d.upper_bound(), d.tail_index()]
+        assert jnp.all(jnp.isnan(jnp.stack(values)))
+
+    @pytest.mark.parametrize("xi", [-1e-3, -1e-9, 0.0, 1e-9, 1e-3])
+    def test_the_mode_is_smooth_through_the_gumbel_limit(self, xi):
+        """mode = μ + σ((1+ξ)^(-ξ) - 1)/ξ = μ - σξ + O(ξ²)."""
+
+        def mode(xi):
+            return GeneralizedExtremeValueDistribution(1.0, 2.0, xi).mode
+
+        value, slope = jax.value_and_grad(mode)(xi)
+        # the neglected terms are below 2 σ ξ² and 4 σ |ξ|
+        assert value == pytest.approx(1.0 - 2.0 * xi, abs=1e-5)
+        assert slope == pytest.approx(-2.0, abs=1e-2)
+
     def test_defaults_and_the_wrong_sign(self):
         assert FrechetType2GEVD().concentration == 0.1
         assert WeibullType3GEVD().concentration == -0.1

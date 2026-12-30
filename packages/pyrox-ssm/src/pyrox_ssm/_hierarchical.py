@@ -105,8 +105,8 @@ class SharedPlusSiteMarkovGPPrior(eqx.Module):
     (pooled hyperparameters), or carry a leading axis of length $S$
     (per-site hyperparameters); the two may be mixed, for example a
     per-site variance with a pooled lengthscale. $S$ is ``mask.shape[1]``.
-    Each site's discretisation runs once, under `jax.vmap` over the
-    batched leaves, or once in total when every leaf is pooled.
+    The kernels are discretised under one `jax.vmap`, so many sites compile
+    as fast as one.
 
     Cost: each filter or smoother pass is $O(T D^3)$, cubic in the number
     of sites. Beyond a few dozen sites $D^3$ dominates. Two cheaper routes
@@ -398,22 +398,11 @@ class SharedPlusSiteMarkovGPPrior(eqx.Module):
         """
         n_sites = self.n_sites
         dtype = self.times.dtype
-        axes = _site_axes(self.site, n_sites)
-        leaves, structure = jax.tree.flatten(self.site)
-        mapped = jax.tree.leaves(axes, is_leaf=lambda axis: axis is None)
-        if any(axis == 0 for axis in mapped):
-            sites = tuple(
-                jax.tree.unflatten(
-                    structure,
-                    [
-                        leaf if axis is None else leaf[s]
-                        for leaf, axis in zip(leaves, mapped, strict=True)
-                    ],
-                )
-                for s in range(n_sites)
-            )
-        else:
-            sites = (self.site,) * n_sites
+        # `__init__` has checked that a leaf is a scalar or has one entry per site
+        sites = tuple(
+            jax.tree.map(lambda x, s=s: x[s] if jnp.ndim(x) else x, self.site)
+            for s in range(n_sites)
+        )
         weights = jnp.concatenate(
             [jnp.ones((n_sites, 1), dtype), jnp.eye(n_sites, dtype=dtype)], axis=1
         )

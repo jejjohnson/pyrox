@@ -85,7 +85,8 @@ class WeibullType3GEVD(GeneralizedExtremeValueDistribution):
 
         Closed at the endpoint, where the density is finite at ξ = -1 and diverges
         for ξ < -1. The general class has to know the sign of ξ. Here it is known,
-        so a latent site keeps its bound inside `jax.jit` and NUTS.
+        so the bound holds inside `jax.jit`. As a latent site under NUTS it needs
+        fixed parameters: NumPyro keeps an upper bound at its first value.
         """
         return constraints.less_than_eq(self.loc - self.scale / self.concentration)
 
