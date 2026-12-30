@@ -28,7 +28,7 @@ The 397 storms of the North Atlantic that became a hurricane from 1966 to 2025, 
 ::::{figure}
 :label: fig-xev-next-event-calendar
 
-:::{anywidget} figures/coming.mjs
+:::{anywidget} figures/next_event.mjs
 :css: figures/start.css
 
 {
@@ -116,7 +116,7 @@ Then the count to come, $M$, is Poisson with mean $g L (1 - S)$. Add up over all
 ::::{figure}
 :label: fig-xev-next-event-rest
 
-:::{anywidget} figures/coming.mjs
+:::{anywidget} figures/next_event.mjs
 :css: figures/start.css
 
 {
@@ -189,7 +189,7 @@ $$ (xev-next-event-eq-wait)
 ::::{figure}
 :label: fig-xev-next-event-next
 
-:::{anywidget} figures/coming.mjs
+:::{anywidget} figures/next_event.mjs
 :css: figures/start.css
 
 {
@@ -235,7 +235,7 @@ At the start of each month from June to November we ask: is there a hurricane in
 ::::{figure}
 :label: fig-xev-next-event-soon
 
-:::{anywidget} figures/coming.mjs
+:::{anywidget} figures/next_event.mjs
 :css: figures/start.css
 
 {
@@ -258,7 +258,7 @@ So something moves. Before 1991 there were 5.6 hurricanes a season, and since th
 ::::{figure}
 :label: fig-xev-next-event-decades
 
-:::{anywidget} figures/coming.mjs
+:::{anywidget} figures/next_event.mjs
 :css: figures/start.css
 
 {

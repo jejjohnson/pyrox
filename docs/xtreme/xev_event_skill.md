@@ -41,7 +41,7 @@ Each of them may warn on 20 days a year. We choose the thresholds on the early y
 ::::{figure}
 :label: fig-xev-event-skill-days
 
-:::{anywidget} figures/skill.mjs
+:::{anywidget} figures/event_skill.mjs
 :css: figures/start.css
 
 {
@@ -121,7 +121,7 @@ It sounds generous, and one day isn't much. Now look at what it does:
 ::::{figure}
 :label: fig-xev-event-skill-rules
 
-:::{anywidget} figures/skill.mjs
+:::{anywidget} figures/event_skill.mjs
 :css: figures/start.css
 
 {
@@ -244,7 +244,7 @@ Three weeks of weather. Choose your warnings, and see what each way of counting 
 ::::{figure}
 :label: fig-xev-event-skill-play
 
-:::{anywidget} figures/skill.mjs
+:::{anywidget} figures/event_skill.mjs
 :css: figures/start.css
 
 {
@@ -292,7 +292,7 @@ Say it costs $C$ to act on a warning, and you lose $L$ if it rains and you haven
 ::::{figure}
 :label: fig-xev-event-skill-worth
 
-:::{anywidget} figures/skill.mjs
+:::{anywidget} figures/event_skill.mjs
 :css: figures/start.css
 
 {
