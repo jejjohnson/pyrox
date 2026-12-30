@@ -447,6 +447,8 @@ project:
                   title: "8.2 P-splines"
                 - file: xtreme/notebooks/evt_nonstat_splines.ipynb
                   title: "8.2 P-splines, notebook"
+                - file: xtreme/xev_gp_trend.md
+                  title: "8.3 A GP in time on the location"
         - title: V · Dynamical extremes
           children:
             - title: "11 · ODE-driven extremes"
