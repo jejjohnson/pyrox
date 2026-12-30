@@ -77,7 +77,7 @@ from pyrox_gp._solvers import compose_solver_fields
 
 if TYPE_CHECKING:
     from pyrox_gp._grid import KroneckerGPPrior
-    from pyrox_gp._inference_nongauss import ConditionedNonGaussGP
+    from pyrox_gp._inference_nongauss import ConditionedNonGaussGP, ConditionedSitesGP
     from pyrox_gp._vecchia import VecchiaGPPrior
     from pyrox_gp._vif import VIFGPPrior
 
@@ -86,7 +86,8 @@ class _NonGaussStrategy(Protocol):
     """Structural protocol for non-Gaussian inference strategies.
 
     The five strategies of pyrox-gp also take the keywords ``key`` (pyrox#551) and
-    ``data``, which `GPPrior.condition_nongauss` passes only when they are given.
+    ``data``, and all but `QuasiNewtonInference` take ``mask``.
+    `GPPrior.condition_nongauss` passes the three only when they are given.
     """
 
     def fit(
@@ -566,7 +567,8 @@ class GPPrior(eqx.Module):
         strategy: _NonGaussStrategy,
         key: Array | None = None,
         data: Mapping[str, Array] | None = None,
-    ) -> ConditionedNonGaussGP:
+        mask: Bool[Array, " N"] | None = None,
+    ) -> ConditionedNonGaussGP | ConditionedSitesGP:
         """Condition on a non-Gaussian likelihood via a site-based strategy.
 
         Convenience that forwards to ``strategy.fit(self, likelihood, y)``,
@@ -584,7 +586,9 @@ class GPPrior(eqx.Module):
         `pyrox_gp.QuasiNewtonInference`. Returns a
         `pyrox_gp.ConditionedNonGaussGP` with the same
         ``predict`` / ``predict_mean`` / ``predict_var`` API as the
-        Gaussian-likelihood `ConditionedGP`.
+        Gaussian-likelihood `ConditionedGP`. With a ``mask``, ``True`` for the
+        readings that exist, it is a `pyrox_gp.ConditionedSitesGP` with the same
+        methods; `QuasiNewtonInference` takes no mask.
 
         Examples:
 
@@ -602,7 +606,7 @@ class GPPrior(eqx.Module):
             )
             mean, var = cond.predict(X_star)
         """
-        given = {"key": key, "data": data}
+        given = {"key": key, "data": data, "mask": mask}
         options = {name: value for name, value in given.items() if value is not None}
         return cast(Any, strategy).fit(self, likelihood, y, **options)
 

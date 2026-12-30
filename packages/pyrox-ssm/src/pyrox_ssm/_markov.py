@@ -23,8 +23,8 @@ path.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import TYPE_CHECKING, Literal, Protocol
+from collections.abc import Callable, Mapping
+from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 
 import einx
 import equinox as eqx
@@ -718,6 +718,7 @@ class MarkovGPPrior(eqx.Module):
         *,
         strategy: _NonGaussMarkovStrategy,
         mask: Bool[Array, " N"] | None = None,
+        data: Mapping[str, Array] | None = None,
     ) -> ConditionedNonGaussMarkovGP:
         """Condition on a non-Gaussian likelihood via a site-based strategy.
 
@@ -741,6 +742,9 @@ class MarkovGPPrior(eqx.Module):
                 precision is zero and the filter skips its update. Passed
                 to ``strategy.fit`` only when given, so a strategy without
                 a ``mask`` keyword still works unmasked.
+            data: Extra arrays with one row per reading, which an observation
+                model such as `pyrox.likelihoods.DistLikelihood` reads as
+                ``data[key]``. Passed on only when given, like ``mask``.
 
         Returns:
             The `pyrox_ssm.ConditionedNonGaussMarkovGP` from the strategy.
@@ -757,9 +761,9 @@ class MarkovGPPrior(eqx.Module):
             ...     mask=jnp.array([True, True, False, True]),
             ... )
         """
-        if mask is None:
-            return strategy.fit(self, likelihood, y)
-        return strategy.fit(self, likelihood, y, mask=mask)
+        given = {"mask": mask, "data": data}
+        options = {name: value for name, value in given.items() if value is not None}
+        return cast(Any, strategy).fit(self, likelihood, y, **options)
 
     def log_prob(self, f: Float[Array, " N"]) -> Float[Array, ""]:
         r"""Log density of an exact-state path $f(t_n) = H x_n$ under the prior.

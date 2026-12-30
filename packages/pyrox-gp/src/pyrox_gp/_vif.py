@@ -28,6 +28,7 @@ from jaxtyping import Array, Float, Int
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._protocols import Kernel
+from pyrox_gp._vecchia import include_itself
 
 
 def _plain(kernel: Kernel) -> Kernel:
@@ -106,6 +107,21 @@ class VIFGPPrior(eqx.Module):
         if self.mean_fn is None:
             return jnp.zeros(X.shape[0], dtype=X.dtype)
         return self.mean_fn(X)
+
+    def _own_neighbors(self) -> Int[Array, "N k"]:
+        """As `VecchiaGPPrior._own_neighbors`, in what the low rank leaves."""
+        num_neighbors = min(self.neighbors.shape[1] + 1, self.X.shape[0])
+        with composite_call_context(self.kernel):
+            kernel = freeze_kernel(self.kernel)
+        near = vif_neighbors(
+            kernel,
+            self.X,
+            self.Z,
+            num_neighbors=num_neighbors,
+            nugget=self._nugget(kernel, 0.0),
+            new_inputs=self.X,
+        )
+        return include_itself(near)
 
     def _nugget(
         self, kernel: Kernel, noise_var: Float[Array, ""] | Float[Array, " N"] | float
@@ -241,6 +257,13 @@ class ConditionedVIFGP(eqx.Module):
             nugget=nugget,
             new_inputs=X_star,
         )
+        return self._predict_from(X_star, near)
+
+    def _predict_from(
+        self, X_star: Float[Array, "P D"], near: Int[Array, "P k"]
+    ) -> tuple[Float[Array, " P"], Float[Array, " P"]]:
+        """`predict` from the readings ``near``, one row of them per new place."""
+        prior = self.prior
         mean, var = vif_predict(
             self.kernel,
             prior.X,
@@ -249,7 +272,7 @@ class ConditionedVIFGP(eqx.Module):
             self.y - prior.mean(prior.X),
             X_star,
             near,
-            nugget=nugget,
+            nugget=prior._nugget(self.kernel, self.noise_var),
             chunk_size=prior.chunk_size,
         )
         return mean + prior.mean(X_star), var

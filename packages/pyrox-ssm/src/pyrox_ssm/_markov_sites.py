@@ -19,20 +19,16 @@ model (`pyrox.likelihoods.AbstractObservation`, such as pyrox-gp's
 builds; the core `pyrox.likelihoods.DistLikelihood` through the per-site log
 density its `build` returns; any other `pyrox.likelihoods.Likelihood`
 through its ``log_prob`` on one point.
-`_check_scalar_latent` is a copy of the check in `pyrox_gp._inference`,
-and `_require_gauss_hermite` of the one in `pyrox_gp._inference_nongauss`.
+`_check_scalar_latent` is a copy of the check in `pyrox_gp._inference`.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Mapping
 
 import equinox as eqx
-import gaussx_infer
-import jax
 import jax.numpy as jnp
-import lineax as lx
-from gaussx_infer import AbstractIntegrator, CallableLikelihood, GaussHermiteIntegrator
+from gaussx_infer import CallableLikelihood
 from jaxtyping import Array, Bool, Float, PyTree
 from pyrox.likelihoods import (
     AbstractObservation,
@@ -40,9 +36,11 @@ from pyrox.likelihoods import (
     Likelihood,
     _at_site,
     _observation_site_log_prob,
+    _site_inputs,
     _site_parameters,
     likelihood_accepts_inputs,
 )
+from pyrox_gauss._site_loop import _masked_likelihood
 
 
 def _check_scalar_latent(lik: Likelihood) -> None:
@@ -55,27 +53,6 @@ def _check_scalar_latent(lik: Likelihood) -> None:
             "https://github.com/jejjohnson/pyrox/issues/48."
         )
         raise ValueError(msg)
-
-
-def _require_gauss_hermite(integrator: AbstractIntegrator) -> GaussHermiteIntegrator:
-    """Reject a rule EP cannot use: tilted moments are Gauss-Hermite only.
-
-    Args:
-        integrator: The rule passed to an EP strategy.
-
-    Returns:
-        The same rule, narrowed.
-
-    Raises:
-        TypeError: If ``integrator`` is not a `gaussx_infer.GaussHermiteIntegrator`.
-    """
-    if not isinstance(integrator, GaussHermiteIntegrator):
-        raise TypeError(
-            "Expectation propagation takes its tilted moments from "
-            "gaussx_infer.ep_tilted_moments, a Gauss-Hermite rule, so it needs a "
-            f"gaussx_infer.GaussHermiteIntegrator; got {type(integrator).__name__}."
-        )
-    return integrator
 
 
 class _SiteLogDensity(eqx.Module):
@@ -125,50 +102,13 @@ class _ObservationSiteLogDensity(eqx.Module):
         return _observation_site_log_prob(observation, f_i, y_i, data_i)
 
 
-class _MaskedSiteLogDensity(eqx.Module):
-    r"""A site log density that is zero at masked sites, $o_i\,\ell(f_i, d_i)$.
-
-    Each site's data is ``(d_i, o_i)``; a masked site ($o_i$ ``False``)
-    returns zero, so its gradient and curvature in $f_i$ are zero too.
-
-    Attributes:
-        site_log_density: The unmasked per-site log density.
-    """
-
-    site_log_density: Callable[[Float[Array, ""], PyTree], Float[Array, ""]]
-
-    def __call__(self, f_i: Float[Array, ""], site: PyTree) -> Float[Array, ""]:
-        data, observed = site
-        # oᵢ ℓ(fᵢ, dᵢ)
-        value = self.site_log_density(f_i, data)
-        return jnp.where(observed, value, jnp.zeros((), dtype=value.dtype))
-
-
-def _observed_parameters(
-    lik: Likelihood, y: Float[Array, " N"], mask: Bool[Array, " N"] | None
-) -> dict[str, Float[Array, " N"]]:
-    """The parameters with one value per reading; masked entries may be ``NaN``.
-
-    A missing retrieval has no error estimate either, so a masked entry takes the
-    value of the first observed one, as ``y`` does in `as_gaussx_likelihood`.
-    """
-    parameters = _site_parameters(lik, y)
-    if mask is None:
-        return parameters
-    observed = jnp.asarray(mask).astype(bool)
-    first = jnp.argmax(observed)
-    return {
-        name: jnp.where(observed, values, values[first])
-        for name, values in parameters.items()
-    }
-
-
 def as_gaussx_likelihood(
     lik: Likelihood,
     y: Float[Array, " N"],
     X: Float[Array, "N D"] | None = None,
     *,
     mask: Bool[Array, " N"] | None = None,
+    data: Mapping[str, Array] | None = None,
 ) -> CallableLikelihood:
     r"""Per-site view of a pyrox likelihood, as a `gaussx_infer.CallableLikelihood`.
 
@@ -207,6 +147,8 @@ def as_gaussx_likelihood(
             derivative.
         X: The inputs, one row per site, for an input-dependent likelihood.
         mask: Optional boolean mask, ``True`` where a site is observed.
+        data: Extra arrays with one row per site, which an observation model
+            reads as ``data[key]``: an exposure, an instrument.
 
     Returns:
         The likelihood as a sum of per-site log densities, with
@@ -229,83 +171,21 @@ def as_gaussx_likelihood(
         ([2.0, -2.0], [-2.0, -2.0])
     """
     _check_scalar_latent(lik)
-    site_log_density: Callable[[Float[Array, ""], PyTree], Float[Array, ""]]
+    inputs = _site_inputs(lik, X, data, y)
+    site_lik: CallableLikelihood
     if isinstance(lik, DistLikelihood):
-        dist_lik = lik
-        inputs = {} if X is None else {"X": X}
-        site_log_density = dist_lik.build(y, {}, inputs)[0]
-
-        def site_data(y: Float[Array, " N"]) -> PyTree:
-            # {"y": y, "data": inputs}, every leaf with a leading site axis
-            return dist_lik.build(y, {}, inputs)[1]
-
+        # its data is {"y": y, "data": inputs}, every leaf with a leading site axis
+        site_lik = CallableLikelihood(*lik.build(y, {}, inputs))
     elif isinstance(lik, AbstractObservation):
-        inputs = {} if X is None else {"X": X}
-        site_log_density = _ObservationSiteLogDensity(lik)
-
-        def site_data(y: Float[Array, " N"]) -> PyTree:
-            return (_observed_parameters(lik, y, mask), y, inputs)
-
+        site_lik = CallableLikelihood(
+            _ObservationSiteLogDensity(lik), (_site_parameters(lik, y), y, inputs)
+        )
     else:
         with_inputs = X is not None and likelihood_accepts_inputs(lik)
-        site_log_density = _SiteLogDensity(lik, with_inputs=with_inputs)
-
-        def site_data(y: Float[Array, " N"]) -> PyTree:
-            parameters = _observed_parameters(lik, y, mask)
-            return (parameters, y, X if with_inputs else None)
-
+        site_lik = CallableLikelihood(
+            _SiteLogDensity(lik, with_inputs=with_inputs),
+            (_site_parameters(lik, y), y, X if with_inputs else None),
+        )
     if mask is None:
-        return CallableLikelihood(site_log_density, site_data(y))
-    observed = jnp.asarray(mask).astype(bool)
-    # The first observed value is in the likelihood's support; a masked entry
-    # only needs ℓ to be finite there, since oᵢ = 0 discards it.
-    y = jnp.where(observed, y, y[jnp.argmax(observed)])
-    return CallableLikelihood(
-        _MaskedSiteLogDensity(site_log_density), (site_data(y), observed)
-    )
-
-
-def _cavity_site_derivatives(
-    site_lik: CallableLikelihood,
-    mean: Float[Array, " N"],
-    var: Float[Array, " N"],
-    integrator: AbstractIntegrator,
-) -> tuple[Float[Array, " N"], Float[Array, " N"]]:
-    r"""Expected per-site gradient and curvature under independent Gaussians.
-
-    With $\mathcal{E}(\mu) = \sum_i \mathbb{E}[\ell(f_i, d_i)]$ for
-    $f_i \sim N(\mu_i, v_i)$, the Bonnet and Price identities give
-
-    $$
-    \bar g_i = \mathbb{E}[\partial_f \ell(f_i, d_i)]
-             = \partial_{\mu_i} \mathcal{E}, \qquad
-    \bar h_i = \mathbb{E}[\partial_f^2 \ell(f_i, d_i)]
-             = \partial_{\mu_i}^2 \mathcal{E}.
-    $$
-
-    $\mathcal{E}$ is `gaussx_infer.expected_log_likelihood` on the diagonal state.
-    A rule whose nodes are $\mu + \sqrt{v}\,\xi_k$ (Gauss-Hermite, unscented,
-    a fixed-key Monte Carlo) makes the two identities exact for the rule, not
-    only in the limit: differentiating the weighted sum in $\mu$
-    differentiates $\ell$ at each node. $\mathcal{E}$ is a sum of one term per
-    site, so its Hessian is diagonal and one forward pass of the gradient
-    along $\mathbf{1}$ reads it off.
-
-    Args:
-        site_lik: The per-site likelihood (`as_gaussx_likelihood`).
-        mean: The site means $\mu$.
-        var: The site variances $v$.
-        integrator: The rule for each one-dimensional site expectation.
-
-    Returns:
-        Tuple ``(g_bar, h_bar)``, one entry per site.
-    """
-
-    def expected(site_mean: Float[Array, " N"]) -> Float[Array, ""]:
-        # q(f) = 𝒩(μ, diag(v))
-        state = gaussx_infer.GaussianState(site_mean, lx.DiagonalLinearOperator(var))
-        # 𝓔(μ) = ∑ᵢ 𝔼[ℓ(fᵢ, dᵢ)]
-        return gaussx_infer.expected_log_likelihood(site_lik, state, integrator)
-
-    # ḡ = ∇_μ 𝓔, h̄ = diag ∇²_μ 𝓔 (diagonal: 𝓔 is a sum over sites)
-    return jax.jvp(jax.grad(expected), (mean,), (jnp.ones_like(mean),))
+        return site_lik
+    return _masked_likelihood(site_lik, jnp.asarray(mask).astype(bool))

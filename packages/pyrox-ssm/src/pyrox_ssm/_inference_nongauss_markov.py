@@ -26,8 +26,8 @@ masking step $k$ fits the same sites at the kept steps as dropping it.
 Each strategy's iteration is a pure map $s \\mapsto T_\\alpha(s)$ on the site
 naturals $s = (\\lambda, \\Lambda)$, with the damping $\\alpha$ inside it,
 $T_\\alpha(s) = (1 - \\alpha)\\, s + \\alpha\\, T(s)$, and the loop is
-`argminax.solve.site_fixed_point`, the site loop pyrox-gp's posterior
-linearisation and EP share. It stops at the first iteration whose change in
+`argminax.solve.site_fixed_point`, in the code pyrox-gp's strategies share
+(`pyrox_gauss._site_loop`). It stops at the first iteration whose change in
 every site natural is within a tenth of ``tol`` of the new value, absolutely
 and relatively. A fit therefore
 traces under `jax.jit`, and its gradient with respect to the prior's
@@ -54,10 +54,10 @@ cheaper when its capped Newton step converges in a few iterations; its
 from __future__ import annotations
 
 import warnings
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Literal
 
 import argminax.adjoint
-import argminax.solve
 import equinox as eqx
 import jax
 import jax.numpy as jnp
@@ -66,18 +66,23 @@ import numpyro
 import optimistix as optx
 from gaussx_infer import (
     AbstractIntegrator,
-    CallableLikelihood,
     GaussHermiteIntegrator,
-    GaussianState,
-    cavity_distribution,
-    damped_natural_update,
-    ep_tilted_moments,
-    moment_match,
-    newton_update,
     site_evidence_correction,
 )
-from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray, PyTree
+from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 from pyrox.likelihoods import Likelihood
+from pyrox_gauss._site_loop import (
+    _CavityUpdate,
+    _fit_cavity_sites,
+    _fit_newton_sites,
+    _LinearisationUpdate,
+    _mask_sites as _mask_sites,
+    _PropagationUpdate,
+    _pseudo_readings,
+    _require_gauss_hermite,
+    _SitePrior,
+    _Sites,
+)
 
 from pyrox_ssm._markov import (
     _is_stationary,
@@ -87,11 +92,7 @@ from pyrox_ssm._markov import (
     _rts_smoother,
     _sample_latent_paths,
 )
-from pyrox_ssm._markov_sites import (
-    _cavity_site_derivatives,
-    _require_gauss_hermite,
-    as_gaussx_likelihood,
-)
+from pyrox_ssm._markov_sites import as_gaussx_likelihood
 
 
 if TYPE_CHECKING:
@@ -144,24 +145,6 @@ def _prior_marginal_variance(prior: MarkovGPPrior) -> Float[Array, " N"]:
     return jax.vmap(lambda P: (H @ P @ H.T)[0, 0])(P_pred)
 
 
-def _mask_sites(
-    nat1: Float[Array, " N"],
-    nat2: Float[Array, " N"],
-    observed: Bool[Array, " N"],
-    precision_floor: float,
-) -> tuple[Float[Array, " N"], Float[Array, " N"]]:
-    r"""Floor the observed site precisions and zero the masked sites.
-
-    An observed site keeps $(\lambda_n, \max(\Lambda_n, \epsilon))$; a
-    masked site becomes $(0, 0)$, the site of a likelihood term that is not
-    there.
-    """
-    zero = jnp.zeros((), dtype=nat2.dtype)
-    nat1 = jnp.where(observed, nat1, zero)
-    nat2 = jnp.where(observed, jnp.maximum(nat2, precision_floor), zero)
-    return nat1, nat2
-
-
 def _markov_smoothed_posterior(
     prior: MarkovGPPrior,
     nat1: Float[Array, " N"],
@@ -184,9 +167,7 @@ def _markov_smoothed_posterior(
     times = prior.times
     A_seq, Q_seq = prior.sde_kernel.discretise_times(times)
     observed = _observation_mask(None, times) if observed is None else observed
-    site_prec = jnp.where(observed, nat2, jnp.ones((), dtype=nat2.dtype))
-    R_seq = jnp.reciprocal(site_prec)
-    pseudo_targets = nat1 / site_prec
+    pseudo_targets, R_seq = _pseudo_readings((nat1, nat2), observed)
     residual = pseudo_targets - prior.mean(times)
     m_pred, P_pred, m_filt, P_filt, log_marg = _kalman_filter(
         H, init_cov, A_seq, Q_seq, residual, observed, R_seq, parallel=prior.parallel
@@ -198,7 +179,32 @@ def _markov_smoothed_posterior(
     return f_mean, f_var, log_marg
 
 
-_Sites = tuple[Float[Array, " N"], Float[Array, " N"]]
+class _MarkovSitePrior(_SitePrior):
+    """`pyrox_gauss._site_loop._SitePrior` over the Kalman smoother."""
+
+    prior: MarkovGPPrior
+
+    def marginals(self) -> tuple[Float[Array, " N"], Float[Array, " N"]]:
+        mean = jnp.asarray(self.prior.mean(self.prior.times))
+        return mean, _prior_marginal_variance(self.prior).astype(mean.dtype)
+
+    def posterior(
+        self, sites: _Sites, observed: Bool[Array, " N"] | None, *, variance: bool
+    ) -> tuple[Float[Array, " N"], Float[Array, " N"], Float[Array, ""]]:
+        return _markov_smoothed_posterior(self.prior, *sites, observed)
+
+    def log_evidence(
+        self,
+        sites: _Sites,
+        observed: Bool[Array, " N"] | None,
+        mean: Float[Array, " N"],
+        log_likelihood: Float[Array, ""],
+        state: Float[Array, ""],
+    ) -> Float[Array, ""]:
+        # log Z = log Z_Kalman + log_lik − Σₙ oₙ log 𝒩(μ_site,n; mₙ, dₙ)
+        return state + site_evidence_correction(
+            log_likelihood, mean, *sites, mask=observed
+        )
 
 
 def markov_implicit_adjoint() -> optx.ImplicitAdjoint:
@@ -343,12 +349,9 @@ class ConditionedNonGaussMarkovGP(eqx.Module):
         is_obs = jnp.concatenate(
             [observed.astype(times.dtype), jnp.zeros(M, dtype=times.dtype)]
         )[order]
-        # A masked training site holds Λ = 0; a unit placeholder keeps
-        # λ / Λ and 1 / Λ finite, and the filter skips that step anyway.
-        site_prec = jnp.where(
-            observed, self.site_nat2, jnp.ones((), dtype=self.site_nat2.dtype)
+        pseudo_targets, R_train = _pseudo_readings(
+            (self.site_nat1, self.site_nat2), observed
         )
-        pseudo_targets = self.site_nat1 / site_prec
         residual_full = jnp.concatenate(
             [
                 pseudo_targets - self.prior.mean(times),
@@ -358,7 +361,6 @@ class ConditionedNonGaussMarkovGP(eqx.Module):
         # ``R_seq`` for masked steps is irrelevant (the update is
         # skipped) but must be finite to avoid NaN propagation through
         # the filter; use 1.0 as a safe placeholder.
-        R_train = jnp.reciprocal(site_prec)
         R_full = jnp.concatenate([R_train, jnp.ones(M, dtype=self.y.dtype)])[order]
 
         init_cov = self.prior.initial_covariance(merged_sorted[0])
@@ -429,14 +431,9 @@ class ConditionedNonGaussMarkovGP(eqx.Module):
             (64,)
         """
         observed = _observation_mask(self.mask, self.prior.times)
-        # A masked site holds Λ = 0; a unit placeholder keeps λ / Λ finite.
-        precision = jnp.where(
-            observed, self.site_nat2, jnp.ones((), dtype=self.site_nat2.dtype)
-        )
         return _sample_latent_paths(
             self.prior,
-            self.site_nat1 / precision,
-            jnp.reciprocal(precision),
+            *_pseudo_readings((self.site_nat1, self.site_nat2), observed),
             observed,
             key,
             n_paths,
@@ -543,55 +540,6 @@ class LaplaceMarkovInference(eqx.Module):
     # last, so the earlier fields keep their positions
     max_step: float | None = eqx.field(static=True, default=1.0)
 
-    def _newton_sites(
-        self,
-        f: Float[Array, " N"],
-        site_lik: CallableLikelihood,
-        observed: Bool[Array, " N"],
-    ) -> _Sites:
-        r"""The undamped Newton sites $T(s)$ at the posterior mean ``f``."""
-        g, h = site_lik.site_derivatives(f)
-        nat1, Lam = newton_update(f, g, h, precision_floor=self.precision_floor)
-        return _mask_sites(nat1, Lam, observed, self.precision_floor)
-
-    def _step_cap(
-        self,
-        prior: MarkovGPPrior,
-        prior_sd: Float[Array, " N"] | None,
-        f: Float[Array, " N"],
-        new_nat1: Float[Array, " N"],
-        new_nat2: Float[Array, " N"],
-        observed: Bool[Array, " N"],
-    ) -> Float[Array, ""] | float:
-        r"""The step cap $\min(1, \delta / \max_n |f^N_n - \hat f_n| / \sigma_n)$.
-
-        A step size only, so it is ``stop_gradient``-ed: at the fixed point the
-        step is zero whatever its size, and the gradient does not depend on it.
-        """
-        if self.max_step is None or prior_sd is None:
-            return 1.0
-        f_newton, _, _ = _markov_smoothed_posterior(prior, new_nat1, new_nat2, observed)
-        # A time with σ_n = 0 has a known latent, which no step moves (0 / 0
-        # otherwise); it is left out of the cap.
-        known = prior_sd <= 0.0
-        safe_sd = jnp.where(known, jnp.ones((), dtype=prior_sd.dtype), prior_sd)
-        jump = jnp.max(jnp.where(known, 0.0, jnp.abs(f_newton - f) / safe_sd))
-        tiny = jnp.finfo(jump.dtype).tiny
-        cap = jnp.minimum(1.0, self.max_step / jnp.maximum(jump, tiny))
-        return jax.lax.stop_gradient(cap)
-
-    def _step(self, sites: _Sites, args: PyTree) -> _Sites:
-        r"""One damped, capped Newton step on the sites, $T_\alpha(s)$."""
-        prior, site_lik, observed, prior_sd = args
-        nat1, nat2 = sites
-        f, _, _ = _markov_smoothed_posterior(prior, nat1, nat2, observed)
-        new_nat1, new_nat2 = self._newton_sites(f, site_lik, observed)
-        cap = self._step_cap(prior, prior_sd, f, new_nat1, new_nat2, observed)
-        lr = self.damping * cap
-        nat1, nat2 = damped_natural_update(nat1, nat2, new_nat1, new_nat2, lr=lr)
-        assert isinstance(nat2, jax.Array)  # pyrox sites are diagonal arrays
-        return _mask_sites(nat1, nat2, observed, self.precision_floor)
-
     def fit(
         self,
         prior: MarkovGPPrior,
@@ -599,6 +547,7 @@ class LaplaceMarkovInference(eqx.Module):
         y: Float[Array, " N"],
         *,
         mask: Bool[Array, " N"] | None = None,
+        data: Mapping[str, Array] | None = None,
     ) -> ConditionedNonGaussMarkovGP:
         r"""Fit the sites by Newton steps on the smoothed posterior mean.
 
@@ -609,6 +558,8 @@ class LaplaceMarkovInference(eqx.Module):
             mask: Optional ``(N,)`` boolean mask, ``True`` where observed. A
                 masked site contributes $g_n = h_n = 0$, so its naturals are
                 $(\lambda_n, \Lambda_n) = (0, 0)$ and the filter skips it.
+            data: Extra arrays with one row per reading, which an observation
+                model reads as ``data[key]``: an exposure, an instrument.
 
         Returns:
             The `ConditionedNonGaussMarkovGP` with the fitted sites.
@@ -633,53 +584,7 @@ class LaplaceMarkovInference(eqx.Module):
             ...     return fit.log_marginal_approx
             >>> grad = jax.jit(jax.grad(evidence))(0.5)
         """
-        # Always the masked likelihood, so that mask=None and an all-True mask
-        # compile the same loop and agree bit for bit.
-        observed = _observation_mask(mask, prior.times)
-        site_lik = as_gaussx_likelihood(likelihood, y, mask=observed)
-
-        N = prior.times.shape[0]
-        prior_mean = prior.mean(prior.times)
-        nat1 = jnp.asarray(prior_mean) * self.precision_floor
-        nat2 = jnp.full((N,), self.precision_floor, dtype=prior_mean.dtype)
-        sites = _mask_sites(nat1, nat2, observed, self.precision_floor)
-        # σ_n, once per fit: the step cap's scale
-        prior_sd = (
-            None if self.max_step is None else jnp.sqrt(_prior_marginal_variance(prior))
-        )
-
-        fit = argminax.solve.site_fixed_point(
-            self._step,
-            sites,
-            (prior, site_lik, observed, prior_sd),
-            tol=_loop_tolerance(self.tol),
-            max_iter=self.max_iter,
-            adjoint=self.adjoint,
-        )
-        (nat1, nat2), n_iter, converged = fit.sites, fit.n_iter, fit.converged
-
-        # Final site naturals: the undamped Newton sites at the last mean.
-        f, _, _ = _markov_smoothed_posterior(prior, nat1, nat2, observed)
-        nat1, nat2 = self._newton_sites(f, site_lik, observed)
-        q_mean, q_var, log_marg = _markov_smoothed_posterior(
-            prior, nat1, nat2, observed
-        )
-        log_marg_corrected = log_marg + site_evidence_correction(
-            site_lik.log_prob(q_mean), q_mean, nat1, nat2, mask=observed
-        )
-
-        return ConditionedNonGaussMarkovGP(
-            prior=prior,
-            y=y,
-            site_nat1=nat1,
-            site_nat2=nat2,
-            q_mean=q_mean,
-            q_var=q_var,
-            log_marginal_approx=log_marg_corrected,
-            n_iter=n_iter,
-            converged=converged,
-            mask=None if mask is None else observed,
-        )
+        return _fit(self, prior, likelihood, y, mask, data)
 
 
 # --- Gauss-Newton --------------------------------------------------------
@@ -718,6 +623,7 @@ class GaussNewtonMarkovInference(eqx.Module):
         y: Float[Array, " N"],
         *,
         mask: Bool[Array, " N"] | None = None,
+        data: Mapping[str, Array] | None = None,
     ) -> ConditionedNonGaussMarkovGP:
         r"""Fit the sites by Gauss-Newton steps, as `LaplaceMarkovInference`.
 
@@ -728,6 +634,8 @@ class GaussNewtonMarkovInference(eqx.Module):
             mask: Optional ``(N,)`` boolean mask, ``True`` where observed. A
                 masked site contributes $g_n = h_n = 0$, so its naturals are
                 $(\lambda_n, \Lambda_n) = (0, 0)$ and the filter skips it.
+            data: Extra arrays with one row per reading, which an observation
+                model reads as ``data[key]``: an exposure, an instrument.
 
         Returns:
             The `ConditionedNonGaussMarkovGP` with the fitted sites.
@@ -750,7 +658,7 @@ class GaussNewtonMarkovInference(eqx.Module):
             precision_floor=self.precision_floor,
             adjoint=self.adjoint,
         )
-        return inner.fit(prior, likelihood, y, mask=mask)
+        return inner.fit(prior, likelihood, y, mask=mask, data=data)
 
 
 # --- Posterior Linearization --------------------------------------------
@@ -788,85 +696,68 @@ def _resolve_integrator(
     return GaussHermiteIntegrator(order=deg)
 
 
-def _fit_cavity_sites(
-    strategy: PosteriorLinearizationMarkov | ExpectationPropagationMarkov,
+def _fit(
+    strategy: LaplaceMarkovInference
+    | PosteriorLinearizationMarkov
+    | ExpectationPropagationMarkov,
     prior: MarkovGPPrior,
     likelihood: Likelihood,
     y: Float[Array, " N"],
     mask: Bool[Array, " N"] | None,
+    data: Mapping[str, Array] | None,
 ) -> ConditionedNonGaussMarkovGP:
-    """The fit shared by PL and EP, which differ only in their site update.
-
-    The first iteration forms its cavities from the prior marginals; every
-    later one, inside the fixed-point loop, from the smoothed marginals of the
-    current sites.
+    """The fit of every strategy: the loops of `pyrox_gauss._site_loop`.
 
     Args:
-        strategy: The PL or EP strategy, for its ``_update`` and settings.
+        strategy: The strategy, for its settings.
         prior: The `pyrox_ssm.MarkovGPPrior` over the observation times.
         likelihood: Any scalar-latent `pyrox.likelihoods.Likelihood`.
         y: Observations of shape ``(N,)``; masked entries may be ``NaN``.
         mask: Optional ``(N,)`` boolean mask, ``True`` where observed.
+        data: Extra arrays with one row per reading, for the likelihood.
 
     Returns:
         The `ConditionedNonGaussMarkovGP` with the fitted sites.
     """
-    # The masked likelihood even for mask=None; see LaplaceMarkovInference.fit.
+    # Always the masked likelihood, so that mask=None and an all-True mask
+    # compile the same loop and agree bit for bit.
     observed = _observation_mask(mask, prior.times)
-    site_lik = as_gaussx_likelihood(likelihood, y, mask=observed)
-
-    N = prior.times.shape[0]
-    prior_mean = prior.mean(prior.times)
-    nat1 = jnp.zeros(N, dtype=prior_mean.dtype)
-    nat2 = jnp.full((N,), strategy.precision_floor, dtype=prior_mean.dtype)
-    sites = _mask_sites(nat1, nat2, observed, strategy.precision_floor)
-    first = min(strategy.max_iter, 1)
-    if first:
-        # Seed the first cavities with the prior marginal variance
-        # ``H P_inf H^T`` so the first cavity precision ``1/q_var - nat2`` is
-        # on the correct scale for kernels with variance != 1.
-        prior_var = _prior_marginal_variance(prior).astype(prior_mean.dtype)
-        sites = strategy._update(
-            sites, jnp.asarray(prior_mean), prior_var, site_lik, observed
+    site_lik = as_gaussx_likelihood(likelihood, y, mask=observed, data=data)
+    settings = {
+        "max_iter": strategy.max_iter,
+        "tol": _loop_tolerance(strategy.tol),
+        "adjoint": strategy.adjoint,
+        "variance": True,
+    }
+    if isinstance(strategy, LaplaceMarkovInference):
+        fit = _fit_newton_sites(
+            _MarkovSitePrior(prior),
+            site_lik,
+            observed,
+            damping=strategy.damping,
+            max_step=strategy.max_step,
+            precision_floor=strategy.precision_floor,
+            **settings,
         )
-
-    if strategy.max_iter > first:
-        fit = argminax.solve.site_fixed_point(
-            strategy._step,
-            sites,
-            (prior, site_lik, observed),
-            tol=_loop_tolerance(strategy.tol),
-            max_iter=strategy.max_iter - first,
-            adjoint=strategy.adjoint,
+    else:
+        fit = _fit_cavity_sites(
+            strategy._site_update(),
+            _MarkovSitePrior(prior),
+            site_lik,
+            observed,
+            **settings,
         )
-        sites, n_steps, converged = fit.sites, fit.n_iter, fit.converged
-    else:
-        # max_iter=1: the first update was the whole budget, and no stopping
-        # test ran
-        n_steps, converged = jnp.asarray(0), jnp.asarray(False)
-    nat1, nat2 = sites
-    q_mean, q_var, log_marg = _markov_smoothed_posterior(prior, nat1, nat2, observed)
-    if isinstance(strategy, ExpectationPropagationMarkov) and strategy.evidence == "ep":
-        # ∑ₙ log c̃ₙ + bₙ mₙ − ½ λₙ mₙ², the scaled sites at the posterior mean
-        log_lik = strategy._scaled_sites((nat1, nat2), q_mean, q_var, site_lik)
-    else:
-        # ∑ₙ log p(yₙ ∣ mₙ) at the posterior mean
-        log_lik = site_lik.log_prob(q_mean)
-    # log Z = log Z_Kalman + log_lik − Σₙ oₙ log 𝒩(μ_site,n; mₙ, dₙ)
-    log_marg_corrected = log_marg + site_evidence_correction(
-        log_lik, q_mean, nat1, nat2, mask=observed
-    )
-
+    assert fit.variance is not None
     return ConditionedNonGaussMarkovGP(
         prior=prior,
         y=y,
-        site_nat1=nat1,
-        site_nat2=nat2,
-        q_mean=q_mean,
-        q_var=q_var,
-        log_marginal_approx=log_marg_corrected,
-        n_iter=n_steps + first,
-        converged=converged,
+        site_nat1=fit.sites[0],
+        site_nat2=fit.sites[1],
+        q_mean=fit.mean,
+        q_var=fit.variance,
+        log_marginal_approx=fit.log_evidence,
+        n_iter=fit.n_iter,
+        converged=fit.converged,
         mask=None if mask is None else observed,
     )
 
@@ -916,40 +807,8 @@ class PosteriorLinearizationMarkov(eqx.Module):
         self.integrator = _resolve_integrator(self.integrator, self.deg)
         self.deg = None
 
-    def _update(
-        self,
-        sites: _Sites,
-        q_mean: Float[Array, " N"],
-        q_var: Float[Array, " N"],
-        site_lik: CallableLikelihood,
-        observed: Bool[Array, " N"],
-    ) -> _Sites:
-        """The damped PL sites from the marginals ``(q_mean, q_var)``."""
-        nat1, nat2 = sites
-        cav_mean, cav_var = cavity_distribution(
-            q_mean, q_var, nat1, nat2, precision_floor=self.precision_floor
-        )
-        assert isinstance(cav_var, jax.Array)  # diagonal path in, diagonal out
-
-        # ḡₙ = 𝔼_{cav}[∂f log p(yₙ | f)], h̄ₙ = 𝔼_{cav}[∂²f log p(yₙ | f)]
-        g_avg, h_avg = _cavity_site_derivatives(
-            site_lik, cav_mean, cav_var, self.integrator
-        )
-
-        new_nat1, new_prec = newton_update(
-            cav_mean, g_avg, h_avg, precision_floor=self.precision_floor
-        )
-        nat1, nat2 = damped_natural_update(
-            nat1, nat2, new_nat1, new_prec, lr=self.damping
-        )
-        assert isinstance(nat2, jax.Array)  # pyrox sites are diagonal arrays
-        return _mask_sites(nat1, nat2, observed, self.precision_floor)
-
-    def _step(self, sites: _Sites, args: PyTree) -> _Sites:
-        r"""One damped PL sweep, $T_\alpha(s)$, from the smoothed marginals."""
-        prior, site_lik, observed = args
-        q_mean, q_var, _ = _markov_smoothed_posterior(prior, *sites, observed)
-        return self._update(sites, q_mean, q_var, site_lik, observed)
+    def _site_update(self) -> _CavityUpdate:
+        return _LinearisationUpdate(self.integrator, self.damping, self.precision_floor)
 
     def fit(
         self,
@@ -958,6 +817,7 @@ class PosteriorLinearizationMarkov(eqx.Module):
         y: Float[Array, " N"],
         *,
         mask: Bool[Array, " N"] | None = None,
+        data: Mapping[str, Array] | None = None,
     ) -> ConditionedNonGaussMarkovGP:
         r"""Fit the sites by posterior linearization.
 
@@ -968,6 +828,8 @@ class PosteriorLinearizationMarkov(eqx.Module):
             mask: Optional ``(N,)`` boolean mask, ``True`` where observed. A
                 masked site contributes $g_n = h_n = 0$, so its naturals are
                 $(\lambda_n, \Lambda_n) = (0, 0)$ and the filter skips it.
+            data: Extra arrays with one row per reading, which an observation
+                model reads as ``data[key]``: an exposure, an instrument.
 
         Returns:
             The `ConditionedNonGaussMarkovGP` with the fitted sites.
@@ -983,7 +845,7 @@ class PosteriorLinearizationMarkov(eqx.Module):
             >>> strategy = PosteriorLinearizationMarkov()
             >>> cond = strategy.fit(prior, BernoulliLikelihood(), y, mask=mask)
         """
-        return _fit_cavity_sites(self, prior, likelihood, y, mask)
+        return _fit(self, prior, likelihood, y, mask, data)
 
 
 # --- Expectation Propagation --------------------------------------------
@@ -1062,127 +924,13 @@ class ExpectationPropagationMarkov(eqx.Module):
                 f"got {self.evidence!r}."
             )
 
-    def _update(
-        self,
-        sites: _Sites,
-        q_mean: Float[Array, " N"],
-        q_var: Float[Array, " N"],
-        site_lik: CallableLikelihood,
-        observed: Bool[Array, " N"],
-    ) -> _Sites:
-        """The damped EP sites from the marginals ``(q_mean, q_var)``."""
-        nat1, nat2 = sites
-        cav_mean, cav_var = cavity_distribution(
-            q_mean, q_var, nat1, nat2, precision_floor=self.precision_floor
+    def _site_update(self) -> _CavityUpdate:
+        return _PropagationUpdate(
+            self.integrator,
+            self.damping,
+            self.precision_floor,
+            own_evidence=self.evidence == "ep",
         )
-        assert isinstance(cav_var, jax.Array)  # diagonal path in, diagonal out
-
-        # ``gaussx_infer.ep_tilted_moments`` requires ``log_lik_fn(f)`` with the
-        # per-site target baked in; close over the site data ``d_n`` via vmap
-        # to recover the (N,) shape contract.
-        order = _require_gauss_hermite(self.integrator).order
-
-        def _per_site_tilted(
-            m_n: Float[Array, ""],
-            v_n: Float[Array, ""],
-            d_n: Float[Array, ""],
-        ) -> tuple[Float[Array, ""], Float[Array, ""]]:
-            return ep_tilted_moments(
-                lambda f: site_lik.log_density(f, d_n),
-                m_n,
-                v_n,
-                order=order,
-                adaptive=True,
-            )
-
-        tilted_mean, tilted_var = jax.vmap(_per_site_tilted)(
-            cav_mean, cav_var, site_lik.data
-        )
-
-        new_prec = jnp.reciprocal(tilted_var) - jnp.reciprocal(cav_var)
-        new_prec = jnp.maximum(new_prec, self.precision_floor)
-        # From the floored precision, so that the site stays centred on the tilted
-        # mean. With 1 / σ̂ₙ² here, a floored site keeps information that depends
-        # on where the scale has its zero (°C or K).
-        new_nat1 = (
-            tilted_mean * (new_prec + jnp.reciprocal(cav_var)) - cav_mean / cav_var
-        )
-        nat1, nat2 = damped_natural_update(
-            nat1, nat2, new_nat1, new_prec, lr=self.damping
-        )
-        assert isinstance(nat2, jax.Array)  # pyrox sites are diagonal arrays
-        # A masked site's log density is zero, so its tilted moments are
-        # its cavity's and the site it would get is (0, 0) up to rounding;
-        # _mask_sites makes that exact.
-        return _mask_sites(nat1, nat2, observed, self.precision_floor)
-
-    def _step(self, sites: _Sites, args: PyTree) -> _Sites:
-        r"""One damped EP sweep, $T_\alpha(s)$, from the smoothed marginals."""
-        prior, site_lik, observed = args
-        q_mean, q_var, _ = _markov_smoothed_posterior(prior, *sites, observed)
-        return self._update(sites, q_mean, q_var, site_lik, observed)
-
-    def _scaled_sites(
-        self,
-        sites: _Sites,
-        q_mean: Float[Array, " N"],
-        q_var: Float[Array, " N"],
-        site_lik: CallableLikelihood,
-    ) -> Float[Array, ""]:
-        r"""The log of the scaled sites at the posterior mean, summed over sites.
-
-        $$
-        \sum_n \log \tilde c_n + b_n m_n - \tfrac12 \lambda_n m_n^2, \qquad
-        \log \tilde c_n = \log \hat Z_n - \log \int \mathcal N(f; m^c_n, v^c_n)
-            e^{b_n f - \frac12 \lambda_n f^2} df
-        $$
-
-        The scaled sites are Gaussian in $f$, and
-        `gaussx_infer.site_evidence_correction` is exact for such factors, so
-        with this value in place of the log-likelihood the filter's marginal
-        becomes the EP evidence. A masked site, with zero naturals and a zero
-        log density, adds nothing. The number pyrox-gp's
-        ``ExpectationPropagation`` reports, on the smoother's marginals.
-
-        Args:
-            sites: The site information $b$ and precision $\lambda$.
-            q_mean: The smoothed means.
-            q_var: The smoothed variances.
-            site_lik: The per-site likelihood, masked sites included.
-
-        Returns:
-            The scalar sum.
-        """
-        information, precision = sites
-        cav_mean, cav_var = cavity_distribution(
-            q_mean, q_var, information, precision, precision_floor=self.precision_floor
-        )
-        assert isinstance(cav_var, jax.Array)  # diagonal path in, diagonal out
-
-        def tilted_log_normaliser(
-            m_n: Float[Array, ""], v_n: Float[Array, ""], d_n: PyTree
-        ) -> Float[Array, ""]:
-            cavity = GaussianState(m_n[None], lx.DiagonalLinearOperator(v_n[None]))
-            return moment_match(
-                lambda f: site_lik.log_density(f[0], d_n),
-                cavity,
-                self.integrator,
-                adaptive=True,
-            ).log_Z
-
-        # log Ẑₙ = log ∫ 𝒩(f; μ_cav,n, σ²_cav,n) p(yₙ ∣ f) df
-        log_tilted = jax.vmap(tilted_log_normaliser)(cav_mean, cav_var, site_lik.data)
-        # log ∫ 𝒩(f; μ_cav,n, σ²_cav,n) exp(bₙ f − ½ λₙ f²) df, with r = b − λ μ_cav
-        residual = information - precision * cav_mean
-        shrink = 1.0 + precision * cav_var
-        log_site = (
-            0.5 * cav_var * residual**2 / shrink
-            - 0.5 * jnp.log(shrink)
-            + information * cav_mean
-            - 0.5 * precision * cav_mean**2
-        )
-        at_mean = information * q_mean - 0.5 * precision * q_mean**2
-        return jnp.sum(log_tilted - log_site + at_mean)
 
     def fit(
         self,
@@ -1191,6 +939,7 @@ class ExpectationPropagationMarkov(eqx.Module):
         y: Float[Array, " N"],
         *,
         mask: Bool[Array, " N"] | None = None,
+        data: Mapping[str, Array] | None = None,
     ) -> ConditionedNonGaussMarkovGP:
         r"""Fit the sites by parallel expectation propagation.
 
@@ -1201,6 +950,8 @@ class ExpectationPropagationMarkov(eqx.Module):
             mask: Optional ``(N,)`` boolean mask, ``True`` where observed. A
                 masked site contributes $g_n = h_n = 0$, so its naturals are
                 $(\lambda_n, \Lambda_n) = (0, 0)$ and the filter skips it.
+            data: Extra arrays with one row per reading, which an observation
+                model reads as ``data[key]``: an exposure, an instrument.
 
         Returns:
             The `ConditionedNonGaussMarkovGP` with the fitted sites.
@@ -1216,7 +967,7 @@ class ExpectationPropagationMarkov(eqx.Module):
             >>> strategy = ExpectationPropagationMarkov()
             >>> cond = strategy.fit(prior, BernoulliLikelihood(), y, mask=mask)
         """
-        return _fit_cavity_sites(self, prior, likelihood, y, mask)
+        return _fit(self, prior, likelihood, y, mask, data)
 
 
 # --- NumPyro factor ------------------------------------------------------

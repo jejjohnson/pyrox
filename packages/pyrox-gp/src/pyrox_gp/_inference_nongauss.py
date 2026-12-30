@@ -37,8 +37,10 @@ updates, GGN curvature, Cholesky solves — comes from
 
 from __future__ import annotations
 
+import dataclasses
+import inspect
 from collections.abc import Callable, Mapping
-from typing import TYPE_CHECKING, Literal
+from typing import Any, Literal
 
 import einx
 import equinox as eqx
@@ -48,17 +50,13 @@ import jax.random as jr
 import lineax as lx
 import numpyro
 import optimistix as optx
-from argminax.solve import laplace_mode_covariance, site_fixed_point
+from argminax.solve import laplace_mode_covariance
 from gaussx_infer import (
     AbstractIntegrator,
+    CallableLikelihood,
     GaussHermiteIntegrator,
-    GaussianState,
     PredictionCache,
     SitePosterior,
-    cavity_distribution,
-    damped_natural_update,
-    ep_tilted_moments,
-    moment_match,
     newton_update,
     predict_variance,
     site_log_evidence,
@@ -73,22 +71,40 @@ from gaussx_linalg import (
     symmetrize,
 )
 from jaxtyping import Array, Bool, Float, Int, PyTree
-from pyrox.likelihoods import AbstractObservation, _at_site, _site_parameters
-
-from pyrox_gp._inference import (
-    _check_scalar_latent,
-    _per_site_expectation,
+from pyrox.likelihoods import (
+    AbstractObservation,
+    _at_site,
     _site_inputs,
+    _site_parameters,
 )
+from pyrox_gauss._site_loop import (
+    _CavityUpdate,
+    _fit_cavity_sites,
+    _fit_newton_sites,
+    _LinearisationUpdate,
+    _masked_likelihood,
+    _PropagationUpdate,
+    _require_gauss_hermite,
+    _SiteFit,
+    _SitePrior,
+)
+
+from pyrox_gp._grid import KroneckerGPPrior
+from pyrox_gp._inference import _check_scalar_latent
 from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._kernel_operator import composite_call_context, try_freeze_kernel
 from pyrox_gp._likelihoods import _observation_sites, _site_log_prob
+from pyrox_gp._models import GPPrior
 from pyrox_gp._protocols import Kernel, Likelihood
+from pyrox_gp._site_priors import (
+    TrainingMean,
+    _ConjugateSitePrior,
+    _SolverSitePrior,
+    own_neighbors,
+    predict_training,
+    training_inputs,
+)
 from pyrox_gp._solvers import compose_solver_fields
-
-
-if TYPE_CHECKING:
-    from pyrox_gp._models import GPPrior
 
 
 # --- marginal variances ----------------------------------------------------
@@ -181,6 +197,11 @@ def _clamp_cavity_variance(
     return jnp.minimum(jnp.maximum(estimate, lower), upper)
 
 
+def _check_max_step(strategy: str, max_step: float | None) -> None:
+    if max_step is not None and not max_step > 0.0:
+        raise ValueError(f"{strategy}: max_step must be positive, got {max_step!r}.")
+
+
 def _check_variance_options(strategy: str, variance: str, estimator: str) -> None:
     """Reject a ``variance`` or ``estimator`` that is not one of its options."""
     if variance not in _VARIANCE_METHODS:
@@ -201,10 +222,7 @@ def _untagged(operator: lx.AbstractLinearOperator) -> lx.AbstractLinearOperator:
 
 
 def _marginal_variance(
-    strategy: LaplaceInference
-    | GaussNewtonInference
-    | PosteriorLinearization
-    | ExpectationPropagation,
+    strategy: _SiteStrategy,
     solver: AbstractSolverStrategy,
     prior_cov: lx.AbstractLinearOperator,
     key: Array | None,
@@ -394,6 +412,80 @@ class ConditionedNonGaussGP(eqx.Module):
         return mean, var
 
 
+class ConditionedSitesGP(eqx.Module):
+    r"""Any GP prior conditioned on a non-Gaussian likelihood.
+
+    What `ConditionedNonGaussGP` is for a `GPPrior`, for every other prior: a
+    `VecchiaGPPrior`, a `VIFGPPrior`, a `KroneckerGPPrior`, a
+    ``pyrox_ssm.MarkovGPPrior``, or a `GPPrior` with a mask. The fit found Gaussian
+    sites that stand in for the readings, and ``posterior`` is the prior's own
+    posterior for the readings $\tilde y_n = \lambda^{(1)}_n / \lambda_n$ with noise
+    variance $1 / \lambda_n$. It predicts as that class does.
+
+    Attributes:
+        prior: The prior, with the hyperparameters of the fit.
+        y: The readings.
+        site_nat1: The site information $\lambda^{(1)}$; zero where masked.
+        site_nat2: The site precisions $\lambda$; zero where masked.
+        q_mean: The posterior mean at the readings.
+        log_marginal_approx: The approximate log marginal likelihood.
+        n_iter: Iterations used, a scalar integer array.
+        converged: Whether the sites settled within the tolerance.
+        posterior: The prior's own posterior, given the sites as readings.
+        mask: ``True`` for the readings that exist, or ``None`` for all of them.
+    """
+
+    prior: Any
+    y: Float[Array, " N"]
+    site_nat1: Float[Array, " N"]
+    site_nat2: Float[Array, " N"]
+    q_mean: Float[Array, " N"]
+    log_marginal_approx: Float[Array, ""]
+    n_iter: Int[Array, ""]
+    converged: Bool[Array, ""]
+    posterior: Any
+    mask: Bool[Array, " N"] | None = None
+
+    def _method(self, name: str) -> Callable[..., Any]:
+        if not hasattr(self.posterior, name):
+            raise TypeError(
+                f"{type(self.posterior).__name__} has no {name} method. Use the "
+                "methods it has, through .posterior (mean_on_grid and "
+                "sample_on_grid on a grid)."
+            )
+        return getattr(self.posterior, name)
+
+    @property
+    def q_var(self) -> Float[Array, " N"]:
+        """The posterior marginal variances at the readings, computed when read."""
+        self._method("predict")
+        near = own_neighbors(self.prior)
+        return predict_training(self.prior, self.posterior, near)[1]
+
+    def predict(
+        self, X_star: Array, **options: Any
+    ) -> tuple[Float[Array, " M"], Float[Array, " M"]]:
+        """The mean and variance of the latent function at new places.
+
+        Args:
+            X_star: New places, as the prior's own posterior takes them.
+            **options: Passed on, such as ``num_neighbors`` for a `VecchiaGPPrior`.
+        """
+        return self._method("predict")(X_star, **options)
+
+    def predict_mean(self, X_star: Array, **options: Any) -> Float[Array, " M"]:
+        """The mean of `predict`."""
+        return self.predict(X_star, **options)[0]
+
+    def predict_var(self, X_star: Array, **options: Any) -> Float[Array, " M"]:
+        """The variance of `predict`."""
+        return self.predict(X_star, **options)[1]
+
+    def sample(self, key: Array, *args: Any, **options: Any) -> Array:
+        """Draws of the latent function, as the prior's own posterior makes them."""
+        return self._method("sample")(key, *args, **options)
+
+
 # --- helpers -------------------------------------------------------------
 
 
@@ -493,40 +585,48 @@ def _site_data(
     return _site_parameters(lik, y), y
 
 
+class _SiteLogDensity(eqx.Module):
+    """The log density of one reading, on its row of `_site_data`.
+
+    A module, so that a gradient reaches the likelihood's own parameters.
+
+    Attributes:
+        likelihood: An observation model, whose value comes from the one-site gaussx
+            likelihood it builds (`_site_log_prob`), or any other `Likelihood`,
+            whose summed ``log_prob`` is taken over the one reading.
+    """
+
+    likelihood: Likelihood
+
+    def __call__(self, f_n: Float[Array, ""], site: PyTree) -> Float[Array, ""]:
+        if isinstance(self.likelihood, AbstractObservation):
+            return _site_log_prob(self.likelihood, f_n, site)
+        parameters_n, y_n = site
+        return _at_site(self.likelihood, parameters_n).log_prob(f_n[None], y_n[None])
+
+
 def _log_prob_per_point_factory(
     lik: Likelihood,
 ) -> Callable[[Float[Array, " N"], PyTree], Float[Array, " N"]]:
-    """Wrap the likelihood so it returns per-point log-densities.
-
-    pyrox's ``Likelihood.log_prob`` is summed over points by convention.
-    For per-site curvature we need the unsummed per-point quantity,
-    which we compute via ``vmap`` over the scalar log-density. An
-    observation model's comes from the one-site gaussx likelihood it
-    builds (`_site_log_prob`), on the per-site data of `_site_data`.
-    """
-    if isinstance(lik, AbstractObservation):
-        observation = lik
-
-        def per_one(f_n: Float[Array, ""], site: PyTree) -> Float[Array, ""]:
-            return _site_log_prob(observation, f_n, site)
-
-    else:
-
-        def per_one(f_n: Float[Array, ""], site: PyTree) -> Float[Array, ""]:
-            parameters_n, y_n = site
-            return _at_site(lik, parameters_n).log_prob(f_n[None], y_n[None])
+    """The unsummed log densities, one per reading, of `_SiteLogDensity`."""
+    log_density = _SiteLogDensity(lik)
 
     def per_point(f: Float[Array, " N"], sites: PyTree) -> Float[Array, " N"]:
-        return jax.vmap(per_one)(f, sites)
+        return jax.vmap(log_density)(f, sites)
 
     return per_point
 
 
-def _strategy_solver(
-    strategy: LaplaceInference
+type _SiteStrategy = (
+    LaplaceInference
     | GaussNewtonInference
     | PosteriorLinearization
-    | ExpectationPropagation,
+    | ExpectationPropagation
+)
+
+
+def _strategy_solver(
+    strategy: _SiteStrategy,
     prior: GPPrior,
 ) -> AbstractSolverStrategy:
     """The strategy's solver, each unset field taken from the prior.
@@ -576,25 +676,19 @@ def _newton_fit(
     exact or stochastic as the strategy's ``variance`` resolves.
     """
     _check_scalar_latent(likelihood)
-    solver = _strategy_solver(strategy, prior)
-    # one hyperparameter draw for the operator, the mean and the predictions
-    with composite_call_context(prior.kernel):
-        prior_cov = prior._prior_operator()
-        prior_mean = jnp.asarray(prior.mean(prior.X))
-        kernel = _fitted_kernel(prior)
-    marginal_variance = _marginal_variance(strategy, solver, prior_cov, key)
+    site_prior, kernel, marginal_variance = _solver_site_prior(strategy, prior, key)
     log_prob_per_point = _log_prob_per_point_factory(likelihood)
     site_data = _site_data(likelihood, y, prior.X, data)
     fit = laplace_mode_covariance(
-        prior_cov,
-        prior_mean,
+        site_prior.covariance,
+        site_prior.mean,
         lambda f: log_prob_per_point(f, site_data),
         max_iter=strategy.max_iter,
         tol=strategy.tol,
         damping=strategy.damping,
         precision_floor=strategy.precision_floor,
         adjoint=strategy.adjoint,
-        solver=solver,
+        solver=site_prior.solver,
         with_variance=False,
         key=key,
     )
@@ -608,6 +702,217 @@ def _newton_fit(
         converged=fit.converged,
         kernel=kernel,
         marginal_variance=marginal_variance,
+    )
+
+
+# --- the shared site loops ------------------------------------------------
+
+
+def _solver_site_prior(
+    strategy: _SiteStrategy, prior: GPPrior, key: Array | None
+) -> tuple[_SolverSitePrior, Kernel, _MarginalVariance]:
+    """The prior as `_SolverSitePrior`, with the kernel and variances of the fit."""
+    solver = _strategy_solver(strategy, prior)
+    # one hyperparameter draw for the operator, the mean and the predictions
+    with composite_call_context(prior.kernel):
+        prior_cov = prior._prior_operator()
+        prior_mean = jnp.asarray(prior.mean(prior.X))
+        kernel = _fitted_kernel(prior)
+    marginal_variance = _marginal_variance(strategy, solver, prior_cov, key)
+    # [K]ₙₙ: the first cavities, and the floor of a stochastic variance. In
+    # the operator's dtype: lineax gives the jitter's I a default-float
+    # diagonal, which under x64 would turn float32 sites into float64 ones.
+    prior_variance = lx.diagonal(prior_cov).astype(prior_cov.in_structure().dtype)
+    site_prior = _SolverSitePrior(
+        mean=prior_mean,
+        covariance=prior_cov,
+        prior_variance=prior_variance,
+        solver=solver,
+        marginal_variance=marginal_variance,
+        key=key,
+    )
+    return site_prior, kernel, marginal_variance
+
+
+def _run_site_loop(
+    strategy: _SiteStrategy,
+    site_prior: _SitePrior,
+    likelihood: CallableLikelihood,
+    observed: Bool[Array, " N"] | None,
+) -> _SiteFit:
+    """The loop of `pyrox_gauss._site_loop` that belongs to the strategy."""
+    settings: dict[str, Any] = {
+        "max_iter": strategy.max_iter,
+        "tol": strategy.tol,
+        "adjoint": strategy.adjoint,
+        "variance": False,
+    }
+    if isinstance(strategy, LaplaceInference | GaussNewtonInference):
+        return _fit_newton_sites(
+            site_prior,
+            likelihood,
+            observed,
+            damping=strategy.damping,
+            max_step=strategy.max_step,
+            precision_floor=strategy.precision_floor,
+            **settings,
+        )
+    return _fit_cavity_sites(
+        strategy._site_update(), site_prior, likelihood, observed, **settings
+    )
+
+
+def _fit_sites(
+    strategy: _SiteStrategy,
+    prior: Any,
+    likelihood: Likelihood,
+    y: Float[Array, " N"],
+    key: Array | None,
+    data: Mapping[str, Array] | None,
+    mask: Bool[Array, " N"] | None,
+) -> ConditionedNonGaussGP | ConditionedSitesGP:
+    """The fit of every strategy but `QuasiNewtonInference`.
+
+    A `GPPrior` with every reading present goes through the solver of the fit. Any
+    other prior, and a mask, go through the prior's own ``condition``.
+    """
+    if not isinstance(prior, GPPrior) or mask is not None:
+        return _fit_conjugate_sites(strategy, prior, likelihood, y, data, mask)
+    newton = isinstance(strategy, LaplaceInference | GaussNewtonInference)
+    if newton and strategy.max_step is None:
+        return _newton_fit(strategy, prior, likelihood, y, key, data)
+    _check_scalar_latent(likelihood)
+    site_prior, kernel, marginal_variance = _solver_site_prior(strategy, prior, key)
+    if not newton and marginal_variance.method == "stochastic" and key is None:
+        raise ValueError(
+            f"{type(strategy).__name__}: the marginal variances are stochastic "
+            f"(variance={strategy.variance!r} with an iterative solver at "
+            f"N = {prior.X.shape[0]}), and their probes need a PRNG key: pass "
+            "fit(..., key=...), or variance='exact', which costs N solves per "
+            "iteration in batches of batch_size."
+        )
+    site_lik = CallableLikelihood(
+        _SiteLogDensity(likelihood), _site_data(likelihood, y, prior.X, data)
+    )
+    fit = _run_site_loop(strategy, site_prior, site_lik, None)
+    return ConditionedNonGaussGP(
+        prior=prior,
+        y=y,
+        site_posterior=fit.state,
+        log_marginal_approx=fit.log_evidence,
+        n_iter=fit.n_iter,
+        converged=fit.converged,
+        kernel=kernel,
+        marginal_variance=marginal_variance,
+    )
+
+
+def _conjugate_prior(
+    strategy: _SiteStrategy, prior: Any, mask: Bool[Array, " N"] | None
+) -> Any:
+    """``prior`` with the strategy's solver, or the reason it cannot be used."""
+    name, kind = type(strategy).__name__, type(prior).__name__
+    places = isinstance(prior, KroneckerGPPrior) or any(
+        hasattr(prior, field) for field in ("X", "times")
+    )
+    if not (places and hasattr(prior, "condition") and hasattr(prior, "log_marginal")):
+        raise TypeError(
+            f"{name} needs a prior with condition and log_marginal, and its inputs in "
+            f"X or times; got {kind}."
+        )
+    if isinstance(prior, KroneckerGPPrior) and isinstance(
+        strategy, PosteriorLinearization | ExpectationPropagation
+    ):
+        raise TypeError(
+            f"{name} needs the marginal variances at every iteration, and a "
+            "KroneckerGPPrior has none but the spread of its draws. Use "
+            "LaplaceInference or GaussNewtonInference on a grid."
+        )
+    if mask is not None and not all(
+        "mask" in inspect.signature(method).parameters
+        for method in (prior.condition, prior.log_marginal)
+    ):
+        raise ValueError(
+            f"{kind} takes no mask: leave the missing readings out of the prior "
+            "and of y. On a KroneckerGPPrior they are the holes of its own mask."
+        )
+    if strategy.variance == "stochastic":
+        raise ValueError(
+            f"{name}(variance='stochastic') needs a GPPrior and no mask; {kind} "
+            "computes its own variances."
+        )
+    given = {
+        field: getattr(strategy, field)
+        for field in ("solver", "preconditioner", "logdet")
+        if getattr(strategy, field) is not None
+    }
+    unknown = [field for field in given if not hasattr(prior, field)]
+    if unknown:
+        raise ValueError(
+            f"{name}: {kind} has no {' or '.join(unknown)} to replace, because it "
+            "solves in its own way. Leave it unset."
+        )
+    return dataclasses.replace(prior, **given) if given else prior
+
+
+def _with_plain_kernels(name: str, prior: Any) -> Any:
+    """``prior`` with frozen kernels: the loop can't register their sites."""
+    field = "kernels" if isinstance(prior, KroneckerGPPrior) else "kernel"
+    if not hasattr(prior, field):
+        return prior  # a Markov GP, whose kernel has no sites
+    frozen = try_freeze_kernel(getattr(prior, field))
+    if frozen is None:
+        raise ValueError(
+            f"{name} with a mask or a {type(prior).__name__} needs a kernel with a "
+            "plain kernellib counterpart (frozen()), which this one lacks. A GPPrior "
+            "without a mask takes it."
+        )
+    # keeps the mean function itself, whose draws belong to that one object
+    return dataclasses.replace(prior, **{field: frozen})
+
+
+def _fit_conjugate_sites(
+    strategy: _SiteStrategy,
+    prior: Any,
+    likelihood: Likelihood,
+    y: Float[Array, " N"],
+    data: Mapping[str, Array] | None,
+    mask: Bool[Array, " N"] | None,
+) -> ConditionedSitesGP:
+    """The fit over any prior with ``condition`` and ``log_marginal``."""
+    _check_scalar_latent(likelihood)
+    prior = _conjugate_prior(strategy, prior, mask)
+    # one hyperparameter draw for the whole fit and the predictions
+    with composite_call_context(prior):
+        prior = _with_plain_kernels(type(strategy).__name__, prior)
+        # inside the loop the mean function is only its values at the readings
+        loop_prior = prior
+        if getattr(prior, "mean_fn", None) is not None:
+            values = jnp.asarray(prior.mean(training_inputs(prior)))
+            loop_prior = eqx.tree_at(lambda p: p.mean_fn, prior, TrainingMean(values))
+        site_prior = _ConjugateSitePrior(loop_prior, own_neighbors(prior))
+        site_lik = CallableLikelihood(
+            _SiteLogDensity(likelihood),
+            _site_data(likelihood, y, training_inputs(prior), data),
+        )
+        observed = None if mask is None else jnp.asarray(mask).astype(bool)
+        if observed is not None:
+            site_lik = _masked_likelihood(site_lik, observed)
+        fit = _run_site_loop(strategy, site_prior, site_lik, observed)
+        posterior = fit.state
+        if loop_prior is not prior:
+            posterior = _ConjugateSitePrior(prior).condition(fit.sites, observed)
+    return ConditionedSitesGP(
+        prior=prior,
+        y=y,
+        site_nat1=fit.sites[0],
+        site_nat2=fit.sites[1],
+        q_mean=fit.mean,
+        log_marginal_approx=fit.log_evidence,
+        n_iter=fit.n_iter,
+        converged=fit.converged,
+        posterior=posterior,
+        mask=observed,
     )
 
 
@@ -697,6 +1002,13 @@ class LaplaceInference(eqx.Module):
             each. Default ``100``.
         batch_size: Solves vectorised together for the exact variances of
             an iterative solver. Default ``32``.
+        max_step: The largest move of a latent value in one iteration, in units
+            of its prior standard deviation; a longer Newton step is shortened as
+            a whole. It stops a Student-t or a Poisson fit from overshooting, at the
+            price of one more solve per iteration. ``None``, the default, sets
+            no limit. With a limit, on another prior than a `GPPrior`, and with
+            a mask, the loop damps the sites and not ``f``, and stops on the
+            change of the sites, as in `PosteriorLinearization`.
     """
 
     max_iter: int = eqx.field(static=True, default=20)
@@ -711,23 +1023,29 @@ class LaplaceInference(eqx.Module):
     estimator: _VarianceEstimator = eqx.field(static=True, default="auto")
     num_probes: int = eqx.field(static=True, default=100)
     batch_size: int = eqx.field(static=True, default=32)
+    max_step: float | None = eqx.field(static=True, default=None)
 
     def __check_init__(self) -> None:
         _check_variance_options("LaplaceInference", self.variance, self.estimator)
+        _check_max_step("LaplaceInference", self.max_step)
 
     def fit(
         self,
-        prior: GPPrior,
+        prior: Any,
         likelihood: Likelihood,
         y: Float[Array, " N"],
         *,
         key: Array | None = None,
         data: Mapping[str, Array] | None = None,
-    ) -> ConditionedNonGaussGP:
+        mask: Bool[Array, " N"] | None = None,
+    ) -> Any:
         r"""Fit the Laplace approximation at the mode of $p(f \mid y)$.
 
         Args:
-            prior: The `GPPrior`, dense or ``matrix_free=True``.
+            prior: A `GPPrior`, dense or ``matrix_free=True``, or any other prior
+                with ``condition(y, noise_var)`` and ``log_marginal`` over its ``X``: a
+                `VecchiaGPPrior`, a `VIFGPPrior`, a ``pyrox_ssm.MarkovGPPrior`` or a
+                `KroneckerGPPrior`.
             likelihood: A scalar-latent `Likelihood`.
             y: Observations, shape ``(N,)``.
             key: PRNG key of a stochastic log-determinant in the evidence
@@ -737,9 +1055,14 @@ class LaplaceInference(eqx.Module):
                 key `ConditionedNonGaussGP.q_var` raises for them.
             data: Extra arrays with one row per reading, which an observation
                 model reads as ``data[key]``: an exposure, an instrument.
+            mask: ``True`` for the readings that exist; the others may be ``NaN``.
+                Only for a prior whose ``condition`` takes a mask. With a
+                mask, as with another prior than a `GPPrior`, ``key`` is not used:
+                a stochastic log-determinant takes its probes from its own seed.
 
         Returns:
-            The `ConditionedNonGaussGP` at the mode.
+            The `ConditionedNonGaussGP` at the mode for a `GPPrior`, or a
+            `ConditionedSitesGP` for any other prior and for a masked fit.
 
         Examples:
             >>> import gaussx_infer
@@ -762,7 +1085,7 @@ class LaplaceInference(eqx.Module):
             ...     )
             ... )(y)
         """
-        return _newton_fit(self, prior, likelihood, y, key, data)
+        return _fit_sites(self, prior, likelihood, y, key, data, mask)
 
 
 # --- Gauss-Newton --------------------------------------------------------
@@ -804,6 +1127,7 @@ class GaussNewtonInference(eqx.Module):
         estimator: As in `LaplaceInference`.
         num_probes: As in `LaplaceInference`.
         batch_size: As in `LaplaceInference`.
+        max_step: As in `LaplaceInference`.
     """
 
     max_iter: int = eqx.field(static=True, default=20)
@@ -818,23 +1142,29 @@ class GaussNewtonInference(eqx.Module):
     estimator: _VarianceEstimator = eqx.field(static=True, default="auto")
     num_probes: int = eqx.field(static=True, default=100)
     batch_size: int = eqx.field(static=True, default=32)
+    max_step: float | None = eqx.field(static=True, default=None)
 
     def __check_init__(self) -> None:
         _check_variance_options("GaussNewtonInference", self.variance, self.estimator)
+        _check_max_step("GaussNewtonInference", self.max_step)
 
     def fit(
         self,
-        prior: GPPrior,
+        prior: Any,
         likelihood: Likelihood,
         y: Float[Array, " N"],
         *,
         key: Array | None = None,
         data: Mapping[str, Array] | None = None,
-    ) -> ConditionedNonGaussGP:
+        mask: Bool[Array, " N"] | None = None,
+    ) -> Any:
         """Fit the Gauss-Newton approximation; as `LaplaceInference.fit`.
 
         Args:
-            prior: The `GPPrior`, dense or ``matrix_free=True``.
+            prior: A `GPPrior`, dense or ``matrix_free=True``, or any other prior
+                with ``condition(y, noise_var)`` and ``log_marginal`` over its ``X``: a
+                `VecchiaGPPrior`, a `VIFGPPrior`, a ``pyrox_ssm.MarkovGPPrior`` or a
+                `KroneckerGPPrior`.
             likelihood: A scalar-latent `Likelihood`.
             y: Observations, shape ``(N,)``.
             key: PRNG key of a stochastic log-determinant in the evidence,
@@ -842,156 +1172,19 @@ class GaussNewtonInference(eqx.Module):
                 variances, as in `LaplaceInference.fit`.
             data: Extra arrays with one row per reading, which an observation
                 model reads as ``data[key]``: an exposure, an instrument.
+            mask: ``True`` for the readings that exist; the others may be ``NaN``.
+                Only for a prior whose ``condition`` takes a mask. With a
+                mask, as with another prior than a `GPPrior`, ``key`` is not used:
+                a stochastic log-determinant takes its probes from its own seed.
 
         Returns:
-            The `ConditionedNonGaussGP` at the mode.
+            The `ConditionedNonGaussGP` at the mode for a `GPPrior`, or a
+            `ConditionedSitesGP` for any other prior and for a masked fit.
         """
-        return _newton_fit(self, prior, likelihood, y, key, data)
+        return _fit_sites(self, prior, likelihood, y, key, data, mask)
 
 
-# --- Posterior linearization and EP: the site loop ------------------------
-
-
-_SiteNaturals = tuple[Float[Array, " N"], Float[Array, " N"]]
-
-
-def _site_marginals(
-    sites: _SiteNaturals,
-    prior_mean: Float[Array, " N"],
-    prior_cov: lx.AbstractLinearOperator,
-    prior_variance: Float[Array, " N"],
-    solver: AbstractSolverStrategy,
-    marginal_variance: _MarginalVariance,
-) -> tuple[SitePosterior, Float[Array, " N"]]:
-    """The site posterior of ``sites`` and its marginal variances for the cavities."""
-    information, precision = sites
-    posterior = site_posterior(
-        prior_mean, prior_cov, information, precision, solver=solver
-    )
-    return posterior, marginal_variance.cavity(posterior, prior_variance)
-
-
-def _fit_cavity_sites(
-    strategy: PosteriorLinearization | ExpectationPropagation,
-    prior: GPPrior,
-    likelihood: Likelihood,
-    y: Float[Array, " N"],
-    key: Array | None,
-    data: Mapping[str, Array] | None,
-) -> ConditionedNonGaussGP:
-    """The fit PL and EP share; they differ only in ``strategy._update``.
-
-    The first update forms its cavities from the prior marginals, with every
-    site at ``(0, precision_floor)``; every later one, inside
-    `argminax.solve.site_fixed_point`, from the site posterior of the
-    current sites (`gaussx_infer.site_posterior`). The evidence is
-    `gaussx_infer.site_log_evidence` at the posterior mean, of the
-    likelihood, or of the scaled EP sites for
-    ``ExpectationPropagation(evidence="ep")``.
-
-    Stochastic marginal variances use one key for the whole fit, so the
-    update is a fixed function of the sites and the stopping test can pass;
-    ``converged`` then refers to that surrogate.
-    """
-    _check_scalar_latent(likelihood)
-    solver = _strategy_solver(strategy, prior)
-    size = prior.X.shape[0]
-    # one hyperparameter draw for the operator, the mean and the predictions
-    with composite_call_context(prior.kernel):
-        prior_cov = prior._prior_operator()
-        prior_mean = jnp.asarray(prior.mean(prior.X))
-        kernel = _fitted_kernel(prior)
-    marginal_variance = _marginal_variance(strategy, solver, prior_cov, key)
-    if marginal_variance.method == "stochastic" and key is None:
-        raise ValueError(
-            f"{type(strategy).__name__}: the marginal variances are stochastic "
-            f"(variance={strategy.variance!r} with an iterative solver at "
-            f"N = {size}), and their probes need a PRNG key: pass "
-            "fit(..., key=...), or variance='exact', which costs N solves per "
-            "iteration in batches of batch_size."
-        )
-    site_data = _site_data(likelihood, y, prior.X, data)
-    dtype = prior_cov.in_structure().dtype
-    # [K]ₙₙ: the first cavities, and the floor of a stochastic variance. In
-    # the operator's dtype: lineax gives the jitter's I a default-float
-    # diagonal, which under x64 would turn float32 sites into float64 ones.
-    prior_variance = lx.diagonal(prior_cov).astype(dtype)
-
-    # zero sites with precision ε: the first cavity is the prior
-    sites = (
-        jnp.zeros(size, dtype=dtype),
-        jnp.full((size,), strategy.precision_floor, dtype=dtype),
-    )
-    first = min(strategy.max_iter, 1)
-    if first:
-        sites = strategy._update(
-            sites, prior_mean, prior_variance, likelihood, site_data
-        )
-    if strategy.max_iter > first:
-        fit = site_fixed_point(
-            strategy._step,
-            sites,
-            (
-                prior_mean,
-                prior_cov,
-                prior_variance,
-                solver,
-                marginal_variance,
-                likelihood,
-                site_data,
-            ),
-            max_iter=strategy.max_iter - first,
-            tol=strategy.tol,
-            adjoint=strategy.adjoint,
-        )
-        sites, n_steps, converged = fit.sites, fit.n_iter, fit.converged
-    else:
-        # the first update was the whole budget, and no stopping test ran
-        n_steps, converged = jnp.asarray(0), jnp.asarray(False)
-
-    information, precision = sites
-    posterior = site_posterior(
-        prior_mean, prior_cov, information, precision, solver=solver
-    )
-    if isinstance(strategy, ExpectationPropagation) and strategy.evidence == "ep":
-        variance = marginal_variance.cavity(posterior, prior_variance)
-        # ∑ₙ log c̃ₙ + bₙ mₙ − ½ λₙ mₙ², the scaled sites at the posterior mean
-        log_lik = strategy._scaled_sites(posterior, variance, likelihood, site_data)
-    else:
-        # ∑ₙ log p(yₙ ∣ mₙ) at the posterior mean
-        log_prob = _log_prob_per_point_factory(likelihood)
-        log_lik = log_prob(posterior.mean, site_data).sum()
-    return ConditionedNonGaussGP(
-        prior=prior,
-        y=y,
-        site_posterior=posterior,
-        log_marginal_approx=site_log_evidence(posterior, log_lik, key=key),
-        n_iter=n_steps + first,
-        converged=converged,
-        kernel=kernel,
-        marginal_variance=marginal_variance,
-    )
-
-
-def _cavity_step(
-    strategy: PosteriorLinearization | ExpectationPropagation,
-    sites: _SiteNaturals,
-    args: PyTree,
-) -> _SiteNaturals:
-    r"""One damped sweep $T_\alpha(s)$ from the site posterior of ``sites``."""
-    (
-        prior_mean,
-        prior_cov,
-        prior_variance,
-        solver,
-        marginal_variance,
-        likelihood,
-        site_data,
-    ) = args
-    posterior, variance = _site_marginals(
-        sites, prior_mean, prior_cov, prior_variance, solver, marginal_variance
-    )
-    return strategy._update(sites, posterior.mean, variance, likelihood, site_data)
+# --- Posterior linearization ----------------------------------------------
 
 
 class PosteriorLinearization(eqx.Module):
@@ -1080,66 +1273,25 @@ class PosteriorLinearization(eqx.Module):
     def __check_init__(self) -> None:
         _check_variance_options("PosteriorLinearization", self.variance, self.estimator)
 
-    def _update(
-        self,
-        sites: _SiteNaturals,
-        mean: Float[Array, " N"],
-        variance: Float[Array, " N"],
-        likelihood: Likelihood,
-        site_data: PyTree,
-    ) -> _SiteNaturals:
-        """The damped PL sites from the marginals ``(mean, variance)``."""
-        nat1, nat2 = sites
-        log_prob_per_point = _log_prob_per_point_factory(likelihood)
-
-        def grad_at(f_n: Float[Array, ""], y_n: PyTree) -> Float[Array, ""]:
-            return jax.grad(lambda f: log_prob_per_point(f[None], _one_site(y_n))[0])(
-                f_n
-            )
-
-        def hess_at(f_n: Float[Array, ""], y_n: PyTree) -> Float[Array, ""]:
-            return jax.grad(
-                jax.grad(lambda f: log_prob_per_point(f[None], _one_site(y_n))[0])
-            )(f_n)
-
-        # q₋ₙ(fₙ) = q(fₙ) / siteₙ(fₙ)
-        cav_mean, cav_var = cavity_distribution(
-            mean, variance, nat1, nat2, precision_floor=self.precision_floor
-        )
-        assert isinstance(cav_var, jax.Array)  # diagonal path in, diagonal out
-        # ḡₙ = 𝔼_{cav}[∂f log p(yₙ | f)], h̄ₙ = 𝔼_{cav}[∂²f log p(yₙ | f)]
-        E_grad = _per_site_expectation(
-            self.integrator, grad_at, cav_mean, cav_var, site_data
-        )
-        E_hess = _per_site_expectation(
-            self.integrator, hess_at, cav_mean, cav_var, site_data
-        )
-        # λₙ ← max(−h̄ₙ, ε),  λₙ μ_site,n ← ḡₙ + λₙ μ_cav,n; damped
-        nat1_target, nat2_target = newton_update(
-            cav_mean, E_grad, E_hess, precision_floor=self.precision_floor
-        )
-        nat1, nat2 = damped_natural_update(
-            nat1, nat2, nat1_target, nat2_target, lr=self.damping
-        )
-        assert isinstance(nat2, jax.Array)  # pyrox sites are diagonal arrays
-        return nat1, jnp.maximum(nat2, self.precision_floor)
-
-    def _step(self, sites: _SiteNaturals, args: PyTree) -> _SiteNaturals:
-        return _cavity_step(self, sites, args)
+    def _site_update(self) -> _CavityUpdate:
+        return _LinearisationUpdate(self.integrator, self.damping, self.precision_floor)
 
     def fit(
         self,
-        prior: GPPrior,
+        prior: Any,
         likelihood: Likelihood,
         y: Float[Array, " N"],
         *,
         key: Array | None = None,
         data: Mapping[str, Array] | None = None,
-    ) -> ConditionedNonGaussGP:
+        mask: Bool[Array, " N"] | None = None,
+    ) -> Any:
         r"""Fit the sites by posterior linearisation.
 
         Args:
-            prior: The `GPPrior`, dense or ``matrix_free=True``.
+            prior: A `GPPrior`, dense or ``matrix_free=True``, or any other prior
+                with ``condition(y, noise_var)`` and ``log_marginal`` over its ``X``: a
+                `VecchiaGPPrior`, a `VIFGPPrior`, a ``pyrox_ssm.MarkovGPPrior``.
             likelihood: A scalar-latent `Likelihood`.
             y: Observations, shape ``(N,)``.
             key: PRNG key of a stochastic log-determinant in the evidence
@@ -1148,9 +1300,14 @@ class PosteriorLinearization(eqx.Module):
                 key for every iteration; ignored otherwise.
             data: Extra arrays with one row per reading, which an observation
                 model reads as ``data[key]``: an exposure, an instrument.
+            mask: ``True`` for the readings that exist; the others may be ``NaN``.
+                Only for a prior whose ``condition`` takes a mask. With a
+                mask, as with another prior than a `GPPrior`, ``key`` is not used:
+                a stochastic log-determinant takes its probes from its own seed.
 
         Returns:
-            The `ConditionedNonGaussGP` of the fitted sites.
+            The `ConditionedNonGaussGP` of the fitted sites for a `GPPrior`, or a
+            `ConditionedSitesGP` for any other prior and for a masked fit.
 
         Raises:
             ValueError: If the marginal variances are stochastic (see
@@ -1177,31 +1334,10 @@ class PosteriorLinearization(eqx.Module):
             >>> q_mean.shape
             (10,)
         """
-        return _fit_cavity_sites(self, prior, likelihood, y, key, data)
+        return _fit_sites(self, prior, likelihood, y, key, data, mask)
 
 
 # --- Expectation propagation --------------------------------------------
-
-
-def _require_gauss_hermite(integrator: AbstractIntegrator) -> GaussHermiteIntegrator:
-    """Reject a rule EP cannot use: tilted moments are Gauss-Hermite only.
-
-    Args:
-        integrator: The rule passed to an EP strategy.
-
-    Returns:
-        The same rule, narrowed.
-
-    Raises:
-        TypeError: If ``integrator`` is not a `gaussx_infer.GaussHermiteIntegrator`.
-    """
-    if not isinstance(integrator, GaussHermiteIntegrator):
-        raise TypeError(
-            "Expectation propagation takes its tilted moments from "
-            "gaussx_infer.ep_tilted_moments, a Gauss-Hermite rule, so it needs a "
-            f"gaussx_infer.GaussHermiteIntegrator; got {type(integrator).__name__}."
-        )
-    return integrator
 
 
 class ExpectationPropagation(eqx.Module):
@@ -1290,134 +1426,30 @@ class ExpectationPropagation(eqx.Module):
                 f"{self.evidence!r}."
             )
 
-    def _update(
-        self,
-        sites: _SiteNaturals,
-        mean: Float[Array, " N"],
-        variance: Float[Array, " N"],
-        likelihood: Likelihood,
-        site_data: PyTree,
-    ) -> _SiteNaturals:
-        """The damped EP sites from the marginals ``(mean, variance)``."""
-        nat1, nat2 = sites
-        log_prob_per_point = _log_prob_per_point_factory(likelihood)
-        order = _require_gauss_hermite(self.integrator).order
-
-        def _per_site_tilted(
-            m_n: Float[Array, ""],
-            v_n: Float[Array, ""],
-            y_n: PyTree,
-        ) -> tuple[Float[Array, ""], Float[Array, ""]]:
-            def lp(f: Float[Array, ""]) -> Float[Array, ""]:
-                return log_prob_per_point(f[None], _one_site(y_n))[0]
-
-            return ep_tilted_moments(lp, m_n, v_n, order=order, adaptive=True)
-
-        # q₋ₙ(fₙ) = q(fₙ) / siteₙ(fₙ)
-        cav_mean, cav_var = cavity_distribution(
-            mean, variance, nat1, nat2, precision_floor=self.precision_floor
+    def _site_update(self) -> _CavityUpdate:
+        return _PropagationUpdate(
+            self.integrator,
+            self.damping,
+            self.precision_floor,
+            own_evidence=self.evidence == "ep",
         )
-        assert isinstance(cav_var, jax.Array)  # diagonal path in, diagonal out
-        # The tilted moments of q₋ₙ(fₙ) p(yₙ ∣ fₙ), one site at a time.
-        tilted_mean, tilted_var = jax.vmap(_per_site_tilted)(
-            cav_mean, cav_var, site_data
-        )
-        # λₙ ← max(1 / σ̂ₙ² − 1 / σ²_cav,n, ε), and the matching information
-        new_prec = jnp.reciprocal(tilted_var) - jnp.reciprocal(cav_var)
-        new_prec = jnp.maximum(new_prec, self.precision_floor)
-        # From the floored precision, so that the site stays centred on the tilted
-        # mean. With 1 / σ̂ₙ² here, a floored site keeps information that depends
-        # on where the scale has its zero (°C or K).
-        new_nat1 = (
-            tilted_mean * (new_prec + jnp.reciprocal(cav_var)) - cav_mean / cav_var
-        )
-        nat1, nat2 = damped_natural_update(
-            nat1, nat2, new_nat1, new_prec, lr=self.damping
-        )
-        assert isinstance(nat2, jax.Array)  # pyrox sites are diagonal arrays
-        return nat1, jnp.maximum(nat2, self.precision_floor)
-
-    def _step(self, sites: _SiteNaturals, args: PyTree) -> _SiteNaturals:
-        return _cavity_step(self, sites, args)
-
-    def _scaled_sites(
-        self,
-        posterior: SitePosterior,
-        variance: Float[Array, " N"],
-        likelihood: Likelihood,
-        site_data: PyTree,
-    ) -> Float[Array, ""]:
-        r"""The log of the scaled sites at the posterior mean, summed over sites.
-
-        $$
-        \sum_n \log \tilde c_n + b_n m_n - \tfrac12 \lambda_n m_n^2, \qquad
-        \log \tilde c_n = \log \hat Z_n - \log \int \mathcal N(f; m^c_n, v^c_n)
-            e^{b_n f - \frac12 \lambda_n f^2} df
-        $$
-
-        The scaled sites are Gaussian in $f$, and `gaussx_infer.site_log_evidence`
-        is exact for such factors, so with this value in place of the
-        log-likelihood it returns the EP evidence, through any solver.
-
-        Args:
-            posterior: The `SitePosterior` of the fitted sites.
-            variance: Its marginal variances, as the cavities take them.
-            likelihood: The likelihood.
-            site_data: The per-site data of `_site_data`.
-
-        Returns:
-            The scalar sum.
-        """
-        information, precision = posterior.site_information, posterior.site_precision
-        log_prob_per_point = _log_prob_per_point_factory(likelihood)
-
-        def tilted_log_normaliser(
-            m_n: Float[Array, ""], v_n: Float[Array, ""], y_n: PyTree
-        ) -> Float[Array, ""]:
-            cavity = GaussianState(m_n[None], lx.DiagonalLinearOperator(v_n[None]))
-            return moment_match(
-                lambda f: log_prob_per_point(f, _one_site(y_n))[0],
-                cavity,
-                self.integrator,
-                adaptive=True,
-            ).log_Z
-
-        cav_mean, cav_var = cavity_distribution(
-            posterior.mean,
-            variance,
-            information,
-            precision,
-            precision_floor=self.precision_floor,
-        )
-        assert isinstance(cav_var, jax.Array)  # diagonal path in, diagonal out
-        # log Ẑₙ = log ∫ 𝒩(f; μ_cav,n, σ²_cav,n) p(yₙ ∣ f) df
-        log_tilted = jax.vmap(tilted_log_normaliser)(cav_mean, cav_var, site_data)
-        # log ∫ 𝒩(f; μ_cav,n, σ²_cav,n) exp(bₙ f − ½ λₙ f²) df, with r = b − λ μ_cav
-        residual = information - precision * cav_mean
-        shrink = 1.0 + precision * cav_var
-        log_site = (
-            0.5 * cav_var * residual**2 / shrink
-            - 0.5 * jnp.log(shrink)
-            + information * cav_mean
-            - 0.5 * precision * cav_mean**2
-        )
-        mean = posterior.mean
-        at_mean = information * mean - 0.5 * precision * mean**2
-        return jnp.sum(log_tilted - log_site + at_mean)
 
     def fit(
         self,
-        prior: GPPrior,
+        prior: Any,
         likelihood: Likelihood,
         y: Float[Array, " N"],
         *,
         key: Array | None = None,
         data: Mapping[str, Array] | None = None,
-    ) -> ConditionedNonGaussGP:
+        mask: Bool[Array, " N"] | None = None,
+    ) -> Any:
         r"""Fit the sites by parallel expectation propagation.
 
         Args:
-            prior: The `GPPrior`, dense or ``matrix_free=True``.
+            prior: A `GPPrior`, dense or ``matrix_free=True``, or any other prior
+                with ``condition(y, noise_var)`` and ``log_marginal`` over its ``X``: a
+                `VecchiaGPPrior`, a `VIFGPPrior`, a ``pyrox_ssm.MarkovGPPrior``.
             likelihood: A scalar-latent `Likelihood`.
             y: Observations, shape ``(N,)``.
             key: PRNG key of a stochastic log-determinant in the evidence
@@ -1426,9 +1458,14 @@ class ExpectationPropagation(eqx.Module):
                 key for every iteration; ignored otherwise.
             data: Extra arrays with one row per reading, which an observation
                 model reads as ``data[key]``: an exposure, an instrument.
+            mask: ``True`` for the readings that exist; the others may be ``NaN``.
+                Only for a prior whose ``condition`` takes a mask. With a
+                mask, as with another prior than a `GPPrior`, ``key`` is not used:
+                a stochastic log-determinant takes its probes from its own seed.
 
         Returns:
-            The `ConditionedNonGaussGP` of the fitted sites.
+            The `ConditionedNonGaussGP` of the fitted sites for a `GPPrior`, or a
+            `ConditionedSitesGP` for any other prior and for a masked fit.
 
         Raises:
             ValueError: If the marginal variances are stochastic (see
@@ -1453,7 +1490,7 @@ class ExpectationPropagation(eqx.Module):
             >>> q_means.shape
             (2, 10)
         """
-        return _fit_cavity_sites(self, prior, likelihood, y, key, data)
+        return _fit_sites(self, prior, likelihood, y, key, data, mask)
 
 
 # --- Quasi-Newton --------------------------------------------------------
@@ -1527,6 +1564,12 @@ class QuasiNewtonInference(eqx.Module):
             ValueError: For ``GPPrior(matrix_free=True)``.
         """
         del key  # the dense evidence needs no probes
+        if not hasattr(prior, "matrix_free"):
+            raise TypeError(
+                "QuasiNewtonInference needs a GPPrior, whose kernel matrix it "
+                f"factorises; got {type(prior).__name__}. LaplaceInference takes any "
+                "prior and finds the same mode."
+            )
         _reject_matrix_free(prior)
         _check_scalar_latent(likelihood)
         # one hyperparameter draw for K, the mean and the predictions

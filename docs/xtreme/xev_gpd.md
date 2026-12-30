@@ -149,7 +149,7 @@ The law was fitted at 26.5 mm. Raise the line: the law moves by {eq}`xev-gpd-eq-
 
 At 50 mm the law says that 94 storms are left, and there are 95. They should go 36 mm further (29 to 46), and they go 35. The exponential is far below.
 
-Now go on to 100 mm. There the law says 54 mm (39 to 81), and the 25 storms above it only go 37 mm further. They're at the lower end of the band. Is that chance, or is our line too low? Hold that thought: it's the question of [5.2](#xev-ch5).
+Now go on to 100 mm. There the law says 54 mm (39 to 81), and the 25 storms above it only go 37 mm further. They're at the lower end of the band. Is that chance, or is our line too low? Hold that thought: it's the question of [5.2](#xev-picking-threshold).
 
 (xev-gpd-step-3)=
 ### Step 3: Fit it
@@ -291,7 +291,7 @@ $$ (xev-gpd-eq-gev)
 If the yearly maxima follow a GEV with shape $\xi$, the excesses over a high line follow a GPD with the same $\xi$ [@pickands1975; @coles2001].
 :::
 
-For València the 88 yearly maxima gave 0.18, with a range from 0.03 to 0.34 ([4.3](#xev-frechet)). The 270 storms give 0.27, from 0.16 to 0.41. The two ranges share most of their length, and the second is a bit narrower. In [5.4](#xev-ch5) we fit both at once.
+For València the 88 yearly maxima gave 0.18, with a range from 0.03 to 0.34 ([4.3](#xev-frechet)). The 270 storms give 0.27, from 0.16 to 0.41. The two ranges share most of their length, and the second is a bit narrower. In [5.4](#xev-poisson-gev) we fit both at once.
 
 (xev-gpd-step-5)=
 ### Step 5: What if the rain isn't Pareto?
@@ -387,7 +387,7 @@ If you skip the declustering and take all 319 days, you get a shape of 0.25 (0.1
 | you gave it the excess | the line is still in the numbers | a shape far below zero | take $u$ away |
 | [A1](#xev-gpd-a1), alike | the storms of autumn are larger | one season above the band | a scale for each season ([7.4](#xev-ch7)) |
 | [A2](#xev-gpd-a2), independent | days of one storm count twice | a range that's too narrow | [decluster](#xev-declustering) |
-| [A3](#xev-gpd-a3), high enough | ordinary rain is in the list | the shape changes as the line goes up | [5.2](#xev-ch5) |
+| [A3](#xev-gpd-a3), high enough | ordinary rain is in the list | the shape changes as the line goes up | [5.2](#xev-picking-threshold) |
 
 (xev-gpd-which)=
 ## Which one to use
@@ -401,7 +401,7 @@ If you skip the declustering and take all 319 days, you get a shape of 0.25 (0.1
 
 If you remember one thing: **the GPD is what's left of any law when you cut it high enough and measure from the cut.** That's why you may use it where you have no storms.
 
-Next is [how high is high enough](#xev-ch5).
+Next is [how high is high enough](#xev-picking-threshold).
 
 (xev-gpd-words)=
 ## Words and symbols

@@ -23,7 +23,7 @@ private `_*.py` modules, grouped by concept in `docs/capabilities.md`):
 | Guides | `_guides.py` | `FullRankGuide`, `WhitenedGuide`, `NaturalGuide` |
 | Likelihoods | `_likelihoods.py`, `_warped.py` | `PoissonLikelihood`, `StudentTLikelihood`, `WarpedGaussianLikelihood` |
 | SVGP inference | `_inference.py` (`svgp_elbo`, `svgp_factor`, `ConjugateVI`) | — |
-| Non-Gaussian inference | `_inference_nongauss.py` | `LaplaceInference` |
+| Non-Gaussian inference | `_inference_nongauss.py`, `_site_priors.py`; the loops are `pyrox_gauss._site_loop` | `LaplaceInference` |
 | Sparse / inducing | `_sparse.py`, `_inducing.py`, `_inducing_waves.py`, `_inducing_init.py`, `_preconditioned.py` | `FourierInducingFeatures` |
 | Multi-output | `_multi_output.py`, `_multi_output_models.py` | `ICMKernel`, `MultiOutputGPPrior` |
 | Mixed outputs over any prior | `_orthogonal_mixing.py` (an orthonormal mixing in front of any priors with `log_marginal` and `condition`; `OILMMGPPrior` shares its complement term) | `OrthogonalMixingGPPrior` |
