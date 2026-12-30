@@ -755,7 +755,7 @@ Antarctic Circumpolar Current.
 
 ```python
 latents = LatentGuide.init(profiles, 5)                 # more than you expect
-model = BayesianGPLVM(kl.RBF(lengthscales, 1.0), latents.mean[:25], integrator=rule)
+model = BayesianGPLVM(kl.RBF(lengthscales, 1.0), latents.mean[:25])
 loss = -model.log_marginal(profiles, latents, noise_var)  # train all five
 
 fit = model.condition(profiles, latents, noise_var)
@@ -776,8 +776,10 @@ The outputs can still be warped (`WarpedGPPrior` around the model) and reduced t
 a few patterns (``mixing=``).
 
 Two traps. The bound has several optima, so fit from a few keys of
-`LatentGuide.init` and keep the highest bound. And the unscented rule is cheap for
-many hidden coordinates, but where the variances are wide its value can lie above
+`LatentGuide.init` and keep the highest bound. And
+`RBF`, `Linear` and `Constant` have exact averages for any number of hidden
+coordinates, other kernels need an ``integrator=`` above three. The unscented rule
+is cheap for many of them, but where the variances are wide its value can lie above
 the evidence: fit with it, don't compare models with it.
 
 For batches, readings that are not Gaussian, or an encoder that places new rows
