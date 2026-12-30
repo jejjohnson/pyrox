@@ -2755,7 +2755,7 @@ xarray = [
 requires-dist = [
     { name = "argminax", git = "https://github.com/jejjohnson/argminax.git?tag=v0.1.2" },
     { name = "einx", specifier = ">=0.4.3" },
-    { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.7" },
+    { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.17" },
     { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-infer-v0.11.7" },
     { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-infer-v0.11.7" },
     { name = "kernellib", git = "https://github.com/jejjohnson/kernellib.git?tag=v0.0.30" },
