@@ -180,6 +180,23 @@ the cost of quadrature. Both sample via Ogata thinning, which needs the
         - general_hawkes_log_prob
         - general_hawkes_sample
 
+## Intensity read from the history
+
+A state is updated at each event and the intensity between two events is a
+function of it, so any encoder of the past (a recurrent cell, a few decaying
+sums) has an exact likelihood up to the quadrature on each gap.
+
+::: pyrox_xtreme.point_processes.primitives
+    options:
+      merge_init_into_class: true
+      show_root_heading: false
+      show_root_toc_entry: false
+      members:
+        - history_intensity
+        - history_cumulative_intensity
+        - history_intensity_log_prob
+        - history_intensity_sample
+
 ## Hawkes — spatiotemporal (ETAS)
 
 Separable exp-Gaussian excitation: an exponential temporal decay times a

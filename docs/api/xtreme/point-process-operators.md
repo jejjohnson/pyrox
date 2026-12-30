@@ -27,6 +27,7 @@ the time-rescaling theorem.
         - RenewalProcess
         - ExponentialHawkes
         - GeneralHawkesProcess
+        - HistoryIntensityProcess
         - MarkedTemporalPointProcess
         - ThinningProcess
         - MarkovModulatedPoisson

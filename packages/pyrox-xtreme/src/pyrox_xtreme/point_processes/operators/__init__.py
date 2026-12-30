@@ -10,6 +10,7 @@ from pyrox_xtreme.point_processes.operators.hawkes import (
 from pyrox_xtreme.point_processes.operators.hawkes_spatiotemporal import (
     SpatioTemporalHawkes,
 )
+from pyrox_xtreme.point_processes.operators.history import HistoryIntensityProcess
 from pyrox_xtreme.point_processes.operators.hpp_spatial import HomogeneousSpatialPP
 from pyrox_xtreme.point_processes.operators.hpp_spatiotemporal import (
     HomogeneousSpatioTemporalPP,
@@ -46,6 +47,7 @@ __all__ = [
     "ExponentialKernel",
     "GeneralHawkesProcess",
     "GoodnessOfFit",
+    "HistoryIntensityProcess",
     "HomogeneousPoissonProcess",
     "HomogeneousSpatialPP",
     "HomogeneousSpatioTemporalPP",

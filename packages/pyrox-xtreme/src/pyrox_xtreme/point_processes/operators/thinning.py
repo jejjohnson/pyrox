@@ -110,11 +110,14 @@ class ThinningProcess(eqx.Module):
         self,
         event_times: Float[Array, ...],
         mask: Bool[Array, ...],
+        marks: Array | None = None,
     ) -> Callable[[Array, EventHistory], Array]:
         """Return ``(t, history) -> λ_base(t | H_observed)``.
 
         Tries, in order: the base operator's own ``intensity`` method
-        with a ``(t, event_times, mask)`` signature (Hawkes, renewal);
+        with a ``(t, event_times, mask)`` signature (Hawkes, renewal),
+        or ``(t, event_times, mask, marks)`` when the marks move the
+        intensity (:class:`HistoryIntensityProcess`);
         ``intensity(t)`` (IPP-style); for a
         :class:`MarkedTemporalPointProcess` base, the ground operator's
         intensity (so the compensator term uses the ground-process
@@ -137,6 +140,12 @@ class ThinningProcess(eqx.Module):
         intensity = getattr(target, "intensity", None)
         if intensity is not None:
             n_params = _n_positional_params(intensity)
+            if n_params >= 4:  # (t, event_times, mask, marks) — history
+
+                def _fn_marked(t: Array, history: EventHistory) -> Array:
+                    return target.intensity(t, event_times, mask, marks)
+
+                return _fn_marked
             if n_params >= 3:  # (t, event_times, mask) — Hawkes, renewal
 
                 def _fn_history(t: Array, history: EventHistory) -> Array:
@@ -215,7 +224,7 @@ class ThinningProcess(eqx.Module):
             self.retention_fn, event_times, mask, history, marks=marks
         )
 
-        intensity_fn = self._base_intensity_fn(event_times, mask)
+        intensity_fn = self._base_intensity_fn(event_times, mask, marks)
 
         # If the user wants MC-marginalised retention and the base is
         # a marked process with a ``mark_distribution_fn``, build the
