@@ -138,7 +138,7 @@ override-dependencies = [
 ]
 ```
 
-Two extras add the rest: `flows` for `latent_total_correlation` (gauss-flows, which brings scikit-learn, diffrax and matfree), and `colab` for what the example notebooks need (matplotlib, watermark and pandas). The quickstart needs none of them.
+Two extras add the rest: `flows` for `latent_total_correlation` and warps (gauss-flows-models and gauss-flows-maps, which bring diffrax and optax), and `colab` for what the example notebooks need (matplotlib, watermark and pandas). The quickstart needs none of them.
 
 ```bash
 uv add "pyrox-gp[flows] @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-gp"

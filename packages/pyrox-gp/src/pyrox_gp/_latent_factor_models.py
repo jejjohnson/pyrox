@@ -154,7 +154,7 @@ class LatentFactorGPPrior(eqx.Module):
     Warp-specific caveats (ignore when ``warp is None``):
 
     - **``Y`` must sit inside the warp's support.**
-      ``gauss_flows.RQSplineMarginal`` is linear outside
+      ``gauss_flows_maps.bijections.RQSplineMarginal`` is linear outside
       ``[-interval, interval]``; scale ``Y`` sensibly or the warp
       degenerates to affine.
     - **Identifiability gets worse.** A per-channel affine warp is
@@ -182,7 +182,7 @@ class LatentFactorGPPrior(eqx.Module):
             breaking the analytic decoder marginalization (the log-det
             Jacobian is free of $Z$, $W$, and $\\sigma$). ``None`` keeps
             the plain Gaussian factor model. Prefer
-            ``gauss_flows.RQSplineMarginal`` — closed-form in both
+            ``gauss_flows_maps.bijections.RQSplineMarginal`` — closed-form in both
             directions and the exact identity at initialization, so a
             warped fit starts precisely at the unwarped fit. Conditional
             (input-dependent) warps are rejected.
@@ -627,7 +627,7 @@ def latent_total_correlation(Z: Float[Array, "N Q"]) -> Float[Array, ""]:
     Returns:
         Scalar total correlation, zero for exactly independent factors.
     """
-    from gauss_flows import gaussian_total_correlation
+    from gauss_flows_models.info_theory import gaussian_total_correlation
 
     # jnp.cov collapses to a scalar for a single factor; the total-
     # correlation routine needs a (Q, Q) matrix (and returns zero there).

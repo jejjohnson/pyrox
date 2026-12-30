@@ -12,7 +12,7 @@ from typing import Any
 import jax.random as jr
 from flowjax.distributions import Transformed
 from flowjax.experimental.numpyro import register_params
-from gauss_flows import gaussianization_flow
+from gauss_flows_models.flows import gaussianization_flow
 from jaxtyping import PRNGKeyArray
 from numpyro.infer.autoguide import AutoContinuous
 from numpyro.infer.initialization import init_to_uniform
@@ -36,7 +36,7 @@ class FlowGuide(AutoContinuous):
         flow_factory: Callable that constructs a flowjax ``Transformed``
             distribution. Must accept ``key`` and ``n_dims`` positional /
             keyword arguments, plus any ``flow_kwargs``. Defaults to
-            `gauss_flows.gaussianization_flow`.
+            `gauss_flows_models.flows.gaussianization_flow`.
         flow_kwargs: Extra keyword arguments forwarded to ``flow_factory``
             (e.g. ``n_layers``, ``n_components``). Defaults to ``{}``.
         init_key: JAX random key used to initialise the flow parameters.

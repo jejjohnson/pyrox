@@ -134,7 +134,7 @@ override-dependencies = [
 ]
 ```
 
-Two extras add the rest: `flows` for `pyrox_ssm.flows` (flowjax and gauss-flows) and `ensemble` for `pyrox_ssm.ensemble` (filterax). The quickstart needs neither.
+Two extras add the rest: `flows` for `pyrox_ssm.flows` (flowjax and gauss-flows-maps) and `ensemble` for `pyrox_ssm.ensemble` (filterax). The quickstart needs neither.
 
 ## 🧠 Quickstart: a year of daily data with a month missing
 

@@ -24,14 +24,14 @@ A normalizing flow is a density $`p_\mathbf{x}(\mathbf{x}) = p_\mathbf{z}(f^{-1}
 ```python
 # Shapes: D = 2 event dims
 
-import gauss_flows as gf
+import gauss_flows_models as gfm
 import numpyro
 import numpyro.distributions as dist
 import pyrox_flows as pf
 
 # today (pyrox-flows)
 # a Gaussianization flow, as in gauss_flows
-flow = gf.gaussianization_flow(key, n_dims=2)
+flow = gfm.flows.gaussianization_flow(key, n_dims=2)
 
 # today (pyrox-flows)
 # the flow as a NumPyro likelihood inside a model
@@ -47,7 +47,7 @@ None of it is new machinery. `NumpyroBase` and `FlowGuide` moved here from gauss
 
 ## 📥 Install
 
-We have not put pyrox-flows on PyPI, so install it from GitHub with [uv](https://docs.astral.sh/uv/). It brings in NumPyro, flowjax, Equinox, JAX and gauss_flows (pinned by the commit of a release tag), and needs Python 3.12 or newer.
+We have not put pyrox-flows on PyPI, so install it from GitHub with [uv](https://docs.astral.sh/uv/). It brings in NumPyro, flowjax, Equinox, JAX and gauss-flows-models with gauss-flows-maps (pinned by a release tag), and needs Python 3.12 or newer.
 
 ```bash
 uv add "pyrox-flows @ git+https://github.com/jejjohnson/pyrox.git#subdirectory=packages/pyrox-flows"

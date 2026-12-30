@@ -46,11 +46,12 @@ colab = [
     "pandas>=3.0.3",
 ]
 # `pip install pyrox-gp[flows]` enables the flow-facing helpers
-# (`latent_total_correlation` and the warped model surfaces). Pulls scikit-learn /
-# diffrax / matfree transitively, hence an extra rather than a hard
-# dependency. Pinned by commit, matching geonnax.
+# (`latent_total_correlation`, from gauss-flows-models) and warps for the warped
+# models (gauss-flows-maps). Pulls diffrax and optax transitively, hence an extra
+# rather than a hard dependency. Both pinned by one release tag.
 flows = [
-    "gauss-flows @ git+https://github.com/jejjohnson/gauss_flows.git@v0.1.9",
+    "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows.git@gauss-flows-models-v0.3.3#subdirectory=packages/gauss-flows-maps",
+    "gauss-flows-models @ git+https://github.com/jejjohnson/gauss_flows.git@gauss-flows-models-v0.3.3#subdirectory=packages/gauss-flows-models",
 ]
 
 [project.urls]

@@ -198,24 +198,20 @@ def test_mismatched_rows_raise() -> None:
 # --- independent oracle -------------------------------------------------
 
 
-def test_matches_gaussian_pca_oracle(problem) -> None:
-    """`gauss_flows.GaussianPCA` is a second, independently written Woodbury
+def test_matches_low_rank_gaussian_oracle(problem) -> None:
+    """`gauss_flows_models.distributions.LowRankGaussian` is a second Woodbury
     implementation of the same density: with ``W := Z`` it evaluates one
     column of the collapsed likelihood.
-
-    TODO(gauss_flows#138): pinned at ``s2 = 1.0`` until the sigma-power bug
-    in the GaussianPCA Woodbury quadratic is fixed upstream — ``sigma^2 = 1``
-    is the one value where the buggy and correct expressions coincide.
     """
-    gauss_flows = pytest.importorskip("gauss_flows")
+    distributions = pytest.importorskip("gauss_flows_models.distributions")
 
     Y, Z, _ = problem
-    s2 = jnp.asarray(1.0)
-    pca = gauss_flows.GaussianPCA(jr.key(0), event_shape=(N,), latent_dim=Q)
+    s2 = jnp.asarray(0.3)
+    pca = distributions.LowRankGaussian(jr.key(0), event_shape=(N,), rank=Q)
     pca = eqx.tree_at(lambda m: m.W, pca, Z)
-    pca = eqx.tree_at(lambda m: m.log_sigma, pca, jnp.log(jnp.sqrt(s2)))
+    pca = eqx.tree_at(lambda m: m.log_noise_scale, pca, jnp.log(jnp.sqrt(s2)))
     oracle = jnp.sum(jax.vmap(pca.log_prob)(Y.T))
-    # GaussianPCA floors its variance at exp(2*log_sigma) + eps; match the
+    # LowRankGaussian floors its variance at exp(2 log s) + eps; match the
     # floor through the jitter argument so the two densities are identical.
     got = collapsed_lfr_log_prob(Y, Z, s2, jitter=pca.eps)
     assert jnp.allclose(oracle, got, atol=1e-8)

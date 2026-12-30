@@ -167,8 +167,8 @@ def test_samples_are_the_base_samples_warped():
 
 @pytest.mark.slow
 def test_a_mask_does_not_change_the_gradient_of_a_warp_inverted_by_bisection():
-    gauss_flows = pytest.importorskip("gauss_flows")
-    warp = gauss_flows.MixtureGaussianCDF(4, (4,))
+    gauss_flows_maps = pytest.importorskip("gauss_flows_maps")
+    warp = gauss_flows_maps.bijections.MixtureGaussianCDF(4, (4,))
     Y, everything = 0.5 * _outputs(), jnp.ones((9, 4), dtype=bool)
     dense = MultiOutputGPPrior(_oilmm().kernel, X, jitter=1e-6)
 

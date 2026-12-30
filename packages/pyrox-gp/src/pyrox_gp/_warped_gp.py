@@ -64,8 +64,8 @@ class WarpedGPPrior(eqx.Module):
             ``()`` warps every reading alike; ``(P,)`` warps each row of an
             ``(N, P)`` array, one map per output. ``G⁻¹`` runs in every
             training step, so prefer a warp with a closed-form inverse, such
-            as ``gauss_flows.RQSplineMarginal``. A warp that depends on the
-            inputs (``cond_shape``) is refused.
+            as ``gauss_flows_maps.bijections.RQSplineMarginal``. A warp that
+            depends on the inputs (``cond_shape``) is refused.
 
     Examples:
         >>> import jax.numpy as jnp
@@ -215,9 +215,9 @@ def mixing_from_rotation(
 
     $W = R\,[I_Q; 0]$, so $W^\top W = I$ for every value of the rotation's
     parameters, and `OILMMGPPrior` stays exact while $W$ is fitted. A
-    ``gauss_flows.HouseholderRotation`` with ``n_reflections=Q`` reaches every
-    such $W$ up to the signs of its columns, in $O(PQ^2)$ and without a
-    ``(P, P)`` matrix.
+    ``gauss_flows_maps.bijections.HouseholderRotation`` with
+    ``n_reflections=Q`` reaches every such $W$ up to the signs of its columns,
+    in $O(PQ^2)$ and without a ``(P, P)`` matrix.
 
     Args:
         rotation: An orthogonal bijection with event shape ``(P,)``.

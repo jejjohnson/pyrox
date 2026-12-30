@@ -467,7 +467,7 @@ for the smooth recommended warp `MixtureGaussianCDF`, the
 
 The warp may also be **input-dependent** (`G_{phi(x)}`) — a
 non-stationary process from a stationary kernel. Pass a conditional
-bijection (e.g. `gauss_flows.Conditioner` wrapping an unconditional
+bijection (e.g. `gauss_flows_maps.conditioning.Conditioner` wrapping an unconditional
 warp); `svgp_elbo` threads the inputs through
 `Likelihood.log_prob(f, y, X)` automatically. Cost note: the expected
 log-likelihood evaluates the warp at every quadrature node, so a
