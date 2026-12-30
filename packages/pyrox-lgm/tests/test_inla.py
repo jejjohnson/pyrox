@@ -21,6 +21,7 @@ import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import kernellib as kl
+import lineax as lx
 import numpy as np
 import pyrox_lgm as lgm
 import pyrox_lgm._inla as inla_mod
@@ -183,7 +184,6 @@ def test_batched_hyperparameter_priors_count_every_entry():
 
 
 def test_a_theta_dependent_intrinsic_structure_is_rejected():
-    import lineax as lx
     import numpyro.distributions as dist
 
     class Moving(lgm.Generic):
@@ -311,15 +311,13 @@ def test_laplace_log_marginal_gradient_matches_central_differences():
 
 def test_any_generic_structure_assembles():
     # Tridiagonal has a sparse form; any other operator is assembled densely.
-    import lineax as lx
-    from pyrox_lgm._assembly import full_coo
 
     d, e = jnp.array([2.0, 3.0, 4.0]), jnp.array([-1.0, -0.5])
     tri = lx.TridiagonalLinearOperator(d, e, e)
     other = lx.AddLinearOperator(tri, lx.IdentityLinearOperator(tri.in_structure()))
     kron = gaussx_linalg.Kronecker(tri, tri, tri)  # more than two factors
     for op in (tri, other, kron):
-        r, c, v = full_coo(op)
+        r, c, v = gaussx_linalg.sparse_entries(op, densify=True)
         n = op.in_size()
         dense = np.zeros((n, n))
         np.add.at(dense, (r, c), np.asarray(v))
@@ -327,6 +325,22 @@ def test_any_generic_structure_assembles():
         model = lgm.LGM((lgm.Generic(op, name="g"),))
         prior = model.latent_prior(model.unflatten(jnp.zeros(model.n_theta)))
         assert np.allclose(prior.precision.as_matrix()[:n, :n], op.as_matrix())
+
+
+def test_untagged_structure_is_stored_as_one_triangle():
+    structure = lx.MatrixLinearOperator(2.0 * jnp.eye(3) - 0.5 * jnp.ones((3, 3)))
+    model = lgm.LGM((lgm.Generic(structure, name="g"),))
+    prior = model.latent_prior(model.unflatten(jnp.zeros(model.n_theta)))
+    assert prior.precision.pattern.symmetric
+    assert prior.precision.pattern.nnz == 6
+
+
+def test_index_with_another_number_of_rows_raises():
+    # one row used to be a candidate for broadcasting to all six readings
+    prior = lgm.LGMPrior([lgm.IID(4, name="g")])
+    data = {"y": jnp.arange(6.0), "g": np.zeros(1, int)}
+    with pytest.raises(ValueError, match="'g' has 1 rows, but the data has 6"):
+        prior.condition({"g.tau": 2.0}, data, 0.5)
 
 
 def test_combinators_lift_the_inner_constraint_basis():

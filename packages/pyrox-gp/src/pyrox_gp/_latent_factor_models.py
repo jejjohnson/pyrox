@@ -97,8 +97,8 @@ from jaxtyping import Array, Float
 from numpyro import distributions as dist
 from pyrox_gauss._warp import _pushforward_moments
 
+from pyrox_gp._frozen import composite_call_context
 from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._latent_factor import (
     collapsed_lfr_log_prob,
     decoder_posterior,

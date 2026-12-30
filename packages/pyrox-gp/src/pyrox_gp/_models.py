@@ -56,15 +56,14 @@ from pyrox.likelihoods import _log_marginal_factor
 from pyrox_gauss import MultivariateNormal
 from pyrox_gauss._utils import _psd_operator
 
-from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._kernel_operator import (
+from pyrox_gp._frozen import (
     composite_call_context,
     freeze_kernel,
-    matrix_free_operator,
     try_freeze_kernel,
     weighted_cross,
     with_fitted_kernel,
 )
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._masks import (
     HALF_LOG_2PI,
     check_mask,
@@ -264,9 +263,11 @@ class GPPrior(_MeanFunction):
         # K + diag(jitter + σ²), and M K M + (I − M) around it with a mask
         kernel = freeze_kernel(self.kernel)
         shift = noise_shift(self.jitter, kernel.diag(self.X), noise_var, mask)
-        return matrix_free_operator(
+        system = kl.gram_plus_diagonal(
             kernel, self.X, shift, block_size=self.block_size, mask=mask
         )
+        # a covariance, also when the kernel alone need not be one (`Tanh`)
+        return lx.TaggedLinearOperator(system, lx.positive_semidefinite_tag)
 
     def _prior_operator(self) -> lx.AbstractLinearOperator:
         if self.matrix_free:

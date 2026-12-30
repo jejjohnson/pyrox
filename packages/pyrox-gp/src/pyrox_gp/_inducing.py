@@ -56,8 +56,8 @@ from jaxtyping import Array, Float, Int, PRNGKeyArray
 from pyrox._core import freeze
 
 from pyrox_gp._basis._spectral_density import _isotropic_spectral_density
+from pyrox_gp._frozen import composite_call_context, freeze_kernel
 from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._kernels import RBF, Matern
 from pyrox_gp._protocols import Kernel
 

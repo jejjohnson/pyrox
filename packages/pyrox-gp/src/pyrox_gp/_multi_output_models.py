@@ -77,15 +77,15 @@ from pyrox_gauss import MultivariateNormal
 from pyrox_gauss._expected_log_density import _batch_scale
 from pyrox_gauss._utils import _psd_operator
 
-from pyrox_gp._inference import (
-    _expected_log_likelihood,
-)
-from pyrox_gp._jitter import resolve_jitter
-from pyrox_gp._kernel_operator import (
+from pyrox_gp._frozen import (
     composite_call_context,
     try_freeze_kernel,
     with_fitted_kernel,
 )
+from pyrox_gp._inference import (
+    _expected_log_likelihood,
+)
+from pyrox_gp._jitter import resolve_jitter
 from pyrox_gp._masks import check_mask, keep_observed, missing_constant, noise_shift
 from pyrox_gp._mean import _MultiOutputMeanFunction
 from pyrox_gp._models import (

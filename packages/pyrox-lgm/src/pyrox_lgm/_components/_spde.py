@@ -26,7 +26,6 @@ import numpyro.distributions as dist
 from jaxtyping import Array, ArrayLike, Float, Int
 from numpyro.distributions.transforms import Transform
 
-from pyrox_lgm._assembly import coo_power, full_coo
 from pyrox_lgm._components._base import (
     AbstractComponent,
     Constraint,
@@ -185,18 +184,19 @@ class SPDE(AbstractComponent):
             range_, sigma, self.nu, self.d
         )
         h = self.spacing
-        laplacian = _path_laplacians(self.shape)
-        r, c, v = full_coo(laplacian)
         n = self.n_nodes
-        diag = np.arange(n)
-        base = (
-            np.concatenate([r, diag]),
-            np.concatenate([c, diag]),
-            jnp.concatenate([v / h**2, jnp.full(n, kappa**2)]),
+        laplacian = _path_laplacians(self.shape)
+        identity = lx.IdentityLinearOperator(laplacian.in_structure())
+        r, c, v = gaussx_linalg.sparse_entries(laplacian / h**2 + identity * kappa**2)
+        lower = np.flatnonzero(r >= c)
+        psd = lx.positive_semidefinite_tag
+        # kappa^2 I + h^-2 L
+        base = gaussx_linalg.SparseOperator.from_coo(
+            r[lower], c[lower], v[lower], (n, n), symmetric=True, tags=psd
         )
-        rows, cols, vals = coo_power(base, alpha, n)
-        return gaussx_linalg.SparseOperator.from_coo(
-            rows, cols, tau**2 * h**self.d * vals, (n, n)
+        power = gaussx_linalg.sparse_power(base, alpha)
+        return gaussx_linalg.SparseOperator(
+            tau**2 * h**self.d * power.values, power.pattern, tags=psd
         )
 
     def project_points(

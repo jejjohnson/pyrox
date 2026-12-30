@@ -11,6 +11,7 @@ import jax.random as jr
 import lineax as lx
 import numpy as np
 import pytest
+from kernellib import GramOperator
 from pyrox_gp import (
     GPPrior,
     Matern,
@@ -18,7 +19,6 @@ from pyrox_gp import (
     matfree_solver,
     preconditioned_cg_solver,
 )
-from pyrox_gp._kernel_operator import KernelOperator
 
 
 jax.config.update("jax_enable_x64", True)
@@ -44,7 +44,7 @@ def _no_kernel_matrix(monkeypatch):
     def forbidden(self):
         raise AssertionError("the kernel matrix was formed")
 
-    monkeypatch.setattr(KernelOperator, "as_matrix", forbidden)
+    monkeypatch.setattr(GramOperator, "as_matrix", forbidden)
 
 
 @pytest.mark.slow
@@ -95,7 +95,7 @@ def test_presets_on_a_site_system(name, monkeypatch):
     site_information = site_precision * (X[:60, 0] > 0.5)
     prior_mean = jnp.zeros(60)
     kernel_op = lx.TaggedLinearOperator(
-        KernelOperator(KERNEL, X[:60]), lx.positive_semidefinite_tag
+        GramOperator(KERNEL, X[:60]), lx.positive_semidefinite_tag
     )
     dense = gaussx_infer.site_posterior(
         prior_mean,
@@ -135,7 +135,7 @@ def test_fitc_preset(name, monkeypatch):
     site_precision = jnp.linspace(0.1, 0.25, 60)
     site_information = site_precision * (X[:60, 0] > 0.5)
     kernel_op = lx.TaggedLinearOperator(
-        KernelOperator(KERNEL, X[:60]), lx.positive_semidefinite_tag
+        GramOperator(KERNEL, X[:60]), lx.positive_semidefinite_tag
     )
     reference = KERNEL(X[:60], X[:60])
     dense = gaussx_infer.site_posterior(
@@ -158,17 +158,16 @@ def test_fitc_preset(name, monkeypatch):
 def test_fitc_is_gaussx_fitc_at_drawn_training_inputs():
     """The preset's P is `FITCPreconditioner.from_kernel` at R drawn inputs.
 
-    The same P whether the kernel part is a `KernelOperator` (kernel entries
+    The same P whether the kernel part is a `GramOperator` (kernel entries
     evaluated) or a dense matrix (entries read), and the diagonal is read
     from the system.
     """
-    from pyrox_gp._preconditioned import _SystemFITCPreconditioner
 
     rank, n = 12, 60
-    pre = _SystemFITCPreconditioner(rank, jr.key(3))
+    pre = gaussx_linalg.FITCPreconditioner.lazy(rank, key=jr.key(3))
     shift = lx.DiagonalLinearOperator(jnp.linspace(0.05, 0.3, n))
     psd = lx.positive_semidefinite_tag
-    matrix_free = lx.TaggedLinearOperator(KernelOperator(KERNEL, X[:n]) + shift, psd)
+    matrix_free = lx.TaggedLinearOperator(GramOperator(KERNEL, X[:n]) + shift, psd)
     dense = lx.TaggedLinearOperator(
         lx.MatrixLinearOperator(KERNEL(X[:n], X[:n])) + shift, psd
     )
@@ -206,14 +205,13 @@ def test_fitc_is_gaussx_fitc_at_drawn_training_inputs():
 
 
 def test_fitc_rejects_what_it_cannot_build():
-    from pyrox_gp._preconditioned import _SystemFITCPreconditioner
 
     one_matrix = GPPrior(KERNEL, X[:30])._noisy_operator(NOISE_VAR)
-    with pytest.raises(ValueError, match=r"sum K \+ diag\(d\)"):
-        _SystemFITCPreconditioner(10, jr.key(0)).as_operator(one_matrix)
+    with pytest.raises(ValueError, match="split_diagonal"):
+        gaussx_linalg.FITCPreconditioner.lazy(10, key=jr.key(0)).as_operator(one_matrix)
     system = GPPrior(KERNEL, X[:30], matrix_free=True)._noisy_operator(NOISE_VAR)
     with pytest.raises(ValueError, match="rank 40 exceeds the 30"):
-        _SystemFITCPreconditioner(40, jr.key(0)).as_operator(system)
+        gaussx_linalg.FITCPreconditioner.lazy(40, key=jr.key(0)).as_operator(system)
 
 
 def test_unknown_options_raise():
