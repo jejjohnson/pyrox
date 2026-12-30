@@ -321,7 +321,7 @@ This is the most common mistake that I see with GPs in time. The curve looks gre
 | a belief about how long the climate remembers | a GP, it's the only one that takes it directly |
 | a question about the years after the record | a GP around a line, or better a covariate that has a future ([7.1](#xev-warming)) |
 | one number for the trend | a line ([8.1](#xev-linear-trend)) |
-| thousands of days in place of 72 years | a GP that's written as a chain ([10.2](#xev-ch10)), since this one costs $N^3$ |
+| thousands of days in place of 72 years | a GP that's written as a chain ([10.2](#xev-markov-gp)), since this one costs $N^3$ |
 | many stations | a GP in space and time ([13.5](#xev-ch13)), and then the data do know the lengthscales |
 
 If you remember one thing: **a GP is a good memory and a bad prophet. Whatever should go on after the last year has to be in the mean.**
