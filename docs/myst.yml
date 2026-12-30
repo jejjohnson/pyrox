@@ -427,6 +427,8 @@ project:
                   title: "6.2 A Bayesian GEV: priors on ξ"
                 - file: xtreme/xev_diagnostic_plots.md
                   title: "6.3 QQ, PP and return-level plots"
+                - file: xtreme/xev_l_moments.md
+                  title: "6.4 L-moments for short records"
         - title: IV · Covariates and trends
           children:
             - title: "8 · Priors on the trend"

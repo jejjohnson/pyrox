@@ -115,6 +115,7 @@ EXTREMES = (
     "rate_and_tail",
     "poisson_gev",
     "diagnostic_plots",
+    "l_moments",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN

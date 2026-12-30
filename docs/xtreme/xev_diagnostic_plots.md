@@ -340,7 +340,7 @@ So what does it mean if a fit passes? Only that the record has no objection. It 
 
 If you remember one thing: **a check can only find what it looks at, and sorting the years throws away their order. Draw the QQ plot, and then draw the years in their order.**
 
-There's one more way to fit a GEV. It needs no optimiser and no prior, only sums, and hydrologists love it for short records: [L-moments](#xev-ch6).
+There's one more way to fit a GEV. It needs no optimiser and no prior, only sums, and hydrologists love it for short records: [L-moments](#xev-l-moments).
 
 (xev-diagnostic-plots-words)=
 ## Words and symbols
