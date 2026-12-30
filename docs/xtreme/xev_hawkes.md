@@ -347,7 +347,7 @@ With 50 events you know that there's triggering, but not much more. With 200 the
 |---|---|---|---|
 | [A1](#xev-hawkes-a1), all events are alike | large ones bring more | made records without the big bursts | children that depend on the size: [ETAS](#xev-ch22) |
 | [A1](#xev-hawkes-a1), an exponential delay | some children come after weeks | the model forgets too soon | [another kernel](#xev-kernels), the next tutorial |
-| [A1](#xev-hawkes-a1), a constant background | there's a season, or a driver | too many children, since a good season looks like triggering | [a background that moves](#xev-ch16) |
+| [A1](#xev-hawkes-a1), a constant background | there's a season, or a driver | too many children, since a good season looks like triggering | [a background that moves](#xev-drivers) |
 | nothing was missed | small quakes drown in the noise of a large one | a gap just after each large shock | leave out the first minutes, or use a higher threshold |
 
 The third line is the dangerous one. Events that come together don't have to know of each other. Ice creams are sold in bursts too, and no ice cream sets off another one. It's just warm that day.

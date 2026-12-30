@@ -90,6 +90,7 @@ EXTREMES = (
     "branching",
     "covariate_poisson",
     "declustering",
+    "drivers",
     "extremal_index",
     "frechet",
     "gpd",

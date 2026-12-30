@@ -471,6 +471,8 @@ project:
                   title: "16.2 Kernels: exponential, power law, general"
                 - file: xtreme/xev_branching.md
                   title: "16.3 A Bayesian Hawkes and its branching ratio"
+                - file: xtreme/xev_drivers.md
+                  title: "16.4 A background that moves with covariates"
                 - file: xtreme/notebooks/hawkes_from_scratch_and_numpyro.ipynb
                   title: "16.1 Hawkes, notebook"
             - title: "17 · Latent intensities"
