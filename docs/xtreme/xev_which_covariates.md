@@ -302,6 +302,8 @@ A tight prior gets most of the loss back, and you never had to pick. But it can'
 
 :::{dropdown} Code: LOO and WAIC from one fit, and the first leak
 
+LOO comes from ArviZ, which isn't installed with pyrox: `pip install arviz-stats`.
+
 ```python
 import jax
 import jax.numpy as jnp
