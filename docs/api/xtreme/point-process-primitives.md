@@ -304,4 +304,8 @@ against CSR through Ripley's $K$ and its variance-stabilised relatives.
         - csr_ripleys_k
         - csr_l_function
         - csr_pair_correlation
+        - ripleys_k
+        - pair_correlation
+        - rectangle_set_covariance
+        - raster_set_covariance
         - unit_ball_volume
