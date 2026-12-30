@@ -442,3 +442,21 @@ def test_a_batch_without_any_reading_has_finite_gradients(likelihood):
     grad = eqx.filter_grad(loss)(guides)[0].mean
     # only the divergence is left, and its slope in a whitened mean is that mean
     assert jnp.allclose(grad, -guides[0].mean)
+
+
+@pytest.mark.parametrize("known", [None, jnp.linspace(0.0, 1.0, N)])
+def test_the_rbf_kernel_needs_no_rule(known):
+    """Closed-form averages, also for five hidden coordinates."""
+    kernel = pg.RBF(init_lengthscale=0.8)
+    inducing = Z if known is None else jnp.concatenate([Z / 2 + 0.5, Z], axis=1)
+    fine = gaussx_infer.GaussHermiteIntegrator(order=40)
+    exact, summed = (
+        pg.BayesianGPLVM(kernel, inducing, integrator=rule).log_marginal(
+            Y, LATENTS, NOISES, known=known
+        )
+        for rule in (None, fine)
+    )
+    assert jnp.allclose(exact, summed, rtol=1e-8)
+    wide = pg.LatentGuide.init(jnp.concatenate([Y, Y**2], axis=1), 5)
+    model = pg.BayesianGPLVM(kernel, wide.mean[::2])
+    assert jnp.isfinite(model.log_marginal(Y, wide, 0.05))

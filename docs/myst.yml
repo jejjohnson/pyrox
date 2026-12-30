@@ -415,6 +415,10 @@ project:
                   title: "5.1 Peaks over a threshold, notebook"
                 - file: xtreme/xev_picking_threshold.md
                   title: "5.2 Picking the threshold: mean residual life"
+            - title: "6 · Fitting and checking"
+              children:
+                - file: xtreme/xev_likelihood.md
+                  title: "6.1 Maximum likelihood with JAX"
         - title: IV · Covariates and trends
           children:
             - title: "8 · Priors on the trend"
@@ -451,8 +455,12 @@ project:
                   title: "15.5 Renewal"
             - title: "16 · Self-exciting events"
               children:
+                - file: xtreme/xev_hawkes.md
+                  title: "16.1 Hawkes: events that trigger events"
+                - file: xtreme/xev_kernels.md
+                  title: "16.2 Kernels: exponential, power law, general"
                 - file: xtreme/notebooks/hawkes_from_scratch_and_numpyro.ipynb
-                  title: "16.1 Hawkes"
+                  title: "16.1 Hawkes, notebook"
             - title: "17 · Latent intensities"
               children:
                 - file: xtreme/notebooks/latent_ode_ipp.ipynb

@@ -229,52 +229,35 @@ and the score is $\sum_d \mathcal{L}_d$ minus the KL. The first line is a sparse
 :::{dropdown} Code: the bound and its fit
 
 ```python
-import gaussx_linalg as gl
 import jax
 import jax.numpy as jnp
-import lineax as lx
+import kernellib as kl
+import pyrox_gp as px
 from jax.flatten_util import ravel_pytree
-from kernellib.functional import rbf_kernel
 from scipy.optimize import minimize
 
 jax.config.update("jax_enable_x64", True)
 middle, scale = profiles.mean(0), profiles.std(0)
 Y = jnp.asarray((profiles - middle) / scale)
 N, D = Y.shape
-psd = lambda A: lx.MatrixLinearOperator(A, lx.positive_semidefinite_tag)
 
 
-def psi(mu, v, Z, ell, size):
-    """Ψ₁ (N, M) and Ψ₂ (N, M, M): the RBF kernel averaged over 𝒩(mu, v)."""
-    one = size * jnp.exp(-0.5 * ((mu[:, None] - Z) ** 2 / (v[:, None] + ell**2)).sum(-1)) / jnp.sqrt((1 + v / ell**2).prod(-1))[:, None]
-    half, apart, w = (Z[:, None] + Z) / 2, Z[:, None] - Z, v[:, None, None]
-    two = jnp.exp(-(apart**2 / (4 * ell**2)).sum(-1) - ((mu[:, None, None] - half) ** 2 / (2 * w + ell**2)).sum(-1))
-    return one, size**2 * two / jnp.sqrt((1 + 2 * w / ell**2).prod(-1))
-
-
-def prior(Z, ell, size):
-    return rbf_kernel(Z, Z, size, ell) + 1e-6 * size * jnp.eye(len(Z))
+def build(p):
+    """The model, the hidden places and the noise of each level."""
+    kernel = kl.RBF(lengthscale=jnp.exp(p["ell"]), variance=jnp.exp(p["size"]))
+    places = px.LatentGuide(p["mean"], jnp.exp(p["scale"]))
+    return px.BayesianGPLVM(kernel, p["Z"], jitter=1e-6), places, jnp.exp(p["noise"])
 
 
 def bound(p):
-    """log p(Y) is at least this. The noise is a variance for each level."""
-    ell, size, noise, v = (jnp.exp(p[k]) for k in ("ell", "size", "noise", "v"))
-    one, two = psi(p["mu"], v, p["Z"], ell, size)
-    K, Psi2 = prior(p["Z"], ell, size), two.sum(0)
-
-    def level(y, s):
-        B = psd(K + Psi2 / s)
-        r = one.T @ y / s
-        fit = N * jnp.log(2 * jnp.pi * s) + gl.logdet(B) - gl.logdet(psd(K)) + y @ y / s - r @ gl.solve(B, r)
-        return -0.5 * (fit + (N * size - jnp.trace(gl.solve_columns(psd(K), Psi2))) / s)
-
-    distance = 0.5 * (v + p["mu"] ** 2 - 1 - jnp.log(v)).sum()
-    return jax.vmap(level, (1, 0))(Y, noise).sum() - distance
+    """log p(Y) is at least this."""
+    model, places, noise = build(p)
+    return model.log_marginal(Y, places, noise)
 
 
 def fit(Q, M=20, steps=300):
-    start = jnp.linalg.svd(Y, full_matrices=False)[0][:, :Q] * jnp.sqrt(N)  # PCA
-    p = dict(mu=start, v=jnp.full((N, Q), -2.3), Z=start[:M], ell=jnp.full(Q, 0.7), size=jnp.zeros(()), noise=jnp.full(D, -3.0))
+    start = px.LatentGuide.init(Y, Q)  # PCA
+    p = dict(mean=start.mean, scale=jnp.log(start.scale), Z=start.mean[:M], ell=jnp.full(Q, 0.7), size=jnp.zeros(()), noise=jnp.full(D, -3.0))
     x, back = ravel_pytree(p)
     slope = jax.jit(jax.value_and_grad(lambda x: -bound(back(x)) / 1e3))
     best = minimize(lambda x: [np.asarray(a) for a in slope(x)], x, jac=True, method="L-BFGS-B", options=dict(maxiter=steps))
@@ -283,13 +266,13 @@ def fit(Q, M=20, steps=300):
 
 for Q in (1, 4):
     p = fit(Q)
-    weight = p["mu"].std(0) / jnp.exp(p["ell"])  # how much each number can change the curve
+    weight = p["mean"].std(0) / jnp.exp(p["ell"])  # how much each number can change the curve
     print(f"{Q} hidden: bound {bound(p):.0f}, weights {jnp.sort(weight)[::-1].round(2)}")
 ```
 
-The fit with one hidden number has a score of 1,776 and with four 2,337. The four weights are 0.88, 0.04, 0.03 and 0.03: one number does nearly all the work.
+The fit with one hidden number has a score of 1,754 and with four 2,531. The four weights are 0.79, 0.03, 0.02 and 0.02: one number does nearly all the work.
 
-Here we could do the averages in $\gmat{\Psi}$ with a pencil, because the kernel is an RBF. For another kernel, `pyrox_gp.bgplvm_elbo(kernel, Z, x_mean, x_var, Y, noise_var)` gives the same score with averages over a grid of points, for up to three hidden numbers.
+The averages in $\gmat{\Psi}$ are exact here, because the kernel is an RBF. For most other kernels the model takes them over a grid of points, for up to three hidden numbers.
 :::
 
 ::::{figure}
@@ -369,51 +352,21 @@ Computed, for a test profile with a typical error. Take more readings from the t
 
 One reading at 10 m already says a lot, but the surface is also warm in summer. So the bell is wide. The readings at 100 and 160 m are below the summer, and they make it narrow.
 
-:::{dropdown} Code: fill in the deep part, with `uncertain_bgplvm_predict`
+:::{dropdown} Code: fill in the deep part, with `condition`, `infer` and `predict`
 
 ```python
-import gaussx_infer as gi
-import pyrox_gp as px
-
-p = fit(1)
-ell, size, noise, v = (jnp.exp(p[k]) for k in ("ell", "size", "noise", "v"))
-Z = p["Z"]
-one, two = psi(p["mu"], v, Z, ell, size)
-K, eye = prior(Z, ell, size), jnp.eye(len(Z))
-inverse = lambda A: gl.solve_columns(psd(A), eye)
-known = [inverse(K) - inverse(K + two.sum(0) / s) for s in noise]  # one (M, M) for each level
-alpha = jnp.stack([gl.solve(psd(K + two.sum(0) / s), one.T @ y / s) for y, s in zip(Y.T, noise)], 1)  # (M, D)
-k = lambda a, b: rbf_kernel(a[None], b[None], size, ell)[0, 0]
+model, places, noise = build(fit(1))
+curve = model.condition(Y, places, noise)
 seen = LEVELS <= 300
 
-
-def predict(x, var):
-    """Mean and variance of all levels of the curve at an uncertain place."""
-    place = gi.GaussianState(x, psd(jnp.diag(var)))
-    rule = gi.GaussHermiteIntegrator(order=20)
-    levels = [px.uncertain_bgplvm_predict(k, Z, alpha[:, [d]], lx.MatrixLinearOperator(known[d]), place, rule) for d in range(D)]
-    return jnp.concatenate([m for m, _ in levels]), jnp.concatenate([s for _, s in levels])
-
-
-@jax.jit
-def loss(q, y):
-    """What the seen levels say about the hidden number of a new profile."""
-    x, var = q[:1], jnp.exp(q[1:])
-    m, s = predict(x, var)
-    return (0.5 * ((y - m) ** 2 + s) / noise)[seen].sum() + 0.5 * (var + x**2 - 1 - q[1:]).sum()
-
-
-slope = jax.jit(jax.value_and_grad(loss))
 new = jnp.asarray((test[:60] - middle) / scale)
-errors, inside = [], []
-for y in new:
-    near = p["mu"][((one @ alpha - y)[:, seen] ** 2 / noise[seen]).sum(1).argmin()]  # the most similar profile
-    q = minimize(lambda q: [np.asarray(a) for a in slope(q, y)], np.r_[near, -4.0], jac=True).x
-    m, s = predict(jnp.asarray(q[:1]), jnp.exp(q[1:]))
-    miss = np.asarray((y - m) * scale)[~seen]
-    errors.append(miss)
-    inside.append(abs(miss) < 1.645 * np.asarray(jnp.sqrt(s + noise) * scale)[~seen])
-print(f"below 300 m: typical error {np.sqrt(np.mean(np.square(errors))):.2f} °C, 90 % ranges that hold {100 * np.mean(inside):.0f} %")
+there = jnp.broadcast_to(seen, new.shape)
+found = curve.infer(new, mask=there)  # from the top alone
+mean, var = curve.predict(found, include_noise=True)
+
+miss = np.asarray((new - mean) * scale)[:, ~seen]
+width = 1.645 * np.asarray(jnp.sqrt(var) * scale)[:, ~seen]
+print(f"below 300 m: typical error {np.sqrt(np.mean(miss**2)):.2f} °C, 90 % ranges that hold {100 * np.mean(abs(miss) < width):.0f} %")
 
 # the rival: a straight line, which is PCA
 C = np.cov(np.asarray(Y).T)
@@ -424,7 +377,7 @@ line = np.asarray(new)[:, seen] @ np.linalg.solve(C[np.ix_(seen, seen)], C[seen]
 print(f"one component of PCA: {np.sqrt(np.mean(((line - new) * scale)[:, ~seen] ** 2)):.2f} °C")
 ```
 
-With these 24 floats and 60 test profiles the error is 0.47 °C, and 0.62 °C for one component of PCA. Only 72 % of the 90 % ranges hold.
+With these 24 floats and 60 test profiles the error is 0.42 °C, and 0.62 °C for one component of PCA. Only 70 % of the 90 % ranges hold.
 :::
 
 (gp-lvm-test)=
@@ -463,6 +416,22 @@ Computed. "Point estimates" is [Eq. %s](#gp-lvm-eq-point).
 - **PCA is honest,** because its noise is large. If you have many profiles and don't care how many numbers you need, take PCA.
 
 The repair is simple. Keep some profiles aside (here 200 of 40 other floats), and look by which factor the errors are larger than the error bars. Multiply all error bars by it. With this factor of 2.1 the ranges of the Bayesian model with one number hold in 90 % of the test.
+
+(gp-lvm-between)=
+## Between known and hidden
+
+In [regression](#gp-moment-problem) we know the input, and here we don't know anything about it. Most data lie in between, and the same model takes them:
+
+| What you know | At sea | What you pass |
+|:--|:--|:--|
+| nothing | which water it is | nothing: the prior of [A2](#gp-lvm-a2) |
+| the input, with an error | a float under the ice, ± 0.3° | `latent_prior=GaussianLatentPrior(reading, error**2)` |
+| that the input changes slowly | a mooring, while a front passes by | `latent_prior=GPLatentPrior(kernels, times)` |
+| some of the inputs | the day of the year, but not the water | `known=day`; the other inputs stay hidden |
+
+For the last row the kernel and $\mat{Z}$ get one more column, and the known one comes first. The hidden number then doesn't have to explain the summer.
+
+One rule for all of them: **warp the inputs that you measured, and put a prior on the ones that you didn't.** A hidden input can already stretch itself. If you warp it too, then two parts do the same job, and the data can't tell them apart.
 
 (gp-lvm-cost)=
 ## What it costs

@@ -379,8 +379,8 @@ class BayesianGPLVM(eqx.Module):
         latent_prior: `GaussianLatentPrior`, `GPLatentPrior`, or ``None`` for
             $\mathcal{N}(0, I)$.
         integrator: The rule for the averages of the kernel. By default they are in
-            closed form if the kernel has one
-            (`integrix.expect.AnalyticalPsiStatistics`), and else on a
+            closed form if the kernel has one (RBF, linear, constant; the protocol is
+            `integrix.expect.AnalyticalPsiStatistics`), and else on a
             `gaussx_infer.GaussHermiteIntegrator` of order 20, 10 and 6 for one, two
             and three hidden coordinates. For more, take
             ``gaussx_infer.UnscentedIntegrator(alpha=1.0)``. Its value can lie above

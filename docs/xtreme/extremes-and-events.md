@@ -84,7 +84,7 @@ L3  ✓ verb         model      │   ├── ★ 5.2 Picking the threshold: m
 L3  ○ verb         primitive  │   ├──   5.3 Return levels from a rate and a tail  [Valencia]
 L3  ○ noun                    │   └──   5.4 One model for both: the Poisson–GEV  ⚒  [Valencia]
 L2    verb                    └── 6 Fitting and checking
-L3  ◐ adverb       primitive      ├── ★ 6.1 Maximum likelihood with JAX  [Seville]
+L3  ✓ adverb       primitive      ├── ★ 6.1 Maximum likelihood with JAX  [Seville]
 L3  ◐ adverb       model          ├── ★ 6.2 A Bayesian GEV in NumPyro: priors on ξ  [Seville]
 L3  ○ verb         primitive      ├──   6.3 QQ, PP and return-level plots  [Seville]
 L3  ○ adverb                      └──   6.4 L-moments for short records  ⚒  [Seville]
@@ -145,8 +145,8 @@ L3  ✓ noun         model      │   ├──   15.3 A rate with covariates: N
 L3  ✓ verb         primitive  │   ├──   15.4 Sampling by inversion and by thinning  [Valencia]
 L3  ✓ noun         model      │   └──   15.5 Renewal: gaps that are not exponential  [Old Faithful]
 L2    noun                    ├── 16 Self-exciting events (Hawkes)
-L3  ◐ noun         model      │   ├── ★ 16.1 Hawkes: events that trigger events  [Central Italy 2016]
-L3  ◐ noun         model      │   ├──   16.2 Kernels: exponential, power law, general  [Central Italy 2016]
+L3  ✓ noun         model      │   ├── ★ 16.1 Hawkes: events that trigger events  [Central Italy 2016]
+L3  ✓ noun         model      │   ├──   16.2 Kernels: exponential, power law, general  [Central Italy 2016]
 L3  ○ adverb       primitive  │   ├──   16.3 A Bayesian Hawkes and its branching ratio  [Central Italy 2016]
 L3  ○ noun                    │   └──   16.4 A background that moves with covariates  [Valencia]
 L2    noun                    ├── 17 Latent intensities
@@ -502,13 +502,13 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.primitives.gev_log_prob` is differentiated with `jax.grad` and `jax.hessian`, NumPyro's NUTS samples the Bayesian fit, and `pyrox_xtreme.primitives.gev_icdf` gives the quantiles for the plots. L-moment estimators are code we don't have yet.
 
-**Read more.** [GEV on block maxima](notebooks/evt_gevd_block_maxima.ipynb) and [a GEV at one station](tutorials/spatial_extremes/01_evt_foundations/02_gev_one_station.ipynb).
+**Read more.** [Maximum likelihood](#xev-likelihood), [GEV on block maxima](notebooks/evt_gevd_block_maxima.ipynb) and [a GEV at one station](tutorials/spatial_extremes/01_evt_foundations/02_gev_one_station.ipynb).
 
-**Where it breaks.** Fit a GEV by maximum likelihood to records with a true shape of 0.1. With 20 years the fitted shape has a standard deviation of 0.26, and 22% of fits give a shape above 0.4 or below −0.2; with 30 years, 0.20 and 12%; with 50 years, 0.13 and 2%.
+**Where it breaks.** Fit a GEV by maximum likelihood to records with a true shape of 0.1. With 20 years the fitted shape has a standard deviation of 0.24, and 19% of fits give a shape above 0.4 or below −0.2; with 30 years, 0.18 and 9%; with 50 years, 0.13 and 2%.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 6.1 ★ | Maximum likelihood with JAX | adverb | `gev_log_prob` (primitive) | Seville | likelihoods, gradients, the Hessian, standard errors | rework, [GEV on block maxima](notebooks/evt_gevd_block_maxima.ipynb) |
+| 6.1 ★ | Maximum likelihood with JAX | adverb | `gev_log_prob` (primitive) | Seville | likelihoods, gradients, the Hessian, standard errors | exists, [maximum likelihood](#xev-likelihood) |
 | 6.2 ★ | A Bayesian GEV in NumPyro: priors on ξ | adverb | `GeneralizedExtremeValueDistribution` (model) | Seville | priors on the shape, MCMC, posterior return levels | rework, [a GEV at one station](tutorials/spatial_extremes/01_evt_foundations/02_gev_one_station.ipynb) |
 | 6.3 | QQ, PP and return-level plots | verb | `gev_icdf` (primitive) | Seville | diagnostic plots, what a bad fit looks like | new |
 | 6.4 | L-moments for short records | adverb | — | Seville | L-moments, probability-weighted moments, short records | new ⚒ |
@@ -943,8 +943,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 16.1 ★ | Hawkes: events that trigger events | noun | `ExponentialHawkes` (model) | Central Italy 2016 | self-excitation, the exponential kernel, clusters | rework, [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb) |
-| 16.2 | Kernels: exponential, power law, general | noun | `GeneralHawkesProcess` (model) | Central Italy 2016 | kernels, Omori's law, general Hawkes | rework, [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb) |
+| 16.1 ★ | Hawkes: events that trigger events | noun | `ExponentialHawkes` (model) | Central Italy 2016 | self-excitation, the exponential kernel, clusters | exists, [Hawkes](#xev-hawkes) |
+| 16.2 | Kernels: exponential, power law, general | noun | `GeneralHawkesProcess` (model) | Central Italy 2016 | kernels, Omori's law, general Hawkes | exists, [kernels](#xev-kernels) |
 | 16.3 | A Bayesian Hawkes and its branching ratio | adverb | `exp_hawkes_log_prob` (primitive) | Central Italy 2016 | priors, the branching ratio, stability | new |
 | 16.4 | A background that moves with covariates | noun | — | Valencia | a covariate-driven background, triggering | new |
 
