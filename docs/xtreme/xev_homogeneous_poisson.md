@@ -273,7 +273,7 @@ By the calendar it's a staircase. 32 % of the gaps are shorter than a month, and
 
 So [A1](#xev-homogeneous-poisson-a1) is wrong, and we knew it from the start. The rate isn't the same in January and in September. It's the same **from one season to the next**.
 
-You can see this with another clock. Let it stand still in winter, and in the season let it run as fast as hurricanes usually come. So it goes fastest in September. On this clock a season has the length 1, and the gaps follow the line. 7 % of them are shorter than a twelfth of a season, where the law says 13 %, and the largest distance between the two curves is 7 points. A true Poisson process with as many events has 6 on average.
+You can see this with another clock. Let it stand still in winter, and in the season let it run as fast as hurricanes usually come. So it goes fastest in September. On this clock a season has the length 1, and the gaps follow the line. 7 % of them are shorter than a twelfth of a season, where the law says 13 %, and the largest distance between the two curves is 7 points. A true Poisson process with as many events usually has 5, and up to 7.5 is normal.
 
 :::{aside}
 In this record the clock is measured from the same hurricanes, so it fits a bit too well. In the next tutorial the season gets a law of its own, and the clock gets a name: the cumulative intensity.
