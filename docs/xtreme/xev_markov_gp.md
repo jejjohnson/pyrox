@@ -453,7 +453,7 @@ We replaced 864 curves by Gaussians, so let's check the sum. I drew 20,000 paths
 | a bit off | −1851.49 ± 0.01 | −1851.48 | −1851.49 |
 | further off | −1873.30 ± 0.01 | −1873.30 | −1873.30 |
 
-They agree to 0.02 nats, and differences between settings are worth ten times that and more. The last column is a surprise: it goes through the months *once*, matches a mean and a variance at each step, and never looks back. It's as good. We'll use that in [10.3](#xev-ch10).
+They agree to 0.02 nats, and differences between settings are worth ten times that and more. The last column is a surprise: it goes through the months *once*, matches a mean and a variance at each step, and never looks back. It's as good. We'll use that in [10.3](#xev-filtering).
 
 ### On the next month
 
@@ -494,7 +494,7 @@ The second row is the price of this page. **The other months only help if they m
 
 If you remember one thing: **two states that you never see can be told apart if they forget at different speeds, and a GEV can go through a Kalman filter if you replace it where the state can be, not where the curve is highest.**
 
-So far we looked back, from the end of the record. Next we stand in each year and look at what we knew then: [10.3](#xev-ch10).
+So far we looked back, from the end of the record. Next we stand in each year and look at what we knew then: [10.3](#xev-filtering).
 
 (xev-markov-gp-words)=
 ## Words and symbols

@@ -231,7 +231,7 @@ for year in (1951, 2022, 2072):
 
 Why? With the places, the prior is a rule for neighbours: "stay within $s$ of each other". When $s$ gets close to zero, all 122 places have to move together, and the sampler gets stuck in a narrow funnel. With the steps, each number is a standard normal, whatever $s$ is. In 2,000 draws the places gave me about 6 independent values of $s$, and the steps 640. It's the same model, and the curves agree as well as so few values let them. If your data are strong, with a clear walk and little noise, it's the other way round. Then use `by_its_places`.
 
-For the figures I didn't sample at all. The state is one number per year, so its whole distribution fits on a grid, and that is what [10.3](#xev-ch10) is about. In the four years that I compared, from 1951 to 2032, the middles of the location agree to 0.02 °C.
+For the figures I didn't sample at all. The state is one number per year, so its whole distribution fits on a grid, and that is what [10.3](#xev-filtering) is about. In the four years that I compared, from 1951 to 2032, the middles of the location agree to 0.02 °C.
 
 (xev-random-walk-step-4)=
 ### Step 4: After the last year, a walk stays
@@ -339,7 +339,7 @@ All of them lead a bit, and none leads clearly. It's the same as in chapter 8: o
 | a question about this year or next year | a walk |
 | a question about 2072 | something with a reason to move: a line, or better a covariate ([7.1](#xev-warming)) |
 | a belief about how long the climate remembers | a GP ([8.3](#xev-gp-trend)) |
-| new data every year, or every hour | a walk or another state-space model, since you can update it ([10.3](#xev-ch10)) |
+| new data every year, or every hour | a walk or another state-space model, since you can update it ([10.3](#xev-filtering)) |
 
 If you remember one thing: **a random walk doesn't say where the climate goes, only how fast it can go. That's little, so it's hard to be wrong with it.**
 

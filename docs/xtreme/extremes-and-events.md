@@ -111,7 +111,7 @@ L3  ✓ verb                        └──   9.3 Records: how often a record 
 L2    noun                    ├── 10 State-space extremes
 L3  ✓ noun         structure  │   ├── ★ 10.1 A random walk in the GEV location  [Seville]
 L3  ✓ noun         model      │   ├──   10.2 A Markov GP with a GEV likelihood  [Seville]
-L3  ○ verb                    │   ├──   10.3 Filtering return levels as years arrive  [Seville]
+L3  ✓ verb                    │   ├──   10.3 Filtering return levels as years arrive  [Seville]
 L3  ○ noun         model      │   └──   10.4 A regional signal plus local departures  [Iberia]
 L2    noun                    └── 11 ODE-driven extremes
 L3  ◐ noun         model          ├──   11.1 A trend from a neural ODE  [Iberia]
@@ -690,7 +690,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | --- | --- | --- | --- | --- | --- | --- |
 | 10.1 ★ | A random walk in the GEV location | noun | `RW1` (structure) | Seville | random walks, state-space priors, smoothing | exists, [a walk](#xev-random-walk) |
 | 10.2 | A Markov GP with a GEV likelihood | noun | `MarkovGPPrior` (model) | Seville | SDE kernels, Kalman smoothing, non-Gaussian sites | exists, [every month](#xev-markov-gp) |
-| 10.3 | Filtering return levels as years arrive | verb | — | Seville | filtering, forecasts, updating return levels | new |
+| 10.3 | Filtering return levels as years arrive | verb | — | Seville | filtering, forecasts, updating return levels | exists, [a bank of filters](#xev-filtering) |
 | 10.4 | A regional signal plus local departures | noun | `SharedPlusSiteMarkovGPPrior` (model) | Iberia | a shared process, site departures | new, from [shared plus site](../notebooks/06_state_space/04_ssm_shared_plus_site.ipynb) |
 
 (xev-ch11)=
