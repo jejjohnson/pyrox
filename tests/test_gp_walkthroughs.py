@@ -169,6 +169,10 @@ EXTREMES = (
     "overpasses",
     "panel_filter",
     "is_it_on",
+    "randomness",
+    "covariates",
+    "lgcp",
+    "burned",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN

@@ -607,12 +607,20 @@ project:
           children:
             - title: "21 · Point patterns"
               children:
+                - file: xtreme/xev_randomness.md
+                  title: "21.1 Thrown at random?"
+                - file: xtreme/xev_covariates.md
+                  title: "21.2 What the land says"
+                - file: xtreme/xev_lgcp.md
+                  title: "21.3 A smooth surprise"
+                - file: xtreme/xev_burned.md
+                  title: "21.4 Many fires, or big ones?"
                 - file: xtreme/notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb
-                  title: "21.1 Poisson in space"
+                  title: "21.1 Poisson in space, notebook"
                 - file: xtreme/notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb
-                  title: "21.2 Inhomogeneous Poisson in space"
+                  title: "21.2 Inhomogeneous Poisson in space, notebook"
                 - file: xtreme/notebooks/marked_spatial_from_scratch_and_numpyro.ipynb
-                  title: "21.4 Marked patterns"
+                  title: "21.4 Marked patterns, notebook"
             - title: "22 · Space-time events"
               children:
                 - file: xtreme/notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb
