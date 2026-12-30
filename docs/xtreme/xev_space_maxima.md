@@ -460,7 +460,7 @@ The stations behind the maps also change over the years, so don't take that slop
 |---|---|---|---|
 | the block is the question | the block has a hot corner | the maximum comes from the same cell every year | smaller blocks, or each cell against its own level |
 | the borders don't matter | nobody gave you any | the level jumps when they move | a sliding window |
-| [A1](#xev-space-maxima-a1), one number for the dependence | the rarest events are more local | $\theta$ grows with $T$ | estimate it at the level you need, or [a model for dependent extremes](#xev-ch14) |
+| [A1](#xev-space-maxima-a1), one number for the dependence | the rarest events are more local | $\theta$ grows with $T$ | estimate it at the level you need, or [a model for dependent extremes](#xev-max-stable) |
 | [A2](#xev-space-maxima-a2), one law in the block | mountains, coasts | spreads that differ from cell to cell | [a hierarchical model](#xev-ch12) |
 | a value has one vote | windows or neighbours overlap | a range that's much too narrow | votes of $1/365$ or $\theta_D / \lvert D \rvert$ |
 
