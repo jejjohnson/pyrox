@@ -172,7 +172,7 @@ $$
 g_d = e^{-1/\ell} g_{d-1} + s \sqrt{1 - e^{-2/\ell}} \, \varepsilon_d
 $$ (xev-cox-process-eq-path)
 
-For any other kernel you'd multiply $\boldsymbol{\varepsilon}$ by the Cholesky factor of the kernel matrix. It's the same trick, only slower. In [17.2](#xev-ch17) we'll make much more of this shortcut.
+For any other kernel you'd multiply $\boldsymbol{\varepsilon}$ by the Cholesky factor of the kernel matrix. It's the same trick, only slower. In [17.2](#xev-markov-intensity) we'll make much more of this shortcut.
 
 What comes out for the 75 years:
 
@@ -185,7 +185,7 @@ What comes out for the 75 years:
 The memory is what the figure told us. But look at the spread. One standard deviation of $g$ multiplies the rate by $e^{4.9}$, more than a hundred. So this isn't a rate that goes a bit up and down. **It's nearly off, or it's on.** The next step shows it.
 
 :::{aside}
-**How we got these numbers.** On the whole record NUTS is very slow. We used a quicker way that adds up all values of $g$ instead of drawing them, day after day. It's exact up to a fine grid, and it's the subject of [17.2](#xev-ch17). The code below draws the steps, on 10 years.
+**How we got these numbers.** On the whole record NUTS is very slow. We used a quicker way that adds up all values of $g$ instead of drawing them, day after day. It's exact up to a fine grid, and it's the subject of [17.2](#xev-markov-intensity). The code below draws the steps, on 10 years.
 :::
 
 :::{dropdown} Code: a Cox process with a GP in the log-rate
@@ -352,7 +352,7 @@ The second line is ours.
 
 If you remember one thing: **bunches of events have two stories, "events bring events" and "something behind them moves". A good fit of one doesn't rule out the other.**
 
-We did cheat a bit in Step 3. We took the quick way and didn't explain it. That's next, in [17.2](#xev-ch17).
+We did cheat a bit in Step 3. We took the quick way and didn't explain it. That's next, in [17.2](#xev-markov-intensity).
 
 (xev-cox-process-words)=
 ## Words and symbols
