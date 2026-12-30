@@ -384,7 +384,7 @@ Tap a cell.
 In 95 % of the cells we're sure that the warming made it more likely, and in 74 % by a factor of ten or more. In the middle cell it's at least 31 times.
 
 :::{warning}
-The colours jump a lot from cell to cell, much more than the climate does. The low end of a ratio depends on how well a cell knows its own ceiling, and each cell is alone here. A dark cell isn't a place that warmed more, but one where the old climate surely couldn't do it. For "where did it warm most" use the map of [7.1](#xev-warming-map), or the change in degrees of [9.2](#xev-ch9).
+The colours jump a lot from cell to cell, much more than the climate does. The low end of a ratio depends on how well a cell knows its own ceiling, and each cell is alone here. A dark cell isn't a place that warmed more, but one where the old climate surely couldn't do it. For "where did it warm most" use the map of [7.1](#xev-warming-map), or the change in degrees of [9.2](#xev-intensity).
 :::
 
 (xev-probability-ratio-breaks)=
@@ -413,7 +413,7 @@ The last line has no formula here. If you're free to choose between one day and 
 
 If you remember one thing: **attribution is one law and two climates. For heat the ratio often has no upper end, so report the lower one.**
 
-A ratio that can be infinite is a strange way to measure something. There's a second question with a calmer answer: not "how much more often", but "how many degrees hotter was this day because of the warming?" That's [9.2](#xev-ch9).
+A ratio that can be infinite is a strange way to measure something. There's a second question with a calmer answer: not "how much more often", but "how many degrees hotter was this day because of the warming?" That's [9.2](#xev-intensity).
 
 (xev-probability-ratio-words)=
 ## Words and symbols
