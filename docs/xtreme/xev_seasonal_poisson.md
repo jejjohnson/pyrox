@@ -297,7 +297,7 @@ We draw 1,000 records from the smooth rate, so we know the truth: 41 % for Octob
 | one a month | 90 % | 89 % | 90 % | 90 % |
 | 3 waves | 91 % | 91 % | 90 % | 91 % |
 
-The errors are in points of the chance. The smooth rate is a sixth to a quarter better than the months. To get that from more data, you'd need about one and a half times as many years.
+The errors are in points of the chance. The smooth rate is a fifth to a quarter better than the months. To get that from more data, you'd need about one and a half times as many years.
 
 And look at May with 22 years. There the constant rate has the smallest error. By luck the rate in May is close to the mean of the year, so a model that ignores the season isn't far off. **But its range is wrong, and it doesn't know that it was lucky.** Records drawn from the smooth rate also give the waves an advantage. That's why the hidden years in [Step 2](#xev-seasonal-poisson-step-2) come first.
 
