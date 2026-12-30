@@ -326,7 +326,7 @@ The two middle lines look the same in the counts. A family of lows on the same f
 
 If you remember one thing: **counts that are too uneven are a hint that the rate is missing something.**
 
-Next in the plan is [sampling](#xev-ch15): how to draw events from any rate.
+Next is [sampling](#xev-poisson-sampling): how to draw events from any rate.
 
 (xev-covariate-poisson-words)=
 ## Words and symbols
