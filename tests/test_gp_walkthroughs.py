@@ -109,6 +109,7 @@ EXTREMES = (
     "weibull",
     "return_levels",
     "gpd",
+    "picking_threshold",
     "likelihood",
 )
 FORMS = sorted(
