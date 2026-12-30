@@ -130,6 +130,13 @@ class TestRipleysK:
             k = ripleys_k(s, jnp.arange(3) < n, R, window)
             np.testing.assert_array_equal(k, 0.0)
 
+    def test_a_buffer_of_length_zero(self) -> None:
+        window, none = rectangle_set_covariance(BOX), jnp.zeros(0, bool)
+        s = jnp.zeros((0, 2))
+        np.testing.assert_array_equal(ripleys_k(s, none, R, window), jnp.zeros(4))
+        g = pair_correlation(s, none, R, window, 0.4)
+        np.testing.assert_array_equal(g, jnp.zeros(4))
+
     def test_the_square_of_a_large_count_does_not_overflow(self) -> None:
         # n (n - 1) is past int32 here, the type of a count with x64 off
         from pyrox_xtreme.point_processes.primitives.diagnostics_spatial import (

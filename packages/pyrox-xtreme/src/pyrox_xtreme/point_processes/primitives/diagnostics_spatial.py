@@ -218,6 +218,8 @@ def ripleys_k(
         [0.0, 10.667]
     """
     r = jnp.asarray(r)
+    if locations.shape[0] == 0:  # `lax.map` traces its body even over nothing
+        return jnp.zeros(r.shape, locations.dtype)
     pairs = _pair_weights(locations, mask, set_covariance, intensity)
 
     def one(i: Array) -> Float[Array, " m+1"]:
@@ -263,6 +265,8 @@ def pair_correlation(
         $\hat g(r)$. Pairs at distance zero are left out: they have no density.
     """
     r = jnp.asarray(r)
+    if locations.shape[0] == 0:  # `lax.map` traces its body even over nothing
+        return jnp.zeros(r.shape, locations.dtype)
     d = locations.shape[-1]
     pairs = _pair_weights(locations, mask, set_covariance, intensity)
     sphere = d * unit_ball_volume(d)
