@@ -3,14 +3,16 @@
 Three kinds of likelihood ship in this module:
 
 * **Observation models over gaussx** — `GaussianLikelihood`,
-  `BernoulliLikelihood`, `PoissonLikelihood`, `StudentTLikelihood`,
+  `BernoulliLikelihood`, `BinomialLikelihood`, `PoissonLikelihood`,
+  `NegativeBinomialLikelihood`, `StudentTLikelihood`,
   `SoftmaxLikelihood` and `HeteroscedasticGaussianLikelihood` are
   `pyrox.likelihoods.AbstractObservation` subclasses: ``build(y, theta,
   data)`` returns the gaussx likelihood of the same name holding ``y``, and
   the inference strategies take their log densities, derivatives and
-  expectations from it. Inputs pass through ``data`` (``{"X": X}``). Their
-  hyperparameters (``noise_var``, ``df``, ``scale``) are fields, so they
-  declare no `theta_spec` and `build` ignores ``theta``.
+  expectations from it. The numbers are in `pyrox_gauss._observations`, which
+  pyrox-lgm's observation models use too. Inputs pass through ``data``
+  (``{"X": X}``). Their hyperparameters (``noise_var``, ``df``, ``scale``) are
+  fields, so they declare no `theta_spec` and `build` ignores ``theta``.
   `GaussianLikelihood` subclasses `pyrox.likelihoods.GaussianLikelihood`, so
   the closed-form ELBO paths that dispatch on the core class keep it.
 * **Generic wrapper** — `DistLikelihood` is `pyrox.likelihoods.DistLikelihood`,
@@ -36,7 +38,6 @@ from typing import ClassVar, Literal
 import equinox as eqx
 import gaussx_infer
 import jax.numpy as jnp
-import jax.scipy as jsp
 import numpyro.distributions as nd
 from jaxtyping import Array, ArrayLike, Float, Int, PyTree
 from numpyro.distributions.transforms import SoftplusTransform
@@ -47,6 +48,18 @@ from pyrox.likelihoods import (
     _at_site,
     _observation_site_log_prob,
     _site_parameters,
+)
+from pyrox_gauss._observations import (
+    _bernoulli_readings,
+    _bernoulli_sites,
+    _binomial_readings,
+    _binomial_sites,
+    _gaussian_sites,
+    _negative_binomial_readings,
+    _negative_binomial_sites,
+    _poisson_readings,
+    _poisson_sites,
+    _student_t_sites,
 )
 
 from pyrox_gp._protocols import Likelihood
@@ -89,7 +102,18 @@ class _GPObservation(AbstractObservation, Likelihood):
                 jnp.broadcast_to(f, (*shape, latent_dim)), (-1, latent_dim)
             )
         data = {} if X is None else {"X": X}
-        return self.build(y_sites, {}, data).log_prob(self._gaussx_latents(f_sites))
+        observation = self
+        if len(shape) > 1:
+            # a batch of latents: repeat the parameters that hold one value per reading
+            readings = jnp.zeros(shape[-1:], jnp.result_type(y_sites))
+            parameters = {
+                name: jnp.reshape(jnp.broadcast_to(value, shape), (-1,))
+                for name, value in _site_parameters(self, readings).items()
+            }
+            observation = _at_site(self, parameters)
+        return observation.build(y_sites, {}, data).log_prob(
+            self._gaussx_latents(f_sites)
+        )
 
 
 def _gaussx_likelihood(
@@ -142,14 +166,6 @@ def _site_log_prob(
     )
 
 
-def _gaussian_site_log_density(
-    f_i: Float[Array, ""], site: Mapping[str, Float[Array, ""]]
-) -> Float[Array, ""]:
-    r"""$\log N(y_i; f_i, \sigma_i^2)$ at one site."""
-    scale = jnp.sqrt(site["noise_var"])
-    return jnp.asarray(nd.Normal(f_i, scale).log_prob(site["y"]))
-
-
 class GaussianLikelihood(_GPObservation, _CoreGaussianLikelihood):
     r"""Gaussian observation model $p(y \mid f) = N(y \mid f, \sigma^2)$, over
     `gaussx_infer.GaussianLikelihood`.
@@ -183,19 +199,9 @@ class GaussianLikelihood(_GPObservation, _CoreGaussianLikelihood):
         That class takes one noise value, so with one per reading it is a
         `gaussx_infer.CallableLikelihood` over the same density.
         """
-        parameters = _site_parameters(self, y)
-        if parameters:
-            return gaussx_infer.CallableLikelihood(
-                _gaussian_site_log_density, {"y": y, **parameters}
-            )
-        return gaussx_infer.GaussianLikelihood(y, self.noise_var)  # ty: ignore[invalid-argument-type]
-
-
-def _probit_site_log_density(
-    f_i: Float[Array, ""], site: Mapping[str, Float[Array, ""]]
-) -> Float[Array, ""]:
-    r"""$\log \Phi(s_i f_i)$ with $s_i = 2 y_i - 1$ at one site."""
-    return jsp.special.log_ndtr((2.0 * site["y"] - 1.0) * f_i)
+        return _gaussian_sites(
+            y, _site_parameters(self, y).get("noise_var", self.noise_var)
+        )
 
 
 class BernoulliLikelihood(_GPObservation):
@@ -241,9 +247,7 @@ class BernoulliLikelihood(_GPObservation):
         `gaussx_infer.CallableLikelihood` for the probit, which gaussx has no
         class for.
         """
-        if self.link == "probit":
-            return gaussx_infer.CallableLikelihood(_probit_site_log_density, {"y": y})
-        return gaussx_infer.BernoulliLikelihood(y)
+        return _bernoulli_sites(y, self.link)
 
     def site_distribution(
         self,
@@ -251,11 +255,8 @@ class BernoulliLikelihood(_GPObservation):
         theta: dict[str, Array],
         data: Mapping[str, ArrayLike],
     ) -> nd.Distribution:
-        """`numpyro.distributions.Bernoulli` at the link of ``eta``."""
-        if self.link == "probit":
-            # logit Φ(f) = log Φ(f) − log Φ(−f), right in both tails
-            eta = jsp.special.log_ndtr(eta) - jsp.special.log_ndtr(-eta)
-        return nd.Bernoulli(logits=eta)
+        """A Bernoulli at the link of ``eta``."""
+        return _bernoulli_readings(eta, self.link)
 
 
 class PoissonLikelihood(_GPObservation):
@@ -277,7 +278,7 @@ class PoissonLikelihood(_GPObservation):
         self, y: Array, theta: dict[str, Array], data: Mapping[str, ArrayLike]
     ) -> gaussx_infer.PoissonLikelihood:
         """`gaussx_infer.PoissonLikelihood` holding ``y``."""
-        return gaussx_infer.PoissonLikelihood(y)
+        return _poisson_sites(y)
 
     def site_distribution(
         self,
@@ -286,7 +287,93 @@ class PoissonLikelihood(_GPObservation):
         data: Mapping[str, ArrayLike],
     ) -> nd.Distribution:
         """`numpyro.distributions.Poisson` with rate ``exp(eta)``."""
-        return nd.Poisson(jnp.exp(eta))
+        return _poisson_readings(eta)
+
+
+class BinomialLikelihood(_GPObservation):
+    r"""Successes out of a known number of trials, with a logit link.
+
+    $p(y \mid f) = \mathrm{Binomial}(n, \sigma(f))$, over
+    `gaussx_infer.BinomialLikelihood`. For example, the number of cloudy pixels
+    out of the $n$ that a sensor saw in a grid cell.
+
+    Attributes:
+        n_trials: The number of trials $n$, a scalar or one value per reading.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from pyrox_gp import BinomialLikelihood
+        >>> lik = BinomialLikelihood(n_trials=jnp.array([1.0, 2.0]))
+        >>> lp = lik.log_prob(jnp.zeros(2), jnp.array([1.0, 1.0]))
+        >>> bool(jnp.allclose(lp, 2.0 * jnp.log(0.5)))
+        True
+    """
+
+    _site_fields: ClassVar[tuple[str, ...]] = ("n_trials",)
+
+    n_trials: float | Float[Array, ""] | Float[Array, " N"]
+    name: str = eqx.field(static=True, default="binomial", repr=False, kw_only=True)
+
+    def build(
+        self, y: Array, theta: dict[str, Array], data: Mapping[str, ArrayLike]
+    ) -> gaussx_infer.BinomialLikelihood:
+        """`gaussx_infer.BinomialLikelihood` holding ``y`` and ``n_trials``."""
+        n_trials = _site_parameters(self, y).get("n_trials", self.n_trials)
+        return _binomial_sites(y, n_trials)
+
+    def site_distribution(
+        self,
+        eta: Float[Array, " N"],
+        theta: dict[str, Array],
+        data: Mapping[str, ArrayLike],
+    ) -> nd.Distribution:
+        """A binomial over ``n_trials`` with logits ``eta``."""
+        return _binomial_readings(eta, self.n_trials)
+
+
+class NegativeBinomialLikelihood(_GPObservation):
+    r"""Counts that spread more than a Poisson, with a log link.
+
+    The mean is $e^f$ and the variance $e^f + e^{2f} / r$, over
+    `gaussx_infer.NegativeBinomialLikelihood`. Seabirds counted from a ship come
+    in flocks: most counts are zero and a few are huge, which a Poisson cannot do.
+
+    Attributes:
+        size: $r > 0$, a scalar or one value per reading. ``size -> infinity``
+            recovers the Poisson. In single precision keep it below about $10^3$:
+            beyond, the log density loses its digits.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from pyrox_gp import NegativeBinomialLikelihood
+        >>> lik = NegativeBinomialLikelihood(size=1.0)
+        >>> lp = lik.log_prob(jnp.zeros(1), jnp.zeros(1))  # r / (r + mean) = 1/2
+        >>> bool(jnp.allclose(lp, jnp.log(0.5)))
+        True
+    """
+
+    _site_fields: ClassVar[tuple[str, ...]] = ("size",)
+
+    size: float | Float[Array, ""] | Float[Array, " N"]
+    name: str = eqx.field(
+        static=True, default="negative_binomial", repr=False, kw_only=True
+    )
+
+    def build(
+        self, y: Array, theta: dict[str, Array], data: Mapping[str, ArrayLike]
+    ) -> gaussx_infer.NegativeBinomialLikelihood:
+        """`gaussx_infer.NegativeBinomialLikelihood` holding ``y`` and ``size``."""
+        size = _site_parameters(self, y).get("size", self.size)
+        return _negative_binomial_sites(y, size)
+
+    def site_distribution(
+        self,
+        eta: Float[Array, " N"],
+        theta: dict[str, Array],
+        data: Mapping[str, ArrayLike],
+    ) -> nd.Distribution:
+        """A negative binomial with mean ``exp(eta)``."""
+        return _negative_binomial_readings(eta, self.size)
 
 
 class StudentTLikelihood(_GPObservation):
@@ -322,7 +409,7 @@ class StudentTLikelihood(_GPObservation):
         self, y: Array, theta: dict[str, Array], data: Mapping[str, ArrayLike]
     ) -> gaussx_infer.StudentTLikelihood:
         """`gaussx_infer.StudentTLikelihood` holding ``y`` at ``df`` and ``scale``."""
-        return gaussx_infer.StudentTLikelihood(y, self.df, self.scale)  # ty: ignore[invalid-argument-type]
+        return _student_t_sites(y, self.df, self.scale)
 
     def site_distribution(
         self,

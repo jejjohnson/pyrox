@@ -162,9 +162,11 @@ from pyrox_gp._latent_inputs import (
 )
 from pyrox_gp._likelihoods import (
     BernoulliLikelihood,
+    BinomialLikelihood,
     DistLikelihood,
     GaussianLikelihood,
     HeteroscedasticGaussianLikelihood,
+    NegativeBinomialLikelihood,
     PoissonLikelihood,
     SoftmaxLikelihood,
     StudentTLikelihood,
@@ -316,6 +318,7 @@ __all__ = [
     "RBF",
     "BayesianGPLVM",
     "BernoulliLikelihood",
+    "BinomialLikelihood",
     "ChangePoints",
     "ConditionedBayesianGPLVM",
     "ConditionedFeatureGP",
@@ -382,6 +385,7 @@ __all__ = [
     "MultiOutputInducingVariables",
     "MultiOutputSparseGPPrior",
     "NaturalGuide",
+    "NegativeBinomialLikelihood",
     "OILMMGPPrior",
     "OILMMKernel",
     "OrthogonalMixingGPPrior",

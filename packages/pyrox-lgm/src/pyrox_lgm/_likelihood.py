@@ -1,6 +1,7 @@
 """Observation models of an LGM (P8).
 
-Each wraps a gaussx likelihood and declares its own hyperparameters, which
+Each wraps a gaussx likelihood, built in pyrox-gauss for this package and
+pyrox-gp alike, and declares its own hyperparameters, which
 join $\\theta$ under the names ``f"{name}.{k}"`` (``"lik.prec"`` for the
 Gaussian noise precision). Exposures and offsets go in ``data["offset"]``
 (the log exposure for a Poisson model), trial counts in
@@ -11,14 +12,21 @@ core (`pyrox.likelihoods`) and is re-exported here.
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx_infer
 import jax
-import jax.numpy as jnp
 import numpyro.distributions as dist
-from jax.scipy.special import betainc, gammaincc
-from jaxtyping import Array, ArrayLike
 from numpyro.distributions.transforms import Transform
 from pyrox.likelihoods import AbstractObservation
+from pyrox_gauss._observations import (
+    _bernoulli_readings,
+    _bernoulli_sites,
+    _binomial_readings,
+    _binomial_sites,
+    _gaussian_sites,
+    _negative_binomial_readings,
+    _negative_binomial_sites,
+    _poisson_readings,
+    _poisson_sites,
+)
 
 from pyrox_lgm._components._base import default_transform
 from pyrox_lgm._priors import PCPrecision
@@ -36,7 +44,7 @@ class Gaussian(AbstractObservation):
         return {"prec": (self.prec_prior, default_transform(self.prec_prior))}
 
     def build(self, y, theta, data):
-        return gaussx_infer.GaussianLikelihood(y, 1.0 / theta["prec"])
+        return _gaussian_sites(y, 1.0 / theta["prec"])
 
     def site_distribution(self, eta, theta, data):
         return dist.Normal(eta, jax.lax.rsqrt(theta["prec"]))
@@ -48,10 +56,10 @@ class Poisson(AbstractObservation):
     name: str = eqx.field(static=True, default="lik")
 
     def build(self, y, theta, data):
-        return gaussx_infer.PoissonLikelihood(y)
+        return _poisson_sites(y)
 
     def site_distribution(self, eta, theta, data):
-        return _Poisson(jnp.exp(eta))
+        return _poisson_readings(eta)
 
 
 class Bernoulli(AbstractObservation):
@@ -60,10 +68,10 @@ class Bernoulli(AbstractObservation):
     name: str = eqx.field(static=True, default="lik")
 
     def build(self, y, theta, data):
-        return gaussx_infer.BernoulliLikelihood(y)
+        return _bernoulli_sites(y)
 
     def site_distribution(self, eta, theta, data):
-        return _Binomial(jnp.ones_like(eta), eta)
+        return _bernoulli_readings(eta)
 
 
 class Binomial(AbstractObservation):
@@ -72,10 +80,10 @@ class Binomial(AbstractObservation):
     name: str = eqx.field(static=True, default="lik")
 
     def build(self, y, theta, data):
-        return gaussx_infer.BinomialLikelihood(y, jnp.asarray(data["n_trials"]))
+        return _binomial_sites(y, data["n_trials"])
 
     def site_distribution(self, eta, theta, data):
-        return _Binomial(_per_site(data["n_trials"], eta), eta)
+        return _binomial_readings(eta, data["n_trials"])
 
 
 class NegativeBinomial(AbstractObservation):
@@ -90,51 +98,7 @@ class NegativeBinomial(AbstractObservation):
         return {"size": (self.size_prior, default_transform(self.size_prior))}
 
     def build(self, y, theta, data):
-        return gaussx_infer.NegativeBinomialLikelihood(y, theta["size"])
+        return _negative_binomial_sites(y, theta["size"])
 
     def site_distribution(self, eta, theta, data):
-        return _NegativeBinomial(eta, theta["size"])
-
-
-def _per_site(values: ArrayLike, eta: Array) -> Array:
-    """Per-site ``values`` ``(n,)`` broadcastable against ``eta`` ``(n, ...)``."""
-    v = jnp.asarray(values, dtype=eta.dtype)
-    return v.reshape(v.shape + (1,) * (eta.ndim - v.ndim))
-
-
-# Count distributions with a closed-form CDF (NumPyro's do not all define
-# ``cdf``): P(Y <= k) through regularised incomplete gamma / beta functions.
-
-
-class _Poisson(dist.Poisson):
-    def cdf(self, value):
-        return gammaincc(jnp.floor(value) + 1.0, self.rate)
-
-
-class _Binomial(dist.BinomialLogits):
-    def __init__(self, total_count, logits):
-        super().__init__(logits, total_count=total_count)
-
-    def cdf(self, value):
-        k = jnp.floor(value)
-        n = self.total_count
-        p = jax.nn.sigmoid(self.logits)
-        inside = betainc(jnp.maximum(n - k, 1e-12), k + 1.0, 1.0 - p)
-        return jnp.where(k >= n, 1.0, jnp.where(k < 0, 0.0, inside))
-
-
-class _NegativeBinomial(dist.NegativeBinomialLogits):
-    """NB2 with mean ``exp(eta)`` and ``size``, parameterised by ``eta``.
-
-    ``logits = eta - log(size)`` keeps ``log_prob`` finite where ``exp(eta)``
-    underflows (NegativeBinomial2 returns NaN at a zero mean).
-    """
-
-    def __init__(self, eta, size):
-        super().__init__(size, eta - jnp.log(size))
-
-    def cdf(self, value):
-        k = jnp.floor(value)
-        r = self.total_count
-        p = jax.nn.sigmoid(-self.logits)  # r / (r + mean)
-        return jnp.where(k < 0, 0.0, betainc(r, k + 1.0, p))
+        return _negative_binomial_readings(eta, theta["size"])
