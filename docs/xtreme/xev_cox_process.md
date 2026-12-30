@@ -263,7 +263,7 @@ The posterior has a value of $g$ for every day, so we can look at the rate that 
 The rain, and the chance that the model sees behind it. Touch a day.
 ::::
 
-On half of all days the chance of rain is below 0.02 %. On one day in a hundred it's above 97 %. There's little in between. It looks like a switch, and the Gaussian process has to bend itself into one. We'll come back to that in [17.3](#xev-ch17).
+On half of all days the chance of rain is below 0.02 %. On one day in a hundred it's above 97 %. There's little in between. It looks like a switch, and the Gaussian process has to bend itself into one. We'll come back to that in [17.3](#xev-regimes).
 
 Look at the range as well. On a wet day of October 2024 it goes from 10 % to 100 %. **One wet day is one bit.** It says that the rate wasn't tiny, and not much more. A single point can't pin down its own rate. What we learn well are the numbers behind all of them: $\ell$, $s$ and the season.
 
@@ -332,7 +332,7 @@ On the top days a low is four times as common as on the others. The model found 
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
 | [A1](#xev-cox-process-a1), events don't change $g$ | events trigger others, like aftershocks | bursts that start with an event, never before it | a [Hawkes process](#xev-hawkes) |
-| the log-rate is Gaussian | the rate is on or off | a very large $s$ | regimes, in [17.3](#xev-ch17) |
+| the log-rate is Gaussian | the rate is on or off | a very large $s$ | regimes, in [17.3](#xev-regimes) |
 | one memory | weather and climate both move the rate | the variance ratio keeps growing for years | a second GP with a long memory |
 | the same $k$ all year | storms last longer in winter | the lag figure differs between seasons | a kernel for each season |
 | a small rate in each step | long steps, or busy ones | a loss against the chance in {eq}`xev-cox-process-eq-chance` | shorter steps, or that chance |
@@ -348,7 +348,7 @@ The second line is ours.
 | uneven counts, and you measured why | [covariates](#xev-covariate-poisson) |
 | uneven counts, and you don't know why | a Cox process |
 | events that cause others | a [Hawkes process](#xev-hawkes) |
-| a rate that is on or off | regimes, in [17.3](#xev-ch17) |
+| a rate that is on or off | regimes, in [17.3](#xev-regimes) |
 
 If you remember one thing: **bunches of events have two stories, "events bring events" and "something behind them moves". A good fit of one doesn't rule out the other.**
 
