@@ -339,7 +339,7 @@ The dot is the mean estimate, the bar holds nine records of ten, and the dashed 
 
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
-| [A1](#xev-quantile-regression-a1), the shape of the line | the warming isn't straight | decades with too many or too few days | another covariate, or a smooth curve ([8.2](#xev-ch8)) |
+| [A1](#xev-quantile-regression-a1), the shape of the line | the warming isn't straight | decades with too many or too few days | another covariate, or a smooth curve ([8.2](#xev-splines)) |
 | [A2](#xev-quantile-regression-a2), the tail moves along | hot days get more variable too | the excess grows with the years | a scale that moves as well ([chapter 8](#xev-ch8)) |
 | enough days above | $\tau$ is very high | the slope jumps when you change $\tau$ a little | a lower $\tau$, and leave the rest to the GPD |
 | days forget | always | a range that's too narrow | draw whole summers |

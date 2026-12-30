@@ -373,7 +373,7 @@ From 1951 to 1971 the slope nearly doubles, and then it comes back. The ranges o
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
 | [A1](#xev-linear-trend-a1), only the location moves | summers get more variable as well | the late years scatter more around the line | let the scale move too ([8.4](#xev-ch8)) |
-| [A2](#xev-linear-trend-a2), a straight line | the warming speeds up, or pauses | the slope changes with the first year | a smooth curve ([8.2](#xev-ch8)) |
+| [A2](#xev-linear-trend-a2), a straight line | the warming speeds up, or pauses | the slope changes with the first year | a smooth curve ([8.2](#xev-splines)) |
 | [A2](#xev-linear-trend-a2), a straight line | the station moved, or a new thermometer | a step, with flat parts on both sides | find the date, and give each part its own location |
 | [A2](#xev-linear-trend-a2), after the last year | always | nothing, that's the problem | tie it to something that has a future, like the warming of the globe ([7.1](#xev-warming)) |
 | [A3](#xev-linear-trend-a3), a sensible size | another variable or unit | the prior and the record hardly overlap | think again in the units of the data |
