@@ -339,7 +339,7 @@ With a constant rate the range is right, even with ten seasons. When the counts 
 |---|---|---|---|
 | all events are in the list | nobody was there, or a file has a hole | a quiet time that ends suddenly | find out when the record is complete, and start there |
 | [A1](#xev-homogeneous-poisson-a1), within a year | the events have a season | gaps in a staircase | count by season, or [a seasonal rate](#xev-seasonal-poisson) |
-| [A1](#xev-homogeneous-poisson-a1), over the years | the climate changes, or the network grows | two halves with different counts | a rate with [covariates](#xev-ch15) |
+| [A1](#xev-homogeneous-poisson-a1), over the years | the climate changes, or the network grows | two halves with different counts | a rate with [covariates](#xev-covariate-poisson) |
 | [A2](#xev-homogeneous-poisson-a2), no memory | an event brings others, like aftershocks | variance over mean far above 1 | [self-exciting events](#xev-ch16) |
 | [A2](#xev-homogeneous-poisson-a2), no memory | something has to fill up again, like a geyser | variance over mean below 1 | [renewal](#xev-ch15) |
 
