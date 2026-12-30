@@ -100,6 +100,8 @@ class GeneralizedExtremeValueDistribution(dist.Distribution):
         "concentration": constraints.real,
     }
     reparametrized_params = ["loc", "scale", "concentration"]
+    # ξ when the caller gives none; the one-sided subclasses need another
+    _default_concentration = 0.0
 
     def __init__(
         self,
@@ -135,7 +137,7 @@ class GeneralizedExtremeValueDistribution(dist.Distribution):
             concentration = shape
 
         if concentration is None:
-            concentration = 0.0
+            concentration = self._default_concentration
 
         self.loc, self.scale, self.concentration = promote_shapes(
             loc, scale, concentration

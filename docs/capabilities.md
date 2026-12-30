@@ -862,7 +862,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 
 ### `pyrox_xtreme.distributions`
 
-#### Fréchet Type II Generalized Extreme Value Distribution for NumPyro (`pyrox_xtreme.distributions.frechet`)
+#### The Fréchet (Type II) extreme value distribution for NumPyro. (`pyrox_xtreme.distributions.frechet`)
 
 | Name | Kind | What it does |
 |---|---|---|
@@ -886,7 +886,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 |---|---|---|
 | `GumbelType1GEVD` | class | Gumbel Type I Generalized Extreme Value Distribution for NumPyro. |
 
-#### Weibull Type III Generalized Extreme Value Distribution for NumPyro (`pyrox_xtreme.distributions.weibull`)
+#### The reversed Weibull (Type III) extreme value distribution for NumPyro. (`pyrox_xtreme.distributions.weibull`)
 
 | Name | Kind | What it does |
 |---|---|---|

@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import jax
 import jax.numpy as jnp
+import numpy as np
+import numpyro
+import numpyro.distributions as dist
 import pytest
+from numpyro.distributions import biject_to
+from numpyro.infer import MCMC, NUTS
 from pyrox_xtreme.distributions import (
     FrechetType2GEVD,
     GeneralizedExtremeValueDistribution,
@@ -1338,3 +1343,96 @@ class TestRestrictedFamilySurvivalNearGumbel:
         assert float(d.survival_function(x)) == pytest.approx(
             1.0 - float(d.cdf(x)), abs=1e-6
         )
+
+
+class TestOneSidedGEVs:
+    """Fréchet and Weibull are the GEV with the sign of ξ fixed."""
+
+    @pytest.mark.parametrize(
+        ("cls", "sign"), [(FrechetType2GEVD, 1.0), (WeibullType3GEVD, -1.0)]
+    )
+    def test_every_method_is_the_gevs(self, cls, sign):
+        xi = sign * jnp.array([1e-6, 1e-3, 0.2])
+        ours = cls(1.0, 2.0, xi)
+        gev = GeneralizedExtremeValueDistribution(1.0, 2.0, xi)
+        x = jnp.array([-1.0, 1.0, 4.0])[:, None]
+        q = jnp.array([0.1, 0.5, 0.99])[:, None]
+        of_a_value = [
+            "log_prob",
+            "cdf",
+            "survival_function",
+            "log_survival_function",
+            "hazard_rate",
+            "cumulative_hazard_rate",
+            "exceedance_probability",
+            "conditional_excess_mean",
+            "reliability_function",
+            "mean_residual_life",
+        ]
+        calls = {name: (x,) for name in of_a_value}
+        calls |= {"icdf": (q,), "return_level": (1 / (1 - q),)}
+        calls |= {"percentile_residual_life": (x, 0.4)}
+        no_argument = ["kurtosis", "skew", "entropy", "covariance"]
+        calls |= dict.fromkeys([*no_argument, "lower_bound", "upper_bound"], ())
+        calls["sample"] = (jax.random.key(0), (4,))
+        for name, arguments in calls.items():
+            np.testing.assert_array_equal(
+                getattr(ours, name)(*arguments),
+                getattr(gev, name)(*arguments),
+                err_msg=name,
+            )
+        for name in ("mean", "mode", "variance"):
+            np.testing.assert_array_equal(getattr(ours, name), getattr(gev, name))
+
+    def test_the_tail_index_of_a_bounded_tail_is_nan(self):
+        assert jnp.isnan(WeibullType3GEVD(1.0, 2.0, -0.2).tail_index())
+        assert FrechetType2GEVD(1.0, 2.0, 0.2).tail_index() == pytest.approx(5.0)
+
+    def test_defaults_and_the_wrong_sign(self):
+        assert FrechetType2GEVD().concentration == 0.1
+        assert WeibullType3GEVD().concentration == -0.1
+        with pytest.raises(ValueError, match="concentration"):
+            FrechetType2GEVD(0.0, 1.0, -0.2, validate_args=True)
+        with pytest.raises(ValueError, match="concentration"):
+            WeibullType3GEVD(0.0, 1.0, 0.2, validate_args=True)
+
+    @pytest.mark.parametrize(
+        ("cls", "xi"), [(FrechetType2GEVD, 0.2), (WeibullType3GEVD, -0.2)]
+    )
+    def test_the_bound_holds_under_jit_vmap_and_expand(self, cls, xi):
+        """The general class falls back to the real line when ξ is traced."""
+
+        @jax.jit
+        @jax.vmap
+        def constrained(xi):
+            return biject_to(cls(1.0, 2.0, xi).support)(jnp.array([-40.0, 0.0, 9.0]))
+
+        bound = 1.0 - 2.0 / xi
+        value = constrained(jnp.array([xi]))
+        assert jnp.all((value - bound) * jnp.sign(xi) >= 0)
+
+        wide = cls(1.0, 2.0, xi).expand((3,))
+        assert isinstance(wide, cls)
+        assert wide.batch_shape == (3,)
+        # a distribution is a pytree, so it can be an argument of jit
+        log_prob = jax.jit(lambda d, x: d.log_prob(x))(wide, 1.5)
+        np.testing.assert_allclose(log_prob, wide.log_prob(1.5), rtol=1e-6)
+
+    @pytest.mark.slow
+    @pytest.mark.parametrize(
+        ("cls", "xi"), [(FrechetType2GEVD, 0.2), (WeibullType3GEVD, -0.2)]
+    )
+    def test_nuts_recovers_the_parameters(self, cls, xi):
+        maxima = cls(1.0, 2.0, xi).sample(jax.random.key(0), (300,))
+
+        def model():
+            loc = numpyro.sample("loc", dist.Normal(0.0, 5.0))
+            scale = numpyro.sample("scale", dist.HalfNormal(5.0))
+            size = numpyro.sample("size", dist.HalfNormal(0.3))
+            numpyro.sample("y", cls(loc, scale, jnp.sign(xi) * size), obs=maxima)
+
+        mcmc = MCMC(NUTS(model), num_warmup=300, num_samples=300, progress_bar=False)
+        mcmc.run(jax.random.key(1))
+        for name, truth in (("loc", 1.0), ("scale", 2.0), ("size", 0.2)):
+            draws = mcmc.get_samples()[name]
+            assert abs(draws.mean() - truth) < 4 * draws.std()

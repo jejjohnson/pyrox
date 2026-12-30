@@ -146,7 +146,8 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
   they never feed `0/0` or `inf` to autodiff.
 - **Fréchet and Weibull** are GEV restricted to ξ > 0 / ξ < 0: their
   primitives delegate to `gev_*`, and the sign is a caller obligation (the
-  class enforces it).
+  class enforces it). The classes subclass the GEV class and hold only the
+  constraint, the support and what the tail alone has: fix a method in the GEV.
 
 ### 2. EVT distributions: the NumPyro contract
 
