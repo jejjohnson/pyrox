@@ -350,7 +350,7 @@ A cheap test for the second line: compute the log-probability with Laplace and w
 
 If you remember one thing: **a Kalman filter for counts makes one approximation, a Gaussian for what each count says. Check it on your counts, not on somebody else's.**
 
-The hidden rate of 17.1 was nearly a switch, and we made a Gaussian curve act like one. Next we use a real switch, in [17.3](#xev-ch17).
+The hidden rate of 17.1 was nearly a switch, and we made a Gaussian curve act like one. Next we use a real switch, in [17.3](#xev-regimes).
 
 (xev-markov-intensity-words)=
 ## Words and symbols
