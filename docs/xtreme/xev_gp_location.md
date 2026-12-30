@@ -300,7 +300,7 @@ With all 110 stations NUTS needs about 25 seconds, with no divergent steps. Here
 
 So the smooth map goes up and down by about 40 %, over about 200 km. And each place is off by another 20 % for its own reasons.
 
-**What are the bell curves?** For the many fits of the tests I use a shortcut. Each station's record says something about its own three numbers, and that something is nearly a Gaussian. So we boil each record down once, and from then on the whole model is Gaussian and can be solved with linear algebra. That's quick enough to fit it hundreds of times, and it gives nearly the same answer here: the relative spread comes out 4 % lower, which is small next to the rest. [13.6](#xev-ch13) opens this up.
+**What are the bell curves?** For the many fits of the tests I use a shortcut. Each station's record says something about its own three numbers, and that something is nearly a Gaussian. So we boil each record down once, and from then on the whole model is Gaussian and can be solved with linear algebra. That's quick enough to fit it hundreds of times, and it gives nearly the same answer here: the relative spread comes out 4 % lower, which is small next to the rest. [13.6](#xev-many-places) opens this up.
 
 (xev-gp-location-step-3)=
 ### Step 3: Ask about a place

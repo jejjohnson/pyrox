@@ -104,7 +104,7 @@ $$
 $\log \sigma$ and $\xi$ have fields too, as in [13.2](#xev-three-fields-a1), but no height. One law for 1991 to 2025.
 :::
 
-For heat we leave the location in °C and don't take logarithms: 0 °C isn't "nothing". The climate warmed during these 35 years, and A2 ignores it. Most stations saw about the same years, so for them it does little harm. But a few records stop around 2006 and a few others start around 2008, and between those two groups the warming alone makes about 1 °C. [13.5](#xev-ch13) puts it in.
+For heat we leave the location in °C and don't take logarithms: 0 °C isn't "nothing". The climate warmed during these 35 years, and A2 ignores it. Most stations saw about the same years, so for them it does little harm. But a few records stop around 2006 and a few others start around 2008, and between those two groups the warming alone makes about 1 °C. [13.5](#xev-space-time) puts it in.
 
 The slope and the field are learned **together**, and that matters. If you first fit a line and then put a field on the leftovers, the line doesn't know that ten stations in one valley are not ten opinions.
 
