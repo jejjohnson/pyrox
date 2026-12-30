@@ -455,6 +455,8 @@ project:
               children:
                 - file: xtreme/xev_hawkes.md
                   title: "16.1 Hawkes: events that trigger events"
+                - file: xtreme/xev_kernels.md
+                  title: "16.2 Kernels: exponential, power law, general"
                 - file: xtreme/notebooks/hawkes_from_scratch_and_numpyro.ipynb
                   title: "16.1 Hawkes, notebook"
             - title: "17 · Latent intensities"

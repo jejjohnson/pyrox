@@ -95,6 +95,7 @@ EXTREMES = (
     "hawkes",
     "homogeneous_poisson",
     "hottest_day",
+    "kernels",
     "minima",
     "normal_tail",
     "poisson_sampling",
