@@ -2,10 +2,10 @@
 title: "2.3 · Minima: cold nights and low river flows"
 subtitle: "Extremes and events · getting the extremes out"
 short_title: "2.3 Minima"
-description: "Extreme-value laws are made for maxima. For the coldest night in Zaragoza you flip the sign, and that's all. For the lowest flow of the Ebro it isn't: the law doesn't know that a river can't run below zero, and a quarter of it lies there. Tell it, and the error of the 100-year flow falls by more than half."
+description: "Extreme-value laws are made for maxima. For the coldest night in Zaragoza you flip the sign, and that's all. For the lowest flow of the Ebro it isn't: the law doesn't know that a river can't run below zero. Tell it, and 28 years of data do better than 62 years without it. And a long record isn't always one record."
 label: "xev-minima"
 date: "2026-12-30"
-keywords: ["extreme values", "block minima", "low flow", "7Q10", "drought", "cold nights", "return level", "GEV", "hydrological year", "Ebro", "Zaragoza", "pyrox-xtreme"]
+keywords: ["extreme values", "block minima", "low flow", "7Q10", "drought", "cold nights", "return level", "GEV", "hydrological year", "dam", "Ebro", "Zaragoza", "pyrox-xtreme"]
 abbreviations:
   GEV: generalised extreme-value distribution
   NUTS: No-U-Turn Sampler
@@ -15,7 +15,7 @@ abbreviations:
 
 +++ {"part": "abstract"}
 
-Everything so far was about the largest value: the hottest day, the wettest day. But pipes burst on the coldest night, and a power plant stops when its river runs low. In this tutorial we take two minima from one city, Zaragoza: the coldest night of 75 winters, and the lowest flow of the Ebro in 28 years. The trick is one line, since a minimum is the maximum of the numbers with their sign flipped. For the nights that's enough, once the year is cut in summer and not in the middle of the cold. For the river it isn't. The law doesn't know that a river can't run below zero, so it says that it might. When we tell it, the typical error of the 100-year flow falls from 5.5 to 2.2 m³/s on simulated records.
+Everything so far was about the largest value: the hottest day, the wettest day. But pipes burst on the coldest night, and a power plant stops when its river runs low. In this tutorial we take two minima from one city, Zaragoza: the coldest night of 75 winters, and the lowest flow of the Ebro in 78 years. The trick is one line, since a minimum is the maximum of the numbers with their sign flipped. For the nights that's enough, once the year is cut in summer and not in the middle of the cold. For the river it isn't. The law doesn't know that a river can't run below zero, so it says that it might. When we tell it, the typical error of the 100-year flow falls from 6.8 to 2.4 m³/s on simulated records of 28 years. And before we fit anything, we have to ask which of the river's years belong together.
 
 +++
 
@@ -29,7 +29,7 @@ The laws of [1.1](#xev-hottest-day) are laws of maxima. You can prove that the l
 We take two records from the same city:
 
 - **The nights.** The lowest temperature of every day at the airport, from July 1951 to June 2026.
-- **The river.** The flow of the Ebro at Zaragoza, every day from 1992 to 2019. Forty thousand square kilometres drain to this point, and in summer there isn't much left of it.
+- **The river.** The flow of the Ebro at Zaragoza, every day from 1944 to 2021, and an older piece from 1913 to 1931. Forty thousand square kilometres drain to this point, and in summer there isn't much left of it.
 
 ::::{figure}
 :label: fig-xev-minima-record
@@ -39,17 +39,25 @@ We take two records from the same city:
 
 {
   "figure": "record",
-  "alt": "Dots from 1951 to 2026: every night in grey, going up and down with the seasons between minus 11 and 28 degrees, and along the lower edge the coldest night of each of 75 winters in blue, from minus 11.4 to minus 0.4 degrees, rising slowly. With the other button, the flow of the Ebro from 1992 to 2019 on an axis in steps that multiply, from 14 to nearly 2,700 cubic metres per second, and the lowest 7-day flow of each year in orange between 19 and 59"
+  "alt": "Dots from 1951 to 2026: every night in grey, going up and down with the seasons between minus 11 and 28 degrees, and along the lower edge the coldest night of each of 75 winters in blue, from minus 11.4 to minus 0.4 degrees, rising slowly. With the other button, the flow of the Ebro from 1913 to 2021 on an axis in steps that multiply, up to 3,843 cubic metres per second, with a gap from 1932 to 1943. The lowest 7-day flow of each year since 1944 is in orange, from 10 to 69: mostly below 20 until 1958, and mostly above 20 from then on. Before 1924 the grey dots lie in rows, with hardly any below the row at 15"
 }
 :::
 
 Every day in grey, and the smallest value of each year in colour. Switch between the two records, and point at a year.
 ::::
 
-It's the plot of yearly maxima from [2.1](#xev-block-maxima), upside down. The coldest night was −11.4 °C, on 5 February 1963. The lowest week of the river was in July 2002, with 19 m³/s. A normal day has 99.
+It's the plot of yearly maxima from [2.1](#xev-block-maxima), upside down. The coldest night was −11.4 °C, on 5 February 1963. The lowest week of the river was in the first days of August 1945, with 10 m³/s. A normal day has 116.
+
+:::{admonition} Look at the bottom of the old years
+:class: note
+
+Press "The river" and look at the years before 1924. The dots lie in rows, and hardly any lie below the row at 15 m³/s. A river doesn't do that. In the summer of 1918 the gauge has the same 15.08 m³/s for **95 days in a row**, and every year from 1917 to 1923 has exactly this number as its lowest week. It's the flow that belongs to a height of zero on the staff in the water. From 1924 on there are long spells below the zero mark, down to 7 m³/s. So the river could run lower, and the years before don't tell us. A satellite sensor does the same below its detection limit.
+
+These minima are the ruler, not the river, so we leave out the old piece and start in 1944. From there on no day is missing. **More years only help if they measured what you ask about.**
+:::
 
 :::{aside}
-**Where the data is from.** The nights are NOAA's [@menne2012]. The river comes from CAMELS-ES [@casado2025], which takes it from the yearbook of Spain's gauges. There it's rounded in mm per day, so at Zaragoza it goes in steps of 4.7 m³/s. In a flood nobody would notice. For a low flow it's a lot, and we come back to it in [Step 4](#xev-minima-step-4).
+**Where the data is from.** The nights are NOAA's [@menne2012]. The river comes from the yearbook of Spain's gauges [@miteco2022], station 9011. The yearbook itself warns that its long records aren't uniform: staffs were moved, and curves were drawn again. In 1931 there's a day with a flow of zero, at the same height as its neighbours with 9 m³/s. That's a slip, and the figure leaves it out.
 :::
 
 (xev-minima-idea)=
@@ -178,7 +186,7 @@ With calendar years, the winter of 1963 gives two minima: −8.4 °C on Christma
 
 So cut in summer. The winters run from July to June, and we name each one after its January.
 
-The river is the other way round. Its low season usually goes from June to September, so the calendar year is fine. But hydrologists in Spain start their year in October, when the rains come back. That works here as well. Just don't cut in August.
+The river is the other way round. Its low season usually goes from June to September, so the calendar year is fine. Hydrologists in Spain start their year in October, when the rains come back, and that works nearly as well: once in 77 years, two minima come within 30 days. Just don't cut in August. There it happens 13 times.
 
 **The rule: look at when your extreme comes, and cut on the other side of the year.**
 
@@ -260,9 +268,13 @@ levels(coldest.values, 5.0, 5.0)
 (xev-minima-step-4)=
 ### Step 4: A river has a floor
 
-Now the river, in the same way. First, what's the lowest flow of a year? A single day can be a sluice that someone closed, or a reading that went wrong. So it's usual to take the mean over 7 days, and then the smallest of these means [@smakhtin2001]. The level that comes once in 10 years even has a name, 7Q10, and rules about sewage plants are built on it.
+Now the river, in the same way. First, what's the lowest flow of a year? A single day can be a sluice that someone closed, or a reading that went wrong. In November 1977 the flow falls from 104 to 14 m³/s, stays there for three days, and jumps to 175. For single days that's the minimum of the year. So it's usual to take the mean over 7 days, and then the smallest of these means [@smakhtin2001]. The level that comes once in 10 years even has a name, 7Q10, and rules about sewage plants are built on it.
 
-We fit the plain GEV to the flipped flows. Look at the single days first:
+Second, which years? [A1](#xev-minima-a1) wants them alike, and the first figure says that they aren't. In 1959 the reservoir of Yesa filled for the first time, in the Pyrenees upstream of Zaragoza. Others in the basin came before and after it. They keep water and let it go in summer, for the fields, and a study of the basin finds that the summer flows rose with them [@batalla2004]. At Zaragoza, the flow of a normal day in August went from 21 to 46 m³/s, and the lowest week of the year, on average, from 18 to 36 m³/s.
+
+So we have two rivers: 16 years before the dam, and 62 since. **The question is about the river of today, so its answer comes from 1960 to 2021.** The 16 years before are still useful. They show what the law does with a short record.
+
+We fit the plain GEV to the flipped flows. Look at the 16 years first:
 
 ::::{figure}
 :label: fig-xev-minima-floor
@@ -272,14 +284,14 @@ We fit the plain GEV to the flipped flows. Look at the single days first:
 
 {
   "figure": "floor",
-  "alt": "Return levels of the lowest flow of a year, with a line at zero and the area below it shaded: here the river would run backwards. The band of the plain law crosses zero at a return period of about fifty years for single days. With a floor at zero, or on the logarithm, the band stays above the line. More buttons change from single days to means over 7 and 30 days"
+  "alt": "Return levels of the lowest flow of a year, with a line at zero and the area below it shaded: here the river would run backwards. For the 16 years from 1944 to 1959 the band of the plain law crosses zero at a return period of about twelve years and ends far below it. For 1992 to 2019 it touches zero at a hundred years, and for 1960 to 2021 it stays above it up to there. With a floor at zero, or on the logarithm, the band never crosses the line. More buttons change the years"
 }
 :::
 
-The lowest flow of a year under three laws. Start with the plain one, and look at where its band goes.
+The lowest flow of a year under three laws. Start with the plain one, look at where its band goes, and then give it more years.
 ::::
 
-The 100-year flow of a single day is 10 m³/s, with a range from **−5** to 15. The Ebro would run from the sea to the mountains. For the 7-day flow the range ends at 1.4 m³/s, so it looks fine, but a quarter of the posterior still allows less than nothing.
+From these 16 years, the 100-year flow is 4 m³/s, with a range from **−17** to 9. The Ebro would run from the sea to the mountains. With the 28 years from 1992 to 2019 the range still reaches down to −0.1 m³/s. With all 62 years since the dam it starts at 7.2 m³/s, so it looks fine, but 9 % of the posterior still allows less than nothing.
 
 The GEV isn't broken. It has never heard of rivers. When $\xi < 0$, the flipped numbers have a ceiling at $\mu - \sigma/\xi$, and flipped back it's a floor:
 
@@ -304,34 +316,33 @@ $$
 $$ (xev-minima-eq-condition)
 :::
 
-There's another way that many people use: take the logarithm first, and fit the GEV to $-\log m_n$. Then every level is positive, whatever the parameters are. Here are the three, for the 7-day flow:
+There's another way that many people use: take the logarithm first, and fit the GEV to $-\log m_n$. Then every level is positive, whatever the parameters are. Here are the three, for the 7-day flow from 1960 to 2021:
 
 | Law | Once in 10 years (7Q10) | Once in 100 years | 90 % range |
 |---|--:|--:|--:|
-| plain GEV | 21.9 m³/s | 14.9 m³/s | 1.4 to 19.5 m³/s |
-| with a floor at zero | 22.5 m³/s | 16.2 m³/s | 10.9 to 19.7 m³/s |
-| on the logarithm | 22.1 m³/s | 15.8 m³/s | 8.8 to 19.6 m³/s |
+| plain GEV | 20.7 m³/s | 13.4 m³/s | 7.2 to 15.8 m³/s |
+| with a floor at zero | 20.9 m³/s | 13.6 m³/s | 9.6 to 15.8 m³/s |
+| on the logarithm | 20.9 m³/s | 13.8 m³/s | 9.4 to 16.3 m³/s |
 
-The medians agree, and so do the upper ends. **Only the lower end moves**, and for a drought that's the end you plan for. With the floor the range is half as wide, and no data was added. We only said something that everybody knew.
-
-:::{aside}
-**And the rounding?** For single days the steps of 4.7 m³/s are visible in the figure, as rows of points. You can give each value the probability of its whole step, $F(-x + h) - F(-x - h)$ with half a step $h$, and not a density. With the floor, the 100-year flow of a day goes from 12.7 to 12.9 m³/s, and the range from 8.8–15.7 to 8.9–16.4. So it isn't what matters here.
-:::
+The medians agree, and so do the upper ends. **Only the lower end moves**, and for a drought that's the end you plan for. With the floor the range is a quarter narrower, and no data was added. We only said something that everybody knew. For the 16 years before the dam it matters much more: the range goes from 26 m³/s wide to 6.
 
 :::{dropdown} Code: the river
 
-CAMELS-ES is one file of 400 MB, so here are the 28 values. The comment says how they come out of it.
+The yearbook is one file of 136 MB, so here are the 62 values. The comment says how they come out of it.
 
 ```python
 # import zipfile
-# archive = zipfile.ZipFile("CAMELS-ES_v110.zip")  # from https://zenodo.org/records/15040948
-# table = pd.read_csv(archive.open("v110/timeseries/csv/camelses/camelses_9011.csv"), index_col="date", parse_dates=True)
-# flow = table.streamflow["1992":"2019"] * 40877 / 86.4  # mm/day over 40,877 km², in m³/s
+# archive = zipfile.ZipFile("Anuario-21-22-csv.zip")  # from the page of MITECO's Anuario de Aforos
+# table = pd.read_csv(archive.open("EBRO/afliq.csv"), sep=";")
+# table = table[table.indroea == 9011]  # the Ebro at Zaragoza
+# flow = pd.Series(table.caudal.to_numpy(), pd.to_datetime(table.fecha, format="%d/%m/%Y")).sort_index()["1944":"2021"]
 # week = flow.rolling(7).mean().dropna()
-# lowest = temporal_block_minima(xr.DataArray(week.to_numpy(), coords={"time": week.index.to_numpy()}, dims="time"), "YS")
+# lowest = temporal_block_minima(xr.DataArray(week.to_numpy(), coords={"time": week.index.to_numpy()}, dims="time"), "YS")[16:]
 lowest = np.array([
-    28.39, 33.12, 29.07, 22.98, 27.04, 29.74, 33.80, 35.82, 34.47, 30.42, 18.92, 25.69, 37.17, 31.77,
-    29.07, 37.85, 47.99, 42.58, 39.20, 22.31, 21.63, 50.01, 59.47, 37.17, 38.53, 22.31, 44.61, 39.20,
+    39.56, 24.71, 29.43, 34.00, 20.71, 20.54, 36.00, 19.29, 63.86, 51.14, 13.53, 44.26, 61.54, 53.03, 30.62, 42.98,
+    28.67, 65.76, 56.16, 61.97, 68.54, 38.31, 31.26, 32.97, 41.10, 40.91, 25.96, 28.79, 46.66, 24.09, 20.14, 32.06,
+    27.94, 32.60, 27.94, 23.17, 26.57, 29.31, 33.93, 36.50, 34.36, 30.50, 17.43, 25.36, 37.20, 31.14, 28.66, 37.06,
+    47.06, 41.20, 38.12, 22.02, 22.43, 49.57, 58.57, 37.43, 38.14, 22.43, 45.29, 38.71, 46.00, 36.86,
 ])  # fmt: skip
 for floor in (False, True):
     print("the lowest 7-day flow, m³/s,", "with a floor" if floor else "without a floor")
@@ -344,20 +355,25 @@ for floor in (False, True):
 
 ### Is the narrower range right?
 
-In [2.1](#xev-block-maxima-test) a narrower range was a trap. So we test this one too. We draw 300 records of 28 years from a law with a floor, whose 100-year flow is 15.4 m³/s, and fit all three:
+In [2.1](#xev-block-maxima-test) a narrower range was a trap. So we test this one too. We draw records from a law with a floor, whose 100-year flow is 12.7 m³/s, and fit all three: 300 records of 28 years, and 300 of 62.
 
-| Law | Width of the 90 % range | The truth is inside | The range goes below zero | Typical error |
-|---|--:|--:|--:|--:|
-| plain GEV | 25.4 m³/s | 86 % | **81 %** | 5.5 m³/s |
-| with a floor at zero | 8.0 m³/s | 92 % | 0 % | 2.2 m³/s |
-| on the logarithm | 12.0 m³/s | 91 % | 0 % | 3.1 m³/s |
+| Years | Law | Width of the 90 % range | The truth is inside | The range goes below zero | Typical error |
+|--:|---|--:|--:|--:|--:|
+| 28 | plain GEV | 31.5 m³/s | 84 % | **94 %** | 6.8 m³/s |
+| | with a floor at zero | 8.1 m³/s | 92 % | 0 % | 2.4 m³/s |
+| | on the logarithm | 11.9 m³/s | 91 % | 0 % | 3.2 m³/s |
+| 62 | plain GEV | 12.2 m³/s | 89 % | **28 %** | 2.9 m³/s |
+| | with a floor at zero | 6.0 m³/s | 93 % | 0 % | 1.8 m³/s |
+| | on the logarithm | 8.2 m³/s | 93 % | 0 % | 2.2 m³/s |
 
-This time it's real. The range is a third as wide, it holds the truth as often as it should, and the error is less than half. When the records come from the logarithmic law, the floor still wins, with an error of 2.1 m³/s against 2.9 for the logarithm itself.
+This time it's real. With 28 years the range is a quarter as wide, it holds the truth as often as it should, and the error is about a third. With 62 years the plain law has begun to find the floor by itself, and the gain is smaller. Now compare across the rows: **28 years with the floor do better than 62 years without it.** One true sentence about rivers is worth more than 34 years of measuring.
+
+When the records come from the logarithmic law, the floor still wins, with an error of 2.2 m³/s against 3.1 for the logarithm itself with 28 years, and 1.7 against 2.0 with 62.
 
 **What's the difference to the ten hottest days of [2.1](#xev-block-maxima)?** There we counted the same information twice. Here we added new information, and it was true.
 
 :::{aside}
-Part of the plain law's error comes from our prior. It pulls $\xi$ to zero, where there's no floor, and 28 years are too few to pull it back. With more years the plain law would find the floor by itself.
+Part of the plain law's error comes from our prior. It pulls $\xi$ to zero, where there's no floor, and 28 years are too few to pull it back. That's why the plain law gains so much from more years.
 :::
 
 ### Are the winters alike?
@@ -374,7 +390,21 @@ Stand in 1988 and compute the night that comes once in 10 years: −8.7 °C. In 
 
 ### And the river?
 
-Its mean low flow went *up*, from 29.9 m³/s in the first 14 years to 38.0 m³/s in the last 14. That doesn't mean that the droughts got weaker. There are reservoirs upstream, and canals that take water for the fields, so the lowest flow of a year is also what somebody decided. A flood is mostly weather. **A low flow is weather and management**, and a law fitted to the old rules says little about the new ones.
+We cut its record in two because of a dam. Was that worth it? Here's the 7-day flow, with the floor, for each choice of years:
+
+| Fitted to | Years | Mean of the lowest weeks | Once in 10 years | Once in 100 years |
+|---|--:|--:|--:|--:|
+| 1944 to 1959, before the dam | 16 | 18 m³/s | 11.0 m³/s | 7.3 m³/s (4.0 to 9.9) |
+| 1960 to 2021, since the dam | 62 | 36 m³/s | 20.9 m³/s | 13.6 m³/s (9.6 to 15.8) |
+| all of them | 78 | 33 m³/s | 16.2 m³/s | 9.4 m³/s (6.4 to 11.4) |
+
+Stand in 1959 and compute the low flow that comes once in 10 years: 11.0 m³/s. In the 62 years after that, you'd expect it about six times. It never came. And the longest record gives an answer between the two rivers, so it's right for neither of them.
+
+That doesn't mean that the droughts got weaker. The lowest flow of a year is also what somebody decided at a sluice. A flood is mostly weather. **A low flow is weather and management**, and a law fitted to the old rules says little about the new ones. That holds for the next change of the rules too.
+
+:::{aside}
+The dam isn't proven here. The staff and its curve can have changed too, the dams came one by one, and the weather has its own slow swings. What the numbers show is that the years before and after aren't alike. Within the 62 years, the mean went from 39 m³/s in the first half to 34 m³/s in the second.
+:::
 
 (xev-minima-breaks)=
 ## When the assumptions break
@@ -385,6 +415,7 @@ Its mean low flow went *up*, from 29.9 m³/s in the first 14 years to 38.0 m³/s
 | [A1](#xev-minima-a1), independent years | the year is cut in the season of the minimum | two minima a few days apart | cut on the other side of the year |
 | [A1](#xev-minima-a1), alike | the climate warms, or a dam is built | two halves with different levels | a trend ([chapter 8](#xev-ch8)), or only the years since the dam |
 | full years | the cold month is missing | nothing! | count the days of the season that matters |
+| the gauge sees the minimum | the scale ends above it | the same lowest number, year after year | leave these years out, or fit them as "at most this" |
 | [A2](#xev-minima-a2), a floor at zero | the river runs dry in some years | a pile of zeros | the chance of a dry year first, then a law for the others |
 
 The last line isn't academic. In a dry country a small river can stop flowing every summer, and no GEV fits a pile of zeros.
@@ -419,9 +450,8 @@ This closes the chapter on blocks. Next in the plan are [thresholds](#xev-ch3), 
 | $T$ | return period | $\mathbb{R}_{>1}$ | years |
 | $y_T$, $x_T$ | return level of the flipped numbers, and of the minima | $\mathbb{R}$ | °C, m³/s |
 | $x_{\text{floor}}$ | the lowest value that the law allows | $\mathbb{R}$ | °C, m³/s |
-| $h$ | half a step of the rounding | $\mathbb{R}_{>0}$ | m³/s |
 
-The **typical error** is the root of the mean squared error over the 300 records.
+The **typical error** is the root of the mean squared error over the 300 records of one length.
 :::
 
-The data, the fits, the checks and the drawing code are in GeoBench, in [`reports/xev-ebro-minima/`](https://github.com/jejjohnson/geobench/tree/main/reports/xev-ebro-minima). Sources: NOAA, AEMET, and CAMELS-ES (CC BY 4.0), whose flows we turned from mm per day into m³/s.
+The data, the fits, the checks and the drawing code are in GeoBench, in [`reports/xev-ebro-minima/`](https://github.com/jejjohnson/geobench/tree/main/reports/xev-ebro-minima). Sources: NOAA, AEMET, and the Anuario de Aforos 2021-22 of the Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO).
