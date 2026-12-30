@@ -102,7 +102,18 @@ class _GPObservation(AbstractObservation, Likelihood):
                 jnp.broadcast_to(f, (*shape, latent_dim)), (-1, latent_dim)
             )
         data = {} if X is None else {"X": X}
-        return self.build(y_sites, {}, data).log_prob(self._gaussx_latents(f_sites))
+        observation = self
+        if len(shape) > 1:
+            # a batch of latents: repeat the parameters that hold one value per reading
+            readings = jnp.zeros(shape[-1:], jnp.result_type(y_sites))
+            parameters = {
+                name: jnp.reshape(jnp.broadcast_to(value, shape), (-1,))
+                for name, value in _site_parameters(self, readings).items()
+            }
+            observation = _at_site(self, parameters)
+        return observation.build(y_sites, {}, data).log_prob(
+            self._gaussx_latents(f_sites)
+        )
 
 
 def _gaussx_likelihood(

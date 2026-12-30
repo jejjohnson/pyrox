@@ -372,3 +372,15 @@ def test_heteroscedastic_model_gets_each_site_its_input_in_a_dense_fit() -> None
     cond = LaplaceInference(max_iter=3).fit(prior, lik, y)
     # Gaussian sites: one Newton step is exact, with precision 1 / s²
     assert jnp.allclose(cond.site_nat2, 1.0 / std**2, rtol=1e-10, atol=0.0)
+
+
+@pytest.mark.parametrize(
+    "make",
+    [BinomialLikelihood, NegativeBinomialLikelihood, GaussianLikelihood],
+)
+def test_a_batch_of_latents_shares_the_parameters_of_the_readings(make):
+    likelihood = make(jnp.array([3.0, 4.0]))
+    y = jnp.array([1.0, 2.0])
+    f = jnp.array([[0.1, -0.3], [0.5, 0.2], [-1.0, 0.0]])
+    expected = sum(likelihood.log_prob(row, y) for row in f)
+    assert jnp.allclose(likelihood.log_prob(f, y), expected, rtol=1e-12)
