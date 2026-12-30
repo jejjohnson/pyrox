@@ -30,6 +30,7 @@ underflows.
         - gev_survival
         - gev_log_survival
         - gev_mean
+        - gev_point_process_log_prob
         - gev_return_level
 
 ## Generalized Pareto (GPD)

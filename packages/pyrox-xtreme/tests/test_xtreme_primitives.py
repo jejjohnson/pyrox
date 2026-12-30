@@ -7,8 +7,11 @@ compatibility.
 
 from __future__ import annotations
 
+import math
+
 import jax
 import jax.numpy as jnp
+import numpy as np
 import pytest
 import scipy.stats as st
 from pyrox_xtreme import (
@@ -22,6 +25,7 @@ from pyrox_xtreme import (
     gev_log_prob,
     gev_log_survival,
     gev_mean,
+    gev_point_process_log_prob,
     gev_return_level,
     gev_survival,
     gpd_cdf,
@@ -744,3 +748,139 @@ class TestGumbelLogProbLimits:
         assert jnp.allclose(
             gumbel_log_prob(x, 0.3, 1.7), st.gumbel_r.logpdf(x, 0.3, 1.7), rtol=1e-5
         )
+
+
+class TestGEVPointProcess:
+    """The Poisson–GEV likelihood against SciPy's Poisson count and GPD."""
+
+    BLOCKS, STEPS, LINE = 40, 50, 1.5
+    LOC, SCALE = 2.0, 0.8
+
+    @pytest.fixture
+    def record(self):
+        return jax.random.exponential(
+            jax.random.PRNGKey(0), (self.BLOCKS * self.STEPS,)
+        )
+
+    def fit(self, x, loc, scale, shape, **kwargs):
+        return gev_point_process_log_prob(
+            x, self.LINE, loc, scale, shape, steps_per_block=self.STEPS, **kwargs
+        )
+
+    def by_scipy(self, excess, blocks, loc, scale, shape):
+        """ℓ = log Poisson(n; bΛ) + Σ log GPD(x − u) − n log b + log n!."""
+        width = scale + shape * (self.LINE - loc)
+        rate = -st.genextreme.logcdf(self.LINE, -shape, loc, scale)
+        many = len(excess)
+        return (
+            st.poisson.logpmf(many, blocks * rate)
+            + st.genpareto.logpdf(excess, shape, 0, width).sum()
+            - many * np.log(blocks)
+            + math.lgamma(many + 1)
+        )
+
+    @pytest.mark.parametrize("shape", [-0.05, -1e-6, 0.0, 1e-6, 0.15])
+    def test_is_a_poisson_count_and_a_gpd(self, record, shape):
+        excess = np.asarray(record, float)
+        excess = excess[excess > self.LINE] - self.LINE
+        ours = self.fit(record, self.LOC, self.SCALE, shape)
+        oracle = self.by_scipy(excess, self.BLOCKS, self.LOC, self.SCALE, shape)
+        assert float(ours) == pytest.approx(oracle, rel=2e-5)
+
+    def test_masked_steps_only_shorten_the_record(self, record):
+        seen = jnp.arange(record.size) % 4 != 0
+        holed = jnp.where(seen, record, jnp.nan)
+        line = jnp.where(seen, self.LINE, jnp.nan)
+        ours = gev_point_process_log_prob(
+            holed,
+            line,
+            self.LOC,
+            self.SCALE,
+            0.15,
+            steps_per_block=self.STEPS,
+            mask=seen,
+        )
+        kept = self.fit(record[seen], self.LOC, self.SCALE, 0.15)
+        assert float(ours) == pytest.approx(float(kept), rel=1e-5)
+        assert jnp.isnan(self.fit(holed, self.LOC, self.SCALE, 0.15))
+
+    def test_parameters_of_each_step(self, record):
+        """Two halves with their own laws add up to the two fits."""
+        half = record.size // 2
+        late = jnp.arange(record.size) >= half
+        loc, scale = jnp.where(late, 2.3, 2.0), jnp.where(late, 0.9, 0.7)
+        shape = jnp.where(late, 0.1, 0.0)
+        parts = self.fit(record[:half], 2.0, 0.7, 0.0) + self.fit(
+            record[half:], 2.3, 0.9, 0.1
+        )
+        assert float(self.fit(record, loc, scale, shape)) == pytest.approx(
+            float(parts), rel=1e-5
+        )
+
+    def test_outside_the_support(self):
+        x = jnp.array([0.0, 5.0])
+        # a ceiling at 2 + 0.8/0.5 = 3.6, below the exceedance
+        assert self.fit(x, 2.0, 0.8, -0.5) == -jnp.inf
+        # a floor at 3 - 0.8/0.8 = 2, above the threshold
+        assert self.fit(x, 3.0, 0.8, 0.8) == -jnp.inf
+        # a ceiling at 1.4, below the threshold: nothing can pass it, and nothing did
+        assert self.fit(x[:1], 1.0, 0.2, -0.5) == 0.0
+
+    @pytest.mark.parametrize("shape", [-0.2, 0.0, 0.2])
+    def test_infinite_thresholds(self, shape):
+        def at(line):
+            return gev_point_process_log_prob(
+                jnp.zeros(1), line, 0.0, 1.0, shape, steps_per_block=1.0
+            )
+
+        assert at(jnp.inf) == 0.0
+        assert at(-jnp.inf) == -jnp.inf
+
+    def test_missing_covariates_on_masked_steps(self):
+        """A NaN parameter where nothing was seen changes no value and no gradient."""
+        x, seen = jnp.array([3.0, 1.0]), jnp.array([True, False])
+        holed = jnp.array([1.0, jnp.nan])
+
+        def loss(p, x, factor, seen):
+            loc, scale, shape = (v * factor for v in p)
+            return self.fit(x, loc, scale, shape, mask=seen)
+
+        p = jnp.array([2.0, 0.8, 0.1])
+        ours = jax.grad(loss)(p, x, jnp.array([1.0, 1.0]), seen)
+        alone = jax.grad(loss)(p, x[:1], jnp.ones(1), seen[:1])
+        assert jnp.allclose(ours, alone)
+        value = loss(p, x, holed, seen)
+        assert float(value) == pytest.approx(
+            float(loss(p, x[:1], jnp.ones(1), seen[:1]))
+        )
+
+    @pytest.mark.parametrize("shape", [-0.05, 0.0, 0.15])
+    def test_gradient(self, record, shape):
+        excess = np.asarray(record, float)
+        excess = excess[excess > self.LINE] - self.LINE
+        at = np.array([self.LOC, self.SCALE, shape])
+        holed = record.at[::7].set(jnp.nan)
+        masked = jax.grad(lambda p: self.fit(holed, *p, mask=jnp.isfinite(holed)))(
+            jnp.asarray(at)
+        )
+        assert jnp.all(jnp.isfinite(masked))
+        ours = jax.grad(lambda p: self.fit(record, *p))(jnp.asarray(at))
+        for i, step in enumerate(np.eye(3) * 1e-5):
+            up, down = (
+                self.by_scipy(excess, self.BLOCKS, *(at + s)) for s in (step, -step)
+            )
+            assert float(ours[i]) == pytest.approx(
+                (up - down) / 2e-5, rel=2e-3, abs=0.05
+            )
+
+    def test_jit_and_vmap_over_stations(self, record):
+        stations = record.reshape(4, -1)
+        locs = jnp.array([1.8, 2.0, 2.2, 2.4])
+        many = jax.jit(jax.vmap(lambda x, loc: self.fit(x, loc, self.SCALE, 0.1)))(
+            stations, locs
+        )
+        one = [
+            self.fit(x, loc, self.SCALE, 0.1)
+            for x, loc in zip(stations, locs, strict=True)
+        ]
+        assert jnp.allclose(many, jnp.stack(one), rtol=1e-5)
