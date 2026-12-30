@@ -467,6 +467,10 @@ project:
                   title: "9.2 The change in intensity"
         - title: V · Dynamical extremes
           children:
+            - title: "10 · State-space extremes"
+              children:
+                - file: xtreme/xev_random_walk.md
+                  title: "10.1 A random walk in the GEV location"
             - title: "11 · ODE-driven extremes"
               children:
                 - file: xtreme/notebooks/evt_nonstat_neural_ode.ipynb
