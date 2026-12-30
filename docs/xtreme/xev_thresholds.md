@@ -312,7 +312,7 @@ $$ (xev-thresholds-eq-gpd)
 A day above the line says nothing about the next one.
 :::
 
-The shape $\xi$ is that of the GEV: positive means that there's no ceiling. [5.1](#xev-ch5) is about this law. Here we only need it to see what the line does. If a day is above its line with probability $p$, the number of days with more than $z$ that you expect in a year is
+The shape $\xi$ is that of the GEV: positive means that there's no ceiling. [5.1](#xev-gpd) is about this law. Here we only need it to see what the line does. If a day is above its line with probability $p$, the number of days with more than $z$ that you expect in a year is
 
 $$
 \Lambda(z) = 365.25 \; p \; \frac{1}{N} \sum_{t=1}^{N} S(z - u_t)
