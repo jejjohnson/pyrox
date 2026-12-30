@@ -9,7 +9,8 @@ The core quantities are:
 
 - :func:`assemble_nonstationary_gev_fields` — build ``(loc, scale, shape)``
   fields from a spatial intercept, one or more covariate trends, and a
-  log-scale field, following :math:`\\mu_t(s) = \\mu_0(s) + x_t\\,\\mu_1(s)`.
+  log-scale field, following :math:`\\mu_t(s) = \\mu_0(s) + x_t\\,\\mu_1(s)`;
+  the log-scale and the shape can have trends of their own.
 - :func:`expected_exceedances` — expected number of block exceedances of a
   threshold, :math:`\\sum_t \\Pr(Y_t > z)`.
 - :func:`nonstationary_return_period` / :func:`nonstationary_return_level`
@@ -43,6 +44,9 @@ def assemble_nonstationary_gev_fields(
     log_sigma: Float[Array, ...],
     shape: Float[Array, ...],
     time_covariate: Float[Array, ...],
+    *,
+    log_sigma1: Float[Array, ...] | None = None,
+    shape1: Float[Array, ...] | None = None,
 ) -> tuple[Float[Array, ...], Float[Array, ...], Float[Array, ...]]:
     r"""Build non-stationary spatio-temporal GEV parameter fields.
 
@@ -52,12 +56,14 @@ def assemble_nonstationary_gev_fields(
     .. math::
 
         \mu_t(s) &= \mu_0(s) + \sum_k x_{t,k}\,\mu_{1,k}(s) \\
-        \sigma_t(s) &= \exp(\eta_\sigma(s)) \\
-        \xi_t(s) &= \xi
+        \log \sigma_t(s) &= \eta_0(s) + \sum_k x_{t,k}\,\eta_{1,k}(s) \\
+        \xi_t(s) &= \xi_0(s) + \sum_k x_{t,k}\,\xi_{1,k}(s)
 
-    The scale is constant in time and the shape is broadcast from a scalar
-    or per-site value; only the location varies with the covariate. This is
-    the parameterization underneath hierarchical non-stationary GEV models,
+    By default only the location varies with the covariate: the scale is
+    constant in time, and so is the shape. A trend in the scale is linear in
+    its logarithm, so the scale stays positive for any covariate; a trend in
+    the shape has no such link, so extrapolating it far is on the caller. This
+    is the parameterization underneath hierarchical non-stationary GEV models,
     decoupled from any particular prior / GP / regression machinery.
 
     Args:
@@ -70,27 +76,35 @@ def assemble_nonstationary_gev_fields(
             ``(n_sites,)``.
         time_covariate: Temporal covariate of shape ``(n_blocks,)`` for a
             single covariate, or ``(n_blocks, n_covariates)`` for several.
+        log_sigma1: Trend coefficients :math:`\eta_1` of the log-scale, with
+            the shapes that ``mu1`` can have. ``None`` keeps the scale constant.
+        shape1: Trend coefficients :math:`\xi_1` of the shape, with the shapes
+            that ``mu1`` can have. ``None`` keeps the shape constant.
 
     Returns:
         Tuple ``(loc, scale, shape)`` of fields, each of shape
         ``(n_blocks, n_sites)``.
     """
     mu0 = jnp.asarray(mu0)
-    mu1 = jnp.asarray(mu1)
-    log_sigma = jnp.asarray(log_sigma)
     time = jnp.asarray(time_covariate)
-
     if time.ndim == 1:
         time = time[:, None]
-    if mu1.ndim == 1:
-        mu1 = mu1[:, None]
 
-    # x_{t,k} mu_{1,k}(s) summed over covariates k -> (n_blocks, n_sites).
-    time_comp = jnp.einsum("tk,nk->tn", time, mu1)
-    loc = mu0[None, :] + time_comp
+    def trend(coefficients: Float[Array, ...]) -> Float[Array, "n_blocks n_sites"]:
+        # x_{t,k} c_k(s) summed over covariates k -> (n_blocks, n_sites).
+        coefficients = jnp.asarray(coefficients)
+        if coefficients.ndim == 1:
+            coefficients = coefficients[:, None]
+        return jnp.einsum("tk,nk->tn", time, coefficients)
 
-    scale = jnp.broadcast_to(jnp.exp(log_sigma)[None, :], loc.shape)
+    loc = mu0[None, :] + trend(mu1)
+    log_scale = jnp.broadcast_to(jnp.asarray(log_sigma)[None, :], loc.shape)
+    if log_sigma1 is not None:
+        log_scale = log_scale + trend(log_sigma1)
+    scale = jnp.exp(log_scale)
     shape_field = jnp.broadcast_to(jnp.asarray(shape), loc.shape)
+    if shape1 is not None:
+        shape_field = shape_field + trend(shape1)
     return loc, scale, shape_field
 
 
