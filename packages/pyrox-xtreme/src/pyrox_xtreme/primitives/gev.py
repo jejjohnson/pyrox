@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import jax.numpy as jnp
 from jax.scipy.special import gammaln
-from jaxtyping import Array, Float
+from jaxtyping import Array, Bool, Float
 
 from pyrox_xtreme.primitives._common import (
     EULER_GAMMA,
@@ -290,3 +290,89 @@ def gev_return_level(
     """
     neg_log_q = -jnp.log1p(-1.0 / period)
     return _gev_icdf_from_neg_log_q(neg_log_q, loc, scale, shape)
+
+
+def gev_point_process_log_prob(
+    x: Float[Array, ...],
+    threshold: Float[Array, ...],
+    loc: Float[Array, ...],
+    scale: Float[Array, ...],
+    shape: Float[Array, ...],
+    *,
+    steps_per_block: float,
+    mask: Bool[Array, ...] | None = None,
+) -> Float[Array, ""]:
+    r"""Log-likelihood of the values above a threshold, in the GEV's parameters.
+
+    The Poisson–GEV model (Coles 2001, §7.5): the exceedances of ``threshold``
+    are a Poisson process whose block maximum is GEV(μ, σ, ξ). With
+    :math:`\Lambda_t(v) = [1 + \xi_t (v - \mu_t)/\sigma_t]_+^{-1/\xi_t}`, the
+    expected number of exceedances of ``v`` per block,
+
+    .. math:: \ell = \sum_{t : x_t > u_t} \Big[ -\log \sigma_t
+        - \Big(1 + \frac{1}{\xi_t}\Big)
+        \log\Big(1 + \xi_t \frac{x_t - \mu_t}{\sigma_t}\Big) \Big]
+        - \frac{1}{n_y} \sum_t \Lambda_t(u_t).
+
+    With constant parameters this is the likelihood of a Poisson count and a
+    GPD of the excesses with scale :math:`\sigma + \xi (u - \mu)`, up to a
+    constant; μ, σ and ξ do not depend on the threshold.
+
+    Args:
+        x: Every observation, e.g. one value per day, and not only the
+            exceedances. The exceedances are taken as independent, so
+            decluster them first.
+        threshold: ``u_t``, broadcastable against ``x``.
+        loc: ``μ_t`` of the block maximum, broadcastable against ``x``.
+        scale: ``σ_t > 0``, broadcastable against ``x``.
+        shape: ``ξ_t``, broadcastable against ``x``.
+        steps_per_block: ``n_y``, how many observations a complete block has,
+            e.g. 365.25 for daily values and yearly maxima.
+        mask: ``False`` where there is no observation. Such a step adds
+            nothing to either sum, also when an argument is ``NaN`` there.
+
+    Returns:
+        ℓ, summed over every step. It is ``-inf`` when an exceedance lies
+        outside the support or on its end point or, for ξ > 0, a threshold
+        lies below it, and ``NaN`` when a step that is not masked has no
+        observation or no threshold. Use ``jax.vmap`` for one value per
+        station.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from pyrox_xtreme.primitives import gev_point_process_log_prob
+        >>> x = jnp.array([0.0, 3.0, 1.0, jnp.nan])
+        >>> ll = gev_point_process_log_prob(
+        ...     x, 2.0, 2.0, 1.0, 0.0, steps_per_block=3.0, mask=jnp.isfinite(x)
+        ... )
+        >>> float(ll)  # -(3 - 2) for the exceedance, -3 · (1/3) for the steps
+        -2.0
+    """
+    x = jnp.asarray(x)
+    seen = jnp.ones_like(x, dtype=bool) if mask is None else jnp.asarray(mask)
+    # A masked step may hold NaN in any argument: replace it before any arithmetic.
+    x = jnp.where(seen, x, 0.0)
+    line = jnp.where(seen, threshold, 0.0)
+    loc = jnp.where(seen, loc, 0.0)
+    scale = jnp.where(seen, scale, 1.0)
+    shape = jnp.where(seen, shape, 0.0)
+    exceeds = seen & (x > line)
+
+    # log g(x) - log G(x) = -log σ - (w + log(1 + ξz)): the intensity at x.
+    z = clamped_standardize(jnp.where(exceeds, x, loc), loc, scale)
+    valid, u_safe = _support(shape, z)
+    w = _reduced_exponent(z, u_safe, valid)
+    log_rate = -jnp.log(scale) - (w + jnp.log1p(u_safe))
+    log_rate = jnp.where(valid & (x < jnp.inf), log_rate, -jnp.inf)
+
+    # Λ_t(u_t) = -log G(u_t): infinite below a Fréchet floor, 0 above a ceiling,
+    # and the same at u = ∓inf.
+    z = clamped_standardize(line, loc, scale)
+    valid, u_safe = _support(shape, z)
+    expected = safe_exp_neg_density(_reduced_exponent(z, u_safe, valid))
+    expected = jnp.where(valid, expected, jnp.where(shape > 0.0, jnp.inf, 0.0))
+    expected = jnp.where(jnp.isinf(line), jnp.where(line > 0.0, 0.0, jnp.inf), expected)
+
+    each = jnp.where(exceeds, log_rate, 0.0) - expected / steps_per_block
+    result = jnp.sum(jnp.where(seen, each, 0.0))
+    return jnp.where(jnp.any(jnp.isnan(x) | jnp.isnan(line)), jnp.nan, result)

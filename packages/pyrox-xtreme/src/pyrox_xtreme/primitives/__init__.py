@@ -24,6 +24,7 @@ from pyrox_xtreme.primitives.gev import (
     gev_log_prob,
     gev_log_survival,
     gev_mean,
+    gev_point_process_log_prob,
     gev_return_level,
     gev_survival,
 )
@@ -85,6 +86,7 @@ __all__ = [
     "gev_log_prob",
     "gev_log_survival",
     "gev_mean",
+    "gev_point_process_log_prob",
     "gev_return_level",
     "gev_survival",
     # GPD
