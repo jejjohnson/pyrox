@@ -315,7 +315,7 @@ The last line is why thinning is the more general one. If the rate depends on wh
 
 If you remember one thing: **inversion bends the time, thinning throws events away, and both give you the same storms.**
 
-Next in the plan is [renewal](#xev-ch15): gaps that aren't exponential.
+Next is [renewal](#xev-renewal): gaps that aren't exponential.
 
 (xev-poisson-sampling-words)=
 ## Words and symbols

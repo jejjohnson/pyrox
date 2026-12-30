@@ -90,17 +90,18 @@ EXTREMES = (
     "covariate_poisson",
     "declustering",
     "extremal_index",
+    "gumbel",
     "homogeneous_poisson",
     "hottest_day",
     "minima",
     "normal_tail",
     "poisson_sampling",
-    "seasonal_poisson",
     "quantile_regression",
+    "renewal",
+    "seasonal_poisson",
     "space_maxima",
     "three_types",
     "thresholds",
-    "gumbel",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN
