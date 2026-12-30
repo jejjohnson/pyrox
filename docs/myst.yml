@@ -497,6 +497,16 @@ project:
                   title: "12.1 One station at a time, and the noise"
                 - file: xtreme/xev_pooling.md
                   title: "12.2 Pooling: a hierarchical GEV"
+            - title: "13 · Spatial GPs on the parameters"
+              children:
+                - file: xtreme/xev_gp_location.md
+                  title: "13.1 A GP on the location"
+                - file: xtreme/xev_three_fields.md
+                  title: "13.2 GPs on location, scale and shape"
+                - file: xtreme/xev_space_covariates.md
+                  title: "13.3 Covariates in space"
+                - file: xtreme/xev_level_maps.md
+                  title: "13.4 Return-level maps"
             - title: "14 · Extremes that happen together"
               children:
                 - file: xtreme/xev_tail_dependence.md
