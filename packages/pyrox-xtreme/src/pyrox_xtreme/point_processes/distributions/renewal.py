@@ -5,14 +5,13 @@ from __future__ import annotations
 import jax.numpy as jnp
 import numpyro.distributions as dist
 from jax.typing import ArrayLike
-from jaxtyping import Array, Bool, Float, PRNGKeyArray
 from numpyro.distributions import constraints
 
-from pyrox_xtreme._rng import check_prng_key
+from pyrox_xtreme.point_processes.distributions._base import _PointProcess
 from pyrox_xtreme.point_processes.operators.renewal import RenewalProcess as _RenewalOp
 
 
-class RenewalProcess(dist.Distribution):
+class RenewalProcess(_PointProcess):
     """NumPyro wrapper for a renewal temporal point process.
 
     Args:
@@ -23,8 +22,6 @@ class RenewalProcess(dist.Distribution):
     """
 
     arg_constraints = {"observation_window": constraints.positive}
-    support = constraints.dependent
-    reparametrized_params: list[str] = []
 
     def __init__(
         self,
@@ -35,8 +32,7 @@ class RenewalProcess(dist.Distribution):
         validate_args: bool | None = None,
     ) -> None:
         self.observation_window = jnp.asarray(observation_window)
-        self._max_events = int(max_events)
-        self._op = _RenewalOp(inter_event_dist, self.observation_window)
+        op = _RenewalOp(inter_event_dist, self.observation_window)
         # A batched inter-event distribution (e.g. vmapped-over rates)
         # adds batch dims to the per-sequence log-likelihood; the
         # window length can also be batched independently. Broadcast
@@ -46,32 +42,6 @@ class RenewalProcess(dist.Distribution):
         batch_shape = jnp.broadcast_shapes(
             self.observation_window.shape, inter_event_dist.batch_shape
         )
-        super().__init__(batch_shape=batch_shape, validate_args=validate_args)
-
-    @property
-    def max_events(self) -> int:
-        return self._max_events
-
-    def sample(
-        self,
-        key: PRNGKeyArray,
-        sample_shape: tuple[int, ...] = (),
-    ) -> tuple[Float[Array, ...], Bool[Array, ...]]:
-        check_prng_key(key)
-        if sample_shape != ():
-            raise NotImplementedError(
-                "RenewalProcess distribution supports sample_shape=() only; "
-                "use vmap over PRNG keys at the operator layer for batches."
-            )
-        times, mask, _ = self._op.sample(key, self._max_events)
-        return times, mask
-
-    def log_prob(
-        self,
-        value: tuple[Float[Array, ...], Bool[Array, ...]],
-    ) -> Float[Array, ...]:
-        event_times, mask = value
-        return self._op.log_prob(event_times, mask)
-
-    def _validate_sample(self, value) -> None:
-        return None
+        super().__init__(
+            op, max_events, batch_shape=batch_shape, validate_args=validate_args
+        )

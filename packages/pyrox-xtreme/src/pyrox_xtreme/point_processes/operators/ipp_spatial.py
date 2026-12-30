@@ -27,6 +27,7 @@ from pyrox_xtreme.point_processes._integration_spatial import (
     SpatialMethod,
     integrate_log_intensity_spatial,
 )
+from pyrox_xtreme.point_processes.operators._base import LiveIntensityMixin
 from pyrox_xtreme.point_processes.primitives import (
     ipp_spatial_intensity,
     ipp_spatial_log_prob,
@@ -34,7 +35,7 @@ from pyrox_xtreme.point_processes.primitives import (
 )
 
 
-class InhomogeneousSpatialPP(eqx.Module):
+class InhomogeneousSpatialPP(LiveIntensityMixin, eqx.Module):
     """Inhomogeneous spatial Poisson process on a rectangular domain.
 
     Args:
@@ -120,31 +121,7 @@ class InhomogeneousSpatialPP(eqx.Module):
             method=self.integration_method,
         )
 
-    def effective_lambda_max(self) -> Float[Array, ...]:
-        """Return the thinning bound used by :meth:`sample`.
-
-        Prefers the pinned :attr:`lambda_max`; otherwise queries the
-        intensity module's ``.max_intensity()`` if it has one (e.g. a
-        :class:`~pyrox_xtreme.point_processes.operators.temporal.PiecewiseConstantLogIntensity`-style
-        helper that tracks ``log_rates`` and reports
-        ``exp(max(log_rates))`` live). Raises when neither is
-        available — Lewis–Shedler thinning requires a *true* upper
-        bound, and no quadrature-derived estimate (e.g. ``2 Λ / |D|``,
-        twice the mean intensity) can guarantee that for an arbitrary
-        intensity surface.
-        """
-        if self.lambda_max is not None:
-            return self.lambda_max
-        max_intensity = getattr(self.log_intensity_fn, "max_intensity", None)
-        if max_intensity is not None:
-            return max_intensity()
-        raise ValueError(
-            "Cannot sample via thinning: no `lambda_max` pinned on the "
-            "operator and `log_intensity_fn` has no `.max_intensity()` "
-            "method. Pass an upper bound at construction (it must be a "
-            "true upper bound on `λ(s)` over the domain — too small a "
-            "value silently biases the sampler low in intensity peaks)."
-        )
+    # ``effective_lambda_max`` comes from LiveIntensityMixin.
 
     # ------------------------------------------------------------
     # Core distribution API

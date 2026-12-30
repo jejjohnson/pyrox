@@ -12,9 +12,6 @@ primitives in
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
-import numpyro.distributions as dist
 from jaxtyping import Array, Bool, Float, PRNGKeyArray
 
 from pyrox_xtreme.point_processes._domain import RectangularDomain, TemporalDomain
@@ -40,16 +37,6 @@ class MarkedSpatioTemporalPP(SeparableMarkedPP):
         mark_dim: Static dimensionality of the marks; ``None`` for
             scalar marks. Same role as in the marked spatial operator.
     """
-
-    def __init__(
-        self,
-        ground: object,
-        mark_distribution_fn: Callable[[Array, Array], dist.Distribution],
-        mark_dim: int | None = None,
-    ) -> None:
-        self.ground = ground
-        self.mark_distribution_fn = mark_distribution_fn
-        self.mark_dim = mark_dim
 
     @property
     def spatial(self) -> RectangularDomain:

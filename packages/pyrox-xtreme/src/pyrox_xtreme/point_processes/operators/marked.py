@@ -18,13 +18,9 @@ primitives in :mod:`~pyrox_xtreme.point_processes.primitives.marked`.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
 import equinox as eqx
-import numpyro.distributions as dist
 from jaxtyping import Array, Bool, Float, PRNGKeyArray
 
-from pyrox_xtreme.point_processes._history import EventHistory
 from pyrox_xtreme.point_processes._results import MarkedSampleResult
 from pyrox_xtreme.point_processes.operators._base import (
     SeparableMarkedPP,
@@ -58,18 +54,6 @@ class MarkedTemporalPointProcess(SeparableMarkedPP):
     """
 
     history_at_each_event: bool = eqx.field(static=True, default=True)
-
-    def __init__(
-        self,
-        ground: eqx.Module,
-        mark_distribution_fn: Callable[[Array, EventHistory], dist.Distribution],
-        mark_dim: int | None = None,
-        history_at_each_event: bool = True,
-    ) -> None:
-        self.ground = ground
-        self.mark_distribution_fn = mark_distribution_fn
-        self.mark_dim = mark_dim
-        self.history_at_each_event = history_at_each_event
 
     @property
     def observation_window(self) -> Float[Array, ...]:

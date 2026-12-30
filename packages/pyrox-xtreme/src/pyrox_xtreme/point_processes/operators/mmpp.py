@@ -35,6 +35,7 @@ from jax.typing import ArrayLike
 from jaxtyping import Array, Bool, Float, PRNGKeyArray
 
 from pyrox_xtreme.point_processes._results import SampleResult
+from pyrox_xtreme.point_processes.operators._base import OnOffChainMixin
 from pyrox_xtreme.point_processes.operators.retention import AbstractRetention
 from pyrox_xtreme.point_processes.primitives.mmpp import (
     _default_max_candidates,
@@ -44,7 +45,7 @@ from pyrox_xtreme.point_processes.primitives.mmpp import (
 )
 
 
-class MarkovModulatedPoisson(eqx.Module):
+class MarkovModulatedPoisson(OnOffChainMixin, eqx.Module):
     """Events at rate λ_on while a two-state Markov chain is on.
 
     States are ordered ``(off, on)``.
@@ -103,10 +104,6 @@ class MarkovModulatedPoisson(eqx.Module):
     def rates(self) -> Float[Array, " 2"]:
         """The diagonal of Λ, ``(0, λ_on)``."""
         return jnp.stack([jnp.zeros_like(self.rate_on), self.rate_on])
-
-    def emitting_fraction(self) -> Float[Array, ""]:
-        """π_on = α / (α + β)."""
-        return self.switch_on_rate / (self.switch_on_rate + self.switch_off_rate)
 
     def stationary_state_probs(self) -> Float[Array, " 2"]:
         """(β, α) / (α + β), the stationary distribution of the chain."""

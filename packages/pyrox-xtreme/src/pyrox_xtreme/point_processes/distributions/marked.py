@@ -7,17 +7,16 @@ from collections.abc import Callable
 import equinox as eqx
 import jax.numpy as jnp
 import numpyro.distributions as dist
-from jaxtyping import Array, Bool, Float, PRNGKeyArray
-from numpyro.distributions import constraints
+from jaxtyping import Array
 
-from pyrox_xtreme._rng import check_prng_key
 from pyrox_xtreme.point_processes._history import EventHistory
+from pyrox_xtreme.point_processes.distributions._base import _PointProcess
 from pyrox_xtreme.point_processes.operators.marked import (
     MarkedTemporalPointProcess as _MarkedOp,
 )
 
 
-class MarkedTemporalPointProcess(dist.Distribution):
+class MarkedTemporalPointProcess(_PointProcess):
     """NumPyro wrapper for a separable marked temporal point process.
 
     Samples and log-probs consume / return the triple
@@ -31,9 +30,7 @@ class MarkedTemporalPointProcess(dist.Distribution):
         max_events: Static buffer size.
     """
 
-    arg_constraints: dict = {}
-    support = constraints.dependent
-    reparametrized_params: list[str] = []
+    _marks = (True,)
 
     def __init__(
         self,
@@ -45,40 +42,16 @@ class MarkedTemporalPointProcess(dist.Distribution):
         *,
         validate_args: bool | None = None,
     ) -> None:
-        self._op = _MarkedOp(
+        op = _MarkedOp(
             ground,
             mark_distribution_fn,
             mark_dim=mark_dim,
             history_at_each_event=history_at_each_event,
         )
-        self.observation_window = jnp.asarray(self._op.observation_window)
-        self._max_events = int(max_events)
+        self.observation_window = jnp.asarray(op.observation_window)
         super().__init__(
-            batch_shape=self.observation_window.shape, validate_args=validate_args
+            op,
+            max_events,
+            batch_shape=self.observation_window.shape,
+            validate_args=validate_args,
         )
-
-    @property
-    def max_events(self) -> int:
-        return self._max_events
-
-    def sample(
-        self,
-        key: PRNGKeyArray,
-        sample_shape: tuple[int, ...] = (),
-    ) -> tuple[Float[Array, ...], Bool[Array, ...], Float[Array, ...]]:
-        check_prng_key(key)
-        if sample_shape != ():
-            raise NotImplementedError(
-                "MarkedTemporalPointProcess supports sample_shape=() only."
-            )
-        return self._op.sample(key, self._max_events)
-
-    def log_prob(
-        self,
-        value: tuple[Float[Array, ...], Bool[Array, ...], Float[Array, ...]],
-    ) -> Float[Array, ...]:
-        event_times, mask, marks = value
-        return self._op.log_prob(event_times, mask, marks)
-
-    def _validate_sample(self, value) -> None:
-        return None
