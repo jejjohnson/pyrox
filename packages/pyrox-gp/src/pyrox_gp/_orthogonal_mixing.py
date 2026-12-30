@@ -21,7 +21,7 @@ import jax.numpy as jnp
 from gaussx_infer import oilmm_back_project, oilmm_project
 from jaxtyping import Array, Bool, Float
 
-from pyrox_gp._kernel_operator import composite_call_context
+from pyrox_gp._frozen import composite_call_context
 
 
 class _ConjugatePrior(Protocol):

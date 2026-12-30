@@ -34,8 +34,8 @@ from gaussx_linalg import (
 from jaxtyping import Array, Float
 from pyrox._core import freeze
 
+from pyrox_gp._frozen import composite_call_context
 from pyrox_gp._inducing import InducingFeatures, _diagonal_with_jitter
-from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._protocols import Kernel
 
 

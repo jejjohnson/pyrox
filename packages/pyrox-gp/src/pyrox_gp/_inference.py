@@ -58,8 +58,8 @@ from pyrox_gauss._expected_log_density import (
     _site_expectation,
 )
 
+from pyrox_gp._frozen import composite_call_context
 from pyrox_gp._guides import NaturalGuide, WhitenedGuide
-from pyrox_gp._kernel_operator import composite_call_context
 from pyrox_gp._likelihoods import (
     _observation_sites,
     _site_log_prob,

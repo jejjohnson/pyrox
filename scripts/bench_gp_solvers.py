@@ -15,7 +15,7 @@ For each row the script measures, on the CPU it runs on:
   and of one evidence gradient, after compilation (ahead-of-time compiled
   executables, ``jax.block_until_ready``), as the median over the keys;
 - the number of kernel passes per evidence and per gradient: calls of
-  ``KernelOperator.mv``, counted by a host callback in the timed executable
+  ``kl.GramOperator.mv``, counted by a host callback in the timed executable
   (``dense`` forms $K$ and has none). A pass evaluates $K$ once, block by
   block, and applies it to one vector or, under ``vmap``, to a batch of them
   (probes, sketch columns), so it is the unit of cost of a matrix-free GP;
@@ -76,7 +76,6 @@ import lineax as lx
 import numpy as np
 import pyrox_gp as px
 from loguru import logger
-from pyrox_gp._kernel_operator import KernelOperator
 
 
 jax.config.update("jax_enable_x64", True)
@@ -218,7 +217,7 @@ def build_solver(config: str, key: jax.Array, problem: Problem) -> Any:
         else:
             # built once at the evaluation point: P has no gradient, so the
             # control variate of gaussx#826 contributes none
-            operator = KernelOperator(_kernel(problem.theta), problem.X)
+            operator = kl.GramOperator(_kernel(problem.theta), problem.X)
             shift = jnp.exp(problem.theta[2]) + JITTER
             preconditioner = gaussx_linalg.NystromPreconditioner.from_operator(
                 operator, rank, shift=shift, key=sketch_key
@@ -281,22 +280,22 @@ def _tally() -> None:
 
 @contextlib.contextmanager
 def counting_passes() -> Iterator[None]:
-    """Trace ``KernelOperator.mv`` with a host callback that counts its calls.
+    """Trace ``kl.GramOperator.mv`` with a host callback that counts its calls.
 
     The callback takes no argument, so under ``vmap`` it runs once per
     batched call, not once per vector.
     """
-    original = KernelOperator.mv
+    original = kl.GramOperator.mv
 
-    def mv(self: KernelOperator, vector: jax.Array) -> jax.Array:
+    def mv(self: kl.GramOperator, vector: jax.Array) -> jax.Array:
         jax.debug.callback(_tally)
         return original(self, vector)
 
-    KernelOperator.mv = mv
+    kl.GramOperator.mv = mv
     try:
         yield
     finally:
-        KernelOperator.mv = original
+        kl.GramOperator.mv = original
 
 
 class Compiled(NamedTuple):

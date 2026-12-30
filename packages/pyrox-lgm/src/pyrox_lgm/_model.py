@@ -35,7 +35,6 @@ from argminax.solve import LaplaceModeResult, laplace_mode
 from jaxtyping import Array, ArrayLike, Float, PRNGKeyArray
 from numpyro.distributions.transforms import Transform
 
-from pyrox_lgm._assembly import block_diagonal, hstack
 from pyrox_lgm._components._base import AbstractComponent, prior_shape, probe_theta
 from pyrox_lgm._condition import ConditionedLGM, ConditionedNonGaussLGM
 from pyrox_lgm._likelihood import AbstractObservation
@@ -439,7 +438,9 @@ class LGMPrior(_Hyperparameters):
             gmrf = c.prior(theta_c, constraint="hard")
             op, V = c.assembly_precision(theta_c, gmrf), c.constraint_basis(gmrf)
             parts.append(gmrf)
-            blocks.append(op)
+            # a precision, whatever its operator says of itself
+            tags = (lx.symmetric_tag, lx.positive_semidefinite_tag)
+            blocks.append(lx.TaggedLinearOperator(op, tags))
             if V is not None:
                 constraints.append((start, V))
             if isinstance(gmrf, gaussx_infer.IntrinsicGMRF):
@@ -450,7 +451,7 @@ class LGMPrior(_Hyperparameters):
         if self.fixed is not None:
             lam = self.fixed.prior_precision
             blocks.append(lx.DiagonalLinearOperator(jnp.full(self.n_fixed, lam)))
-        Q = block_diagonal(blocks)
+        Q = gaussx_linalg.sparse_block_diag(blocks, densify=True)
         n = Q.in_size()
         if not constraints:
             return LatentGMRF(parts, slices, self.consts, self.n_fixed, lam, Q)
@@ -526,6 +527,10 @@ class LGMPrior(_Hyperparameters):
                 blocks.append(project(idx.astype(float)))
             else:
                 blocks.append(c.projector(idx))
+            if (rows := blocks[-1].out_size()) != m:
+                raise ValueError(
+                    f"the index of {c.name!r} has {rows} rows, but the data has {m}"
+                )
         if self.fixed is not None:
             X = self.fixed.design(data, m)
             r, cidx = np.divmod(np.arange(X.size), X.shape[1])
@@ -534,7 +539,7 @@ class LGMPrior(_Hyperparameters):
                     r, cidx, jnp.asarray(X.ravel()), (m, X.shape[1])
                 )
             )
-        return hstack(blocks, m)
+        return gaussx_linalg.sparse_hstack(blocks)
 
     def offset(self, data: Mapping[str, ArrayLike]) -> Array | None:
         return None if "offset" not in data else jnp.asarray(data["offset"])

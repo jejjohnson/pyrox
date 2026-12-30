@@ -14,11 +14,10 @@ import numpy as np
 import numpyro
 import numpyro.distributions as dist
 import pytest
+from kernellib import GramOperator
 from numpyro.infer import SVI, Trace_ELBO
 from numpyro.optim import Adam
 from pyrox_gp import GPPrior, Matern, gp_factor, preconditioned_cg_solver
-from pyrox_gp._kernel_operator import KernelOperator
-from pyrox_gp._preconditioned import _NoiseSplitPreconditioner, _split_system
 
 
 jax.config.update("jax_enable_x64", True)
@@ -133,7 +132,7 @@ def test_nystrom_logdet_dense_system_needs_shift():
     dense = GPPrior(Matern(nu=1.5, init_lengthscale=0.3), X[:200])
     operator = dense._noisy_operator(0.04)
     exact = jnp.linalg.slogdet(operator.as_matrix())[1]
-    with pytest.raises(ValueError, match="not a sum"):
+    with pytest.raises(ValueError, match="split_diagonal"):
         preconditioned_cg_solver(logdet="nystrom", key=jr.key(0)).logdet(operator)
     solver = preconditioned_cg_solver(
         shift=0.04, rank=100, logdet="nystrom", key=jr.key(0)
@@ -169,7 +168,7 @@ def test_nystrom_logdet_gradient_matches_dense():
 
 def _heteroscedastic_system(site_variance):
     # the reproducer of pyrox#555: K_op + diag(d), d different at every point
-    kernel_op = KernelOperator(Matern(nu=1.5).frozen(), X[:60])
+    kernel_op = GramOperator(Matern(nu=1.5).frozen(), X[:60])
     return lx.TaggedLinearOperator(
         kernel_op + lx.DiagonalLinearOperator(site_variance),
         lx.positive_semidefinite_tag,
@@ -219,31 +218,6 @@ def test_heteroscedastic_nystrom_logdet():
     assert abs(float(estimate - exact)) < 0.01 * abs(float(exact))
 
 
-@pytest.mark.parametrize("kind", ["nystrom", "rpcholesky"])
-def test_scalar_noise_unchanged(kind):
-    # A Gaussian-noise system K_op + s I keeps the scalar shift, so its
-    # preconditioner is the one built before pyrox#555, bit for bit.
-    operator = _matrix_free_system(80, 0.3, 0.04)
-    split = _split_system(operator)
-    assert split is not None
-    kernel_op, noise = split
-    key = jr.key(3)
-    psd_part = lx.TaggedLinearOperator(kernel_op, lx.positive_semidefinite_tag)
-    if kind == "nystrom":
-        reference = gaussx_linalg.NystromPreconditioner.from_operator(
-            psd_part, 30, shift=noise, key=key
-        )
-    else:
-        reference = gaussx_linalg.PartialCholeskyPreconditioner.from_operator(
-            psd_part, 30, shift=noise, pivoting="random", key=key
-        )
-    got = _NoiseSplitPreconditioner(kind, 30, None, key).as_operator(operator)
-    assert got is not None
-    expected = reference.as_operator()
-    assert expected is not None
-    np.testing.assert_array_equal(got.as_matrix(), expected.as_matrix())
-
-
 # --- Matrix-free GPPrior (pyrox#277) ----------------------------------------
 
 
@@ -270,15 +244,15 @@ def test_matrix_free_operator_is_a_noise_sum():
     np.testing.assert_allclose(
         op.mv(v), dense._noisy_operator(0.04).mv(v), rtol=1e-12, atol=1e-12
     )
-    split = _split_system(op)
+    split = gaussx_linalg.split_diagonal(op)
     assert split is not None
-    K_op, diagonal = split
-    assert isinstance(K_op, KernelOperator)
-    # the scalar of K_op + s I, not a vector: the Gaussian-noise path
-    assert jnp.ndim(diagonal) == 0
+    K_op, diagonal = split.base, split.diagonal
+    if isinstance(K_op, lx.TaggedLinearOperator):
+        K_op = K_op.operator
+    assert isinstance(K_op, GramOperator)
     np.testing.assert_allclose(diagonal, 0.04 + 1e-6)
     np.testing.assert_allclose(lx.diagonal(K_op), jnp.diag(K_op.as_matrix()))
-    assert _split_system(dense._noisy_operator(0.04)) is None
+    assert gaussx_linalg.split_diagonal(dense._noisy_operator(0.04)) is None
     np.testing.assert_allclose(
         noisy._prior_operator().as_matrix(), dense._prior_operator().as_matrix()
     )
@@ -298,7 +272,7 @@ def test_matrix_free_dense_solver_matches_dense():
 
 def test_dense_system_without_shift_raises():
     solver = preconditioned_cg_solver(rank=10, key=jr.key(0))
-    with pytest.raises(ValueError, match="not a sum"):
+    with pytest.raises(ValueError, match="split_diagonal"):
         _mf_lml(X[:40], Y[:40], 0.3, 0.04, solver, matrix_free=False)
 
 

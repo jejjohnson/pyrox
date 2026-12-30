@@ -243,15 +243,18 @@ def test_matrix_free_auto_turns_stochastic_without_n_by_n(name) -> None:
 def test_float32_matrix_free_cavity_fit_stays_float32(name, variance) -> None:
     # The jitter's I in a matrix-free prior has a default-float diagonal in
     # lineax, so under x64 the first cavities came out float64 and the next
-    # site system no longer matched the float32 KernelOperator.
+    # site system no longer matched the float32 GramOperator.
     X = jr.uniform(jr.key(0), (40, 1), dtype=jnp.float32)
     y = (X[:, 0] > 0.5).astype(jnp.float32)
     prior = GPPrior(RBF(), X, matrix_free=True)
     solver = gaussx_linalg.CGSolver(rtol=1e-5, atol=1e-5, max_steps=200)
     # The default tol=1e-6 is a few float32 roundings of the sites: whether EP
     # meets it depends on the draw of X (6 of 12 draws did).
+    # 1000 probes, because in float32 EP also depends on the draw of the probes:
+    # it converged for 61 of 96 keys with 20 probes, 117 of 128 with 200 and 127
+    # of 128 with 1000.
     strategy = _CLASSES[name](
-        solver=solver, variance=variance, estimator="sbpv", num_probes=20, tol=1e-4
+        solver=solver, variance=variance, estimator="sbpv", num_probes=1000, tol=1e-4
     )
     fit = strategy.fit(prior, BernoulliLikelihood(), y, key=jr.key(1))
     assert fit.q_mean.dtype == jnp.float32

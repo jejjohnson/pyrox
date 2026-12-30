@@ -130,6 +130,7 @@ EXTREMES = (
     "which",
     "all_moving",
     "moving_levels",
+    "probability_ratio",
     "cox",
 )
 FORMS = sorted(

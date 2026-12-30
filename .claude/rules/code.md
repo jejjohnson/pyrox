@@ -82,7 +82,7 @@ fails under a handler, a transform or a second instance.
   passing it as an argument.
 - **The private helpers are API across packages.** The `PyroxModule`
   methods `_get_context` (used by `pyrox._core.call_context` and
-  `pyrox_gp._kernel_operator`), `_pyrox_scope_name` (by
+  `pyrox_gp._frozen`), `_pyrox_scope_name` (by
   `pyrox_gp._multi_output`) and `_pyrox_fullname` (by `pyrox_nn`) are called
   downstream: don't rename them.
 
