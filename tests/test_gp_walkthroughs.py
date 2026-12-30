@@ -94,6 +94,7 @@ EXTREMES = (
     "hottest_day",
     "minima",
     "normal_tail",
+    "poisson_sampling",
     "seasonal_poisson",
     "space_maxima",
     "three_types",
