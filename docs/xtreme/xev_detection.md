@@ -10,7 +10,7 @@ keywords: ["thinning", "probability of detection", "detection limit", "marked po
 
 +++ {"part": "abstract"}
 
-An aircraft sees only a part of the methane leaks below it. To say how many there are, we need the chance that a leak is seen. The sizes of the plumes don't tell us that. But over the Permian Basin the aircraft often came back within minutes, so one look can check the other. **When one look saw a plume, the other one saw it too in 78 % of the cases.** From these pairs we get the chance to see a leak of any size in any wind. In a wind of 3 m/s half of the leaks with about 50 kg/h are seen, where the sizes alone had said 190. And with the new line we can go back to the puzzle of [19.2](#xev-moving-marks): hiding explains why fewer plumes come in strong wind, but not all of why they're larger.
+An aircraft sees only a part of the methane leaks below it. To say how many there are, we need the chance that a leak is seen. The sizes of the plumes don't tell us that. But over the Permian Basin the aircraft often came back within minutes, so one look can check the other. **When one look saw a plume, the other one saw it too in 76 % of the cases.** From these pairs we get the chance to see a leak of any size in any wind. In a wind of 3 m/s the chance gets to half of its best value at about 50 kg/h, where the sizes alone had said 190. And with the new line we can go back to the puzzle of [19.2](#xev-moving-marks): hiding explains why fewer plumes come in strong wind, but not all of why they're larger.
 
 +++
 
@@ -43,7 +43,7 @@ That's called **thinning**. In [15.4](#xev-poisson-sampling-step-2) we did it on
 
 1. Write what you see as a thinned process ([Step 1](#xev-detection-step-1)).
 2. Get the chance to be seen from the pairs ([Step 2](#xev-detection-step-2)).
-3. Put it into the likelihood, and fit the pace and the sizes of *all* leaks ([Step 3](#xev-detection-step-3)).
+3. Put it into the likelihood, and get the sizes and the pace of *all* leaks ([Step 3](#xev-detection-step-3)).
 
 **Output:** how many leaks there are and how large, and what part of them you see.
 :::
@@ -64,7 +64,8 @@ The log-likelihood of the plumes $(t_n, m_n)$ follows the usual recipe, a sum ov
 
 $$
 \begin{aligned}
-\ell = \sum_n \big[ &\log \lambda(t_n) + \log f(m_n) + \log p(m_n, u_n) \big] \\
+\ell &= \sum_n \log \lambda(t_n) + \log f(m_n) \\
+&+ \sum_n \log p(m_n, u_n) \\
 &- \int \lambda(t)\, \bar p(u_t)\, \mathrm{d}t \\
 \bar p(u) &= \int p(m, u)\, f(m)\, \mathrm{d}m
 \end{aligned}
@@ -115,7 +116,7 @@ Take all pairs of looks at one source that are at most 36 minutes apart. There a
 }
 :::
 
-Take every plume in a pair. How often did the other look see it too?
+Take every plume in a pair whose rate was measured. How often did the other look see it too?
 ::::
 
 A plume with less than 100 kg/h is seen again in 73 % of the cases, and one above 500 in 87 %. Small ones are missed more often, as we thought. But look how high the bars for the small ones are, and even the largest aren't always seen.
@@ -123,10 +124,13 @@ A plume with less than 100 kg/h is seen again in 73 % of the cases, and one abov
 By wind there's hardly a pattern. That's a trap: a plume that was seen in strong wind is a large one already. So size and wind have to go into one model. For the chance we take a soft line that rises with the wind, below a ceiling $c$:
 
 $$
-p(m, u) = c\, \Phi\left(\frac{\log m - \log h - \gamma \log(u / u_0)}{b}\right)
+\begin{aligned}
+p(m, u) &= c\, \Phi(z) \\
+z &= \frac{\log(m / h) - \gamma \log(u / u_0)}{b}
+\end{aligned}
 $$ (xev-detection-eq-line)
 
-$h$ is the rate that's seen half of the time (up to the ceiling) in a wind of $u_0 = 3$ m/s. With $\gamma = 1$ the line goes up in step with the wind, as we simply assumed in 19.2. Now it's fitted.
+$h$ is the rate at which the chance is half of the ceiling, in a wind of $u_0 = 3$ m/s. With $\gamma = 1$ the line goes up in step with the wind, as we simply assumed in 19.2. Now it's fitted.
 
 The sizes of the two looks are never quite the same, so they get a normal law of $\log m$ with a correlation $\rho$. And a pair is only in the data because at least one of the looks saw something. So its likelihood is divided by the chance of that:
 
@@ -136,11 +140,11 @@ $$ (xev-detection-eq-pair)
 
 | | From the pairs | In 19.2, from the sizes |
 |---|--:|--:|
-| half are seen at, in 3 m/s ($h$) | **49 kg/h** (31 to 66) | 193 kg/h |
+| half of the best chance at, in 3 m/s ($h$) | **49 kg/h** (31 to 66) | 193 kg/h |
 | the line goes with the wind to the power $\gamma$ | 1.4 (1.0 to 2.0) | 1, assumed |
 | the largest leaks are seen in ($c$) | 87 % (81 to 94) | 100 %, assumed |
 
-**The line was four times too high.** That's how far off you can be when you ask the sizes alone. The aircraft's own tests with gas released on purpose give 10 to 45 kg/h for the rate that's seen in 90 % of the cases [@cusworth2026; @ayasse2023]. The field is harder than a test, and the same authors reckon with 70 to 150 there.
+**The line was far too high, by a factor of three to four.** That's how far off you can be when you ask the sizes alone. The aircraft's own tests with gas released on purpose give 10 to 45 kg/h for the rate that's seen in 90 % of the cases [@cusworth2026; @ayasse2023]. The field is harder than a test, and the same authors reckon with 70 to 150 there.
 
 ::::{figure}
 :label: fig-xev-detection-line-of-sight
@@ -157,7 +161,7 @@ $$ (xev-detection-eq-pair)
 The chance to see a leak, in the wind that you choose.
 ::::
 
-The pairs tell us one more thing for free. Two readings of the same leak, minutes apart, differ by a factor of 2.3 on a typical occasion (2.1 to 2.4). So a single rate of a single plume is a rough number.
+The pairs tell us one more thing for free. If you know one reading of a leak, you know the next one, minutes later, only to a factor of 2.3 (2.1 to 2.4). So a single rate of a single plume is a rough number.
 
 :::{prf:assumption} The leak is still there nine minutes later
 :label: xev-detection-a2
@@ -169,7 +173,7 @@ If one look saw a plume, the source is on during the other look too, at a rate l
 (xev-detection-step-3)=
 ### Step 3: Fit the leaks behind the plumes
 
-Now the line is known, with its uncertainty. The 1,222 plumes of 19.2 then give the law of all leaks. We never let the plumes change the line, since that's how 19.2 went wrong. The leaks have a median of 154 kg/h (133 to 175), and the aircraft sees this part of them:
+Now the line is known, with its uncertainty. The 1,222 plumes of 19.2 then give the law of all leaks. We never let the plumes change the line, since that's how 19.2 went wrong. And we only fit the sizes here, given that each plume was seen. The pace follows afterwards: divide the plumes by the share that's seen. The leaks have a median of 154 kg/h (133 to 175), and the aircraft sees this part of them:
 
 | Wind | Share of the leaks seen | Share of their methane |
 |---|--:|--:|
@@ -319,7 +323,7 @@ If you remember one thing: **the events that you saw can't tell you what you mis
 | $f(m)$ | the law of their sizes, a lognormal one | $\mathbb{R}_{\geq 0}$ | h/kg |
 | $p(m, u)$ | the chance that a leak is seen | $[0, 1]$ | — |
 | $\bar p(u)$ | the share of all leaks that's seen | $[0, 1]$ | — |
-| $h, b, \gamma, c$ | where half are seen, how soft the line is, how it goes with the wind, and its ceiling | $\mathbb{R}_{>0}$ | kg/h, —, —, — |
+| $h, b, \gamma, c$ | where the chance is half of the ceiling, how soft the line is, how it goes with the wind, and its ceiling | $\mathbb{R}_{>0}$ | kg/h, —, —, — |
 | $\rho$ | how alike two readings of one leak are, 0.65 (0.57 to 0.71) | $(-1, 1)$ | — |
 | $\Phi$ | the cumulative law of a standard normal | $[0, 1]$ | — |
 

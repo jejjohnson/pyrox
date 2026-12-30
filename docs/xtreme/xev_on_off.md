@@ -2,7 +2,7 @@
 title: "20.2 · A source that switches on and off"
 subtitle: "Extremes and events · marks, thinning and persistence"
 short_title: "20.2 On–off sources"
-description: "An aircraft looks at a methane source eleven times in 18 days and sees it six times. How often is it on, and for how long? We put a hidden switch behind the looks and follow it through the gaps. Two errors of simple counting turn out to cancel, and one switch for all sources turns out not to be enough."
+description: "An aircraft looks at a methane source twelve times in 16 days and sees it six times. How often is it on, and for how long? We put a hidden switch behind the looks and follow it through the gaps. Two errors of simple counting turn out to cancel, and one switch for all sources turns out not to be enough."
 label: "xev-on-off"
 date: "2026-12-30"
 keywords: ["hidden Markov model", "continuous time", "CT-HMM", "persistence", "intermittency", "ascertainment", "forward filter", "methane", "Permian Basin", "pyrox-xtreme"]
@@ -12,7 +12,7 @@ abbreviations:
 
 +++ {"part": "abstract"}
 
-A methane source goes on and off, and an aircraft looks at it now and then. When a look sees nothing, the source is off, or it was too faint, and we don't know which. We model the source as a switch in continuous time and let every look say something about it, the empty ones too. Over the Permian Basin this gives sources that are **on for 42 % of the time, in spells of 9.6 days**. Plain counting gives 43 %, but only because two errors cancel. Then we test the model on something it wasn't told: how often a source is seen again after more than five days. It says 34 %, and the record says 58. So one switch for every source can't be right.
+A methane source goes on and off, and an aircraft looks at it now and then. When a look sees nothing, the source is off, or it was too faint, and we don't know which. We model the source as a switch in continuous time and let every look say something about it, the empty ones too. Over the Permian Basin this gives sources that are **on for 42 % of the time, in spells of 9.6 days**. Plain counting gives 43 %, but only because two errors cancel. Then we ask the model how often a source is seen again after more than five days. It says 34 %, and the record says 58. So one switch for every source isn't the whole story.
 
 +++
 
@@ -31,7 +31,7 @@ Here are three of the 497 sources that the aircraft saw over the Permian Basin i
 
 {
   "figure": "looks",
-  "alt": "Three rows of dots over 18 days, one for each look at a source. Source A was seen in 10 of 11 looks, B in 6 of 12 and C in 1 of 11. Most looks come in twos or fours on the same day, with gaps of up to six days between"
+  "alt": "Three rows of dots over 18 days, one for each look at a source. Source A was seen in 10 of 11 looks, B in 6 of 12 and C in 1 of 11. Most looks come in twos or fours on the same day, with gaps of up to eight days between"
 }
 :::
 
@@ -77,7 +77,10 @@ You met the same machine in [17.3](#xev-regimes), with a hidden switch behind th
 An off source turns on at the rate $a$, and one that's on turns off at the rate $b$, both for each day. So a spell lasts $1/b$ days on average and a pause $1/a$. From these two numbers comes everything else. The share of the time on is $\pi = a / (a + b)$, and if you know that the source is on now, the chance that it's on after $\tau$ days is
 
 $$
-\Pr(\text{on at } \tau \mid \text{on at } 0) = \pi + (1 - \pi)\, e^{-(a + b)\tau}
+\begin{aligned}
+&\Pr(\text{on at } \tau \mid \text{on at } 0) \\
+&\quad = \pi + (1 - \pi)\, e^{-(a + b)\tau}
+\end{aligned}
 $$ (xev-on-off-eq-forget)
 
 It starts at one, and falls back to $\pi$. The time $1/(a + b)$ is the memory of the source: after it, about two thirds of what you knew are gone.
@@ -143,7 +146,10 @@ There's a trap left. The table holds sources that were seen *at least once*. A p
 You repair it as with the pairs of 20.1. Divide the likelihood of each source by the chance that it's in the table at all:
 
 $$
-\ell = \sum_i \big[ \log p(\text{looks}_i) - \log\big(1 - p(\text{all of them empty})\big) \big]
+\begin{aligned}
+\ell = \sum_i \big[ &\log p(\text{looks}_i) \\
+&- \log\big(1 - p(\text{all empty})\big) \big]
+\end{aligned}
 $$ (xev-on-off-eq-listed)
 
 The second part comes from the same filter, run once more with every look empty.
@@ -265,15 +271,15 @@ The black dots are the record. The bars are what records made by the model give.
 | after 1½ to 2½ days | 58 % | 62 % (56 to 70) |
 | **after more than 5 days** | **58 %** | **34 % (28 to 40)** |
 
-**After a week the model has forgotten the source, and the real source hasn't forgotten itself.** Those that were seen once keep being seen. At the same time some sources come and go within hours, and the model is a bit too calm for them (71 % where the record has 76, and 12 hours later still 70 where it has 75).
+**After a week the model has forgotten the source, and it looks as if the real source hasn't forgotten itself.** Those that were seen once keep being seen. (Or the flights came on lucky days: more on that in 20.4.) At the same time some sources come and go within hours, and the model is a bit too calm for them (71 % where the record has 76, and 12 hours later still 70 where it has 75).
 
-One switch can't do both. It has a single memory of 5.5 days, and that's a compromise between sources that nearly never stop and sources that flicker. If you've ever fitted one decorrelation time to the ocean, you know the feeling: it lies between the eddies and the seasons and describes neither.
+One switch can't do both. It has a single memory of 5.5 days, and that looks like a compromise between sources that nearly never stop and sources that flicker. If you've ever fitted one decorrelation time to the ocean, you know the feeling: it lies between the eddies and the seasons and describes neither.
 
-So there's more than one kind of source. That's [20.4](#xev-panel-filter). And don't trust the 9.6 days until then.
+So is there more than one kind of source? [20.4](#xev-panel-filter) tests that on sources that the fit never saw, and the answer is a clear yes. But it closes only a part of this gap. So don't trust the 9.6 days.
 
 ### What about the sizes?
 
-Two readings of one source within an hour differ about as much as two readings from different days. Half the mean square of their log-ratio is 0.37 after minutes and 0.49 after more than five days, while for two sources picked at random it would be 0.83. So the size is mostly a property of the *source*, and a new spell doesn't draw it afresh from all sizes. That's another crack in the model, though a small one for the question of on and off.
+The model draws a new size for each spell, and within a spell the size stays. Does it? Take half the mean square of the log-ratio of two readings of a source. Within an hour it's 0.37 in the record, and the model says 0.48 (0.41 to 0.56). After more than five days it's 0.49, and the model says 0.53 (0.39 to 0.68). So over days the model is fine, and over minutes two real readings are more alike than it thinks. It doesn't matter much for the question of on and off.
 
 (xev-on-off-breaks)=
 ## When the assumptions break
