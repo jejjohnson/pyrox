@@ -425,6 +425,10 @@ project:
                   title: "5.4 One model for both: the Poisson–GEV"
         - title: IV · Covariates and trends
           children:
+            - title: "7 · Covariates"
+              children:
+                - file: xtreme/xev_warming.md
+                  title: "7.1 Global warming"
             - title: "8 · Priors on the trend"
               children:
                 - file: xtreme/notebooks/evt_nonstat_parametric.ipynb
