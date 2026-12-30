@@ -11,6 +11,7 @@ wrappers that route ``log_prob`` / ``cdf`` / ``icdf`` / ``mean`` /
 
 from __future__ import annotations
 
+from pyrox_xtreme.primitives.dependence import tail_dependence
 from pyrox_xtreme.primitives.frechet import (
     frechet_cdf,
     frechet_icdf,
@@ -49,6 +50,12 @@ from pyrox_xtreme.primitives.lmoments import (
     gpd_fit_l_moments,
     sample_l_moments,
 )
+from pyrox_xtreme.primitives.max_stable import (
+    brown_resnick_exponent,
+    extremal_coefficient,
+    max_stable_pairwise_log_prob,
+    schlather_exponent,
+)
 from pyrox_xtreme.primitives.nonstationary import (
     assemble_nonstationary_gev_fields,
     expected_exceedances,
@@ -71,9 +78,11 @@ from pyrox_xtreme.primitives.weibull import (
 
 __all__ = [
     "assemble_nonstationary_gev_fields",
+    "brown_resnick_exponent",
     "design_matrix",
     "expected_exceedances",
     # Fréchet (GEV, ξ > 0)
+    "extremal_coefficient",
     "frechet_cdf",
     "frechet_icdf",
     "frechet_log_prob",
@@ -104,10 +113,13 @@ __all__ = [
     "gumbel_log_prob",
     "gumbel_mean",
     "gumbel_return_level",
+    "max_stable_pairwise_log_prob",
     "nonstationary_return_level",
     "nonstationary_return_period",
     "pairwise_distances",
     "sample_l_moments",
+    "schlather_exponent",
+    "tail_dependence",
     "two_range_correlation",
     # Weibull (GEV, ξ < 0)
     "weibull_cdf",
