@@ -323,7 +323,7 @@ The posterior's range is honest, and that makes it look useless: with 72 years i
 
 If you remember one thing: **a negative shape tells you that a ceiling exists. It doesn't tell you where, and it never means "it can't get hotter than this".**
 
-So we end up with return levels in all three cases. How exactly do you put an error bar on one? That's [the last page of the chapter](#xev-ch4).
+So we end up with return levels in all three cases. How exactly do you put an error bar on one? That's [the last page of the chapter](#xev-return-levels).
 
 (xev-weibull-words)=
 ## Words and symbols
