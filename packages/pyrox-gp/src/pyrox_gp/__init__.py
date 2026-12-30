@@ -203,7 +203,7 @@ from pyrox_gp._solvers import (
     matfree_solver,
     preconditioned_cg_solver,
 )
-from pyrox_gp._sparse import ConditionedSparseGP, SparseGPPrior
+from pyrox_gp._sparse import ConditionedSparseGP, InducingReport, SparseGPPrior
 from pyrox_gp._surrogate import (
     SurrogateGP,
     dimension_scaled_lengthscale_prior,
@@ -341,6 +341,7 @@ __all__ = [
     "Index",
     "InducingFeatures",
     "InducingLayer",
+    "InducingReport",
     "Kernel",
     "KroneckerGPPrior",
     "KroneckerInducingFeatures",

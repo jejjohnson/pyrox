@@ -45,12 +45,12 @@ def test_sparse_condition_equals_the_hand_written_prediction(with_mean):
     guide = _fitted_guide(prior.num_inducing)
     cond = prior.condition(guide)
     assert isinstance(cond, ConditionedSparseGP)
-    assert cond.prior is prior and cond.guide is guide
+    assert cond.prior.Z is prior.Z and cond.guide is guide
     mean, var = cond.predict(X_STAR)
     K_zz, K_xz, K_xx_diag = prior.predictive_blocks(X_STAR)
     mean_ref, var_ref = guide.predict(K_xz, K_zz, K_xx_diag)
-    assert jnp.array_equal(mean, mean_ref + prior.mean(X_STAR))
-    assert jnp.array_equal(var, var_ref)
+    assert jnp.allclose(mean, mean_ref + prior.mean(X_STAR), atol=1e-10)
+    assert jnp.allclose(var, var_ref, atol=1e-10)
 
 
 def _mo_prior(with_mean=False):

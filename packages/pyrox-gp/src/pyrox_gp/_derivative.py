@@ -31,6 +31,20 @@ from pyrox_gp._kernel_operator import composite_call_context, freeze_kernel
 from pyrox_gp._protocols import Kernel
 
 
+# A fitted GP keeps the frozen kernel, so the check of the rows lives in it.
+class _FrozenDerivativeIndexed(kl.DerivativeIndexed):
+    def __call__(
+        self, X1: Float[Array, "N1 D1"], X2: Float[Array, "N2 D1"]
+    ) -> Float[Array, "N1 N2"]:
+        if X1.shape[-1] != X2.shape[-1]:
+            raise ValueError(
+                f"DerivativeIndexed got rows with {X1.shape[-1]} and {X2.shape[-1]} "
+                "columns. Every input is a row [x, i]; build test rows with "
+                "kernellib.derivative_inputs(X_star, dims=()) for values."
+            )
+        return super().__call__(X1, X2)
+
+
 class DerivativeIndexed(Kernel):
     r"""Joint covariance of $f$ and its partials, for a kernel with priors.
 
@@ -100,12 +114,6 @@ class DerivativeIndexed(Kernel):
         X1: Float[Array, "N1 D1"],
         X2: Float[Array, "N2 D1"],
     ) -> Float[Array, "N1 N2"]:
-        if X1.shape[-1] != X2.shape[-1]:
-            raise ValueError(
-                f"DerivativeIndexed got rows with {X1.shape[-1]} and {X2.shape[-1]} "
-                "columns. Every input is a row [x, i]; build test rows with "
-                "kernellib.derivative_inputs(X_star, dims=()) for values."
-            )
         return self.frozen()(X1, X2)
 
     def diag(self, X: Float[Array, "N D1"]) -> Float[Array, " N"]:
@@ -115,7 +123,7 @@ class DerivativeIndexed(Kernel):
     def frozen(self) -> kl.DerivativeIndexed:
         """The plain kernellib kernel at the current hyperparameter values."""
         with self._get_context():
-            return kl.DerivativeIndexed(freeze_kernel(self.kernel))
+            return _FrozenDerivativeIndexed(freeze_kernel(self.kernel))
 
     def _get_context(self) -> AbstractContextManager[None]:
         # What `pyrox._core.call_context` and `freeze_kernel` look for.

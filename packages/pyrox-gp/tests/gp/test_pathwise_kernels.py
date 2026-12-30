@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import jax
 import jax.numpy as jnp
 import kernellib as kl
@@ -161,10 +163,11 @@ def test_predict_draws_a_composite_kernel_once():
     parts = [RBF(pyrox_name="RBF_a"), RBF(pyrox_name="RBF_b")]
     for part in parts:
         part.set_prior("lengthscale", dist.LogNormal(0.0, 0.5))
+    prior = GPPrior(kernel=parts[0] + parts[1], X=X)
     with handlers.seed(rng_seed=0):
-        posterior = GPPrior(kernel=parts[0] + parts[1], X=X).condition(
-            y, jnp.array(0.05)
-        )
+        posterior = prior.condition(y, jnp.array(0.05))
+    # the kernel with its priors, as a kernel that can't be frozen keeps them
+    posterior = dataclasses.replace(posterior, prior=prior)
     with handlers.trace() as trace, handlers.seed(rng_seed=1):
         posterior.predict(X)
     assert _sample_sites(trace) == ["RBF_a.lengthscale", "RBF_b.lengthscale"]

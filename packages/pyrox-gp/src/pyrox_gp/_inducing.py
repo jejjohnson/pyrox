@@ -98,7 +98,8 @@ class InducingFeatures(Protocol):
 # ---------------------------------------------------------------------------
 
 
-_STATIONARY_KERNELS: tuple[type, ...] = (RBF, Matern)
+# a fitted model holds the plain kernellib kernel
+_STATIONARY_KERNELS: tuple[type, ...] = (RBF, Matern, kl.RBF, kl.Matern)
 
 
 def _is_stationary(kernel: Kernel) -> bool:
@@ -457,14 +458,14 @@ def _graph_spectrum(
     of Borovitskiy et al. (2021), both scaled so that the average marginal
     variance over ``n_nodes`` is the kernel's variance.
     """
-    if not isinstance(kernel, (RBF, Matern)):
+    if not isinstance(kernel, _STATIONARY_KERNELS):
         raise NotImplementedError(
             "LaplacianInducingFeatures supports RBF (graph heat) and Matern "
             f"(graph Matérn) kernels; got {type(kernel).__name__}."
         )
     with composite_call_context(kernel):
-        frozen = kernel.frozen()
-    if isinstance(kernel, Matern):
+        frozen = freeze(kernel)
+    if isinstance(frozen, kl.Matern):
         return kl.functional.graph_matern_spectrum(
             eigvals,
             nu=frozen.nu,

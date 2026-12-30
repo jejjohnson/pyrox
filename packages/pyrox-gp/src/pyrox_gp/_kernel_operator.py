@@ -30,6 +30,7 @@ their preconditioner from $K$ with the exact noise as the shift.
 
 from __future__ import annotations
 
+import dataclasses
 from contextlib import AbstractContextManager
 from typing import Any, cast
 
@@ -68,12 +69,55 @@ def freeze_kernel(kernel: Kernel) -> Kernel:
     return jax.tree.map(freeze, kernel, is_leaf=is_pyrox_kernel)
 
 
+def _has_frozen_twin(node: object) -> bool:
+    """Whether ``frozen()`` gives the kernel that ``__call__`` and ``diag`` evaluate.
+
+    Not for a class without ``_frozen_cls``, nor for a subclass that changes the
+    kernel and inherits the ``_frozen_cls`` of its parent.
+    """
+    order = type(node).__mro__
+
+    def owner(*names: str) -> int:
+        found = (
+            i for i, cls in enumerate(order) for name in names if name in vars(cls)
+        )
+        return next(found, len(order))
+
+    return owner("_frozen_cls", "frozen") <= owner("__call__", "diag")
+
+
 def try_freeze_kernel(kernel: Kernel) -> Kernel | None:
-    """`freeze_kernel`, or ``None`` for a kernel without a kernellib counterpart."""
+    """`freeze_kernel`, or ``None`` for a kernel without a kernellib counterpart.
+
+    ``None`` comes before any parameter is read, so no prior is drawn for it.
+    """
+
+    def has_context(node: object) -> bool:
+        return hasattr(node, "_get_context")
+
+    leaves = jax.tree.leaves(kernel, is_leaf=has_context)
+    if not all(_has_frozen_twin(leaf) for leaf in leaves if has_context(leaf)):
+        return None
     try:
         return freeze_kernel(kernel)
     except NotImplementedError:
         return None
+
+
+def with_fitted_kernel[PriorT: eqx.Module](
+    prior: PriorT, frozen: Kernel | None
+) -> PriorT:
+    """``prior`` with ``frozen``, its kernel from `try_freeze_kernel`, if any.
+
+    A fitted model holds this copy. The parameters of a `pyrox_gp` kernel belong to
+    one Python object, so a copy of it, out of a file or out of ``jit``, has none; a
+    plain kernel is only its arrays. Freeze inside the fit's
+    `composite_call_context`, so that a prior on a hyperparameter gives the draw of
+    the fit.
+    """
+    if frozen is None:
+        return prior
+    return dataclasses.replace(cast(Any, prior), kernel=frozen)
 
 
 def composite_call_context(

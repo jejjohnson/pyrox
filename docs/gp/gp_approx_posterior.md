@@ -144,19 +144,10 @@ buoys = px.init_inducing(where, 1600, kernel=kernel, method="greedy", key=jr.key
 def fit_buoys(z, noise=noise_var):
     # today (pyrox-gp)
     prior = px.SparseGPPrior(kernel, Z=z)
-    K_zz, K_xz, k_xx = prior.predictive_blocks(where)
-    # today (gaussx)
     # log 𝒩(y ∣ 0, Q + σ_ε² I) − tr(K − Q) / 2σ_ε²
-    bound = gi.collapsed_elbo(y, k_xx, K_xz, K_zz, noise)
-    # B = K_zz + K_zx K_xz / σ_ε²
-    B = jnp.linalg.cholesky(K_zz.as_matrix() + K_xz.T @ K_xz / noise)
-    half = jax.scipy.linalg.solve_triangular(B, K_zz.as_matrix(), lower=True)
-    # m = K_zz B⁻¹ K_zx y / σ_ε²,  S = K_zz B⁻¹ K_zz
-    m = half.T @ jax.scipy.linalg.solve_triangular(B, K_xz.T @ y, lower=True) / noise
-    S = half.T @ half
-    guide = px.FullRankGuide(m, jnp.linalg.cholesky(S + 1e-8 * jnp.eye(len(z))))
-    # today (pyrox-gp)
-    return bound, prior.condition(guide)
+    bound = prior.log_marginal_bound(where, y, noise)
+    # B = K_zz + K_zx K_xz / σ_ε²,  m = K_zz B⁻¹ K_zx y / σ_ε²,  S = K_zz B⁻¹ K_zz
+    return bound, prior.condition_exact(where, y, noise)
 
 
 for count in (100, 400, 1600):

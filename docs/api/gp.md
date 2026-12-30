@@ -342,7 +342,18 @@ prior    = SparseGPPrior(kernel=kernel, inducing=features)   # K_uu is diagonal!
 
 After fitting a guide over the inducing values (`svgp_factor`, `svgp_elbo` or `ConjugateVI`), `prior.condition(guide)` returns the `ConditionedSparseGP`, whose `predict(X_star)` gives the SVGP predictive mean and variance, mean function included. `MultiOutputSparseGPPrior.condition(guide)` does the same for the multi-output prior, in the `(M, P)` layout, and replaces its deprecated `predict(guide, X_star)`.
 
+With Gaussian noise there is no guide to train: `prior.log_marginal_bound(X, y, noise_var)` is the collapsed bound of Titsias (2009), to maximise over the kernel, the noise and `Z`; `prior.condition_exact(X, y, noise_var)` is the best sparse posterior in closed form; and `prior.inducing_report(X, y, noise_var)` says whether there are enough inducing points.
+
+```python
+prior = SparseGPPrior(kernel=kernel, Z=init_inducing(X, 300, kernel=kernel, key=key))
+bound = prior.log_marginal_bound(X, y, noise_var)   # train the kernel on this
+fitted = prior.condition_exact(X, y, noise_var)     # and predict
+report = prior.inducing_report(X, y, noise_var)     # read report.trace_gap first
+```
+
 ::: pyrox_gp.SparseGPPrior
+::: pyrox_gp.InducingReport
+
 ::: pyrox_gp.ConditionedSparseGP
 
 ## Known features

@@ -8,6 +8,8 @@ for latent-function workflows, and (3) that solvers are pluggable (any
 
 from __future__ import annotations
 
+import dataclasses
+
 import einx
 import jax
 import jax.numpy as jnp
@@ -485,6 +487,9 @@ def test_predict_var_does_not_double_register_pattern_b_kernel_sites():
     # ``predict_var`` would raise a duplicate-site error here.
     with handlers.seed(rng_seed=1):
         cond = prior.condition(y, jnp.array(0.05))
+    # `condition` keeps the plain kernel of its draw; a kernel without a kernellib
+    # counterpart stays in the posterior with its priors, as here
+    cond = dataclasses.replace(cond, prior=prior)
 
     def model():
         return cond.predict_var(X_star)
@@ -512,6 +517,9 @@ def test_predict_does_not_double_register_pattern_b_kernel_sites():
     prior = GPPrior(kernel=kernel, X=X)
     with handlers.seed(rng_seed=1):
         cond = prior.condition(y, jnp.array(0.05))
+    # `condition` keeps the plain kernel of its draw; a kernel without a kernellib
+    # counterpart stays in the posterior with its priors, as here
+    cond = dataclasses.replace(cond, prior=prior)
 
     def model():
         return cond.predict(X_star)

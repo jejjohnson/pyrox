@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -288,9 +290,12 @@ def test_components_draw_every_prior_once():
     trend.set_prior("lengthscale", dist.LogNormal(0.0, 1.0))
     season.set_prior("lengthscale", dist.LogNormal(0.0, 1.0))
     fitted = {"trend.lengthscale": 2.0, "season.lengthscale": 0.5}
+    prior = px.GPPrior(trend + season, X)
     posterior = handlers.substitute(
-        lambda: px.GPPrior(trend + season, X).condition(y, jnp.asarray(NOISE)), fitted
+        lambda: prior.condition(y, jnp.asarray(NOISE)), fitted
     )()
+    # the kernel with its priors, as a kernel that can't be frozen keeps them
+    posterior = dataclasses.replace(posterior, prior=prior)
 
     def predict():
         return posterior.predict_components(X_star, cov=True)
