@@ -247,3 +247,15 @@ class TestAgainstPoisson:
         self._check(known, csr_ripleys_k(R, 2))
         # compared with a constant rate the same patterns look clustered
         assert np.all(np.asarray(constant).mean(0) > 1.05 * csr_ripleys_k(R, 2))
+
+
+def test_numpy_locations_work_as_jax_ones_do() -> None:
+    s, mask, gamma = pattern(), np.ones(40, bool), rectangle_set_covariance(BOX)
+    np.testing.assert_array_equal(
+        ripleys_k(s, mask, np.asarray(R), gamma),
+        ripleys_k(jnp.asarray(s), mask, R, gamma),
+    )
+    np.testing.assert_array_equal(
+        pair_correlation(s, mask, np.asarray(R), gamma, 0.5),
+        pair_correlation(jnp.asarray(s), mask, R, gamma, 0.5),
+    )
