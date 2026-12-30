@@ -23,7 +23,7 @@ A chapter is one subject and a notebook is one sitting with one idea. Each chapt
 
 **What the letters mean.** [One table](#xev-symbols) holds the symbols that every chapter shares, and each chapter adds its own before its equations.
 
-**Status.** *Exists* means that the notebook is written, and links to it. *New* means that it has not been written. *Rework* means that a notebook in these docs already does part of it, and moves into the series. A ⚒ marks a notebook that needs code we don't have yet, and [the list at the end](#xev-build-list) says what is missing. Every number under *Where it breaks* was measured, on a small made-up version of the problem it names.
+**Status.** *Exists* means that the notebook is written, and links to it. *New* means that it has not been written. *Rework* means that a notebook in these docs already does part of it, and moves into the series. If a notebook needs code we don't have yet, [the list at the end](#xev-build-list) says what is missing. Every number under *Where it breaks* was measured, on a small made-up version of the problem it names.
 
 (xev-levels-roles)=
 ## Levels and roles
@@ -53,7 +53,7 @@ The name in brackets is the [system](#xev-systems) the notebook runs on.
 The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook of the series that is written, ◐ a notebook in these docs already does part of it, ○ it is still to be written.
 
 ```text
-L1    sentence                Extremes and events (103)   ★ core path (32)   ⚒ needs new code (2)
+L1    sentence                Extremes and events (103)   ★ core path (32)
 
                               I · The whole path (2)
 L1    sentence                └── 1 One extreme, start to finish
@@ -130,12 +130,12 @@ L3  ✓ verb         primitive  │   ├──   13.4 Return-level maps with un
 L3  ◐ noun         model      │   ├──   13.5 Space and time: a spatial GP with a trend  [Iberia]
 L3  ○ noun         structure  │   └──   13.6 Many stations: random features, sparse GPs  [Iberia]
 L2    noun                    └── 14 Extremes that happen together
-L3  ○ noun                        ├──   14.1 Tail dependence: χ and χ̄  ⚒  [Iberia]
-L3  ○ noun         primitive      ├──   14.2 A Gaussian copula, and where it fails  [Iberia]
-L3  ○ noun                        ├──   14.3 Max-stable processes  ⚒  [Iberia]
-L3  ○ noun                        ├──   14.4 Compound events: hot and dry at once  [Iberia]
-L3  ○ noun         setup          ├──   14.5 A normalising flow for joint maxima  [Iberia]
-L3  ○ noun         structure      └──   14.6 Flows with heavy-tailed bases  [Valencia]
+L3  ✓ noun                        ├──   14.1 Tail dependence: χ and χ̄  [Iberia]
+L3  ✓ noun         primitive      ├──   14.2 A Gaussian copula, and where it fails  [Iberia]
+L3  ✓ noun                        ├──   14.3 Max-stable processes  [Iberia]
+L3  ✓ noun                        ├──   14.4 Compound events: hot and dry at once  [Iberia]
+L3  ✓ noun         setup          ├──   14.5 A normalising flow for joint maxima  [Iberia]
+L3  ✓ noun         structure      └──   14.6 Flows with heavy-tailed bases  [Valencia]
 
                               VII · Events in time (18)
 L2    noun                    ├── 15 Poisson processes
@@ -842,20 +842,20 @@ These keep one meaning through the whole series. A bold small letter is a vector
 - For a Gaussian copula with correlation $\rho < 1$, $\chi = 0$, while $\bar{\chi} = \rho$
 - A flow: $\mathbf{y} = g_{\boldsymbol{\theta}}(\mathbf{z})$, with density $p(\mathbf{y}) = p_z(g^{-1}(\mathbf{y})) \left| \det \frac{\partial g^{-1}}{\partial \mathbf{y}} \right|$
 
-**Under the hood.** `pyrox_xtreme.primitives.two_range_correlation` gives the Gaussian-copula correlation across sites, and `pyrox_flows.flow_to_numpyro` and `pyrox_flows.NumpyroBase` turn a flow with any NumPyro base, a generalised Pareto one included, into a NumPyro distribution. The tail-dependence measures and max-stable processes are code we don't have yet.
+**Under the hood.** `pyrox_xtreme.primitives.two_range_correlation` gives the Gaussian-copula correlation across sites, and `pyrox_flows.flow_to_numpyro` and `pyrox_flows.NumpyroBase` turn a flow with any NumPyro base, a generalised Pareto one included, into a NumPyro distribution. `tail_dependence` estimates $\chi$ and $\bar{\chi}$ of all pairs of stations, and `max_stable_pairwise_log_prob` is the likelihood of the Schlather and Brown–Resnick processes. Making up networks from a max-stable process is not in the library yet; the page of 14.3 has it in its code.
 
 **Read more.** [The pyrox-xtreme overview](extremes.md) and [interop with NumPyro](interop.md).
 
-**Where it breaks.** Link two stations with a Gaussian copula of correlation 0.7. The chance that one exceeds its level given that the other does is 0.47 at the 90th percentile, 0.27 at the 99th, and 0.16 at the 99.9th, falling towards zero. A Gumbel copula with the same rank correlation keeps it at 0.58 at every level, so the choice of link decides whether the 1000-year floods come together.
+**Where it breaks.** Link two stations with a Gaussian copula of correlation 0.7. The chance that one exceeds its level given that the other does is 0.47 at the 90th percentile, 0.27 at the 99th, and 0.16 at the 99.9th, falling towards zero. A Gumbel copula with the same rank correlation keeps it at 0.58 at every level, so the choice of link decides whether the 1000-year floods come together. And neither has to be right: the wet autumn days of Spain let go of each other faster than the Gaussian link that fits their 1-in-10 days.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 14.1 | Tail dependence: χ and χ̄ | noun | — | Iberia | joint exceedances, asymptotic dependence | new ⚒ |
-| 14.2 | A Gaussian copula, and where it fails | noun | `two_range_correlation` (primitive) | Iberia | Gaussian copulas, asymptotic independence | new |
-| 14.3 | Max-stable processes | noun | — | Iberia | max-stable processes, spatial extremes together | new ⚒ |
-| 14.4 | Compound events: hot and dry at once | noun | — | Iberia | bivariate extremes, joint return periods | new |
-| 14.5 | A normalising flow for joint maxima | noun | `flow_to_numpyro` (setup) | Iberia | normalising flows, joint distributions of maxima | new |
-| 14.6 | Flows with heavy-tailed bases | noun | `NumpyroBase` (structure) | Valencia | heavy-tailed bases, tail behaviour of flows | new |
+| 14.1 | Tail dependence: χ and χ̄ | noun | `tail_dependence` (primitive) | Iberia | joint exceedances, asymptotic dependence | exists, [hot days and wet days](#xev-tail-dependence) |
+| 14.2 | A Gaussian copula, and where it fails | noun | `two_range_correlation` (primitive) | Iberia | Gaussian copulas, asymptotic independence | exists, [67 stations at once](#xev-gaussian-copula) |
+| 14.3 | Max-stable processes | noun | `max_stable_pairwise_log_prob` (primitive) | Iberia | max-stable processes, spatial extremes together | exists, [the highest storm wins](#xev-max-stable) |
+| 14.4 | Compound events: hot and dry at once | noun | — | Iberia | bivariate extremes, joint return periods | exists, [Madrid, 2022](#xev-hot-and-dry) |
+| 14.5 | A normalising flow for joint maxima | noun | `flow_to_numpyro` (setup) | Iberia | normalising flows, joint distributions of maxima | exists, [a flow against a formula](#xev-joint-flow) |
+| 14.6 | Flows with heavy-tailed bases | noun | `NumpyroBase` (structure) | Valencia | heavy-tailed bases, tail behaviour of flows | exists, [four bases, one record](#xev-heavy-base) |
 
 (xev-part-7)=
 ## Part VII · Events in time
@@ -1322,12 +1322,7 @@ These subjects touch extremes and are taught elsewhere, on purpose.
 (xev-build-list)=
 ## What has to be built first
 
-Two notebooks carry a ⚒, and none of them is on the core path.
-
-| For | What is missing | Issue |
-| --- | --- | --- |
-| 14.1 | the tail-dependence measures $\chi$ and $\bar{\chi}$, with their estimators | [pyrox#643](https://github.com/jejjohnson/pyrox/issues/643) |
-| 14.3 | max-stable processes for spatial extremes | [pyrox#644](https://github.com/jejjohnson/pyrox/issues/644) |
+Nothing any more: every notebook of the list can be written with the code that we have.
 
 (xev-written)=
 ## Where the written pages go

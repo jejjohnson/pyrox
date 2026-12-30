@@ -507,6 +507,20 @@ project:
                   title: "13.3 Covariates in space"
                 - file: xtreme/xev_level_maps.md
                   title: "13.4 Return-level maps"
+            - title: "14 · Extremes that happen together"
+              children:
+                - file: xtreme/xev_tail_dependence.md
+                  title: "14.1 Tail dependence: χ and χ̄"
+                - file: xtreme/xev_gaussian_copula.md
+                  title: "14.2 A Gaussian copula, and where it fails"
+                - file: xtreme/xev_max_stable.md
+                  title: "14.3 Max-stable processes"
+                - file: xtreme/xev_hot_and_dry.md
+                  title: "14.4 Compound events: hot and dry at once"
+                - file: xtreme/xev_joint_flow.md
+                  title: "14.5 A normalising flow for joint maxima"
+                - file: xtreme/xev_heavy_base.md
+                  title: "14.6 Flows with heavy-tailed bases"
         - title: VII · Events in time
           children:
             - title: "15 · Poisson processes"

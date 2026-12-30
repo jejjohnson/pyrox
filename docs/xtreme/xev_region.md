@@ -447,7 +447,7 @@ At 15 of the 36 stations the lonely fit was closer to the mean of the hidden yea
 | [A1](#xev-region-a1), own parts walk | a thermometer moves to another place | a jump, smeared over years | a break at a known date, or a homogenised series |
 | [A2](#xev-region-a2), the same weights | some stations hardly follow the shared signal | a scale that doesn't shrink in the network, and a higher return level | a weight for each station. `WeightedMarkovGPPrior` in pyrox-ssm has them, if you know the weights |
 | [A2](#xev-region-a2), one shape | islands, mountains, or rain | the plots of [6.3](#xev-diagnostic-plots) bend at the end | a shape for each station with a shared prior ([12.2](#xev-pooling)) |
-| maxima that are independent, given the state | two stations under the same heatwave | ranges that are too narrow | a model for dependence ([14](#xev-ch14)) |
+| maxima that are independent, given the state | two stations under the same heatwave | ranges that are too narrow | a model for dependence ([14](#xev-max-stable)) |
 
 (xev-region-which)=
 ## Which one to use

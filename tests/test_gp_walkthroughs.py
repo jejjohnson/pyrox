@@ -158,6 +158,12 @@ EXTREMES = (
     "three_fields",
     "space_covariates",
     "level_maps",
+    "tail_dependence",
+    "gaussian_copula",
+    "max_stable",
+    "hot_and_dry",
+    "joint_flow",
+    "heavy_base",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN
