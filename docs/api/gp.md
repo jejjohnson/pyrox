@@ -453,6 +453,47 @@ from `warp_to_base` and add the second to the bound.
 ::: pyrox_gp.ConditionedWarpedGP
 ::: pyrox_gp.mixing_from_rotation
 
+### A warp in every place
+
+When the inputs are known, each part of a GP can have its own warp:
+
+$$
+\mathbf{y}_n = G(\mathbf{W} \mathbf{g}(\mathbf{x}_n) + \boldsymbol{\varepsilon}_n), \qquad
+g_q \sim \mathcal{GP}\bigl(0,\; a(\mathbf{x})\, k_q(\phi(\mathbf{x}), \phi(\mathbf{x}'))\, a(\mathbf{x}')\bigr), \qquad
+\mathbf{W}^\top \mathbf{W} = \mathbf{I}
+$$
+
+| Part | Class | Example at sea |
+|---|---|---|
+| input warp $\phi$ | `kernellib.Warped`; with a network it is a deep kernel | short scales across a front |
+| amplitude $a$ | `kernellib.Modulated` | more variance in the Gulf Stream |
+| mixing $\mathbf{W}$ | `OrthogonalMixingGPPrior` | a few EOFs behind many depths |
+| output warp $G$ | `WarpedGPPrior` | chlorophyll, which is skewed |
+
+There is no class for all of them, because they nest. The likelihood stays in
+closed form, since the noise comes before $G$:
+
+```python
+import kernellib as kl
+from flowjax.bijections import Exp
+from pyrox_gp import GPPrior, OrthogonalMixingGPPrior, WarpedGPPrior
+
+
+def prior(p):  # p: the parameters that you train
+    phi = lambda x: x + p["height"] * jnp.tanh(p["steepness"] * (x - p["front"]))
+    amplitude = lambda x: jnp.exp(p["growth"] * x[0])
+    kernels = [kl.Modulated(kl.Warped(kl.Matern(ell, 1.0), phi), amplitude) for ell in p["ell"]]
+    latents = tuple(GPPrior(k, X) for k in kernels)
+    return WarpedGPPrior(OrthogonalMixingGPPrior(latents, W), Exp())
+
+
+loss = lambda p: -prior(p).log_marginal(Y, p["noise_var"])
+```
+
+Leave out what the data can't show. An input warp and an amplitude need several
+visits to the same place, or a shape with few parameters. If the inputs are
+hidden, use neither: see [hidden inputs](#hidden-inputs-the-bayesian-gp-lvm).
+
 ### Warped (transformed-GP) likelihood
 
 Here the noise comes after the warp, $y = G(f) + \varepsilon$, and the fit
@@ -703,6 +744,50 @@ A GP's predictive moments at an uncertain input $x \sim \mathcal{N}(\mu_x, \Sigm
 ::: pyrox_gp.bgplvm_elbo
 ::: pyrox_gp.uncertain_bgplvm_predict
 ::: pyrox_gp.uncertain_gp_predict_mc
+
+## Hidden inputs: the Bayesian GP-LVM
+
+`BayesianGPLVM` finds a few numbers $\mathbf{x}_n$ per row that explain all its
+outputs, with an error bar for each. For Argo profiles it is the place across the
+Antarctic Circumpolar Current.
+
+```python
+latents = LatentGuide.init(profiles, 5)                 # more than you expect
+model = BayesianGPLVM(kl.RBF(lengthscales, 1.0), latents.mean[:25], integrator=rule)
+loss = -model.log_marginal(profiles, latents, noise_var)  # train all five
+
+fit = model.condition(profiles, latents, noise_var)
+place = fit.infer(new_profiles, mask=top_300_m)         # from the top alone
+mean, var = fit.predict(place)                          # all depths
+```
+
+What you know about the inputs decides what to do with them:
+
+| The input is | Give it as | Warp it? |
+|---|---|---|
+| known, such as the time | ``known=`` | yes, `kernellib.Warped` |
+| known with an error, a float at 45° S ± 0.3° | `GaussianLatentPrior(reading, 0.3**2)` | yes |
+| hidden, but smooth in time | `GPLatentPrior(kernels, times)`; its ``at`` forecasts | no |
+| hidden | the default, $\mathcal{N}(\mathbf{0}, \mathbf{I})$ | no: it stretches itself |
+
+The outputs can still be warped (`WarpedGPPrior` around the model) and reduced to
+a few patterns (``mixing=``).
+
+Two traps. The bound has several optima, so fit from a few keys of
+`LatentGuide.init` and keep the highest bound. And the unscented rule is cheap for
+many hidden coordinates, but where the variances are wide its value can lie above
+the evidence: fit with it, don't compare models with it.
+
+For batches, readings that are not Gaussian, or an encoder that places new rows
+without a search, use `gplvm_elbo`.
+
+::: pyrox_gp.BayesianGPLVM
+::: pyrox_gp.ConditionedBayesianGPLVM
+::: pyrox_gp.LatentGuide
+::: pyrox_gp.LatentPrior
+::: pyrox_gp.GaussianLatentPrior
+::: pyrox_gp.GPLatentPrior
+::: pyrox_gp.gplvm_elbo
 
 ## Component protocols
 

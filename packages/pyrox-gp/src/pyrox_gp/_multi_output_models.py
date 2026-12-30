@@ -1020,6 +1020,7 @@ def mo_svgp_elbo(
     Y: Float[Array, "N P"] | Float[Array, " N"],
     *,
     output: Int[Array, " N"] | None = None,
+    mask: Bool[Array, "N P"] | Bool[Array, " N"] | None = None,
     num_data: int | None = None,
     integrator: GaussxIntegrator | None = None,
 ) -> Float[Array, ""]:
@@ -1069,6 +1070,9 @@ def mo_svgp_elbo(
         Y: Training targets, shape ``(N, P)``, or ``(N,)`` with ``output``.
         output: The output that each reading is of, integers from 0, shape
             ``(N,)``.
+        mask: ``True`` where a reading exists, in the shape of ``Y``. The others don't
+            count and may be NaN. Unlike a list with ``output``, the shapes stay the
+            same from batch to batch.
         num_data: Rows of the whole data set when ``X`` and ``Y`` are a random
             batch of it. ``None`` when they are all of it.
         integrator: gaussx integrator for the per-point ELL. Required
@@ -1097,6 +1101,14 @@ def mo_svgp_elbo(
         )
     else:
         y = Y
+    seen = check_mask(mask, Y.shape)
+    if seen is not None:
+        seen = _flatten_outputs(seen) if output is None else seen
+        # a gap gets a reading that exists, so that no likelihood sees a value
+        # outside its support; its term is dropped. A batch may have none: then 1/2,
+        # which is finite in the densities of real, positive and unit-interval data
+        some = jnp.where(seen.any(), y[jnp.argmax(seen)], jnp.asarray(0.5, y.dtype))
+        y = jnp.where(seen, y, some)
     f_loc, f_var, K_uu_op = prior._marginals(guide, X, output)
     if isinstance(guide, tuple):
         blocks = K_uu_op.operators
@@ -1112,10 +1124,11 @@ def mo_svgp_elbo(
     likelihood = _per_reading_likelihood(likelihood, Y, output, prior.num_outputs)
 
     if isinstance(likelihood, GaussianLikelihood):
-        return scale * _ell_gaussian(likelihood, y, f_loc, f_var) - kl
+        return scale * _ell_gaussian(likelihood, y, f_loc, f_var, seen) - kl
 
     integrator = _need_integrator(integrator)
-    return scale * _ell_numerical(likelihood, y, f_loc, f_var, integrator) - kl
+    ell = _ell_numerical(likelihood, y, f_loc, f_var, integrator, mask=seen)
+    return scale * ell - kl
 
 
 def mo_svgp_factor(
@@ -1127,6 +1140,7 @@ def mo_svgp_factor(
     Y: Float[Array, "N P"] | Float[Array, " N"],
     *,
     output: Int[Array, " N"] | None = None,
+    mask: Bool[Array, "N P"] | Bool[Array, " N"] | None = None,
     num_data: int | None = None,
     integrator: GaussxIntegrator | None = None,
 ) -> None:
@@ -1145,6 +1159,7 @@ def mo_svgp_factor(
             X,
             Y,
             output=output,
+            mask=mask,
             num_data=num_data,
             integrator=integrator,
         ),
