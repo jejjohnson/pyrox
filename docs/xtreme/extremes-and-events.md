@@ -91,7 +91,7 @@ L3  ✓ adverb       primitive      └──   6.4 L-moments for short records 
 
                               IV · Covariates and trends (13)
 L2    noun                    ├── 7 Covariates
-L3  ◐ noun         model      │   ├── ★ 7.1 Global warming (GMST) as a covariate  [Iberia]
+L3  ✓ noun         model      │   ├── ★ 7.1 Global warming (GMST) as a covariate  [Iberia]
 L3  ○ noun         setup      │   ├── ★ 7.2 Circulation: the NAO and winter rain  [Iberia]
 L3  ○ noun         setup      │   ├──   7.3 ENSO and the AMO: far-away drivers  [Iberia]
 L3  ○ noun         setup      │   ├──   7.4 Seasons as harmonics in the parameters  [Valencia]
@@ -561,7 +561,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 7.1 ★ | Global warming (GMST) as a covariate | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | GMST, a linear link, scaling with warming | rework, [a parametric trend](notebooks/evt_nonstat_parametric.ipynb), [a parametric trend at many stations](tutorials/spatial_extremes/04_nonstationary/10_nonstationary_parametric.ipynb) |
+| 7.1 ★ | Global warming (GMST) as a covariate | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | GMST, a linear link, scaling with warming | exists, [the globe in the location of a GEV](#xev-warming) |
 | 7.2 ★ | Circulation: the NAO and winter rain | noun | `design_matrix` (setup) | Iberia | the NAO, winter rain, a covariate in the location | new |
 | 7.3 | ENSO and the AMO: far-away drivers | noun | `design_matrix` (setup) | Iberia | teleconnections, lags, ENSO, the AMO | new |
 | 7.4 | Seasons as harmonics in the parameters | noun | `design_matrix` (setup) | Valencia | harmonics, seasonal parameters, monthly maxima | new |

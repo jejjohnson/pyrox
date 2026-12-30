@@ -118,6 +118,7 @@ EXTREMES = (
     "shape_prior",
     "rate_and_tail",
     "poisson_gev",
+    "warming",
     "diagnostic_plots",
     "l_moments",
 )
