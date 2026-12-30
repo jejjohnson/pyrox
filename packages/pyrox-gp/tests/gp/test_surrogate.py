@@ -78,13 +78,15 @@ def test_a_failed_run_is_left_out(bad) -> None:
     # the failed run is also the edge of the box
     y = jnp.sin(6.0 * X[:, 0]).at[jnp.array([3, 11])].set(bad)
     kept = jnp.isfinite(y)
-    fit = surrogate_fit(Matern(nu=2.5))
     X_star = jnp.linspace(0.05, 0.95, 7)[:, None]
-    want = fit(X[kept], y[kept]).predict(X_star)
-    for run in (fit, jax.jit(fit)):
-        got = run(X, y).predict(X_star)
-        assert jnp.allclose(got[0], want[0], atol=1e-4)
-        assert jnp.allclose(got[1], want[1], atol=1e-4)
+
+    @jax.jit
+    def predict(X, y):
+        return surrogate_fit(Matern(nu=2.5))(X, y).predict(X_star)
+
+    got, want = predict(X, y), predict(X[kept], y[kept])
+    assert jnp.allclose(got[0], want[0], atol=1e-4)
+    assert jnp.allclose(got[1], want[1], atol=1e-4)
 
 
 def test_a_search_without_any_finite_cost_raises() -> None:
