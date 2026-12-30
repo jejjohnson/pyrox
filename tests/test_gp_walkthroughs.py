@@ -87,6 +87,7 @@ WRITTEN = (
 # the same for the extremes series, `docs/xtreme/xev_<name>*.md`
 EXTREMES = (
     "block_maxima",
+    "homogeneous_poisson",
     "hottest_day",
     "minima",
     "normal_tail",

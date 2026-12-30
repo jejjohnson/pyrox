@@ -139,7 +139,7 @@ L3  ○ noun         structure      └──   14.6 Flows with heavy-tailed bas
 
                               VII · Events in time (18)
 L2    noun                    ├── 15 Poisson processes
-L3  ◐ noun         model      │   ├── ★ 15.1 Homogeneous Poisson: counts and gaps  [Atlantic hurricanes]
+L3  ✓ noun         model      │   ├── ★ 15.1 Homogeneous Poisson: counts and gaps  [Atlantic hurricanes]
 L3  ◐ noun         model      │   ├── ★ 15.2 Inhomogeneous Poisson: a seasonal rate  [Valencia]
 L3  ○ noun         model      │   ├──   15.3 A rate with covariates: NAO and storms  [North Atlantic storms]
 L3  ◐ verb         primitive  │   ├──   15.4 Sampling by inversion and by thinning  [Valencia]
@@ -904,7 +904,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 15.1 ★ | Homogeneous Poisson: counts and gaps | noun | `HomogeneousPoissonProcess` (model) | Atlantic hurricanes | counts, gaps, the exponential, return periods | rework, [Poisson](notebooks/hpp_from_scratch_and_numpyro.ipynb) |
+| 15.1 ★ | Homogeneous Poisson: counts and gaps | noun | `HomogeneousPoissonProcess` (model) | Atlantic hurricanes | counts, gaps, the exponential, return periods | exists, [counts and gaps](#xev-homogeneous-poisson) |
 | 15.2 ★ | Inhomogeneous Poisson: a seasonal rate | noun | `InhomogeneousPoissonProcess` (model) | Valencia | a seasonal rate, the cumulative intensity | rework, [inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb) |
 | 15.3 | A rate with covariates: NAO and storms | noun | `InhomogeneousPoissonProcess` (model) | North Atlantic storms | a log-linear rate, the NAO | new |
 | 15.4 | Sampling by inversion and by thinning | verb | `ipp_sample_thinning` (primitive) | Valencia | inversion, thinning, simulation | rework, [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb) |
