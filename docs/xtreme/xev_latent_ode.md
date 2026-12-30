@@ -2,7 +2,7 @@
 title: "17.4 · A latent ODE intensity"
 subtitle: "Extremes and events · latent intensities"
 short_title: "17.4 A latent ODE intensity"
-description: "What if a whole year is decided at its start, and the rest follows an equation that we don't know? We learn that equation from the events of many years. When there is one, the first months of a year tell you how it ends. On the wet days of Valencia we find no sign of one."
+description: "What if a whole year is decided at its start, and the rest follows an equation that we don't know? We learn that equation from the events of many years. When there is one, the events so far tell you something about the rest of the year. On the wet days of Valencia we find no sign of one."
 label: "xev-latent-ode"
 date: "2026-12-30"
 keywords: ["latent ODE", "neural ODE", "point process", "intensity", "encoder", "variational autoencoder", "numerical integration", "onset", "Valencia", "wet days"]
@@ -13,7 +13,7 @@ abbreviations:
 
 +++ {"part": "abstract"}
 
-In [17.1](#xev-cox-process), [17.2](#xev-markov-intensity) and [17.3](#xev-regimes) the hidden rate got a new surprise every day. Now we try the opposite. **All the luck is in the start of the year, and after that the rate follows an equation.** We don't know the equation, so a small network learns it from the events of many years. That's a *latent ODE*. On made years with an early or a late wet season it works well. With 50 events a year it finds 94 % of what there is to find beyond a season, and one number for each year finds 21 %. On the wet days of Valencia it finds nothing that a season doesn't, and that's an answer too.
+In [17.1](#xev-cox-process), [17.2](#xev-markov-intensity) and [17.3](#xev-regimes) the hidden rate got new surprises all the time. Now we try the opposite. **All the luck is in the start of the year, and after that the rate follows an equation.** We don't know the equation, so a small network learns it from the events of many years. That's a *latent ODE*. On made years with an early or a late wet season it works well. With 50 events a year it finds 94 % of what there is to find beyond a season, and one number for each year finds 21 %. On the wet days of Valencia it finds nothing that a season doesn't, and that's an answer too.
 
 +++
 
@@ -28,7 +28,7 @@ What we want is a model with one equation for all years, and a start for each of
 
 ### Running example: the wet days of Valencia, and made years
 
-We take the 947 *wet days* of Valencia with 10 mm or more, from 1950 to 2024, as on the pages before. And since I don't expect much of them (rain in October doesn't care about a dry May, at least not a lot), we also make years where we know the truth: 40 to learn from and 35 to test on. Their wet season is around 17 October. It comes early or late by 25 days, and it's stronger or weaker by a factor of 1.5. These are one standard deviation.
+We take the 947 *wet days* of Valencia with 10 mm or more, from 1950 to 2024, as in 17.1 and 17.3. And since I don't expect much of them (rain in October doesn't care about a dry May, at least not a lot), we also make years where we know the truth: 40 to learn from and 35 to test on. Their wet season is around 17 October. It comes early or late by 25 days, and it's stronger or weaker by a factor of 1.5. These are one standard deviation.
 
 Here's what we'll get at the end, for a made year that the model has never seen:
 
@@ -40,7 +40,7 @@ Here's what we'll get at the end, for a made year that the model has never seen:
 
 {
   "figure": "read",
-  "alt": "Events a day over a year. Grey bars are the events of each week. The orange curve with its band is what the model expects after reading the year up to a dashed line. In spring the band is wide around October. As the line moves into autumn the band narrows and moves onto the dashed true curve"
+  "alt": "Events a day over a year. Grey bars are the events of each week. The orange curve with its band is what the model expects after reading the year up to a dashed line. In spring the band is wide around October. As the line moves into autumn the band narrows and moves towards the dashed true curve. In the third year it ends too high"
 }
 :::
 
@@ -100,7 +100,7 @@ The first two terms of the rate are the season, three waves as always. The last 
 Two numbers, and the whole year follows. Nobody told the network that one season can be early.
 ::::
 
-Move both sliders to a corner and you may get a burst in January. No made year has that. Only few of the 40 years start in a corner, so the network doesn't know what to do there.
+Move the first slider to the right end and the second one to the left, and you get a burst in January. No made year has that. Only few of the 40 years start in a corner, so the network doesn't know what to do there.
 
 :::{prf:assumption} Nothing new comes in
 :label: xev-latent-ode-a1
@@ -109,7 +109,7 @@ Move both sliders to a corner and you may get a burst in January. No made year h
 After its start, a year gets no more surprises. The events are a Poisson process with the rate that follows.
 :::
 
-This is a strong assumption, and it's the opposite of the one in 17.1. There, each day pushes the rate a bit, and what you learn is forgotten after some weeks. Here, what you learn in January is worth something in December.
+This is a strong assumption, and it's the opposite of the one in 17.1. There, each day pushes the rate a bit, and what you learn is forgotten after some days. Here, what you learn in January is worth something in December.
 
 (xev-latent-ode-step-2)=
 ### Step 2: Add up the starts
@@ -136,7 +136,7 @@ What's left is to choose the weights of the network, with an ODE solver in betwe
 
 :::{dropdown} Code: learn an equation from the times of events
 
-If you have exact times, `ipp_log_prob` is the likelihood. It takes any log-rate that you can call, and its integral. We make 60 years of storms whose season is early or late, hide the last 20, and learn the equation from the others.
+If you have exact times, `ipp_log_prob` is the likelihood. It takes any log-rate that you can call, and its integral. We make 60 years of storms whose season is early or late, hide the last 20, and learn the equation from the others. To keep it short, a second network takes the place of the season and $\mathbf{w}$, and we only train once.
 
 ```python
 import diffrax
@@ -233,7 +233,7 @@ Then all curves run to the end of the year, with these weights. That's the [firs
 (xev-latent-ode-reader)=
 ### When a grid isn't possible
 
-With two numbers a grid works. With ten it doesn't, and most latent ODEs that you find have more than two. The usual way out is a second network, the *encoder* [@rubanova2019]. It reads the events and says where the start was, as a Gaussian. Reading is a problem of its own, since the events come at odd times. One nice way: don't give it the events, give it their count so far. $N(t)$ is a curve that you can ask at any time, and so the encoder can be an ODE as well, pushed by that curve [@kidger2020]:
+With two numbers a grid works. With ten it doesn't, and most latent ODEs that you find have more than two. The usual way out is a second network, the *encoder* [@rubanova2019]. It reads the events and says where the start was, as a Gaussian. Reading is a problem of its own, since the events come at odd times. One nice way: don't give it the events, give it their count so far. $N(t)$ is a curve that you can ask at any time, and so the encoder can be an ODE as well, which reads that curve on its way. That's in the spirit of [@kidger2020]:
 
 $$
 \begin{aligned}
@@ -251,7 +251,7 @@ What does a Gaussian from an encoder cost? Here we can check, since we have the 
 | with the grid's mean and spread | 0.6 | 0.1 | 10 |
 | from the encoder | 2.5 | 0.8 | 42 |
 
-These are nats a year. **In a usual year both are close to the grid, and in a rare one they aren't.** There, the starts that fit the events don't look like a Gaussian at all. And the encoder probably hasn't practised enough on such years, since it hardly ever saw one.
+These are nats a year. **In most years both are close to the grid, and in a few they aren't.** There, a Gaussian with one spread for each number misses starts that fit the events. And the encoder may not have practised enough on such years, but I haven't tested that.
 
 :::{warning}
 Two things go wrong often when you train both at once. The encoder can give up early and always answer "a normal start". Then the equation learns one curve for all years. People raise the weight of the prior term slowly to avoid it. And a loss that goes down doesn't tell you how large the gap is.
@@ -262,7 +262,7 @@ Two things go wrong often when you train both at once. The encoder can give up e
 
 ### On made years
 
-We compare three rates on the 35 hidden made years, with 12, 25 or 50 events in a usual year. The first is a season that's the same each year. The second gives each year one more number, how wet it is. The third is the latent ODE. Then come two limits. *How the years are made* is somebody who knows the true recipe, but has to find out how late and how wet each year is, from its events. That's the best that any model can hope for. *The truth* also knows how late and how wet each year is. In nats over a constant rate:
+We compare three rates on the 35 hidden made years, with 12, 25 or 50 events in a usual year. The first is a season that's the same each year. The second gives each year one more number, how wet it is. The third is the latent ODE. Then come two limits. *How the years are made* is somebody who knows the true recipe, but has to find out how late and how wet each year is, from its events. On average over many years, no model can do better. *The truth* also knows how late and how wet each year is. In nats over a constant rate:
 
 | Rate | 12 events | 25 events | 50 events |
 |---|--:|--:|--:|
@@ -275,7 +275,7 @@ We compare three rates on the 35 hidden made years, with 12, 25 or 50 events in 
 
 The last row is for the latent ODE: its lead over the season, over the lead of the one who knows the recipe. For one number a year that's 18, 21 and 21 %.
 
-**The equation finds most of the plan, without being told that a season can be late.** One number for the whole year is of little help, since a late season isn't a wet one. And look at the last two rates. With 12 events there's a wide gap between them, since even with the right recipe you can't hear well when the season starts.
+**The equation finds most of the plan, without being told that a season can be late.** One number for the whole year is of little help, since a late season isn't a wet one. And look at the two limits. With 12 events the one who knows the recipe misses 44 % of the truth's lead over the season, and with 50 only 18 %. With few events you can't hear well when the season starts, even if you know the recipe.
 
 (xev-latent-ode-valencia)=
 ### On Valencia
@@ -289,7 +289,7 @@ Now the real ones. We fit 1950 to 1989 and score 1990 to 2024:
 | **latent ODE** | **40.2** |
 | hidden curve, [17.1](#xev-cox-process) | 151 |
 
-**It doesn't help.** All three networks that we tried gave 40.2. And the hidden curve of 17.1, which forgets within days, is far ahead. So the wet days of Valencia cluster within a week, and not within a year. The made years with 12 events had just as few, and there the equation found its plan. So Valencia has none as strong as that one, with 25 days and a factor of 1.5. A weaker one could still hide.
+**It doesn't help.** All three networks that we tried gave 40.2. And the hidden curve of 17.1, which forgets within days, is far ahead. So the wet days of Valencia cluster within a week, and not within a year. Is there really no plan, or can't we see it? The made years with 12 events had just as few, and there the equation found its plan. But their season is much sharper than the one of Valencia, and in a broad season a shift of 25 days is hard to see. So a plan as strong as the made one, with the shift and the factor of 1.5, is unlikely here. **A weaker one could still hide, and so could a shift alone.**
 
 I like this result. A latent ODE is a flexible thing, and it still didn't invent a pattern that wasn't there. It gives you a clean question, "is this year decided early?", and for this rain I see no sign of it.
 
@@ -300,9 +300,9 @@ I like this result. A latent ODE is a flexible thing, and it still didn't invent
 |---|---|---|---|
 | [A1](#xev-latent-ode-a1), nothing new comes in | weather pushes the rate all the time | no gain over a season | a curve with new surprises, [17.1](#xev-cox-process), or an SDE |
 | the years share an equation | the climate changes | later years fit worse than early ones | the year as an input of $f$ |
-| the seen years cover the starts | there are few years | wild curves for rare starts: before the first event our model expects 67 events in a year, and 54 would be right | more years, or a simpler $f$ |
+| the seen years cover the starts | there are few years | curves that no year has, like the burst in January. And the forecast before the first event is off: our model expects 67 events in a year, and 54 would be right. The 40 seen years had 60, so part of that is their luck | more years, or a simpler $f$ |
 | two numbers are enough | years differ in more ways | the fits of different runs disagree | more numbers, and an encoder |
-| events don't push others | one event brings the next | bursts that no curve follows | [Hawkes](#xev-hawkes), or [17.5](#xev-ch17) |
+| events don't push others | one event brings the next | bursts that no curve follows | [Hawkes](#xev-hawkes), or [17.5](#xev-history) |
 
 One more warning. A network will always give you an equation. If you want to know what the hidden state *is*, it won't tell you. Turn $\mathbf{z}$ around, and turn $f$ and $\mathbf{w}$ with it, and you get the same rates.
 
@@ -320,7 +320,7 @@ One more warning. A network will always give you an equation. If you want to kno
 
 If you remember one thing: **a latent ODE is for many short stories with the same plot. If yours is one long story, or each one goes its own way, use something else.**
 
-All pages so far had a rate that lives on its own, and the events only show it to us. For earthquakes that's wrong, since a quake makes the next ones. Could a network learn that directly from the list of events? That's [17.5](#xev-ch17).
+All pages of this chapter so far had a rate that lives on its own, and the events only show it to us. For earthquakes that's wrong, since a quake makes the next ones. Could a network learn that directly from the list of events? That's [17.5](#xev-history).
 
 (xev-latent-ode-words)=
 ## Words and symbols

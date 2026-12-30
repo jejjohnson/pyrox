@@ -53,7 +53,7 @@ The name in brackets is the [system](#xev-systems) the notebook runs on.
 The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook of the series that is written, ◐ a notebook in these docs already does part of it, ○ it is still to be written.
 
 ```text
-L1    sentence                Extremes and events (103)   ★ core path (32)   ⚒ needs new code (4)
+L1    sentence                Extremes and events (103)   ★ core path (32)   ⚒ needs new code (3)
 
                               I · The whole path (2)
 L1    sentence                └── 1 One extreme, start to finish
@@ -112,7 +112,7 @@ L2    noun                    ├── 10 State-space extremes
 L3  ✓ noun         structure  │   ├── ★ 10.1 A random walk in the GEV location  [Seville]
 L3  ✓ noun         model      │   ├──   10.2 A Markov GP with a GEV likelihood  [Seville]
 L3  ✓ verb                    │   ├──   10.3 Filtering return levels as years arrive  [Seville]
-L3  ○ noun         model      │   └──   10.4 A regional signal plus local departures  [Iberia]
+L3  ✓ noun         model      │   └──   10.4 A regional signal plus local departures  [Iberia]
 L2    noun                    └── 11 ODE-driven extremes
 L3  ✓ noun         model          ├──   11.1 A trend from a neural ODE  [Iberia]
 L3  ✓ noun         setup          ├──   11.2 An energy-balance ODE drives the location  [Iberia]
@@ -154,7 +154,7 @@ L3  ✓ noun         structure  │   ├── ★ 17.1 A GP intensity in time 
 L3  ✓ adverb       model      │   ├──   17.2 A Markov GP intensity: Kalman for counts  [Valencia]
 L3  ✓ noun         model      │   ├──   17.3 Regimes: a Markov-modulated Poisson  [Valencia]
 L3  ✓ noun         primitive  │   ├──   17.4 A latent ODE intensity  [Valencia]
-L3  ○ noun                    │   └──   17.5 An intensity read from the history  ⚒  [Central Italy 2016]
+L3  ✓ noun                    │   └──   17.5 An intensity read from the history  [Central Italy 2016]
 L2    verb                    └── 18 Is the model right?
 L3  ◐ verb         primitive      ├── ★ 18.1 Time rescaling: compensators, KS, QQ  [Central Italy 2016]
 L3  ◐ verb         primitive      ├──   18.2 The next event and the count to come  [Atlantic hurricanes]
@@ -691,7 +691,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | 10.1 ★ | A random walk in the GEV location | noun | `RW1` (structure) | Seville | random walks, state-space priors, smoothing | exists, [a walk](#xev-random-walk) |
 | 10.2 | A Markov GP with a GEV likelihood | noun | `MarkovGPPrior` (model) | Seville | SDE kernels, Kalman smoothing, non-Gaussian sites | exists, [every month](#xev-markov-gp) |
 | 10.3 | Filtering return levels as years arrive | verb | — | Seville | filtering, forecasts, updating return levels | exists, [a bank of filters](#xev-filtering) |
-| 10.4 | A regional signal plus local departures | noun | `SharedPlusSiteMarkovGPPrior` (model) | Iberia | a shared process, site departures | new, from [shared plus site](../notebooks/06_state_space/04_ssm_shared_plus_site.ipynb) |
+| 10.4 | A regional signal plus local departures | noun | `SharedPlusSiteMarkovGPPrior` (model) | Iberia | a shared process, site departures | exists, [36 stations with one climate](#xev-region) |
 
 (xev-ch11)=
 ### 11 · ODE-driven extremes
@@ -973,7 +973,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 - Markov-modulated: $\lambda(t) = \lambda_{c_t}$, where $c_t$ is a continuous-time Markov chain
 - History encoder: $\lambda(t \mid \mathcal{H}_t) = \mathrm{softplus}(\mathbf{w}^\top \mathbf{h}_t)$, with $\mathbf{h}_t$ computed from the past events
 
-**Under the hood.** `pyrox_gp.PoissonLikelihood` and `pyrox_gp.gp_factor` give the GP Cox process, `pyrox_ssm.ConditionedNonGaussMarkovGP` its Markov form, `pyrox_xtreme.point_processes.operators.MarkovModulatedPoisson` and `pyrox_xtreme.point_processes.primitives.mmpp_forward_filter` the regimes. A likelihood for an intensity computed from the whole history is code we don't have yet.
+**Under the hood.** `pyrox_gp.PoissonLikelihood` and `pyrox_gp.gp_factor` give the GP Cox process, `pyrox_ssm.ConditionedNonGaussMarkovGP` its Markov form, `pyrox_xtreme.point_processes.operators.MarkovModulatedPoisson` and `pyrox_xtreme.point_processes.primitives.mmpp_forward_filter` the regimes. `pyrox_xtreme.point_processes.operators.HistoryIntensityProcess` and `history_intensity_log_prob` score an intensity that is computed from the whole history, by a network or by anything else.
 
 **Read more.** [A latent ODE intensity](notebooks/latent_ode_ipp.ipynb) and [Markov GPs with non-Gaussian likelihoods](#gp-state-space-sites).
 
@@ -985,7 +985,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | 17.2 | A Markov GP intensity: Kalman for counts | adverb | `ConditionedNonGaussMarkovGP` (model) | Valencia | a Markov GP log-rate, non-Gaussian smoothing | exists, [Kalman for counts](#xev-markov-intensity) |
 | 17.3 | Regimes: a Markov-modulated Poisson | noun | `MarkovModulatedPoisson` (model) | Valencia | hidden regimes, the forward filter | exists, [a switch behind the rain](#xev-regimes) |
 | 17.4 | A latent ODE intensity | noun | `ipp_log_prob` (primitive) | Valencia | latent ODEs, intensities | exists, [a latent ODE intensity](#xev-latent-ode) |
-| 17.5 | An intensity read from the history | noun | — | Central Italy 2016 | history encoders, neural intensities | new ⚒ |
+| 17.5 | An intensity read from the history | noun | `HistoryIntensityProcess` | Central Italy 2016 | history encoders, neural intensities | exists, [an intensity read from the history](#xev-history) |
 
 (xev-ch18)=
 ### 18 · Is the model right?
@@ -1321,13 +1321,12 @@ These subjects touch extremes and are taught elsewhere, on purpose.
 (xev-build-list)=
 ## What has to be built first
 
-Four notebooks carry a ⚒, and none of them is on the core path.
+Three notebooks carry a ⚒, and none of them is on the core path.
 
 | For | What is missing | Issue |
 | --- | --- | --- |
 | 14.1 | the tail-dependence measures $\chi$ and $\bar{\chi}$, with their estimators | [pyrox#643](https://github.com/jejjohnson/pyrox/issues/643) |
 | 14.3 | max-stable processes for spatial extremes | [pyrox#644](https://github.com/jejjohnson/pyrox/issues/644) |
-| 17.5 | a point-process likelihood for an intensity computed from the whole history | [pyrox#645](https://github.com/jejjohnson/pyrox/issues/645) |
 | 18.3 | the mean residual life of an inhomogeneous Poisson process | [pyrox#566](https://github.com/jejjohnson/pyrox/issues/566) |
 
 (xev-written)=

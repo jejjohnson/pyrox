@@ -477,6 +477,8 @@ project:
                   title: "10.2 · A Markov GP with a GEV likelihood"
                 - file: xtreme/xev_filtering.md
                   title: "10.3 · Filtering return levels"
+                - file: xtreme/xev_region.md
+                  title: "10.4 Regional plus local"
             - title: "11 · ODE-driven extremes"
               children:
                 - file: xtreme/xev_neural_ode.md
@@ -527,6 +529,8 @@ project:
                   title: "17.3 Regimes"
                 - file: xtreme/xev_latent_ode.md
                   title: "17.4 A latent ODE intensity"
+                - file: xtreme/xev_history.md
+                  title: "17.5 An intensity read from the history"
                 - file: xtreme/notebooks/latent_ode_ipp.ipynb
                   title: "17.4 Latent ODE, notebook"
         - title: VIII · Marks, thinning and persistence
