@@ -130,6 +130,20 @@ class TestRipleysK:
             k = ripleys_k(s, jnp.arange(3) < n, R, window)
             np.testing.assert_array_equal(k, 0.0)
 
+    def test_the_square_of_a_large_count_does_not_overflow(self) -> None:
+        # n (n - 1) is past int32 here, the type of a count with x64 off
+        from pyrox_xtreme.point_processes.primitives.diagnostics_spatial import (
+            _pair_weights,
+        )
+
+        n = 50_000
+        window = rectangle_set_covariance(BOX)
+        with jax.enable_x64(False):
+            s = jnp.zeros((n, 2), jnp.float32)
+            pairs = _pair_weights(s, jnp.ones(n, bool), window, None)
+            _, weight = pairs(jnp.asarray(0))
+        np.testing.assert_allclose(weight[1], 60.0 / n / (n - 1), rtol=1e-3)
+
     def test_the_gradient_in_the_intensity_is_finite(self) -> None:
         s = jnp.asarray(pattern())
         mask = jnp.arange(len(s)) < 30

@@ -155,7 +155,8 @@ def _pair_weights(
     mask = jnp.asarray(mask, dtype=bool)
     if intensity is None:
         # an unbiased estimate of lambda^2 under a constant intensity
-        n = jnp.sum(mask)
+        # a float count, since n (n - 1) overflows int32 from 46,342 events on
+        n = jnp.sum(mask, dtype=locations.dtype)
         volume = set_covariance(jnp.zeros(locations.shape[-1], locations.dtype))
         inverse = jnp.where(mask, volume, 0.0) / jnp.sqrt(jnp.maximum(n * (n - 1), 1))
     else:
