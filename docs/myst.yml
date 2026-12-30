@@ -413,6 +413,10 @@ project:
                   title: "5.1 The GPD on peaks over a threshold"
                 - file: xtreme/notebooks/evt_gpd_pot.ipynb
                   title: "5.1 Peaks over a threshold, notebook"
+            - title: "6 · Fitting and checking"
+              children:
+                - file: xtreme/xev_likelihood.md
+                  title: "6.1 Maximum likelihood with JAX"
         - title: IV · Covariates and trends
           children:
             - title: "8 · Priors on the trend"
