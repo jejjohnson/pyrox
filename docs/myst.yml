@@ -379,6 +379,8 @@ project:
                   title: "3.1 Thresholds: constant, quantile, seasonal, rolling"
                 - file: xtreme/xev_declustering.md
                   title: "3.2 Declustering by runs and by separation"
+                - file: xtreme/xev_extremal_index.md
+                  title: "3.3 The extremal index: how much extremes clump"
                 - file: xtreme/notebooks/evt_quantile_regression_gpd.ipynb
                   title: "3.4 Quantile-regression thresholds"
         - title: III · The limit laws
