@@ -235,7 +235,7 @@ But look at what the law of the whole year says about those storms, before you u
 Autumn has twice as many large storms as it should, and the rest of the year too few small ones. With one line for all days nobody asks *when* a storm came, and the two errors cancel. With a line that moves they don't, and the fit goes wrong without a word. **If the line moves, the law has to move too.**
 
 :::{note}
-So [A2](#xev-poisson-gev-a2) is false within a year, and we get away with it because the line stands still. How to let $\mu$ and $\sigma$ follow the season comes in [7.4](#xev-ch7). The function takes a value for each day for the line and for all three numbers.
+So [A2](#xev-poisson-gev-a2) is false within a year, and we get away with it because the line stands still. How to let $\mu$ and $\sigma$ follow the season comes in [7.4](#xev-harmonics). The function takes a value for each day for the line and for all three numbers.
 :::
 
 (xev-poisson-gev-step-4)=

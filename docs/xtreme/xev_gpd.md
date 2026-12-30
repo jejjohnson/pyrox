@@ -385,7 +385,7 @@ If you skip the declustering and take all 319 days, you get a shape of 0.25 (0.1
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
 | you gave it the excess | the line is still in the numbers | a shape far below zero | take $u$ away |
-| [A1](#xev-gpd-a1), alike | the storms of autumn are larger | one season above the band | a scale for each season ([7.4](#xev-ch7)) |
+| [A1](#xev-gpd-a1), alike | the storms of autumn are larger | one season above the band | a scale for each season ([7.4](#xev-harmonics)) |
 | [A2](#xev-gpd-a2), independent | days of one storm count twice | a range that's too narrow | [decluster](#xev-declustering) |
 | [A3](#xev-gpd-a3), high enough | ordinary rain is in the list | the shape changes as the line goes up | [5.2](#xev-picking-threshold) |
 

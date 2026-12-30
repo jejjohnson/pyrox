@@ -439,6 +439,8 @@ project:
                   title: "7.2 The NAO and winter rain"
                 - file: xtreme/xev_far_drivers.md
                   title: "7.3 ENSO and the AMO"
+                - file: xtreme/xev_harmonics.md
+                  title: "7.4 · Seasons as waves"
             - title: "8 · Priors on the trend"
               children:
                 - file: xtreme/xev_linear_trend.md
