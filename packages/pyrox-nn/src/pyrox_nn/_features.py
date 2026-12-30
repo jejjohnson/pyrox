@@ -9,7 +9,8 @@ This module hosts two related groups:
    `functax.basis.features` (the first three) and `geonnax.encoders`
    (the rest), where the implementations moved with the package
    split, for the deterministic coordinate-encoder layers.
-2. *Bayesian random-feature layers* — `RBFFourierFeatures`,
+2. *Bayesian random-feature layers* — `SpectralFourierFeatures`, for any law
+   of the frequencies, and the names with one built in: `RBFFourierFeatures`,
    `MaternFourierFeatures`, `LaplaceFourierFeatures`,
    `RandomKitchenSinks`, `RBFCosineFeatures`,
    `MaternCosineFeatures`, `LaplaceCosineFeatures`,
@@ -33,7 +34,7 @@ project convention.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import TYPE_CHECKING, Literal, Self
 
 import einx
 import equinox as eqx
@@ -82,69 +83,34 @@ from pyrox_nn._batching import vmap_over_flat_batch
 # preserving the ``(*batch, D)`` external API.
 
 
-def _vmap_rff_forward(
-    W: Float[Array, "D_in n_features"],
-    lengthscale: float | Float[Array, ""],
-    n_features: int,
-    x: Float[Array, "*batch D_in"],
-) -> Float[Array, "*batch D_rff"]:
-    """Vmap ``functax.basis.features.rff_forward`` over the leading batch axis of ``x``.
+class _IndependentFrequencies(dist.Distribution):
+    r"""``n_features`` independent draws of one frequency, as columns ``(D_in, F)``.
 
-    The functax core is single-example ``(D_in,) -> (D_rff,)``;
-    `vmap_over_flat_batch` preserves the documented support for
-    both unbatched ``(D_in,)`` and batched ``(*batch, D_in)`` callers.
-    """
-    return vmap_over_flat_batch(
-        lambda xi: rff_forward(W, lengthscale, n_features, xi), x
-    )
-
-
-def _vmap_rff_cosine_forward(
-    W: Float[Array, "D_in n_features"],
-    b: Float[Array, " n_features"],
-    lengthscale: float | Float[Array, ""],
-    n_features: int,
-    x: Float[Array, "*batch D_in"],
-) -> Float[Array, "*batch n_features"]:
-    """Vmap ``functax.basis.features.rff_cosine_forward`` with the same flatten/restore
-    pattern as `_vmap_rff_forward`."""
-    return vmap_over_flat_batch(
-        lambda xi: rff_cosine_forward(W, b, lengthscale, n_features, xi), x
-    )
-
-
-class _MaternFrequencies(dist.Distribution):
-    r"""Frequencies of a Matérn kernel, one per column, shape ``(D_in, F)``.
-
-    Every column follows a multivariate Student-t with ``df`` $= 2 \nu$. Its
-    $D$ coordinates share one heavy-tailed scale, so they are uncorrelated but
-    not independent. With an independent Student-t per coordinate the features
+    ``frequency`` is the law of a whole frequency vector. For an isotropic kernel its
+    coordinates are uncorrelated but not independent: those of a Matérn kernel share
+    one heavy-tailed scale. With an independent Student-t per coordinate the features
     average to a product of 1-D Matérn kernels, which is not isotropic.
     """
 
-    arg_constraints = {"df": constraints.positive}  # noqa: RUF012
     support = constraints.real_matrix
-    reparametrized_params = ["df"]  # noqa: RUF012
-    pytree_aux_fields = ("in_features", "n_features")
+    pytree_data_fields = ("frequency",)
+    pytree_aux_fields = ("n_features",)
 
     def __init__(
         self,
-        df: float,
-        in_features: int,
+        frequency: dist.Distribution,
         n_features: int,
         *,
         validate_args: bool | None = None,
     ) -> None:
-        self.df = df
-        self.in_features = in_features
+        self.frequency = frequency
         self.n_features = n_features
-        super().__init__((), (in_features, n_features), validate_args=validate_args)
+        event_shape = (*frequency.event_shape, n_features)
+        super().__init__((), event_shape, validate_args=validate_args)
 
     @property
     def _columns(self) -> dist.Distribution:
-        eye = jnp.eye(self.in_features)
-        column = dist.MultivariateStudentT(self.df, jnp.zeros(self.in_features), eye)
-        return column.expand([self.n_features]).to_event(1)
+        return self.frequency.expand([self.n_features]).to_event(1)
 
     def sample(
         self, key: Array | None, sample_shape: tuple[int, ...] = ()
@@ -156,7 +122,165 @@ class _MaternFrequencies(dist.Distribution):
         return jnp.asarray(self._columns.log_prob(jnp.swapaxes(value, -1, -2)))
 
 
-class RBFFourierFeatures(PyroxModule):
+def _matern_frequency(nu: float, in_features: int) -> dist.Distribution:
+    r"""The law of a Matérn kernel's frequency: Student-t, ``df`` $= 2 \nu$."""
+    return dist.MultivariateStudentT(
+        2.0 * nu, jnp.zeros(in_features), jnp.eye(in_features)
+    )
+
+
+class _RandomFeatures(PyroxModule):
+    r"""What the random-feature layers share: their sites and the feature map.
+
+    The sites are the frequencies ``W`` $\sim$ `_frequencies`, a phase ``b``
+    $\sim \mathrm{Uniform}(0, 2\pi)$ per feature if ``_phase`` is set, and the
+    ``lengthscale`` $\sim \mathrm{LogNormal}(\log \ell_0, 1)$. They are registered
+    once per model call, and the feature map runs over the batch with them fixed.
+
+    A subclass gives the law of its frequencies; `SpectralFourierFeatures` takes it as
+    an argument.
+    """
+
+    if TYPE_CHECKING:  # fields of the subclasses, each in its own order
+
+        @property
+        def in_features(self) -> int: ...
+        @property
+        def n_features(self) -> int: ...
+        @property
+        def init_lengthscale(self) -> float: ...
+
+    @property
+    def _phase(self) -> bool:
+        """``True`` for cos(Wᵀx/ℓ + b) in place of the pair [cos, sin](Wᵀx/ℓ)."""
+        return False
+
+    def _frequencies(self) -> dist.Distribution:
+        """The prior of ``W``, shape ``(D_in, F)``: here that of an RBF kernel."""
+        shape = [self.in_features, self.n_features]
+        return dist.Normal(0.0, 1.0).expand(shape).to_event(2)
+
+    @property
+    def out_features(self) -> int:
+        """The number of features that come out."""
+        return self.n_features if self._phase else 2 * self.n_features
+
+    def _feature_map(
+        self,
+        W: Float[Array, "D_in F"],
+        b: Float[Array, " F"] | None,
+        lengthscale: Float[Array, ""],
+        x: Float[Array, "*batch D_in"],
+    ) -> Float[Array, "*batch D_rff"]:
+        # the functax maps take one example, (D_in,) → (D_rff,)
+        if b is None:
+            one = lambda xi: rff_forward(W, lengthscale, self.n_features, xi)
+        else:
+            one = lambda xi: rff_cosine_forward(W, b, lengthscale, self.n_features, xi)
+        return vmap_over_flat_batch(one, x)
+
+    @pyrox_method
+    def __call__(self, x: Float[Array, "*batch D_in"]) -> Float[Array, "*batch D_rff"]:
+        W = self.pyrox_sample("W", self._frequencies())
+        b = None
+        if self._phase:
+            turn = dist.Uniform(0.0, 2.0 * jnp.pi)
+            b = self.pyrox_sample("b", turn.expand([self.n_features]).to_event(1))
+        location = jnp.log(jnp.asarray(self.init_lengthscale))
+        lengthscale = self.pyrox_sample("lengthscale", dist.LogNormal(location, 1.0))
+        return self._feature_map(W, b, lengthscale, x)
+
+
+def _check_lengthscale(lengthscale: float) -> float:
+    if lengthscale <= 0:
+        raise ValueError(f"lengthscale must be > 0, got {lengthscale}.")
+    return lengthscale
+
+
+class SpectralFourierFeatures(_RandomFeatures):
+    r"""Random Fourier features for any stationary kernel, from its spectrum.
+
+    By Bochner's theorem a stationary kernel is the average of
+    $\cos(\omega^\top (x - x') / \ell)$ over the law of its frequency $\omega$. So the
+    law is all this layer needs, and `RBFFourierFeatures`, `MaternFourierFeatures`,
+    `LaplaceFourierFeatures` and their cosine variants are this layer with one
+    built in. Use it when you know the spectrum itself, such as that of the waves in
+    a storm, or for a kernel that has no layer of its own.
+
+    The frequencies ``W``, the ``lengthscale`` and, with ``phase=True``, the phases
+    ``b`` are ``pyrox_sample`` sites, so a guide can learn them.
+
+    Attributes:
+        frequency: The law of one frequency vector, with event shape ``(D_in,)``, for
+            $\ell = 1$. It should be symmetric about zero.
+        n_features: Number of frequencies $F$.
+        phase: ``False`` gives the pairs
+            $\sqrt{1 / F}\, [\cos(x W / \ell), \sin(x W / \ell)]$, ``2 F`` features;
+            ``True`` gives $\sqrt{2 / F} \cos(x W / \ell + b)$, ``F`` features.
+        init_lengthscale: Prior location of the lengthscale.
+        pyrox_name: Explicit scope name for NumPyro site registration.
+
+    Examples:
+        Swell with a period near 10 s: angular frequencies around 0.63 per second.
+
+        >>> import jax.numpy as jnp
+        >>> import numpyro.distributions as dist
+        >>> from numpyro import handlers
+        >>> from pyrox_nn import SpectralFourierFeatures
+        >>> peaks = dist.Normal(jnp.array([-0.63, 0.63]), 0.05)
+        >>> swell = dist.MixtureSameFamily(dist.Categorical(jnp.ones(2) / 2), peaks)
+        >>> law = swell.expand([1]).to_event(1)  # one input, the time
+        >>> layer = SpectralFourierFeatures(law, n_features=16)
+        >>> with handlers.seed(rng_seed=0):
+        ...     features = layer(jnp.linspace(0.0, 60.0, 5)[:, None])
+        >>> features.shape
+        (5, 32)
+    """
+
+    frequency: dist.Distribution
+    n_features: int = eqx.field(static=True)
+    phase: bool = eqx.field(static=True, default=False)
+    init_lengthscale: float = 1.0
+    pyrox_name: str | None = None
+
+    def __check_init__(self) -> None:
+        if len(self.frequency.event_shape) != 1 or self.frequency.batch_shape != ():
+            raise ValueError(
+                "frequency is the law of one frequency vector: event shape (D_in,) "
+                f"and no batch; got event shape {self.frequency.event_shape} and "
+                f"batch shape {self.frequency.batch_shape}."
+            )
+
+    @property
+    def in_features(self) -> int:
+        """The number of inputs."""
+        return self.frequency.event_shape[0]
+
+    @property
+    def _phase(self) -> bool:
+        return self.phase
+
+    def _frequencies(self) -> dist.Distribution:
+        return _IndependentFrequencies(self.frequency, self.n_features)
+
+
+class _SizedFeatures(_RandomFeatures):
+    """The fields of the layers whose spectrum has no setting of its own."""
+
+    in_features: int = eqx.field(static=True)
+    n_features: int = eqx.field(static=True)
+    init_lengthscale: float = 1.0
+    pyrox_name: str | None = None
+
+    @classmethod
+    def init(
+        cls, in_features: int, n_features: int, *, lengthscale: float = 1.0
+    ) -> Self:
+        lengthscale = _check_lengthscale(lengthscale)
+        return cls(in_features, n_features, init_lengthscale=lengthscale)
+
+
+class RBFFourierFeatures(_SizedFeatures):
     r"""SSGP-style RFF layer with RBF spectral density.
 
     Both the spectral frequencies $W$ and the lengthscale
@@ -173,43 +297,8 @@ class RBFFourierFeatures(PyroxModule):
         pyrox_name: Explicit scope name for NumPyro site registration.
     """
 
-    in_features: int = eqx.field(static=True)
-    n_features: int = eqx.field(static=True)
-    init_lengthscale: float = 1.0
-    pyrox_name: str | None = None
 
-    @classmethod
-    def init(
-        cls,
-        in_features: int,
-        n_features: int,
-        *,
-        lengthscale: float = 1.0,
-    ) -> RBFFourierFeatures:
-        if lengthscale <= 0:
-            raise ValueError(f"lengthscale must be > 0, got {lengthscale}.")
-        return cls(
-            in_features=in_features,
-            n_features=n_features,
-            init_lengthscale=lengthscale,
-        )
-
-    @pyrox_method
-    def __call__(self, x: Float[Array, "*batch D_in"]) -> Float[Array, "*batch D_rff"]:
-        W = self.pyrox_sample(
-            "W",
-            dist.Normal(0.0, 1.0)
-            .expand([self.in_features, self.n_features])
-            .to_event(2),
-        )
-        ls = self.pyrox_sample(
-            "lengthscale",
-            dist.LogNormal(jnp.log(jnp.asarray(self.init_lengthscale)), 1.0),
-        )
-        return _vmap_rff_forward(W, ls, self.n_features, x)
-
-
-class MaternFourierFeatures(PyroxModule):
+class MaternFourierFeatures(_RandomFeatures):
     r"""SSGP-style RFF layer with Matern spectral density.
 
     Every spectral frequency, a column of $W$, has a multivariate Student-t
@@ -239,36 +328,22 @@ class MaternFourierFeatures(PyroxModule):
         *,
         nu: float = 1.5,
         lengthscale: float = 1.0,
-    ) -> MaternFourierFeatures:
-        if lengthscale <= 0:
-            raise ValueError(f"lengthscale must be > 0, got {lengthscale}.")
+    ) -> Self:
+        lengthscale = _check_lengthscale(lengthscale)
         if nu <= 0:
             raise ValueError(f"nu must be > 0, got {nu}.")
-        return cls(
-            in_features=in_features,
-            n_features=n_features,
-            nu=nu,
-            init_lengthscale=lengthscale,
-        )
+        return cls(in_features, n_features, nu=nu, init_lengthscale=lengthscale)
 
-    @pyrox_method
-    def __call__(self, x: Float[Array, "*batch D_in"]) -> Float[Array, "*batch D_rff"]:
-        W = self.pyrox_sample(
-            "W",
-            _MaternFrequencies(2.0 * self.nu, self.in_features, self.n_features),
-        )
-        ls = self.pyrox_sample(
-            "lengthscale",
-            dist.LogNormal(jnp.log(jnp.asarray(self.init_lengthscale)), 1.0),
-        )
-        return _vmap_rff_forward(W, ls, self.n_features, x)
+    def _frequencies(self) -> dist.Distribution:
+        frequency = _matern_frequency(self.nu, self.in_features)
+        return _IndependentFrequencies(frequency, self.n_features)
 
 
-class LaplaceFourierFeatures(PyroxModule):
+class LaplaceFourierFeatures(_SizedFeatures):
     r"""SSGP-style RFF layer with Laplace (Matern-1/2) spectral density.
 
-    Every spectral frequency, a column of $W$, has a multivariate Cauchy prior
-    (Student-t with ``df = 1``).
+    `MaternFourierFeatures` at ``nu=0.5``: every spectral frequency, a column of
+    $W$, has a multivariate Cauchy prior (Student-t with ``df = 1``).
 
     Attributes:
         in_features: Input dimension.
@@ -277,45 +352,16 @@ class LaplaceFourierFeatures(PyroxModule):
         pyrox_name: Explicit scope name for NumPyro site registration.
     """
 
-    in_features: int = eqx.field(static=True)
-    n_features: int = eqx.field(static=True)
-    init_lengthscale: float = 1.0
-    pyrox_name: str | None = None
-
-    @classmethod
-    def init(
-        cls,
-        in_features: int,
-        n_features: int,
-        *,
-        lengthscale: float = 1.0,
-    ) -> LaplaceFourierFeatures:
-        if lengthscale <= 0:
-            raise ValueError(f"lengthscale must be > 0, got {lengthscale}.")
-        return cls(
-            in_features=in_features,
-            n_features=n_features,
-            init_lengthscale=lengthscale,
-        )
-
-    @pyrox_method
-    def __call__(self, x: Float[Array, "*batch D_in"]) -> Float[Array, "*batch D_rff"]:
-        W = self.pyrox_sample(
-            "W",
-            _MaternFrequencies(1.0, self.in_features, self.n_features),
-        )
-        ls = self.pyrox_sample(
-            "lengthscale",
-            dist.LogNormal(jnp.log(jnp.asarray(self.init_lengthscale)), 1.0),
-        )
-        return _vmap_rff_forward(W, ls, self.n_features, x)
+    def _frequencies(self) -> dist.Distribution:
+        frequency = _matern_frequency(0.5, self.in_features)
+        return _IndependentFrequencies(frequency, self.n_features)
 
 
 class RandomKitchenSinks(PyroxModule):
     r"""Random Kitchen Sinks: RFF + a learned linear head.
 
-    Composes any RFF layer (`RBFFourierFeatures`,
-    `MaternFourierFeatures`, `LaplaceFourierFeatures`)
+    Composes any random-feature layer, such as `RBFFourierFeatures`,
+    `MaternCosineFeatures` or `SpectralFourierFeatures`,
     with a trainable linear projection:
 
     $$
@@ -326,13 +372,13 @@ class RandomKitchenSinks(PyroxModule):
     ``pyrox_sample`` with ``Normal`` priors.
 
     Attributes:
-        rff: The underlying RFF feature layer.
+        rff: The random-feature layer.
         init_beta: Initial linear weights.
         init_bias: Initial bias vector.
         pyrox_name: Explicit scope name for NumPyro site registration.
     """
 
-    rff: RBFFourierFeatures | MaternFourierFeatures | LaplaceFourierFeatures
+    rff: _RandomFeatures
     init_beta: Float[Array, "D_rff D_out"]
     init_bias: Float[Array, " D_out"]
     pyrox_name: str | None = None
@@ -340,11 +386,11 @@ class RandomKitchenSinks(PyroxModule):
     @classmethod
     def init(
         cls,
-        rff: RBFFourierFeatures | MaternFourierFeatures | LaplaceFourierFeatures,
+        rff: _RandomFeatures,
         out_features: int,
     ) -> RandomKitchenSinks:
         """Construct from a pre-built RFF layer with zero-initialized head."""
-        beta = jnp.zeros((2 * rff.n_features, out_features))
+        beta = jnp.zeros((rff.out_features, out_features))
         bias = jnp.zeros(out_features)
         return cls(rff=rff, init_beta=beta, init_bias=bias)
 
@@ -362,7 +408,7 @@ class RandomKitchenSinks(PyroxModule):
         return einx.dot("... r, r dout -> ... dout", phi, beta) + bias
 
 
-class RBFCosineFeatures(PyroxModule):
+class RBFCosineFeatures(RBFFourierFeatures):
     r"""Cosine-bias variant of random Fourier features for the RBF kernel.
 
     Uses the single-cosine feature map with a bias term:
@@ -387,47 +433,12 @@ class RBFCosineFeatures(PyroxModule):
         pyrox_name: Explicit scope name for NumPyro site registration.
     """
 
-    in_features: int = eqx.field(static=True)
-    n_features: int = eqx.field(static=True)
-    init_lengthscale: float = 1.0
-    pyrox_name: str | None = None
-
-    @classmethod
-    def init(
-        cls,
-        in_features: int,
-        n_features: int,
-        *,
-        lengthscale: float = 1.0,
-    ) -> RBFCosineFeatures:
-        if lengthscale <= 0:
-            raise ValueError(f"lengthscale must be > 0, got {lengthscale}.")
-        return cls(
-            in_features=in_features,
-            n_features=n_features,
-            init_lengthscale=lengthscale,
-        )
-
-    @pyrox_method
-    def __call__(self, x: Float[Array, "*batch D_in"]) -> Float[Array, "*batch D_rff"]:
-        W = self.pyrox_sample(
-            "W",
-            dist.Normal(0.0, 1.0)
-            .expand([self.in_features, self.n_features])
-            .to_event(2),
-        )
-        b = self.pyrox_sample(
-            "b",
-            dist.Uniform(0.0, 2.0 * jnp.pi).expand([self.n_features]).to_event(1),
-        )
-        ls = self.pyrox_sample(
-            "lengthscale",
-            dist.LogNormal(jnp.log(jnp.asarray(self.init_lengthscale)), 1.0),
-        )
-        return _vmap_rff_cosine_forward(W, b, ls, self.n_features, x)
+    @property
+    def _phase(self) -> bool:
+        return True
 
 
-class MaternCosineFeatures(PyroxModule):
+class MaternCosineFeatures(MaternFourierFeatures):
     r"""Cosine-bias variant of random Fourier features for the Matern kernel.
 
     Single-cosine analogue of `MaternFourierFeatures`:
@@ -454,50 +465,12 @@ class MaternCosineFeatures(PyroxModule):
         pyrox_name: Explicit scope name for NumPyro site registration.
     """
 
-    in_features: int = eqx.field(static=True)
-    n_features: int = eqx.field(static=True)
-    nu: float = eqx.field(static=True, default=1.5)
-    init_lengthscale: float = 1.0
-    pyrox_name: str | None = None
-
-    @classmethod
-    def init(
-        cls,
-        in_features: int,
-        n_features: int,
-        *,
-        nu: float = 1.5,
-        lengthscale: float = 1.0,
-    ) -> MaternCosineFeatures:
-        if lengthscale <= 0:
-            raise ValueError(f"lengthscale must be > 0, got {lengthscale}.")
-        if nu <= 0:
-            raise ValueError(f"nu must be > 0, got {nu}.")
-        return cls(
-            in_features=in_features,
-            n_features=n_features,
-            nu=nu,
-            init_lengthscale=lengthscale,
-        )
-
-    @pyrox_method
-    def __call__(self, x: Float[Array, "*batch D_in"]) -> Float[Array, "*batch D_rff"]:
-        W = self.pyrox_sample(
-            "W",
-            _MaternFrequencies(2.0 * self.nu, self.in_features, self.n_features),
-        )
-        b = self.pyrox_sample(
-            "b",
-            dist.Uniform(0.0, 2.0 * jnp.pi).expand([self.n_features]).to_event(1),
-        )
-        ls = self.pyrox_sample(
-            "lengthscale",
-            dist.LogNormal(jnp.log(jnp.asarray(self.init_lengthscale)), 1.0),
-        )
-        return _vmap_rff_cosine_forward(W, b, ls, self.n_features, x)
+    @property
+    def _phase(self) -> bool:
+        return True
 
 
-class LaplaceCosineFeatures(PyroxModule):
+class LaplaceCosineFeatures(LaplaceFourierFeatures):
     r"""Cosine-bias variant of random Fourier features for the Laplace kernel.
 
     Single-cosine analogue of `LaplaceFourierFeatures` (the
@@ -521,45 +494,12 @@ class LaplaceCosineFeatures(PyroxModule):
         pyrox_name: Explicit scope name for NumPyro site registration.
     """
 
-    in_features: int = eqx.field(static=True)
-    n_features: int = eqx.field(static=True)
-    init_lengthscale: float = 1.0
-    pyrox_name: str | None = None
-
-    @classmethod
-    def init(
-        cls,
-        in_features: int,
-        n_features: int,
-        *,
-        lengthscale: float = 1.0,
-    ) -> LaplaceCosineFeatures:
-        if lengthscale <= 0:
-            raise ValueError(f"lengthscale must be > 0, got {lengthscale}.")
-        return cls(
-            in_features=in_features,
-            n_features=n_features,
-            init_lengthscale=lengthscale,
-        )
-
-    @pyrox_method
-    def __call__(self, x: Float[Array, "*batch D_in"]) -> Float[Array, "*batch D_rff"]:
-        W = self.pyrox_sample(
-            "W",
-            _MaternFrequencies(1.0, self.in_features, self.n_features),
-        )
-        b = self.pyrox_sample(
-            "b",
-            dist.Uniform(0.0, 2.0 * jnp.pi).expand([self.n_features]).to_event(1),
-        )
-        ls = self.pyrox_sample(
-            "lengthscale",
-            dist.LogNormal(jnp.log(jnp.asarray(self.init_lengthscale)), 1.0),
-        )
-        return _vmap_rff_cosine_forward(W, b, ls, self.n_features, x)
+    @property
+    def _phase(self) -> bool:
+        return True
 
 
-class ArcCosineFourierFeatures(PyroxModule):
+class ArcCosineFourierFeatures(_RandomFeatures):
     r"""Random features for the arc-cosine kernel (Cho & Saul, 2009).
 
     The arc-cosine kernel of order $p$ corresponds to an
@@ -598,27 +538,23 @@ class ArcCosineFourierFeatures(PyroxModule):
         *,
         order: int = 1,
         lengthscale: float = 1.0,
-    ) -> ArcCosineFourierFeatures:
-        return cls(
-            in_features=in_features,
-            n_features=n_features,
-            order=order,
-            init_lengthscale=lengthscale,
-        )
+    ) -> Self:
+        lengthscale = _check_lengthscale(lengthscale)
+        return cls(in_features, n_features, order=order, init_lengthscale=lengthscale)
 
-    @pyrox_method
-    def __call__(self, x: Float[Array, "*batch D_in"]) -> Float[Array, "*batch D_rff"]:
-        W = self.pyrox_sample(
-            "W",
-            dist.Normal(0.0, 1.0)
-            .expand([self.in_features, self.n_features])
-            .to_event(2),
-        )
-        ls = self.pyrox_sample(
-            "lengthscale",
-            dist.LogNormal(jnp.log(jnp.asarray(self.init_lengthscale)), 1.0),
-        )
-        z = einx.dot("... din, din f -> ... f", x, W) / ls
+    @property
+    def out_features(self) -> int:
+        """The number of features that come out."""
+        return self.n_features
+
+    def _feature_map(
+        self,
+        W: Float[Array, "D_in F"],
+        b: Float[Array, " F"] | None,
+        lengthscale: Float[Array, ""],
+        x: Float[Array, "*batch D_in"],
+    ) -> Float[Array, "*batch D_rff"]:
+        z = einx.dot("... din, din f -> ... f", x, W) / lengthscale
         if self.order == 0:
             h = (z > 0.0).astype(x.dtype)
         else:
@@ -626,23 +562,13 @@ class ArcCosineFourierFeatures(PyroxModule):
         return jnp.sqrt(2.0 / self.n_features) * h
 
 
-class VariationalFourierFeatures(PyroxModule):
-    r"""VSSGP — RFF with a learnable variational posterior over frequencies.
+class VariationalFourierFeatures(RBFFourierFeatures):
+    r"""`RBFFourierFeatures` under the name of the VSSGP paper.
 
-    Standard RFF (e.g. `RBFFourierFeatures`) treats the spectral
-    frequencies $W$ as a frozen prior draw; VSSGP (Gal & Turner,
-    2015) treats $W$ as a latent with a learnable mean-field
-    posterior, recovering spectral *uncertainty* on top of the
-    feature-space uncertainty.
-
-    Prior: $p(W) = \mathcal{N}(0, I)$ (RBF spectral density in
-    lengthscale-1 units). The lengthscale is itself a sampled site
-    (``LogNormal(log init_lengthscale, 1)``) so that frequencies are
-    rescaled to the physical kernel.
-
-    Under SVI, attach an `AutoNormal` to
-    learn the posterior on ``W``; under prior-only seeds, behaves
-    identically to `RBFFourierFeatures`.
+    Same sites, same prior, same features. What makes a model the VSSGP of Gal &
+    Turner (2015) is the guide: with a mean-field one, such as numpyro's
+    `AutoNormal`, the frequencies ``W`` get a learned posterior, and the predictions
+    are uncertain about the spectrum too.
 
     Attributes:
         in_features: Input dimension $D$.
@@ -650,44 +576,6 @@ class VariationalFourierFeatures(PyroxModule):
         init_lengthscale: Prior location for the kernel lengthscale.
         pyrox_name: Explicit scope name for NumPyro site registration.
     """
-
-    in_features: int = eqx.field(static=True)
-    n_features: int = eqx.field(static=True)
-    init_lengthscale: float = 1.0
-    pyrox_name: str | None = None
-
-    @classmethod
-    def init(
-        cls,
-        in_features: int,
-        n_features: int,
-        *,
-        lengthscale: float = 1.0,
-    ) -> VariationalFourierFeatures:
-        if lengthscale <= 0:
-            raise ValueError(f"lengthscale must be > 0, got {lengthscale}.")
-        return cls(
-            in_features=in_features,
-            n_features=n_features,
-            init_lengthscale=lengthscale,
-        )
-
-    @pyrox_method
-    def __call__(self, x: Float[Array, "*batch D_in"]) -> Float[Array, "*batch D_rff"]:
-        # Same prior as RBFFourierFeatures — the *posterior* is what differs
-        # under SVI: an attached AutoGuide learns q(W) instead of forcing W
-        # to its prior draw.
-        W = self.pyrox_sample(
-            "W",
-            dist.Normal(0.0, 1.0)
-            .expand([self.in_features, self.n_features])
-            .to_event(2),
-        )
-        ls = self.pyrox_sample(
-            "lengthscale",
-            dist.LogNormal(jnp.log(jnp.asarray(self.init_lengthscale)), 1.0),
-        )
-        return _vmap_rff_forward(W, ls, self.n_features, x)
 
 
 class HSGPFeatures(PyroxModule):

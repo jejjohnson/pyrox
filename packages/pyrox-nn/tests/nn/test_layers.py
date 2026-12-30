@@ -7,6 +7,7 @@ kernel approximation sanity checks.
 
 from __future__ import annotations
 
+import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -34,6 +35,7 @@ from pyrox_nn import (
     RandomKitchenSinks,
     RBFCosineFeatures,
     RBFFourierFeatures,
+    SpectralFourierFeatures,
 )
 
 
@@ -1223,6 +1225,8 @@ def test_paired_and_cosine_recover_same_kernel_laplace():
         (MaternFourierFeatures(2, 20_000, nu=2.5, pyrox_name="f"), 2.5),
         (LaplaceCosineFeatures(2, 40_000, pyrox_name="f"), 0.5),
         (MaternCosineFeatures(2, 40_000, nu=1.5, pyrox_name="f"), 1.5),
+        (RBFFourierFeatures(2, 20_000, pyrox_name="f"), jnp.inf),
+        (RBFCosineFeatures(2, 40_000, pyrox_name="f"), jnp.inf),
     ],
 )
 def test_matern_features_are_isotropic_in_two_dimensions(layer, nu):
@@ -1231,9 +1235,64 @@ def test_matern_features_are_isotropic_in_two_dimensions(layer, nu):
     x = jnp.array([[0.0, 0.0], [r, 0.0], [r / 2**0.5, r / 2**0.5]])
     phi = _phi_under_seed(layer, x, 1.0, seed=0)
     gram = phi @ phi.T
-    exact = kl.Matern(lengthscale=1.0, nu=nu)(x[:1], x[1:])[0]
+    kernel = kl.RBF() if nu == jnp.inf else kl.Matern(lengthscale=1.0, nu=nu)
+    exact = kernel(x[:1], x[1:])[0]
     # 20,000 pairs or 40,000 cosines: a standard error of at most 0.005
     assert jnp.allclose(gram[0, 1:], exact, atol=0.025)
+
+
+# --- SpectralFourierFeatures (any spectrum) --------------------------------
+
+
+def _sites_and_features(layer, x):
+    layer = eqx.tree_at(
+        lambda r: r.pyrox_name, layer, "f", is_leaf=lambda leaf: leaf is None
+    )
+    with handlers.trace() as sites, handlers.seed(rng_seed=3):
+        features = layer(x)
+    return sites, features
+
+
+@pytest.mark.parametrize("phase", [False, True])
+def test_a_named_layer_is_the_spectral_layer_with_its_law(phase):
+    x = jr.normal(jr.key(0), (5, 2))
+    law = dist.MultivariateStudentT(3.0, jnp.zeros(2), jnp.eye(2))
+    general = SpectralFourierFeatures(law, 6, phase=phase, init_lengthscale=0.4)
+    kind = MaternCosineFeatures if phase else MaternFourierFeatures
+    named = kind.init(2, 6, nu=1.5, lengthscale=0.4)
+    got_sites, got = _sites_and_features(general, x)
+    sites, want = _sites_and_features(named, x)
+    assert list(got_sites) == list(sites)
+    assert jnp.array_equal(got, want)
+    for name, site in sites.items():
+        density = got_sites[name]["fn"].log_prob(site["value"])
+        assert jnp.array_equal(density, site["fn"].log_prob(site["value"]))
+    assert got.shape == (5, general.out_features) == (5, named.out_features)
+
+
+def test_a_spectral_layer_gives_the_kernel_of_a_narrow_band_of_waves():
+    """Swell around one frequency: a cosine that fades with the lag."""
+    centre, width = 0.63, 0.05
+    peaks = dist.Normal(jnp.array([-centre, centre]), width)
+    swell = dist.MixtureSameFamily(dist.Categorical(jnp.ones(2) / 2), peaks)
+    law = swell.expand([1]).to_event(1)
+    layer = SpectralFourierFeatures(law, 20_000, pyrox_name="f")
+    lag = jnp.array([0.0, 5.0, 10.0, 20.0])
+    phi = _phi_under_seed(layer, lag[:, None], 1.0, seed=0)
+    exact = jnp.exp(-0.5 * (width * lag) ** 2) * jnp.cos(centre * lag)
+    # 20,000 pairs: a standard error of at most 0.005
+    assert jnp.allclose(phi @ phi[0], exact, atol=0.025)
+
+
+def test_a_spectral_layer_wants_the_law_of_a_vector():
+    with pytest.raises(ValueError, match="one frequency vector"):
+        SpectralFourierFeatures(dist.Normal(0.0, 1.0), 4)
+
+
+def test_kitchen_sinks_take_a_cosine_layer():
+    layer = RandomKitchenSinks.init(RBFCosineFeatures.init(3, 10), out_features=2)
+    with handlers.seed(rng_seed=0):
+        assert layer(jnp.ones((4, 3))).shape == (4, 2)
 
 
 # --- ArcCosineFourierFeatures (ReLU features) ------------------------------
