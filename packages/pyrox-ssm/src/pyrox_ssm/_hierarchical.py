@@ -23,25 +23,17 @@ the marginal likelihood to a NumPyro model.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from typing import Any
 
-import einx
 import equinox as eqx
-import gaussx_infer
 import jax
 import jax.numpy as jnp
 import numpyro
 from gaussx_infer import SDEKernel
-from jaxtyping import Array, ArrayLike, Bool, Float, Int, PRNGKeyArray
+from jaxtyping import Array, ArrayLike, Bool, Float, PRNGKeyArray
 
 from pyrox_ssm._lgssm import LinearGaussianSSMPrior
-from pyrox_ssm._markov import (
-    _increasing_times,
-    _kernel_initial_covariance,
-    _merge_rows,
-    _merge_times,
-    _reaches_back,
-)
+from pyrox_ssm._markov import _increasing_times
+from pyrox_ssm._weighted import ConditionedWeightedMarkovGP, WeightedMarkovGPPrior
 
 
 def _site_axes(site: SDEKernel, n_sites: int) -> SDEKernel:
@@ -68,62 +60,6 @@ def _site_axes(site: SDEKernel, n_sites: int) -> SDEKernel:
         return 0
 
     return jax.tree.map(axis, site)
-
-
-def _per_site(fn: Callable[[SDEKernel], Any], site: SDEKernel, n_sites: int) -> Any:
-    """Evaluate ``fn(site_s)`` for every site, stacked on a leading S axis.
-
-    A pooled site kernel (every leaf scalar) is evaluated once and broadcast;
-    otherwise ``fn`` runs under `jax.vmap` over the batched leaves.
-    """
-    in_axes = _site_axes(site, n_sites)
-    if all(a is None for a in jax.tree.leaves(in_axes, is_leaf=lambda a: a is None)):
-        out = fn(site)
-        return jax.tree.map(lambda x: jnp.broadcast_to(x, (n_sites, *x.shape)), out)
-    return jax.vmap(fn, in_axes=(in_axes,))(site)
-
-
-def _stack_block_diag(
-    shared: Float[Array, "*T dg dg"], site: Float[Array, "*T S dh dh"]
-) -> Float[Array, "*T D D"]:
-    r"""Block-diagonal stack $\mathrm{blockdiag}(B_g, B_{h,1}, \dots, B_{h,S})$.
-
-    Args:
-        shared: The shared block, ``(*T, d_g, d_g)``.
-        site: One block per site, ``(*T, S, d_h, d_h)``.
-
-    Returns:
-        The ``(*T, D, D)`` block-diagonal matrices, $D = d_g + S d_h$.
-    """
-    *batch, n_sites, d_h, _ = site.shape
-    d_g = shared.shape[-1]
-    eye = jnp.eye(n_sites, dtype=site.dtype)
-    # blockdiag(B_{h,1}, …, B_{h,S}) = Σ_s e_s e_sᵀ ⊗ B_{h,s}
-    sites = einx.multiply("... s i j, s r -> ... s i r j", site, eye)
-    sites = sites.reshape(*batch, n_sites * d_h, n_sites * d_h)
-    out = jnp.zeros((*batch, d_g + n_sites * d_h, d_g + n_sites * d_h), site.dtype)
-    out = out.at[..., :d_g, :d_g].set(shared)
-    return out.at[..., d_g:, d_g:].set(sites)
-
-
-def _shared_plus_site_rows(
-    H_shared: Float[Array, " dg"], H_site: Float[Array, "S dh"]
-) -> Float[Array, "S D"]:
-    r"""Observation rows $H[s] = (H_g, 0, \dots, H_{h,s}, \dots, 0)$.
-
-    Args:
-        H_shared: The shared kernel's observation row, ``(d_g,)``.
-        H_site: Each site kernel's observation row, ``(S, d_h)``.
-
-    Returns:
-        The ``(S, D)`` observation matrix: row $s$ reads the shared block and
-        block $s$ of the site states.
-    """
-    n_sites = H_site.shape[0]
-    eye = jnp.eye(n_sites, dtype=H_site.dtype)
-    sites = einx.multiply("s j, s r -> s r j", H_site, eye).reshape(n_sites, -1)
-    shared = jnp.broadcast_to(H_shared, (n_sites, H_shared.shape[0]))
-    return jnp.concatenate([shared.astype(sites.dtype), sites], axis=-1)
 
 
 class SharedPlusSiteMarkovGPPrior(eqx.Module):
@@ -440,34 +376,49 @@ class SharedPlusSiteMarkovGPPrior(eqx.Module):
             >>> lgssm.transition.shape, lgssm.obs_model.shape
             ((5, 8, 8), (3, 8))
         """
+        self._noise_vector(noise_var)  # validates the shape
+        return self.as_weighted().as_lgssm(noise_var)
+
+    def as_weighted(self) -> WeightedMarkovGPPrior:
+        r"""This model as a `WeightedMarkovGPPrior` with known weights.
+
+        The GPs are $g, h_1, \dots, h_S$, and the weights are
+        $[\mathbf{1} \mid \mathbf{I}_S]$: every site reads the shared GP and its own.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import pyrox_ssm as pss
+            >>> kernel = pss.MaternSDE(variance=1.0, lengthscale=1.0, order=0)
+            >>> mask = jnp.ones((3, 2), dtype=bool)
+            >>> model = pss.SharedPlusSiteMarkovGPPrior(
+            ...     kernel, kernel, jnp.arange(3.0), mask
+            ... )
+            >>> model.as_weighted().weights.tolist()
+            [[1.0, 1.0, 0.0], [1.0, 0.0, 1.0]]
+        """
         n_sites = self.n_sites
-        times = self.times
-        A_g, Q_g = self.shared.discretise_times(times)
-        P_g = _kernel_initial_covariance(self.shared, times[0])
-        H_g = self.shared.measurement_row()
-
-        def site_model(kernel: SDEKernel):
-            A_h, Q_h = kernel.discretise_times(times)
-            P_h = _kernel_initial_covariance(kernel, times[0])
-            return A_h, Q_h, P_h, kernel.measurement_row()
-
-        A_h, Q_h, P_h, H_h = _per_site(site_model, self.site, n_sites)
-        # (S, T, d, d) → (T, S, d, d): one block per site at every step
-        A_h = einx.id("s t i j -> t s i j", A_h)
-        Q_h = einx.id("s t i j -> t s i j", Q_h)
-        dtype = jnp.result_type(A_g, A_h)
-
-        noise = self._noise_vector(noise_var).astype(dtype)
-        init_cov = _stack_block_diag(P_g.astype(dtype), P_h.astype(dtype))
-        offset = None if self.mean_fn is None else self.mean_fn(self.times)
-        return LinearGaussianSSMPrior(
-            transition=_stack_block_diag(A_g.astype(dtype), A_h.astype(dtype)),
-            obs_model=_shared_plus_site_rows(H_g[0], H_h[:, 0]).astype(dtype),
-            process_noise=_stack_block_diag(Q_g.astype(dtype), Q_h.astype(dtype)),
-            obs_noise=jnp.diag(noise),
-            init_mean=jnp.zeros(init_cov.shape[0], dtype=dtype),
-            init_cov=init_cov,
-            obs_offset=offset,
+        dtype = self.times.dtype
+        axes = _site_axes(self.site, n_sites)
+        leaves, structure = jax.tree.flatten(self.site)
+        mapped = jax.tree.leaves(axes, is_leaf=lambda axis: axis is None)
+        if any(axis == 0 for axis in mapped):
+            sites = tuple(
+                jax.tree.unflatten(
+                    structure,
+                    [
+                        leaf if axis is None else leaf[s]
+                        for leaf, axis in zip(leaves, mapped, strict=True)
+                    ],
+                )
+                for s in range(n_sites)
+            )
+        else:
+            sites = (self.site,) * n_sites
+        weights = jnp.concatenate(
+            [jnp.ones((n_sites, 1), dtype), jnp.eye(n_sites, dtype=dtype)], axis=1
+        )
+        return WeightedMarkovGPPrior(
+            (self.shared, *sites), self.times, weights, self.mean_fn
         )
 
     def log_marginal(
@@ -571,40 +522,11 @@ class SharedPlusSiteMarkovGPPrior(eqx.Module):
             >>> g_mean.shape, h_mean.shape
             ((2,), (2, 2))
         """
-        lgssm = self.as_lgssm(noise_var)
-        means, covs, _ = lgssm.smooth(y, mask=self.mask)
-        g_mean, h_mean = self._split(means, lgssm.obs_model)
+        mean, cov = self.condition(y, noise_var)._weighted()._latent_moments(None)
         if not return_var:
-            return g_mean, h_mean
-        d_g, d_h = self.shared.state_dim, self.site.state_dim
-        n_steps, n_sites = means.shape[0], self.n_sites
-        H_g, H_h = self._blocks(lgssm.obs_model)
-        # V[g] = H_g P̂_gg H_gᵀ
-        g_var = einx.dot("t i j, i, j -> t", covs[:, :d_g, :d_g], H_g, H_g)
-        # the (d_h, d_h) diagonal block of each site: P̂_{h_s h_s}
-        site_cov = covs[:, d_g:, d_g:].reshape(n_steps, n_sites, d_h, n_sites, d_h)
-        site_cov = jnp.diagonal(site_cov, axis1=1, axis2=3)  # (T, d_h, d_h, S)
-        # V[h_s] = H_h,s P̂_{h_s h_s} H_h,sᵀ
-        h_var = einx.dot("t i j s, s i, s j -> t s", site_cov, H_h, H_h)
-        return g_mean, h_mean, g_var, h_var
-
-    def _blocks(
-        self, H: Float[Array, "S D"]
-    ) -> tuple[Float[Array, " d_g"], Float[Array, "S d_h"]]:
-        """The rows $H_g$ and $H_{h,s}$ in the observation matrix."""
-        d_g, d_h = self.shared.state_dim, self.site.state_dim
-        # H[s] = (H_g, 0, …, H_h at block s, …, 0): read each block separately
-        site = H[:, d_g:].reshape(self.n_sites, self.n_sites, d_h)
-        return H[0, :d_g], jnp.diagonal(site, axis1=0, axis2=1).T
-
-    def _split(
-        self, states: Float[Array, "*batch D"], H: Float[Array, "S D"]
-    ) -> tuple[Float[Array, "*batch"], Float[Array, "*batch S"]]:
-        """The shared signal and the sites' own, from states ``(..., D)``."""
-        d_g, d_h = self.shared.state_dim, self.site.state_dim
-        H_g, H_h = self._blocks(H)
-        site = states[..., d_g:].reshape(*states.shape[:-1], self.n_sites, d_h)
-        return states[..., :d_g] @ H_g, einx.dot("... s i, s i -> ... s", site, H_h)
+            return mean[:, 0], mean[:, 1:]
+        var = jnp.diagonal(cov, axis1=-2, axis2=-1)
+        return mean[:, 0], mean[:, 1:], var[:, 0], var[:, 1:]
 
     def condition(
         self,
@@ -719,11 +641,13 @@ class ConditionedSharedPlusSiteMarkovGP(eqx.Module):
             >>> g_mean.shape, h_mean.shape
             ((2,), (2, 2))
         """
-        merged, merged_y, test_rows = self._merged(t_star)
-        g_mean, h_mean, g_var, h_var = merged.decompose(  # ty: ignore[invalid-assignment]
-            merged_y, self.noise_var, return_var=True
-        )
-        return g_mean[test_rows], h_mean[test_rows], g_var[test_rows], h_var[test_rows]
+        mean, var = self._weighted().predict_latents(t_star)
+        return mean[:, 0], mean[:, 1:], var[:, 0], var[:, 1:]
+
+    def _weighted(self) -> ConditionedWeightedMarkovGP:
+        """The same posterior, over the GPs $g, h_1, \\dots, h_S$."""
+        model = self.model
+        return model.as_weighted().condition(self.y, self.noise_var, mask=model.mask)
 
     def sample(
         self,
@@ -764,36 +688,8 @@ class ConditionedSharedPlusSiteMarkovGP(eqx.Module):
             >>> g.shape, h.shape
             ((8, 3), (8, 3, 2))
         """
-        if t_star is None:
-            merged, y, rows = self.model, self.y, slice(None)
-        else:
-            merged, y, rows = self._merged(t_star)
-        lgssm = merged.as_lgssm(self.noise_var)
-        state = lgssm.filter(y, mask=merged.mask)
-        states = gaussx_infer.rts_sample(state, lgssm.transition, key, n_paths)
-        return merged._split(states[:, rows], lgssm.obs_model)
-
-    def _merged(
-        self, t_star: Float[Array, " M"]
-    ) -> tuple[SharedPlusSiteMarkovGPPrior, Float[Array, "TM S"], Int[Array, " M"]]:
-        """The model and ``y`` with the test times as unobserved rows.
-
-        The last item holds the row of each test time.
-        """
-        model = self.model
-        merged_times, order, test_rows = _merge_times(
-            model.times,
-            t_star,
-            stationary=_reaches_back(model.shared) and _reaches_back(model.site),
-        )
-        merged_mask = _merge_rows(model.mask, order)
-        merged_y = _merge_rows(self.y, order)
-        # tree_at skips __init__, whose strictly-increasing check a test time
-        # equal to a grid time would fail; a zero step is A = I, Q = 0.
-        merged = eqx.tree_at(
-            lambda m: (m.times, m.mask), model, (merged_times, merged_mask)
-        )
-        return merged, merged_y, test_rows
+        paths = self._weighted().sample(key, n_paths, t_star)
+        return paths[..., 0], paths[..., 1:]
 
 
 def shared_plus_site_factor(

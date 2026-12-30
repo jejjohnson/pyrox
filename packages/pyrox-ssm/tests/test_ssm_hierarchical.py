@@ -38,6 +38,7 @@ from pyrox_ssm import (
     MarkovGPPrior,
     MaternSDE,
     SharedPlusSiteMarkovGPPrior,
+    WeightedMarkovGPPrior,
     lgssm_factor,
     shared_plus_site_factor,
 )
@@ -125,6 +126,42 @@ def _dataset(key, site=POOLED_SITE, noise=NOISE):
     y_obs = jnp.linalg.cholesky(K) @ jr.normal(k_y, t_obs.shape)
     ys = [y_obs[np.asarray(s_obs) == s] for s in range(N_SITES)]
     return times, ys
+
+
+# --- the weighted form ---------------------------------------------------
+
+
+@pytest.mark.parametrize("site", [POOLED_SITE, PER_SITE], ids=["pooled", "per-site"])
+def test_is_the_weighted_prior_with_fixed_weights(site):
+    """One shared GP and one per site are the weights ``[1 | I]``."""
+    times, ys = _dataset(jr.key(20), site)
+    model, y = SharedPlusSiteMarkovGPPrior.from_sites(SHARED, site, times, ys)
+    kernels = [
+        jax.tree.map(lambda x, s=s: x[s] if jnp.ndim(x) else x, site)
+        for s in range(N_SITES)
+    ]
+    weights = jnp.hstack([jnp.ones((N_SITES, 1)), jnp.eye(N_SITES)])
+    by_hand = WeightedMarkovGPPrior((SHARED, *kernels), model.times, weights)
+    t_star = jnp.array([3.5, 41.0])
+
+    @jax.jit
+    def both(y):
+        posterior = by_hand.condition(y, NOISE_PER_SITE, mask=model.mask)
+        return (
+            model.log_marginal(y, NOISE_PER_SITE),
+            by_hand.log_marginal(y, NOISE_PER_SITE, mask=model.mask),
+            model.condition(y, NOISE_PER_SITE).predict(t_star),
+            posterior.predict_latents(t_star),
+        )
+
+    log_marginal, expected, moments, expected_moments = both(y)
+    np.testing.assert_allclose(log_marginal, expected, rtol=1e-12)
+    shared_mean, site_mean, shared_var, site_var = moments
+    expected_mean, expected_var = expected_moments
+    np.testing.assert_allclose(shared_mean, expected_mean[:, 0], atol=1e-10)
+    np.testing.assert_allclose(site_mean, expected_mean[:, 1:], atol=1e-10)
+    np.testing.assert_allclose(shared_var, expected_var[:, 0], atol=1e-10)
+    np.testing.assert_allclose(site_var, expected_var[:, 1:], atol=1e-10)
 
 
 # --- dense reference -----------------------------------------------------
