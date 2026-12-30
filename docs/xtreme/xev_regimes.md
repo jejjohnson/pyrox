@@ -322,7 +322,7 @@ As in 17.1, we ask if the state knows about the lows of [16.4](#xev-drivers), wh
 
 If you remember one thing: **when a hidden curve wants a huge spread, it's trying to be a switch. Then use one: it's exact, it's fast, and its numbers are days.**
 
-All the hidden rates so far get new surprises all the time. Next we try the opposite: everything is decided at the start, and then it follows an equation. That's [17.4](#xev-ch17).
+All the hidden rates so far get new surprises all the time. Next we try the opposite: everything is decided at the start, and then it follows an equation. That's [17.4](#xev-latent-ode).
 
 (xev-regimes-words)=
 ## Words and symbols
