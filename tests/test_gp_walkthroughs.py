@@ -121,6 +121,20 @@ def _maps(module: str) -> set[str]:
     return set(json.loads(raw[4 : 4 + size]))
 
 
+def test_every_reference_is_closed_and_listed_once() -> None:
+    """One entry without its last brace, and no page of the site finds its citations."""
+    text = GP.with_name("references.bib").read_text(encoding="utf-8")
+    entries = re.split(r"(?=^@)", text, flags=re.MULTILINE)[1:]
+    keys = [entry[entry.index("{") + 1 : entry.index(",")] for entry in entries]
+    open_ones = [
+        key
+        for key, entry in zip(keys, entries, strict=True)
+        if entry.count("{") != entry.count("}") or not entry.rstrip().endswith("}")
+    ]
+    assert not open_ones
+    assert len(keys) == len(set(keys))
+
+
 def test_every_form_has_its_module() -> None:
     assert FORMS == ["moment", "precision", "spectral", "state-space"]
 
