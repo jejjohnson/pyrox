@@ -72,6 +72,21 @@ def test_a_reading_that_moves_the_mean_but_not_the_width(
         np.testing.assert_allclose(value, reference, rtol=1e-3, atol=1e-4)
 
 
+@pytest.mark.parametrize("offset", [0.0, 5e-4])
+def test_a_kink_keeps_its_precision(offset) -> None:
+    """Laplace noise at its cusp: the curvature sits in the kink, not at the nodes.
+
+    With the cusp at the cavity mean, h -> -2 N(0; 0, v) = -0.8 / sqrt(v), near -800
+    here. Second derivatives at the nodes are zero, and gave the floor of 1e-6.
+    """
+    mean, variance = jnp.array([1.3 + offset]), jnp.array([1e-6])
+    single = (mean.astype(jnp.float32), variance.astype(jnp.float32))
+    _, precision = _target(*single, lambda f, y: -jnp.abs(y - f), 1.3)
+    # the density of the cavity at the cusp; a kink costs the 20-node rule 10 percent
+    want = 2.0 * jnp.exp(-0.5 * offset**2 / 1e-6) / jnp.sqrt(2.0 * jnp.pi * 1e-6)
+    np.testing.assert_allclose(precision, want, rtol=0.1)
+
+
 def test_the_gradient_on_both_sides_of_the_switch() -> None:
     """Right for each form of the site, and finite where one of them is discarded."""
     variance = jnp.array([1e-6, 1e-4, 1.0, 50.0])

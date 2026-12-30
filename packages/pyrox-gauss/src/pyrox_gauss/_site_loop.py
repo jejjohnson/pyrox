@@ -382,25 +382,47 @@ class _PropagationUpdate(_CavityUpdate):
         mean, the matched site is
 
         $$
-        \lambda_n = \frac{-h}{1 + \sigma_c^2 h}, \qquad
-        b_n = g \, (1 + \sigma_c^2 \lambda_n) + \lambda_n m_c .
+        \lambda_n = \frac{-h}{1 + v_c h}, \qquad
+        b_n = g + \lambda_n (m_c + v_c g) .
         $$
 
-        They are derivatives of the log-likelihood at the nodes, so a narrow cavity
-        costs no digits; `gaussx_infer.moment_match` gives $h$ as a difference of
-        precisions, which would. `target` uses this only for a likelihood that is
-        nearly flat across the cavity, which a rule placed on the cavity resolves.
+        Stein's lemma gives both from the slope of the log-likelihood at the nodes
+        $f = m_c + \sqrt{v_c}\, x$, averaged over the tilted density,
+
+        $$
+        g = \mathbb E[\ell'(f)], \qquad
+        h = \operatorname{Cov}[\ell'(f), x] / \sqrt{v_c} ,
+        $$
+
+        so a narrow cavity costs few digits, and a likelihood with a kink (Laplace
+        noise) keeps its curvature, which $\ell''$ at the nodes would miss.
+        `gaussx_infer.moment_match` gives $h$ as a difference of precisions, which
+        loses the digits. `target` uses this only for a likelihood that is nearly flat
+        across the cavity, which a rule placed on the cavity resolves.
         """
+        unit = jnp.ones((1,), cavity_mean.dtype)
+        # x, w of 𝒩(0, 1)
+        points, weights, _ = _require_gauss_hermite(self.integrator).points_and_weights(
+            GaussianState(jnp.zeros_like(unit), lx.DiagonalLinearOperator(unit))
+        )
+        nodes = points[:, 0]
 
-        def log_normaliser(mean: Float[Array, " N"]) -> Float[Array, ""]:
-            # ∑ₙ log Ẑₙ
-            return jnp.sum(
-                self._log_normalisers(mean, cavity_variance, site_lik, adaptive=False)
-            )
+        def derivatives(
+            m_n: Float[Array, ""], v_n: Float[Array, ""], d_n: PyTree
+        ) -> tuple[Float[Array, ""], Float[Array, ""]]:
+            scale = jnp.sqrt(v_n)
+            # ℓ(f), ℓ'(f) at f = m + √v x
+            value, slope = jax.vmap(
+                jax.value_and_grad(lambda f: site_lik.log_density(f, d_n))
+            )(m_n + scale * nodes)
+            # w exp(ℓ) / ∑ w exp(ℓ)
+            tilted = jax.nn.softmax(value)
+            tilted = weights * tilted / jnp.sum(weights * tilted)
+            gradient = jnp.sum(tilted * slope)
+            return gradient, jnp.sum(tilted * (slope - gradient) * nodes) / scale
 
-        # g, h: one term per site, so one forward pass reads the Hessian's diagonal
-        gradient, curvature = jax.jvp(
-            jax.grad(log_normaliser), (cavity_mean,), (jnp.ones_like(cavity_mean),)
+        gradient, curvature = jax.vmap(derivatives)(
+            cavity_mean, cavity_variance, site_lik.data
         )
         # b = g + λ μ̂ is a Newton site, taken at the tilted mean μ̂ = μ_cav + σ²_cav g
         nat1, nat2 = newton_update(
@@ -411,29 +433,6 @@ class _PropagationUpdate(_CavityUpdate):
         )
         assert isinstance(nat2, jax.Array)  # the sites are diagonal arrays
         return nat1, nat2
-
-    def _log_normalisers(
-        self,
-        cavity_mean: Float[Array, " N"],
-        cavity_variance: Float[Array, " N"],
-        site_lik: CallableLikelihood,
-        *,
-        adaptive: bool,
-    ) -> Float[Array, " N"]:
-        r"""$\log \hat Z_n = \log \int \mathcal N(f; m^c_n, v^c_n) p(y_n \mid f) df$."""
-
-        def one_site(
-            m_n: Float[Array, ""], v_n: Float[Array, ""], d_n: PyTree
-        ) -> Float[Array, ""]:
-            cavity = GaussianState(m_n[None], lx.DiagonalLinearOperator(v_n[None]))
-            return moment_match(
-                lambda f: site_lik.log_density(f[0], d_n),
-                cavity,
-                self.integrator,
-                adaptive=adaptive,
-            ).log_Z
-
-        return jax.vmap(one_site)(cavity_mean, cavity_variance, site_lik.data)
 
     def data_fit(
         self,
@@ -460,10 +459,21 @@ class _PropagationUpdate(_CavityUpdate):
         assert variance is not None  # `needs_variance`
         information, precision = sites
 
+        def tilted_log_normaliser(
+            m_n: Float[Array, ""], v_n: Float[Array, ""], d_n: PyTree
+        ) -> Float[Array, ""]:
+            cavity = GaussianState(m_n[None], lx.DiagonalLinearOperator(v_n[None]))
+            return moment_match(
+                lambda f: site_lik.log_density(f[0], d_n),
+                cavity,
+                self.integrator,
+                adaptive=True,
+            ).log_Z
+
         cavity_mean, cavity_variance = self.cavity(sites, mean, variance)
         # log Ẑₙ = log ∫ 𝒩(f; μ_cav,n, σ²_cav,n) p(yₙ ∣ f) df
-        log_tilted = self._log_normalisers(
-            cavity_mean, cavity_variance, site_lik, adaptive=True
+        log_tilted = jax.vmap(tilted_log_normaliser)(
+            cavity_mean, cavity_variance, site_lik.data
         )
         # log ∫ 𝒩(f; μ_cav,n, σ²_cav,n) exp(bₙ f − ½ λₙ f²) df, r = b − λ μ_cav
         residual = information - precision * cavity_mean
