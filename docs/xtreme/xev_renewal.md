@@ -208,10 +208,10 @@ for law in (one_group, two_groups):
 ```
 :::
 
-:::{admonition} Don't end the window on the last event
-:class: warning
+:::{admonition} Always look at the divergences
+:class: tip
 
-If `observation_window` is exactly the time of the last event, the value of `log_prob` is right, but its gradient can be `nan`. NUTS doesn't stop. When we tried it with the gamma law, a fifth of its steps diverged, and the mean gap was wrong by more than a minute. So end the window a little later, as above, and always look at the divergences.
+A record often ends exactly at its last event. In older versions of pyrox-xtreme (0.0.6 and before), `log_prob` was right for such a window but its gradient could be `nan`, and NUTS didn't stop. With the gamma law a fifth of its steps diverged, and the mean gap was wrong by more than a minute. This is fixed now, so `window = times[-1]` works too. In an older version, end the window a little later, as above.
 :::
 
 (xev-renewal-step-3)=
