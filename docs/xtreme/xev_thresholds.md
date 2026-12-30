@@ -427,7 +427,7 @@ In València we don't know the truth. So we make a climate where we do: every mo
 
 ### Is every day an event?
 
-No. 36 of the 319 days come right after another day above the line. On 4 and 5 September 1989 it rained 134.4 and 60.5 mm. That's one storm, and we counted it twice, against [A2](#xev-thresholds-a2). In [2.1](#xev-block-maxima-test) this made the range too narrow. For rain it's one day in nine, and for heat it would be most of them. It's the subject of the [next tutorial](#xev-ch3).
+No. 36 of the 319 days come right after another day above the line. On 4 and 5 September 1989 it rained 134.4 and 60.5 mm. That's one storm, and we counted it twice, against [A2](#xev-thresholds-a2). In [2.1](#xev-block-maxima-test) this made the range too narrow. For rain it's one day in nine, and for heat it would be most of them. It's the subject of the [next tutorial](#xev-declustering).
 
 (xev-thresholds-breaks)=
 ## When the assumptions break
@@ -439,7 +439,7 @@ No. 36 of the 319 days come right after another day above the line. On 4 and 5 S
 | a line on every day | gaps, or the ends of the record | nothing! | set `min_periods`, count the days without a line |
 | [A1](#xev-thresholds-a1), alike | storms are larger in one season | one month passes its level too often | a line for each month, then a scale for each ([7.4](#xev-ch7)) |
 | [A1](#xev-thresholds-a1), high enough | the line is too low | the level drifts as you raise the line | [5.2](#xev-ch5) |
-| [A2](#xev-thresholds-a2), independent | storms last for days | days in a row above the line | one value per storm ([3.2](#xev-ch3)) |
+| [A2](#xev-thresholds-a2), independent | storms last for days | days in a row above the line | one value per storm ([3.2](#xev-declustering)) |
 
 The third line is the one that hurts. Everything else gives you a wrong number, and this one gives you a quiet record.
 
@@ -452,11 +452,11 @@ The third line is the one that hurts. Everything else gives you a wrong number, 
 | how rare is a storm of this size? | constant, at a percentile of all days |
 | what's unusual for the date? | a line for each month, or smooth over the date |
 | what's unusual for today's climate? | rolling over many years, or a regression ([3.4](#xev-ch3)) |
-| where are the peaks in this series? | don't use a line. Use a peak finder ([3.2](#xev-ch3)) |
+| where are the peaks in this series? | don't use a line. Use a peak finder ([3.2](#xev-declustering)) |
 
 If you remember one thing: **a threshold is a question.** Before you compute one, say what the days above it are supposed to be.
 
-Next in the plan is [declustering](#xev-ch3): how to turn the days above a line into storms.
+Next is [declustering](#xev-declustering): how to turn the days above a line into storms.
 
 (xev-thresholds-words)=
 ## Words and symbols
