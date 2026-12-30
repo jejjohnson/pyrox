@@ -122,6 +122,7 @@ EXTREMES = (
     "diagnostic_plots",
     "l_moments",
     "nao",
+    "far",
     "linear_trend",
     "splines",
 )
