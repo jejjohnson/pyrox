@@ -37,7 +37,7 @@ import numpyro
 import numpyro.distributions as dist
 from jax import Array as JaxArray
 from jaxtyping import Array, Float
-from pyrox._core.pyrox_module import PyroxModule, pyrox_method
+from pyrox._core.pyrox_module import _MISSING, PyroxModule, pyrox_method
 
 
 class DenseReparameterization(PyroxModule):
@@ -86,47 +86,99 @@ class DenseReparameterization(PyroxModule):
 
 
 class DenseFlipout(PyroxModule):
-    r"""Bayesian dense layer with Flipout sign-flip structure.
+    r"""Bayesian dense layer with Flipout weight noise (Wen et al., 2018).
 
-    Samples weight from the prior and applies per-example Rademacher
-    sign flips to the weight perturbation (Wen et al., 2018). Under a
-    NumPyro guide that learns the posterior mean, the sign flips
-    decorrelate gradient estimates across minibatch examples.
+    The layer holds its own mean-field posterior
+    $q(W) = \mathcal{N}(M, \mathrm{diag}(\sigma^2))$. One perturbation
+    $\Delta = \sigma \circ E$ is drawn per call, and random signs give every
+    example $n$ its own version of it at the cost of one more matmul:
 
-    In model mode (no guide) this is equivalent to
-    `DenseReparameterization` — the Flipout variance reduction
-    activates when a guide provides a posterior centered at a learned
-    mean.
+    $$
+    y_n = M^\top x_n + \bigl(\Delta^\top (x_n \circ s_n)\bigr) \circ r_n + b,
+    \qquad s_n \in \{-1, 1\}^{D_\mathrm{in}}, \;
+    r_n \in \{-1, 1\}^{D_\mathrm{out}}.
+    $$
+
+    Each $y_n$ has the same distribution as with
+    $W \sim q$, but two examples of a batch are uncorrelated, so the gradient
+    averaged over a batch is less noisy than with `DenseReparameterization`,
+    where all examples share one $W$.
+
+    The KL to the prior $\mathcal{N}(0, \sigma_0^2)$ is closed-form and enters
+    the trace through `numpyro.factor`, as in `DenseVariationalDropout`: train
+    with SVI and an empty guide if nothing else is latent, and call the layer
+    outside any ``plate``, which would count the KL once per element. A layer used
+    twice within one `call_context` draws new noise each time and counts its KL once.
+
+    There is no ``weight`` sample site, so MCMC has nothing to sample here. Use
+    `DenseReparameterization` for NUTS or with an autoguide.
 
     Attributes:
         in_features: Input dimension.
         out_features: Output dimension.
-        bias: Whether to include a bias term.
-        prior_scale: Scale of the isotropic Gaussian prior.
+        bias: Whether to include a bias term, a point estimate.
+        prior_scale: Scale $\sigma_0$ of the Gaussian prior on the weights.
+        init_scale: Initial posterior scale $\sigma$ of every weight.
         pyrox_name: Explicit scope name for NumPyro site registration.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from numpyro import handlers
+        >>> layer = DenseFlipout(in_features=3, out_features=2, pyrox_name="flip")
+        >>> with handlers.seed(rng_seed=0):
+        ...     y = layer(jnp.ones((4, 3)))
+        >>> y.shape
+        (4, 2)
+        >>> bool(jnp.allclose(y[0], y[1]))  # same input, own weight noise
+        False
     """
 
     in_features: int = eqx.field(static=True)
     out_features: int = eqx.field(static=True)
     bias: bool = eqx.field(static=True, default=True)
     prior_scale: float = eqx.field(static=True, default=1.0)
+    init_scale: float = eqx.field(static=True, default=0.05)
     pyrox_name: str | None = eqx.field(static=True, default=None)
 
     @pyrox_method
     def __call__(self, x: Float[Array, "*batch D_in"]) -> Float[Array, "*batch D_out"]:
-        prior_w = dist.Normal(
-            jnp.zeros((self.in_features, self.out_features)),
-            self.prior_scale,
-        ).to_event(2)
-        W = self.pyrox_sample("weight", prior_w)
-        out = einx.dot("... din, din dout -> ... dout", x, W)
+        shape = (self.in_features, self.out_features)
+        loc = self.pyrox_param(
+            "weight_loc",
+            # LeCun scaling; at zero a stack of layers would not train
+            lambda key: jax.random.normal(key, shape) / math.sqrt(self.in_features),
+        )
+        scale = self.pyrox_param(
+            "weight_scale",
+            jnp.full(shape, float(self.init_scale)),
+            constraint=dist.constraints.positive,
+        )
+        # an Array under the `seed` handler, which the forward pass needs anyway
+        key = cast(JaxArray, numpyro.prng_key())
+        key_noise, key_in, key_out = jax.random.split(key, 3)
+        delta = scale * jax.random.normal(key_noise, shape, dtype=scale.dtype)
+        sign_in = jax.random.rademacher(key_in, x.shape, dtype=x.dtype)
+        mean = einx.dot("... din, din dout -> ... dout", x, loc)
+        noise = einx.dot("... din, din dout -> ... dout", x * sign_in, delta)
+        out = mean + noise * jax.random.rademacher(key_out, mean.shape, mean.dtype)
 
         if self.bias:
-            prior_b = dist.Normal(
-                jnp.zeros(self.out_features), self.prior_scale
-            ).to_event(1)
-            b = self.pyrox_sample("bias", prior_b)
-            out = out + b
+            out = out + self.pyrox_param("bias", jnp.zeros(self.out_features))
+
+        kl = _diag_gaussian_kl(
+            loc,
+            scale**2,
+            2.0 * jnp.log(scale),
+            prior_mean=0.0,
+            log_prior_scale=math.log(self.prior_scale),
+            prior_var=self.prior_scale**2,
+        )
+        name = self._pyrox_fullname("kl")
+        context = self._get_context()
+        # the weights are cached within a context, so their KL counts once
+        if not context.active or context.get(name) is _MISSING:
+            numpyro.factor(name, -jnp.sum(kl))
+            context.set(name, True)
         return out
 
 

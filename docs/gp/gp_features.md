@@ -250,7 +250,7 @@ $$
 \left( u_{2j-1}(\vect{x}), \; u_{2j}(\vect{x}) \right) = \sigma_f \sqrt{\frac{2}{F}} \left( \cos \vect{w}_j^\top \vect{x}, \; \sin \vect{w}_j^\top \vect{x} \right)
 $$ (gp-features-eq-random)
 
-for $j = 1, \dots, F/2$. Drawing is easy too. For the squared exponential kernel $\vect{w}_j$ is standard normal, and for a Matérn-$\nu$ kernel it follows a Student-t distribution with $2 \nu$ degrees of freedom (here 5).
+for $j = 1, \dots, F/2$. Drawing is easy too. For the squared exponential kernel $\vect{w}_j$ is standard normal, and for a Matérn-$\nu$ kernel it follows a multivariate Student-t distribution with $2 \nu$ degrees of freedom (here 5).
 
 On average this is exactly the kernel that we meant. But we roll only once. How far off is one roll? The mean of $F/2$ independent cosines has the variance of one cosine divided by $F/2$. With $\cos^2 a = \frac{1}{2}(1 + \cos 2a)$ and $\rho(\vect{r}) = k / \sigma_f^2$ for the correlation at the distance $\vect{r}$:
 
@@ -736,8 +736,8 @@ NUTS or a guide then finds the 2,420 weights. It takes one lengthscale for all d
 | Kernel | The waves are drawn from | Cosine and sine | One cosine with a random phase |
 |:--|:--|:--|:--|
 | Squared exponential | a normal | `RBFFourierFeatures` | `RBFCosineFeatures` |
-| Matérn-$\nu$ | a Student-t with $2 \nu$ degrees of freedom | `MaternFourierFeatures` | `MaternCosineFeatures` |
-| Matérn-1/2 (Laplace) | a Cauchy | `LaplaceFourierFeatures` | `LaplaceCosineFeatures` |
+| Matérn-$\nu$ | a multivariate Student-t with $2 \nu$ degrees of freedom | `MaternFourierFeatures` | `MaternCosineFeatures` |
+| Matérn-1/2 (Laplace) | a multivariate Cauchy | `LaplaceFourierFeatures` | `LaplaceCosineFeatures` |
 
 For the squared exponential kernel there is also `OrthogonalRandomFeatures`. Its waves are at right angles, and they are not learned. The layers have a size of one, so multiply by $\sigma_f$. What happens when we learn the waves is in [random Fourier features](../notebooks/random_fourier_features.ipynb), and the same layers as a neural network are in [random features as networks](../notebooks/rff_as_neural_networks.ipynb).
 :::
