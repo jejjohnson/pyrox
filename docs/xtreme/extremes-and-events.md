@@ -74,7 +74,7 @@ L3  ◐ adverb       primitive      └──   3.4 Quantile-regression threshol
                               III · The limit laws (13)
 L2    noun                    ├── 4 Maxima and the GEV
 L3  ✓ noun         model      │   ├── ★ 4.1 The GEV: location, scale, shape, three types  [Seville]
-L3  ◐ noun         model      │   ├──   4.2 Gumbel: the light tail (ξ = 0)  [Seville]
+L3  ✓ noun         model      │   ├──   4.2 Gumbel: the light tail (ξ = 0)  [Seville]
 L3  ◐ noun         model      │   ├──   4.3 Fréchet: heavy tails, missing moments (ξ > 0)  [Valencia]
 L3  ◐ noun         model      │   ├──   4.4 Weibull: a tail with an end point (ξ < 0)  [Seville]
 L3  ◐ verb         primitive  │   └── ★ 4.5 Return levels and periods, with error bars  [Seville]
@@ -433,7 +433,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 4.1 ★ | The GEV: location, scale, shape, three types | noun | `GeneralizedExtremeValueDistribution` (model) | Seville | the GEV, location, scale, shape, the three types | exists, [three types](#xev-three-types) |
-| 4.2 | Gumbel: the light tail (ξ = 0) | noun | `GumbelType1GEVD` (model) | Seville | the Gumbel distribution, exponential tails | rework, [a tour of the five](notebooks/evt_distributions_overview.ipynb) |
+| 4.2 | Gumbel: the light tail (ξ = 0) | noun | `GumbelType1GEVD` (model) | Seville | the Gumbel distribution, exponential tails | exists, [Gumbel](#xev-gumbel) |
 | 4.3 | Fréchet: heavy tails, missing moments (ξ > 0) | noun | `FrechetType2GEVD` (model) | Valencia | heavy tails, infinite moments, rain | rework, [Fréchet](notebooks/evt_frechet_heavy_tails.ipynb) |
 | 4.4 | Weibull: a tail with an end point (ξ < 0) | noun | `WeibullType3GEVD` (model) | Seville | bounded tails, the upper end point | rework, [Weibull](notebooks/evt_weibull_bounded.ipynb) |
 | 4.5 ★ | Return levels and periods, with error bars | verb | `gev_return_level` (primitive) | Seville | return levels, return periods, the delta method, posteriors | rework, [return levels](tutorials/spatial_extremes/01_evt_foundations/03_return_levels.ipynb) |
