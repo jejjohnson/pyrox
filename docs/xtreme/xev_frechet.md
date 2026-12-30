@@ -381,7 +381,7 @@ There's a price. How often is the truth inside the 90 % range? With 88 years at 
 
 If you remember one thing: **with a heavy tail, the biggest one you've seen isn't a limit, and the average you've computed isn't the average.**
 
-Next, the other side: [a tail that ends](#xev-ch4).
+Next, the other side: [a tail that ends](#xev-weibull).
 
 (xev-frechet-words)=
 ## Words and symbols

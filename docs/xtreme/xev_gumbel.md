@@ -347,7 +347,7 @@ But look at the direction. For the heavy tail the Gumbel is too *low* by 3 °C o
 
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
-| [A1](#xev-gumbel-a1), no bend | the variable has a ceiling, like heat | hand fit and likelihood disagree, the hottest years lie below the line | the GEV, or the Weibull ([4.4](#xev-ch4)) |
+| [A1](#xev-gumbel-a1), no bend | the variable has a ceiling, like heat | hand fit and likelihood disagree, the hottest years lie below the line | the GEV, or the Weibull ([4.4](#xev-weibull)) |
 | [A1](#xev-gumbel-a1), no bend | the tail is heavy, like rain | the largest value lies far above the line | the GEV, or the Fréchet ([4.3](#xev-frechet)) |
 | one line for all years | the climate warms | the line shifts from decade to decade | a trend in $\mu$ ([chapter 8](#xev-ch8)) |
 
