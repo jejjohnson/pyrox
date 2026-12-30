@@ -137,6 +137,7 @@ def _grid_counts():
     return a, b, jr.poisson(jr.key(1), rate).astype(rate.dtype)[SEEN]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("max_step", [None, 1.0])
 def test_laplace_on_a_grid_with_holes_matches_the_dense_fit(max_step):
     a, b, counts = _grid_counts()
@@ -202,8 +203,8 @@ def test_max_step_reaches_the_mode_of_the_dense_fit():
     likelihood = StudentTLikelihood(df=4.0, scale=0.3)
     capped = LaplaceInference(max_iter=300, tol=1e-10, max_step=0.5)
     damped = LaplaceInference(max_iter=300, tol=1e-10, damping=0.3)
-    a = capped.fit(_dense(), likelihood, y)
-    b = damped.fit(_dense(), likelihood, y)
+    fit = jax.jit(lambda y: [s.fit(_dense(), likelihood, y) for s in (capped, damped)])
+    a, b = fit(y)
     assert a.converged and b.converged
     assert jnp.allclose(a.q_mean, b.q_mean, atol=1e-7)
     assert jnp.allclose(a.log_marginal_approx, b.log_marginal_approx, atol=1e-7)
@@ -235,6 +236,7 @@ def test_a_mask_equals_leaving_the_readings_out():
     assert jnp.all(precision[~MASK] == 0.0)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "strategy", [LaplaceInference, PosteriorLinearization, ExpectationPropagation]
 )
