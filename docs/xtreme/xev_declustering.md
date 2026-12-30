@@ -190,23 +190,25 @@ How many events each rule finds. Point at a number of days.
 And neither curve has a flat part. There's no number that the figure gives you for free.
 
 :::{warning} Three traps in the code
-**A missing day can delete a storm.** A peak has to be higher than its two neighbours, and nothing is higher than `NaN`. On 11 October 2007 it rained 178.2 mm, the second-wettest day of the record. The gauge has no value for 12 October. So `decluster_separation` drops this storm without a word, and four smaller ones. That's why we fill the gaps first.
+**A missing day can delete a storm.** A peak has to be higher than its two neighbours, and nothing is higher than `NaN`. On 11 October 2007 it rained 178.2 mm, the second-wettest day of the record. The gauge has no value for 12 October. If you look for peaks with `x[t] > x[t + 1]`, you lose this storm without a word, and four smaller ones. `decluster_separation` did that too, up to version 0.0.6 of pyrox-xtreme. Now a missing neighbour doesn't count, and all five stay.
 
 **The day isn't the day of the peak.** `decluster_runs` puts the value on the *last* day of the event. The 134.4 mm of 4 September 1989 stand on 7 September. For 19 of the 270 storms it isn't the day of the peak.
 
 **`min_separation` means two things.** In `decluster_runs` it counts the quiet days in between. In `decluster_separation` it's the distance from peak to peak. That's why 1 and 2 give the same there: two peaks can't be neighbours.
 :::
 
-:::{dropdown} Code: separation, and the storm that goes missing
+:::{dropdown} Code: separation, and the storms beside a gap
 
 ```python
 for name, days, line in (("rain", rain, u), ("nights", nights, hot)):
     many = [decluster_separation(days, line, d).size for d in (1, 2, 3, 10)]
     print(f"{name}: peaks with d = 1, 2, 3, 10: {many}")
 
-kept, careless = decluster_separation(rain, u, 1), decluster_separation(gauge, u, 1)
-gone = kept[~kept.time.isin(careless.time)]
-print("without fillna, these storms are gone:", [f"{t:%d %b %Y}: {v:.1f} mm" for t, v in gone.to_series().items()])
+gap = gauge.isnull()
+beside = gap.shift(time=1, fill_value=False) | gap.shift(time=-1, fill_value=False)
+kept = decluster_separation(gauge, u, 1)
+gone = kept[beside.sel(time=kept.time)]
+print("storms that a plain comparison with the neighbours loses:", [f"{t:%d %b %Y}: {v:.1f} mm" for t, v in gone.to_series().items()])
 ```
 :::
 

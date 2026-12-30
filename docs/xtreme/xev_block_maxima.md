@@ -250,7 +250,7 @@ for name, top in {"days": hottest_days, "spells": hottest_spells}.items():
     print(name, one.values, one.time_of_max.values.astype("datetime64[D]"))
 ```
 
-`decluster_separation` looks for local peaks, and a peak needs both of its neighbours. If a missing day is in your series as `NaN`, a hot day next to it is never a peak, and you lose it. Here the missing days aren't in the series at all, so this can't happen.
+`decluster_separation` looks for local peaks, days that are hotter than their neighbours. Here the missing days aren't in the series at all, so the days on both sides of a gap count as neighbours. If a missing day is in your series as `NaN`, it's no neighbour, and a hot day next to it can still be a peak.
 :::
 
 (xev-block-maxima-step-4)=
