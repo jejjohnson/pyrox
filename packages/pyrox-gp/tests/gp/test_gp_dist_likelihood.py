@@ -35,7 +35,7 @@ from pyrox_gp import (
     SparseGPPrior,
     svgp_elbo,
 )
-from pyrox_gp._inference import _ell_numerical
+from pyrox_gp._inference import _expected_log_likelihood
 from pyrox_gp._inference_nongauss import (
     _log_prob_per_point_factory,
     _per_point_grad_hess,
@@ -123,8 +123,8 @@ def test_expected_log_likelihood_equals_the_dedicated_class(name) -> None:
     dist_lik, dedicated, y = _cases()[name]
     X = jr.normal(jr.key(4), (N, 2))
     rule = gaussx_infer.GaussHermiteIntegrator(order=20)
-    got = _ell_numerical(dist_lik, y, F, VAR, rule, X)
-    expected = _ell_numerical(dedicated, y, F, VAR, rule, X)
+    got = _expected_log_likelihood(dist_lik, y, F, VAR, rule, X)
+    expected = _expected_log_likelihood(dedicated, y, F, VAR, rule, X)
     assert jnp.allclose(got, expected, rtol=RTOL, atol=0.0)
 
 

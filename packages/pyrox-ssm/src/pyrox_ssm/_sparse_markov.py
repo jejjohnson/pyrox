@@ -32,7 +32,7 @@ wired in here.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 import einx
 import equinox as eqx
@@ -42,9 +42,7 @@ import lineax as lx
 import numpyro
 from gaussx_infer import (
     AbstractIntegrator,
-    GaussianState,
     SDEKernel,
-    expected_log_likelihood,
     gaussian_log_prob,
     sde_autocovariance,
 )
@@ -58,9 +56,15 @@ from pyrox.likelihoods import (
     GaussianLikelihood,
     Guide,
     Likelihood,
+    _site_inputs,
     _site_parameters,
 )
 from pyrox_gauss import MultivariateNormal
+from pyrox_gauss._expected_log_density import (
+    _batch_scale,
+    _expected_log_density,
+    _gaussian_expected_log_density,
+)
 
 from pyrox_ssm._markov import _observation_mask, _require_stationary
 from pyrox_ssm._markov_sites import as_gaussx_likelihood
@@ -348,6 +352,9 @@ def sparse_markov_elbo(
     *,
     integrator: AbstractIntegrator | None = None,
     mask: Bool[Array, " N"] | None = None,
+    num_data: int | None = None,
+    beta: float = 1.0,
+    data: Mapping[str, Array] | None = None,
 ) -> Float[Array, ""]:
     r"""Sparse variational ELBO for `SparseMarkovGPPrior`.
 
@@ -360,8 +367,8 @@ def sparse_markov_elbo(
     inducing KL term:
 
     $$
-    \mathcal{L} = \sum_n \mathbb{E}_{q(f_n)}[\log p(y_n \mid f_n)]
-                - \mathrm{KL}[q(u) \\| p(u)].
+    \mathcal{L} = \frac{N}{B} \sum_n o_n\, \mathbb{E}_{q(f_n)}[\log p(y_n \mid f_n)]
+                - \beta\, \mathrm{KL}[q(u) \\| p(u)].
     $$
 
     With an observation mask $o_n \in \{0, 1\}$ only the observed points
@@ -385,6 +392,12 @@ def sparse_markov_elbo(
         mask: Optional ``(N,)`` boolean mask, ``True`` where a point is
             observed. Masked entries of ``y`` may be ``NaN``; they are
             replaced before any arithmetic.
+        num_data: Size $N$ of the whole record when ``times``, ``y`` are a random
+            batch of it, so the first sum is scaled by $N / B$. Both count rows,
+            observed or not.
+        beta: Weight of the KL term. Any other value than 1 is no bound.
+        data: Extra arrays with one row per reading, which an observation model
+            reads as ``data[key]``.
 
     Returns:
         Scalar ELBO value (higher is better).
@@ -405,60 +418,25 @@ def sparse_markov_elbo(
         >>> guide, lik = FullRankGuide.init(3), GaussianLikelihood(0.1)
         >>> elbo = sparse_markov_elbo(prior, guide, lik, times, y, mask=mask)
     """
-    from gaussx_infer import variational_elbo_gaussian
-
     times_arr = jnp.asarray(times)
     K_zz_op, K_xz, K_xx_diag = prior.predictive_blocks(times_arr)
     f_loc, f_var = guide.predict(K_xz, K_zz_op, K_xx_diag)  # ty: ignore[unresolved-attribute]
     f_loc = f_loc + prior.mean(times_arr)
     kl = guide.kl_divergence(K_zz_op)  # ty: ignore[unresolved-attribute]
 
+    y = jnp.asarray(y)
+    observed = None if mask is None else _observation_mask(mask, y)
     if isinstance(likelihood, GaussianLikelihood):
-        site_noise = _site_parameters(likelihood, y)
-        if mask is None and not site_noise:
-            return variational_elbo_gaussian(
-                y,
-                f_loc,
-                f_var,
-                likelihood.noise_var,  # ty: ignore[invalid-argument-type]
-                kl,
-            )
-        if mask is None:
-            observed = jnp.ones(jnp.shape(y), dtype=bool)
-        else:
-            observed = _observation_mask(mask, jnp.asarray(y))
-        noise_var = site_noise.get("noise_var", likelihood.noise_var) * jnp.ones_like(
-            f_loc
+        _site_inputs(likelihood, None, data, y)  # shape check
+        noise = _site_parameters(likelihood, y).get("noise_var", likelihood.noise_var)
+        ell = _gaussian_expected_log_density(y, f_loc, f_var, noise, observed)
+    else:
+        site_lik = as_gaussx_likelihood(likelihood, y, data=data)
+        # ∑ₙ oₙ 𝔼_q[log p(yₙ ∣ fₙ)]
+        ell = _expected_log_density(
+            site_lik.log_density, site_lik.data, f_loc, f_var, integrator, observed
         )
-        # a masked reading may have no error estimate either
-        noise_var = jnp.where(observed, noise_var, 1.0)
-        y_obs = jnp.where(observed, y, jnp.zeros((), dtype=f_loc.dtype))
-        no_kl = jnp.zeros((), dtype=f_loc.dtype)
-
-        def point_ell(y_n, m_n, v_n, noise_n):
-            # 𝔼_q[log 𝒩(yₙ; fₙ, σₙ²)] for one point: the ELBO of a single site
-            return variational_elbo_gaussian(
-                y_n[None], m_n[None], v_n[None], noise_n, no_kl
-            )
-
-        # ∑ₙ oₙ 𝔼_q[log 𝒩(yₙ; fₙ, σₙ²)]
-        ell_points = jax.vmap(point_ell)(y_obs, f_loc, f_var, noise_var)
-        return jnp.sum(jnp.where(observed, ell_points, 0.0)) - kl
-
-    if integrator is None:
-        raise ValueError(
-            "Non-conjugate likelihoods require an integrator "
-            "(e.g. gaussx_infer.GaussHermiteIntegrator). "
-            "Pass integrator=GaussHermiteIntegrator(order=20)."
-        )
-    # q(fₙ) = 𝒩(mₙ, vₙ) at each time, independent across sites for the ELL
-    state = GaussianState(f_loc, lx.DiagonalLinearOperator(f_var))
-    # ∑ₙ oₙ 𝔼_q[log p(yₙ ∣ fₙ)]
-    if mask is not None:
-        _observation_mask(mask, jnp.asarray(y))  # shape check
-    site_lik = as_gaussx_likelihood(likelihood, y, mask=mask)
-    ell = expected_log_likelihood(site_lik, state, integrator)
-    return ell - kl
+    return _batch_scale(num_data, y.shape[0]) * ell - beta * kl
 
 
 def sparse_markov_factor(
@@ -471,6 +449,9 @@ def sparse_markov_factor(
     *,
     integrator: AbstractIntegrator | None = None,
     mask: Bool[Array, " N"] | None = None,
+    num_data: int | None = None,
+    beta: float = 1.0,
+    data: Mapping[str, Array] | None = None,
 ) -> None:
     r"""Register `sparse_markov_elbo` as a NumPyro factor site.
 
@@ -490,6 +471,9 @@ def sparse_markov_factor(
         y: Observations of shape ``(N,)``; masked entries may be ``NaN``.
         integrator: ``gaussx`` integrator for non-conjugate likelihoods.
         mask: Optional ``(N,)`` boolean mask, ``True`` where observed.
+        num_data: As in `sparse_markov_elbo`.
+        beta: As in `sparse_markov_elbo`.
+        data: As in `sparse_markov_elbo`.
 
     Examples:
         >>> import jax.numpy as jnp
@@ -509,6 +493,15 @@ def sparse_markov_factor(
     numpyro.factor(
         name,
         sparse_markov_elbo(
-            prior, guide, likelihood, times, y, integrator=integrator, mask=mask
+            prior,
+            guide,
+            likelihood,
+            times,
+            y,
+            integrator=integrator,
+            mask=mask,
+            num_data=num_data,
+            beta=beta,
+            data=data,
         ),
     )

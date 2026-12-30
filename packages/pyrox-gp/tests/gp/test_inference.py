@@ -15,6 +15,7 @@ import pyrox_gp as px
 import pytest
 from gaussx_infer import GaussHermiteIntegrator, variational_elbo_gaussian
 from numpyro import handlers
+from pyrox_gauss._expected_log_density import _per_site_expectation
 from pyrox_gp import (
     RBF,
     BernoulliLikelihood,
@@ -33,7 +34,7 @@ from pyrox_gp import (
     svgp_elbo,
     svgp_factor,
 )
-from pyrox_gp._inference import _ell_numerical, _per_site_expectation
+from pyrox_gp._inference import _expected_log_likelihood
 from pyrox_gp._protocols import Likelihood
 
 
@@ -289,7 +290,7 @@ def test_per_site_expectation_matches_integrate(integrator):
     assert jnp.allclose(got, expected, rtol=1e-12, atol=0.0)
 
 
-def test_ell_numerical_matches_a_direct_sum_of_expectations():
+def test_expected_log_likelihood_matches_a_direct_sum_of_expectations():
     lik = PoissonLikelihood()
     integrator = gaussx_infer.GaussHermiteIntegrator(order=20)
     mean = jnp.array([0.2, -0.4])
@@ -298,7 +299,7 @@ def test_ell_numerical_matches_a_direct_sum_of_expectations():
     per_site = _integrate_per_site(
         integrator, lambda f, y_n: lik.log_prob(f[None], y_n[None]), mean, var, y
     )
-    got = _ell_numerical(lik, y, mean, var, integrator)
+    got = _expected_log_likelihood(lik, y, mean, var, integrator)
     assert jnp.allclose(got, per_site.sum(), rtol=1e-12, atol=0.0)
 
 
@@ -316,22 +317,24 @@ class _OldSignature(Likelihood):
         return -jnp.sum((y - f) ** 2)
 
 
-def test_ell_numerical_passes_each_site_its_input():
+def test_expected_log_likelihood_passes_each_site_its_input():
     integrator = gaussx_infer.GaussHermiteIntegrator(order=8)
     mean = jnp.zeros(3)
     var = jnp.zeros(3) + 1e-12
     y = jnp.array([1.0, 2.0, 3.0])
     X = jnp.array([[1.0], [2.0], [3.0]])
     # y - f - X = 0 at every site when each site sees its own input.
-    got = _ell_numerical(_RecordsInputs(), y, mean, var, integrator, X)
+    got = _expected_log_likelihood(_RecordsInputs(), y, mean, var, integrator, X)
     assert jnp.allclose(got, 0.0, atol=1e-10)
 
 
-def test_ell_numerical_gives_an_old_signature_no_third_argument():
+def test_expected_log_likelihood_gives_an_old_signature_no_third_argument():
     integrator = gaussx_infer.GaussHermiteIntegrator(order=8)
     y = jnp.array([1.0, 2.0])
     X = jnp.array([[1.0], [2.0]])
-    got = _ell_numerical(_OldSignature(), y, jnp.zeros(2), jnp.ones(2), integrator, X)
+    got = _expected_log_likelihood(
+        _OldSignature(), y, jnp.zeros(2), jnp.ones(2), integrator, X
+    )
     # E[-(y - f)²] = -(y² + 1) for f ~ N(0, 1)
     assert jnp.allclose(got, -(y**2 + 1.0).sum(), rtol=1e-12, atol=0.0)
 
