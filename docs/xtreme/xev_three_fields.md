@@ -330,7 +330,7 @@ The same answer, and the location agrees as well. NUTS took more than eight minu
 |---|---|---|---|
 | [A1](#xev-three-fields-a1), independent fields | you use $\sigma$ in mm | two maps that look the same | count the scale in units of the location, or use [fields that share a kernel](#gp-many) |
 | [A1](#xev-three-fields-a1), smooth fields | mountains | too many high years above 900 m | [13.3](#xev-space-covariates) |
-| [A2](#xev-three-fields-a2), one law for all years | heat | a trend that ends up in the scale and the shape | [13.5](#xev-ch13) |
+| [A2](#xev-three-fields-a2), one law for all years | heat | a trend that ends up in the scale and the shape | [13.5](#xev-space-time) |
 | [A3](#xev-three-fields-a3), prior of a lengthscale | a number that the records hardly know | its range is the prior's | fix it, and say so |
 
 (xev-three-fields-which)=
@@ -341,7 +341,7 @@ The same answer, and the location agrees as well. NUTS took more than eight minu
 | 20 stations | a map of $\mu$ at most, and one $\sigma/\mu$ and one $\xi$ |
 | 100 stations with 50 years | maps of $\mu$ and $\sigma/\mu$, and one $\xi$ |
 | the same, and you want honest ranges | all three. It costs time, and a wide $\xi$ is the honest one |
-| 1,000 stations | all three, and [13.6](#xev-ch13) to make it fast |
+| 1,000 stations | all three, and [13.6](#xev-many-places) to make it fast |
 
 If you remember one thing: **a map that you can draw isn't a map that you know.** Look at its range, at its lengthscale, and at what it changes at places it hasn't seen.
 

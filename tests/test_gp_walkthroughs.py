@@ -158,6 +158,8 @@ EXTREMES = (
     "three_fields",
     "space_covariates",
     "level_maps",
+    "space_time",
+    "many_places",
     "tail_dependence",
     "gaussian_copula",
     "max_stable",
