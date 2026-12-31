@@ -633,8 +633,12 @@ project:
                   title: "22.1 Inhomogeneous Poisson in space and time"
                 - file: xtreme/notebooks/marked_spatiotemporal_from_scratch_and_numpyro.ipynb
                   title: "22.2 Marked space-time events"
+                - file: xtreme/xev_etas.md
+                  title: "22.3 ETAS: when and where the next quakes come"
+                - file: xtreme/xev_space_residuals.md
+                  title: "22.4 Residuals in space and time"
                 - file: xtreme/notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb
-                  title: "22.3 Hawkes (ETAS)"
+                  title: "22.3 Hawkes (ETAS), notebook"
         - title: X · At scale
           children:
             - title: "23 · Extremes on cubes"

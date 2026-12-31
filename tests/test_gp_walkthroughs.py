@@ -171,6 +171,8 @@ EXTREMES = (
     "overpasses",
     "panel_filter",
     "is_it_on",
+    "etas",
+    "space_residuals",
     "randomness",
     "covariates",
     "lgcp",
