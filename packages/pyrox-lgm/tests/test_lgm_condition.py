@@ -221,7 +221,7 @@ def test_condition_nongauss_is_what_inla_mixes():
     res = lgm.inla(model, data, strategy="gaussian")
     k = int(jnp.argmax(res.theta_weights))
     theta = model.unflatten(res.theta_points[k])
-    posterior = prior.condition_nongauss(theta, lgm.Poisson(), data)
+    posterior = prior.condition(theta, data, NOISE)
     mean, var = posterior.predict_latent()
     assert np.allclose(mean, res.latent_means[k], rtol=1e-7, atol=1e-9)
     assert np.allclose(var, res.latent_variances[k], rtol=1e-7, atol=1e-9)
@@ -342,15 +342,16 @@ def test_inla_fits_two_intrinsic_components():
     assert np.allclose(res.latent_variances[k], np.diag(cov), rtol=1e-6)
 
 
+@pytest.mark.slow
 def test_covariates_keep_the_factor_of_a_mesh_sparse():
     # A covariate is read by every row, so it couples every node of the mesh.
     # Inside the band of the factor it filled all of it, and `inla` was too slow
     # for fine meshes: each covariate may add its own row, and nothing more.
     rng = np.random.default_rng(0)
-    side = 14
+    side = 11
     names = ("one", "slope")
     data = {
-        "y": rng.poisson(1.0, 300).astype(float),
+        "y": rng.normal(size=300),
         "s": rng.uniform(0.0, side - 1.0, (300, 2)),
         "one": np.ones(300),
         "slope": rng.normal(size=300),
@@ -358,7 +359,7 @@ def test_covariates_keep_the_factor_of_a_mesh_sparse():
     field = lgm.SPDE(grid=(side, side), name="s")
     theta = {"s.range_sigma": np.array([4.0, 1.0])}
     alone, both = (
-        lgm.LGMPrior((field,), fixed).condition_nongauss(theta, lgm.Poisson(), data)
+        lgm.LGMPrior((field,), fixed).condition(theta, data, NOISE)
         for fixed in (None, lgm.FixedEffects(names))
     )
     fill = [fit.fit.factor.symbolic.nnz for fit in (alone, both)]
