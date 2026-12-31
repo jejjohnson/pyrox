@@ -176,15 +176,15 @@ L3  ✓ verb                        └──   20.5 Persistence from the histor
 
                               IX · Events in space and space-time (10)
 L2    noun                    ├── 21 Point patterns
-L3  ◐ verb         primitive  │   ├── ★ 21.1 Randomness: Ripley's K, L and g  [Portugal fires]
-L3  ◐ noun         model      │   ├──   21.2 An intensity driven by covariates  [Portugal fires]
-L3  ○ noun         algorithm  │   ├──   21.3 A spatial GP intensity (LGCP, pyrox-lgm)  [Portugal fires]
-L3  ◐ noun         model      │   └──   21.4 Marked patterns: burned area  [Portugal fires]
+L3  ✓ verb         primitive  │   ├── ★ 21.1 Randomness: Ripley's K, L and g  [Portugal fires]
+L3  ✓ noun         model      │   ├──   21.2 An intensity driven by covariates  [Portugal fires]
+L3  ✓ noun         algorithm  │   ├──   21.3 A spatial GP intensity (LGCP, pyrox-lgm)  [Portugal fires]
+L3  ✓ noun         model      │   └──   21.4 Marked patterns: burned area  [Portugal fires]
 L2    noun                    └── 22 Space-time events
 L3  ◐ noun         model          ├── ★ 22.1 A rate that moves in space and time  [Portugal fires]
 L3  ◐ noun         model          ├──   22.2 Marked space-time events  [Portugal fires]
-L3  ◐ noun         model          ├── ★ 22.3 ETAS: space-time Hawkes for aftershocks  [Central Italy 2016]
-L3  ◐ verb         primitive      ├──   22.4 Residuals in space and time  [Central Italy 2016]
+L3  ✓ noun         model          ├── ★ 22.3 ETAS: space-time Hawkes for aftershocks  [Central Italy 2016]
+L3  ✓ verb         primitive      ├──   22.4 Residuals in space and time  [Central Italy 2016]
 L3  ◐ noun                        ├──   22.5 A latent ODE intensity in space and time  [Portugal fires]
 L3  ○ noun                        └──   22.6 A space-time GP intensity  [Portugal fires]
 
@@ -1139,7 +1139,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **ELI5.** Look at a map of where fires started last summer. Are they bunched together because one fire starts others, or only because there are more forests, roads and people in some places? A pattern can look bunched for either reason, and you have to tell which.
 
-**What it is.** The first notebook tests ignitions in Portugal for complete spatial randomness with Ripley's $K$, the $L$ function and the pair correlation $g$. The second explains the intensity with covariates such as land cover and roads. The third puts a spatial GP on the log-intensity, a log-Gaussian Cox process, fitted with INLA. The fourth adds marks: the area each fire burned.
+**What it is.** The first notebook tests ignitions in Portugal for complete spatial randomness with Ripley's $K$, the $L$ function and the pair correlation $g$. The second explains the intensity with covariates: people, trees, terrain and crops. The third puts a spatial GP on the log-intensity, a log-Gaussian Cox process, fitted with INLA. The fourth adds marks: the area each fire burned.
 
 **The essence.** $K$ compares a pattern with a constant intensity, so a varying intensity alone makes it look clustered.
 
@@ -1157,7 +1157,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 - $L(r) = \sqrt{K(r) / \pi}$, so $L(r) - r = 0$ for complete randomness
 - Spatial log-likelihood: $\sum_k \log \lambda(s_k) - \int_W \lambda(s) \mathrm{d}s$
 
-**Under the hood.** `pyrox_xtreme.point_processes.primitives` holds `csr_ripleys_k`, `csr_l_function` and `csr_pair_correlation`, `pyrox_xtreme.point_processes.operators` holds `HomogeneousSpatialPP`, `InhomogeneousSpatialPP` and `MarkedSpatialPP`, and `pyrox_lgm.Poisson`, `pyrox_lgm.SPDE` and `pyrox_lgm.inla` fit the Cox process.
+**Under the hood.** `pyrox_xtreme.point_processes.primitives` holds `ripleys_k` and `pair_correlation` for a pattern in a rectangle or in any outline drawn in cells, and `csr_ripleys_k`, `csr_l_function` and `csr_pair_correlation` for complete randomness. `pyrox_xtreme.point_processes.operators` holds `HomogeneousSpatialPP`, `InhomogeneousSpatialPP` and `MarkedSpatialPP`, and `pyrox_lgm.Poisson`, `pyrox_lgm.SPDE` and `pyrox_lgm.inla` fit the Cox process.
 
 **Read more.** [Spatial Poisson](notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb), [inhomogeneous spatial](notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb), [marked spatial](notebooks/marked_spatial_from_scratch_and_numpyro.ipynb) and [MCMC with INLA](../notebooks/11_sites/00_lgm_mcmc_inla.ipynb).
 
@@ -1165,10 +1165,10 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 21.1 ★ | Randomness: Ripley's K, L and g | verb | `csr_ripleys_k` (primitive) | Portugal fires | complete spatial randomness, K, L, pair correlation | rework, [spatial Poisson](notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb) |
-| 21.2 | An intensity driven by covariates | noun | `InhomogeneousSpatialPP` (model) | Portugal fires | log-linear spatial intensity, covariates | rework, [inhomogeneous spatial](notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb) |
-| 21.3 | A spatial GP intensity (LGCP, pyrox-lgm) | noun | `inla` (algorithm) | Portugal fires | log-Gaussian Cox processes, INLA | new, from [MCMC with INLA](../notebooks/11_sites/00_lgm_mcmc_inla.ipynb) |
-| 21.4 | Marked patterns: burned area | noun | `MarkedSpatialPP` (model) | Portugal fires | marked spatial patterns, burned area | rework, [marked spatial](notebooks/marked_spatial_from_scratch_and_numpyro.ipynb) |
+| 21.1 ★ | Randomness: Ripley's K, L and g | verb | `ripleys_k` (primitive) | Portugal fires | complete spatial randomness, K, L, pair correlation | exists, [neighbours in the summer of 2015](#xev-randomness) |
+| 21.2 | An intensity driven by covariates | noun | `InhomogeneousSpatialPP` (model) | Portugal fires | log-linear spatial intensity, covariates | exists, [people, trees, terrain and crops](#xev-covariates) |
+| 21.3 | A spatial GP intensity (LGCP, pyrox-lgm) | noun | `inla` (algorithm) | Portugal fires | log-Gaussian Cox processes, INLA | exists, [what the land leaves out](#xev-lgcp) |
+| 21.4 | Marked patterns: burned area | noun | `MarkedSpatialPP` (model) | Portugal fires | marked spatial patterns, burned area | exists, [count and size are two questions](#xev-burned) |
 
 (xev-ch22)=
 ### 22 · Space-time events
@@ -1177,7 +1177,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **ELI5.** Fires spread from one valley to the next as summer goes on, and aftershocks crowd around a big earthquake for days. To forecast them you need a rate that changes both over the map and over time, and for earthquakes, a rate that each new shock pushes up nearby.
 
-**What it is.** The first notebook fits a space-time Poisson intensity to fire ignitions, separable and not. The second adds marks in space and time. The third fits ETAS, a space-time Hawkes process with Omori–Utsu decay in time, spatial spreading and Gutenberg–Richter magnitudes, to the Central Italy sequence. The fourth checks a space-time fit with Pearson residuals and a $\chi^2$ test. The fifth drives a space-time intensity with a latent ODE. The sixth puts a space-time GP on the log-intensity.
+**What it is.** The first notebook fits a space-time Poisson intensity to fire ignitions, separable and not. The second adds marks in space and time. The third fits [ETAS](#xev-etas), a space-time Hawkes process with Omori–Utsu decay in time, spatial spreading and Gutenberg–Richter magnitudes, to the Central Italy sequence. The fourth [checks that fit](#xev-space-residuals) with Pearson residuals and a $\chi^2$ whose limits come from made years. The fifth drives a space-time intensity with a latent ODE. The sixth puts a space-time GP on the log-intensity.
 
 **The essence.** After a large event, the triggered rate dwarfs the background for days.
 
@@ -1204,8 +1204,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | --- | --- | --- | --- | --- | --- | --- |
 | 22.1 ★ | A rate that moves in space and time | noun | `InhomogeneousSpatioTemporalPP` (model) | Portugal fires | space-time intensity, separable and not | rework, [space-time Poisson](notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb), [inhomogeneous space-time](notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb) |
 | 22.2 | Marked space-time events | noun | `MarkedSpatioTemporalPP` (model) | Portugal fires | marks in space and time | rework, [marked space-time](notebooks/marked_spatiotemporal_from_scratch_and_numpyro.ipynb) |
-| 22.3 ★ | ETAS: space-time Hawkes for aftershocks | noun | `SpatioTemporalHawkes` (model) | Central Italy 2016 | ETAS, Omori–Utsu, Gutenberg–Richter, productivity | rework, [space-time Hawkes](notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb) |
-| 22.4 | Residuals in space and time | verb | `ipp_spatiotemporal_pearson_residuals` (primitive) | Central Italy 2016 | Pearson residuals, χ² goodness of fit | rework, [inhomogeneous space-time](notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb) |
+| 22.3 ★ | ETAS: space-time Hawkes for aftershocks | noun | `SpatioTemporalHawkes` (model) | Central Italy 2016 | ETAS, Omori–Utsu, Gutenberg–Richter, productivity | exists, [when and where the next quakes come](#xev-etas); the older [space-time Hawkes](notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb) notebook has the general case |
+| 22.4 | Residuals in space and time | verb | `ipp_spatiotemporal_pearson_residuals` (primitive) | Central Italy 2016 | Pearson residuals, χ² goodness of fit | exists, [residuals in space and time](#xev-space-residuals) |
 | 22.5 | A latent ODE intensity in space and time | noun | — | Portugal fires | latent ODEs in space and time | rework, [a latent ODE intensity](notebooks/latent_ode_ipp.ipynb) |
 | 22.6 | A space-time GP intensity | noun | — | Portugal fires | space-time Cox processes | new |
 

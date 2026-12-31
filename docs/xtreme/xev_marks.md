@@ -310,7 +310,7 @@ And it's a sum of what was *seen*. It isn't the emission of the basin, because n
 |---|---|---|---|
 | [A1](#xev-marks-a1), nothing in common | small events aren't seen, and the wind decides how small | fewer events when they're larger | one model for both halves, [19.2](#xev-moving-marks) and [20.1](#xev-detection) |
 | [A2](#xev-marks-a2), drawn anew | flights, storms or sites have a level | groups differ more than shuffled ones | a level for each group, as above |
-| | large events bring more events | bursts after the large ones | the size goes into the rate, a Hawkes process with marks, [chapter 22](#xev-ch22) |
+| | large events bring more events | bursts after the large ones | the size goes into the rate, a Hawkes process with marks, [ETAS](#xev-etas) |
 | one law for all sizes | the tail is another process | too few large events in the fit | a threshold, [chapter 5](#xev-ch5) |
 
 (xev-marks-which)=
