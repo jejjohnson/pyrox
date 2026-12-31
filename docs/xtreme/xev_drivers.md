@@ -356,7 +356,7 @@ For a forecast this doesn't matter. The rain of yesterday helps you, whatever th
 | [A1](#xev-drivers-a1), we know the drivers | something you didn't measure lasts for days | children that go down with every driver you add | add it, or call them "what's left" |
 | the driver works on the same day | it needs time, like a swell that travels | children with a delay that fits the travel | the covariate of some days before |
 | a closer low, more rain | the effect levels off | too much rain said for the closest lows | a spline of the covariate |
-| all wet days are alike | more rain, more children | bursts after the largest events | [marks](#xev-ch19), such as the rain of the parent |
+| all wet days are alike | more rain, more children | bursts after the largest events | [marks](#xev-marks), such as the rain of the parent |
 | the drivers are known in advance | you need a forecast, and the low has one of its own | good scores on the past, worse ones tomorrow | the forecast of the low, with its error |
 
 The last line is a real one. We gave the model the lows that really came. For tomorrow you'd only have a forecast.

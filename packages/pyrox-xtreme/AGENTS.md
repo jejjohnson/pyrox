@@ -14,7 +14,7 @@ it, so **pyrox-xtreme is a library of primitives**: new code composes what is
 here, and anything genuinely new lands where the next person will find it.
 
 The design docs in `design_docs/pyrox-xtreme/` (at the repo root) are a draft roadmap: they describe
-parts that do not exist (a model zoo, max-stable processes, a GPJax wrapper,
+parts that do not exist (a model zoo, a GPJax wrapper,
 dataset loaders). Where they disagree with the code, the code wins.
 
 It is one package, `src/pyrox_xtreme/`. Each subpackage is public and has its own
@@ -23,7 +23,7 @@ five distribution classes and every name in `pyrox_xtreme.primitives`.
 
 | Layer | Path | Owns |
 |---|---|---|
-| 0 · Primitives | `primitives/` | Pure JAX per family: `gev_*`, `gpd_*`, `gumbel_*`, `frechet_*`, `weibull_*` (log-prob, CDF, quantile, mean, return level; survival and log-survival for GEV and GPD); non-stationary return levels (`nonstationary.py`); spatial building blocks (`spatial.py`); the shared stable kernels in `_common.py` and cancellation-free moments in `_moments.py`; L-moment fits (`lmoments.py`) |
+| 0 · Primitives | `primitives/` | Pure JAX per family: `gev_*`, `gpd_*`, `gumbel_*`, `frechet_*`, `weibull_*` (log-prob, CDF, quantile, mean, return level; survival and log-survival for GEV and GPD); non-stationary return levels (`nonstationary.py`); spatial building blocks (`spatial.py`); tail dependence (`dependence.py`) and max-stable pairs (`max_stable.py`); the shared stable kernels in `_common.py` and cancellation-free moments in `_moments.py`; L-moment fits (`lmoments.py`) |
 | 1 · Distributions | `distributions/` | `numpyro.distributions.Distribution` subclasses that route every quantity to the primitives; the support dispatch in `_support.py` |
 | Point processes · 0 | `point_processes/primitives/` | Pure functions per family (HPP, IPP, renewal, Hawkes, marked, thinning; spatial and spatiotemporal variants): intensities, compensators, log-likelihoods, samplers, diagnostics |
 | Point processes · 1 | `point_processes/operators/` | `equinox.Module` process objects; shared surface in `operators/_base.py` (`GoodnessOfFitMixin`, `LiveIntensityMixin`, `SeparableMarkedPP`) |
@@ -104,6 +104,7 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
 | A return level / period over a changing climate, expected exceedances | `nonstationary_return_level`, `nonstationary_return_period`, `expected_exceedances`, `assemble_nonstationary_gev_fields` |
 | Site-distance matrices, regression design matrices, a copula correlation | `pairwise_distances` (finite gradient on the diagonal), `design_matrix`, `two_range_correlation` |
 | L-moments of a sample, a GEV or GPD fitted by them, a starting point for maximum likelihood | `sample_l_moments`, `gev_fit_l_moments`, `gpd_fit_l_moments` |
+| P(V > q given U > q) counted by hand, an extremal coefficient, a pair density of joint maxima | `tail_dependence`, `extremal_coefficient`, `max_stable_pairwise_log_prob` |
 | `constraints.interval(lo, hi)` with an infinite bound as a support | the sign dispatch in `distributions._support.concrete_sign` → `greater_than_eq` / `less_than_eq` / `real` |
 | `assert key.shape == (2,)` | `pyrox_xtreme._rng.check_prng_key` |
 | A Poisson count plus a GPD to get the GEV of the maxima from exceedances | `gev_point_process_log_prob` in `numpyro.factor` |
@@ -114,6 +115,7 @@ fails under `jit`, `grad`, NUTS, float32 or a batch.
 | An Ogata thinning loop, retention probabilities | `thinning_sample`, `thinning_retention_log_prob`, `retention_compensator`; `ThinningProcess` |
 | Time-rescaling residuals, KS, QQ | `time_rescaling_residuals`, `ks_statistic_exp1`, `qq_exp1_quantiles`; on an operator, `goodness_of_fit` via `GoodnessOfFitMixin` |
 | Ripley's K, L, pair correlation under CSR | `csr_ripleys_k`, `csr_l_function`, `csr_pair_correlation` |
+| Pairs of events counted within a distance, an edge correction for a window of any shape | `ripleys_k`, `pair_correlation` with `rectangle_set_covariance` or `raster_set_covariance` |
 | A padded event buffer, a domain, a sample tuple | `pad_events` (from observed times), `EventHistory`, `RectangularDomain`, `TemporalDomain`, `SampleResult` and its marked / spatial siblings |
 | A retention or mark callable from a constant or a function of time | `constant_retention`, `time_varying_retention`, `constant_mark_distribution`, `time_varying_marks` |
 | Exceedances of a threshold counted or summarised per block | `exceedance_counts`, `exceedance_rate`, `exceedance_statistic` |

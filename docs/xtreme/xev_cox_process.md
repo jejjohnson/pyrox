@@ -172,7 +172,7 @@ $$
 g_d = e^{-1/\ell} g_{d-1} + s \sqrt{1 - e^{-2/\ell}} \, \varepsilon_d
 $$ (xev-cox-process-eq-path)
 
-For any other kernel you'd multiply $\boldsymbol{\varepsilon}$ by the Cholesky factor of the kernel matrix. It's the same trick, only slower. In [17.2](#xev-ch17) we'll make much more of this shortcut.
+For any other kernel you'd multiply $\boldsymbol{\varepsilon}$ by the Cholesky factor of the kernel matrix. It's the same trick, only slower. In [17.2](#xev-markov-intensity) we'll make much more of this shortcut.
 
 What comes out for the 75 years:
 
@@ -185,7 +185,7 @@ What comes out for the 75 years:
 The memory is what the figure told us. But look at the spread. One standard deviation of $g$ multiplies the rate by $e^{4.9}$, more than a hundred. So this isn't a rate that goes a bit up and down. **It's nearly off, or it's on.** The next step shows it.
 
 :::{aside}
-**How we got these numbers.** On the whole record NUTS is very slow. We used a quicker way that adds up all values of $g$ instead of drawing them, day after day. It's exact up to a fine grid, and it's the subject of [17.2](#xev-ch17). The code below draws the steps, on 10 years.
+**How we got these numbers.** On the whole record NUTS is very slow. We used a quicker way that adds up all values of $g$ instead of drawing them, day after day. It's exact up to a fine grid, and it's the subject of [17.2](#xev-markov-intensity). The code below draws the steps, on 10 years.
 :::
 
 :::{dropdown} Code: a Cox process with a GP in the log-rate
@@ -263,7 +263,7 @@ The posterior has a value of $g$ for every day, so we can look at the rate that 
 The rain, and the chance that the model sees behind it. Touch a day.
 ::::
 
-On half of all days the chance of rain is below 0.02 %. On one day in a hundred it's above 97 %. There's little in between. It looks like a switch, and the Gaussian process has to bend itself into one. We'll come back to that in [17.3](#xev-ch17).
+On half of all days the chance of rain is below 0.02 %. On one day in a hundred it's above 97 %. There's little in between. It looks like a switch, and the Gaussian process has to bend itself into one. We'll come back to that in [17.3](#xev-regimes).
 
 Look at the range as well. On a wet day of October 2024 it goes from 10 % to 100 %. **One wet day is one bit.** It says that the rate wasn't tiny, and not much more. A single point can't pin down its own rate. What we learn well are the numbers behind all of them: $\ell$, $s$ and the season.
 
@@ -332,7 +332,7 @@ On the top days a low is four times as common as on the others. The model found 
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
 | [A1](#xev-cox-process-a1), events don't change $g$ | events trigger others, like aftershocks | bursts that start with an event, never before it | a [Hawkes process](#xev-hawkes) |
-| the log-rate is Gaussian | the rate is on or off | a very large $s$ | regimes, in [17.3](#xev-ch17) |
+| the log-rate is Gaussian | the rate is on or off | a very large $s$ | regimes, in [17.3](#xev-regimes) |
 | one memory | weather and climate both move the rate | the variance ratio keeps growing for years | a second GP with a long memory |
 | the same $k$ all year | storms last longer in winter | the lag figure differs between seasons | a kernel for each season |
 | a small rate in each step | long steps, or busy ones | a loss against the chance in {eq}`xev-cox-process-eq-chance` | shorter steps, or that chance |
@@ -348,11 +348,11 @@ The second line is ours.
 | uneven counts, and you measured why | [covariates](#xev-covariate-poisson) |
 | uneven counts, and you don't know why | a Cox process |
 | events that cause others | a [Hawkes process](#xev-hawkes) |
-| a rate that is on or off | regimes, in [17.3](#xev-ch17) |
+| a rate that is on or off | regimes, in [17.3](#xev-regimes) |
 
 If you remember one thing: **bunches of events have two stories, "events bring events" and "something behind them moves". A good fit of one doesn't rule out the other.**
 
-We did cheat a bit in Step 3. We took the quick way and didn't explain it. That's next, in [17.2](#xev-ch17).
+We did cheat a bit in Step 3. We took the quick way and didn't explain it. That's next, in [17.2](#xev-markov-intensity).
 
 (xev-cox-process-words)=
 ## Words and symbols

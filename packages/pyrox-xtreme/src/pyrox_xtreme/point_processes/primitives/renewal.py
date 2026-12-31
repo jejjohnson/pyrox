@@ -27,6 +27,36 @@ from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 from pyrox_xtreme.point_processes._results import SampleResult
 
 
+def _elapsed_cdf(
+    tau: Float[Array, ...], inter_event_dist: dist.Distribution
+) -> Float[Array, ...]:
+    """CDF of the elapsed time, with a finite gradient at ``tau = 0``.
+
+    ``tau`` is exactly zero when the window ends on the last event. The value
+    there is right, but autodiff goes through ``0 ** (k - 1)`` or ``log(0)`` for
+    Gamma, Weibull and LogNormal gaps and returns NaN. No parameter moves
+    ``F(0)`` of a positive law, and its slope in ``tau`` is the density at zero,
+    so the law must expose ``log_prob`` as well as ``cdf``.
+    """
+    value = jax.lax.stop_gradient(inter_event_dist.cdf(tau))
+    # A law with mass below zero has F(0) > 0, which its parameters do move.
+    at_edge = (tau == 0) & (value == 0)
+    # The density just above zero: zero itself is outside a positive support.
+    tiny = jnp.finfo(jnp.result_type(tau, float)).tiny
+    slope = jnp.exp(inter_event_dist.log_prob(jnp.full_like(value, tiny)))
+    slope = jax.lax.stop_gradient(jnp.where(jnp.isfinite(slope), slope, 0.0))
+    # The branch not taken still runs, backwards too, so its stand-in for zero has
+    # to suit the scale of the law. Not the mean itself: the incomplete gamma
+    # function is slowest there, by seconds for a very narrow Gamma law.
+    try:
+        typical = 0.01 * jax.lax.stop_gradient(inter_event_dist.mean)
+    except NotImplementedError:
+        typical = jnp.ones_like(value)
+    typical = jnp.where(jnp.isfinite(typical) & (typical > 0), typical, 1.0)
+    inner = inter_event_dist.cdf(jnp.where(at_edge, typical, tau))
+    return jnp.where(at_edge, tau * slope, inner)
+
+
 def renewal_log_prob(
     event_times: Float[Array, ...],
     mask: Bool[Array, ...],
@@ -48,7 +78,9 @@ def renewal_log_prob(
     Notes:
         The final survival term uses ``log1p(-cdf(T - t_n))`` with
         clipping to avoid ``log(0)`` when the observed gap has CDF
-        very close to 1. The inter-event densities at padding positions
+        very close to 1. A window that ends exactly on the last event is
+        fine: that term is then zero, and so is its gradient in the
+        parameters. The inter-event densities at padding positions
         are zeroed out by the mask.
 
         Requires the package padded-buffer invariant (contiguous-prefix
@@ -82,7 +114,7 @@ def renewal_log_prob(
     # With no observed events the tail gap is the whole window.
     no_events = n_real == 0
     gap_after_last = jnp.where(no_events, T_arr, gap_after_last)
-    cdf_tail = inter_event_dist.cdf(gap_after_last)
+    cdf_tail = _elapsed_cdf(gap_after_last, inter_event_dist)
     log_survival = jnp.log(jnp.clip(1.0 - cdf_tail, 1e-30, 1.0))
 
     return log_density_sum + log_survival
@@ -141,7 +173,7 @@ def renewal_hazard(
     """
     tau = jnp.asarray(tau)
     log_f = inter_event_dist.log_prob(tau)
-    log_s = jnp.log(jnp.clip(1.0 - inter_event_dist.cdf(tau), 1e-30, 1.0))
+    log_s = jnp.log(jnp.clip(1.0 - _elapsed_cdf(tau, inter_event_dist), 1e-30, 1.0))
     return jnp.exp(log_f - log_s)
 
 
@@ -151,7 +183,7 @@ def renewal_cumulative_hazard(
 ) -> Float[Array, ...]:
     r""":math:`\Lambda(\tau) = -\log S(\tau) = -\log(1 - F(\tau))`."""
     tau = jnp.asarray(tau)
-    return -jnp.log(jnp.clip(1.0 - inter_event_dist.cdf(tau), 1e-30, 1.0))
+    return -jnp.log(jnp.clip(1.0 - _elapsed_cdf(tau, inter_event_dist), 1e-30, 1.0))
 
 
 def renewal_intensity(
@@ -196,7 +228,7 @@ def renewal_survival(
     inter_event_dist: dist.Distribution,
 ) -> Float[Array, ...]:
     """``S(τ) = 1 − F(τ)`` clipped to be non-negative."""
-    return jnp.clip(1.0 - inter_event_dist.cdf(jnp.asarray(tau)), 0.0, 1.0)
+    return jnp.clip(1.0 - _elapsed_cdf(jnp.asarray(tau), inter_event_dist), 0.0, 1.0)
 
 
 def renewal_expected_count(

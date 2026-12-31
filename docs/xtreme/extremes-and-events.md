@@ -23,7 +23,7 @@ A chapter is one subject and a notebook is one sitting with one idea. Each chapt
 
 **What the letters mean.** [One table](#xev-symbols) holds the symbols that every chapter shares, and each chapter adds its own before its equations.
 
-**Status.** *Exists* means that the notebook is written, and links to it. *New* means that it has not been written. *Rework* means that a notebook in these docs already does part of it, and moves into the series. A ⚒ marks a notebook that needs code we don't have yet, and [the list at the end](#xev-build-list) says what is missing. Every number under *Where it breaks* was measured, on a small made-up version of the problem it names.
+**Status.** *Exists* means that the notebook is written, and links to it. *New* means that it has not been written. *Rework* means that a notebook in these docs already does part of it, and moves into the series. If a notebook needs code we don't have yet, [the list at the end](#xev-build-list) says what is missing. Every number under *Where it breaks* was measured, on a small made-up version of the problem it names.
 
 (xev-levels-roles)=
 ## Levels and roles
@@ -53,7 +53,7 @@ The name in brackets is the [system](#xev-systems) the notebook runs on.
 The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook of the series that is written, ◐ a notebook in these docs already does part of it, ○ it is still to be written.
 
 ```text
-L1    sentence                Extremes and events (103)   ★ core path (32)   ⚒ needs new code (4)
+L1    sentence                Extremes and events (103)   ★ core path (32)
 
                               I · The whole path (2)
 L1    sentence                └── 1 One extreme, start to finish
@@ -104,38 +104,38 @@ L3  ✓ noun         setup      │   ├──   8.4 Location, scale and shape 
 L3  ✓ verb         primitive  │   └──   8.5 Return levels that change year by year  [Iberia]
 L2    verb                    └── 9 Attribution and records
 L3  ✓ verb         primitive      ├── ★ 9.1 How much more likely? The probability ratio  [Iberia]
-L3  ○ verb         primitive      ├──   9.2 How much more intense? Return-level change  [Iberia]
-L3  ○ verb                        └──   9.3 Records: how often a record should fall  [Seville]
+L3  ✓ verb         primitive      ├──   9.2 How much more intense? Return-level change  [Iberia]
+L3  ✓ verb                        └──   9.3 Records: how often a record should fall  [Seville]
 
                               V · Dynamical extremes (7)
 L2    noun                    ├── 10 State-space extremes
-L3  ○ noun         structure  │   ├── ★ 10.1 A random walk in the GEV location  [Seville]
-L3  ○ noun         model      │   ├──   10.2 A Markov GP with a GEV likelihood  [Seville]
-L3  ○ verb                    │   ├──   10.3 Filtering return levels as years arrive  [Seville]
-L3  ○ noun         model      │   └──   10.4 A regional signal plus local departures  [Iberia]
+L3  ✓ noun         structure  │   ├── ★ 10.1 A random walk in the GEV location  [Seville]
+L3  ✓ noun         model      │   ├──   10.2 A Markov GP with a GEV likelihood  [Seville]
+L3  ✓ verb                    │   ├──   10.3 Filtering return levels as years arrive  [Seville]
+L3  ✓ noun         model      │   └──   10.4 A regional signal plus local departures  [Iberia]
 L2    noun                    └── 11 ODE-driven extremes
-L3  ◐ noun         model          ├──   11.1 A trend from a neural ODE  [Iberia]
-L3  ○ noun         setup          ├──   11.2 An energy-balance ODE drives the location  [Iberia]
-L3  ○ noun         setup          └──   11.3 One latent ODE shared by many stations  [Iberia]
+L3  ✓ noun         model          ├──   11.1 A trend from a neural ODE  [Iberia]
+L3  ✓ noun         setup          ├──   11.2 An energy-balance ODE drives the location  [Iberia]
+L3  ✓ noun         setup          └──   11.3 One latent ODE shared by many stations  [Iberia]
 
                               VI · Extremes in space (14)
 L2    noun                    ├── 12 Many stations
-L3  ◐ noun         model      │   ├── ★ 12.1 One station at a time, and the noise  [Iberia]
-L3  ◐ noun         model      │   └── ★ 12.2 Pooling: a hierarchical GEV  [Iberia]
+L3  ✓ noun         model      │   ├── ★ 12.1 One station at a time, and the noise  [Iberia]
+L3  ✓ noun         model      │   └── ★ 12.2 Pooling: a hierarchical GEV  [Iberia]
 L2    noun                    ├── 13 Spatial GPs on the parameters
-L3  ◐ noun         model      │   ├── ★ 13.1 A GP on the location  [Iberia]
-L3  ◐ noun         model      │   ├──   13.2 GPs on location, scale and shape  [Iberia]
-L3  ○ noun                    │   ├──   13.3 Covariates in space: height, coast, land  [Alps]
-L3  ◐ verb         primitive  │   ├──   13.4 Return-level maps with uncertainty  [Iberia]
-L3  ◐ noun         model      │   ├──   13.5 Space and time: a spatial GP with a trend  [Iberia]
-L3  ○ noun         structure  │   └──   13.6 Many stations: random features, sparse GPs  [Iberia]
+L3  ✓ noun         model      │   ├── ★ 13.1 A GP on the location  [Iberia]
+L3  ✓ noun         model      │   ├──   13.2 GPs on location, scale and shape  [Iberia]
+L3  ✓ noun                    │   ├──   13.3 Covariates in space: height, coast, land  [Alps]
+L3  ✓ verb         primitive  │   ├──   13.4 Return-level maps with uncertainty  [Iberia]
+L3  ✓ noun         model      │   ├──   13.5 Space and time: a spatial GP with a trend  [Iberia]
+L3  ✓ noun         structure  │   └──   13.6 Many stations: random features, sparse GPs  [Iberia]
 L2    noun                    └── 14 Extremes that happen together
-L3  ○ noun                        ├──   14.1 Tail dependence: χ and χ̄  ⚒  [Iberia]
-L3  ○ noun         primitive      ├──   14.2 A Gaussian copula, and where it fails  [Iberia]
-L3  ○ noun                        ├──   14.3 Max-stable processes  ⚒  [Iberia]
-L3  ○ noun                        ├──   14.4 Compound events: hot and dry at once  [Iberia]
-L3  ○ noun         setup          ├──   14.5 A normalising flow for joint maxima  [Iberia]
-L3  ○ noun         structure      └──   14.6 Flows with heavy-tailed bases  [Valencia]
+L3  ✓ noun                        ├──   14.1 Tail dependence: χ and χ̄  [Iberia]
+L3  ✓ noun         primitive      ├──   14.2 A Gaussian copula, and where it fails  [Iberia]
+L3  ✓ noun                        ├──   14.3 Max-stable processes  [Iberia]
+L3  ✓ noun                        ├──   14.4 Compound events: hot and dry at once  [Iberia]
+L3  ✓ noun         setup          ├──   14.5 A normalising flow for joint maxima  [Iberia]
+L3  ✓ noun         structure      └──   14.6 Flows with heavy-tailed bases  [Valencia]
 
                               VII · Events in time (18)
 L2    noun                    ├── 15 Poisson processes
@@ -151,27 +151,27 @@ L3  ✓ adverb       primitive  │   ├──   16.3 A Bayesian Hawkes and its
 L3  ✓ noun                    │   └──   16.4 A background that moves with covariates  [Valencia]
 L2    noun                    ├── 17 Latent intensities
 L3  ✓ noun         structure  │   ├── ★ 17.1 A GP intensity in time (a Cox process)  [Valencia]
-L3  ○ adverb       model      │   ├──   17.2 A Markov GP intensity: Kalman for counts  [Valencia]
-L3  ○ noun         model      │   ├──   17.3 Regimes: a Markov-modulated Poisson  [Valencia]
-L3  ◐ noun         primitive  │   ├──   17.4 A latent ODE intensity  [Valencia]
-L3  ○ noun                    │   └──   17.5 An intensity read from the history  ⚒  [Central Italy 2016]
+L3  ✓ adverb       model      │   ├──   17.2 A Markov GP intensity: Kalman for counts  [Valencia]
+L3  ✓ noun         model      │   ├──   17.3 Regimes: a Markov-modulated Poisson  [Valencia]
+L3  ✓ noun         primitive  │   ├──   17.4 A latent ODE intensity  [Valencia]
+L3  ✓ noun                    │   └──   17.5 An intensity read from the history  [Central Italy 2016]
 L2    verb                    └── 18 Is the model right?
-L3  ◐ verb         primitive      ├── ★ 18.1 Time rescaling: compensators, KS, QQ  [Central Italy 2016]
-L3  ◐ verb         primitive      ├──   18.2 The next event and the count to come  [Atlantic hurricanes]
-L3  ○ verb                        ├──   18.3 Mean residual life of a varying rate  ⚒  [Valencia]
-L3  ○ verb                        └──   18.4 Event-level skill: hits, misses, false alarms  [Valencia]
+L3  ✓ verb         primitive      ├── ★ 18.1 Time rescaling: compensators, KS, QQ  [Central Italy 2016]
+L3  ✓ verb         primitive      ├──   18.2 The next event and the count to come  [Atlantic hurricanes]
+L3  ✓ verb                        ├──   18.3 Mean residual life of a varying rate  [Valencia]
+L3  ✓ verb                        └──   18.4 Event-level skill: hits, misses, false alarms  [Valencia]
 
                               VIII · Marks, thinning and persistence (8)
 L2    noun                    ├── 19 Marks
-L3  ◐ noun         model      │   ├── ★ 19.1 Marked events: sizes that come with times  [Permian basin]
-L3  ○ noun         setup      │   ├──   19.2 Marks that change with time  [Permian basin]
-L3  ○ noun         setup      │   └──   19.3 A normalising flow for the marks  [Permian basin]
+L3  ✓ noun         model      │   ├── ★ 19.1 Marked events: sizes that come with times  [Permian basin]
+L3  ✓ noun         setup      │   ├──   19.2 Marks that change with time  [Permian basin]
+L3  ✓ noun         setup      │   └──   19.3 A normalising flow for the marks  [Permian basin]
 L2    noun                    └── 20 Seen and unseen: thinned sources
-L3  ◐ noun         model          ├── ★ 20.1 Detection as thinning: small events vanish  [Permian basin]
-L3  ○ noun         model          ├── ★ 20.2 An on–off source: persistence as a CT-HMM  [Permian basin]
-L3  ○ noun         structure      ├──   20.3 Revisits: overpass schedules as retention  [Permian basin]
-L3  ○ verb         algorithm      ├──   20.4 Many sources: a panel filter  [Permian basin]
-L3  ○ verb                        └──   20.5 Persistence from the history of detections  [Permian basin]
+L3  ✓ noun         model          ├── ★ 20.1 Detection as thinning: small events vanish  [Permian basin]
+L3  ✓ noun         model          ├── ★ 20.2 An on–off source: persistence as a CT-HMM  [Permian basin]
+L3  ✓ noun         structure      ├──   20.3 Revisits: overpass schedules as retention  [Permian basin]
+L3  ✓ verb         algorithm      ├──   20.4 Many sources: a panel filter  [Permian basin]
+L3  ✓ verb                        └──   20.5 Persistence from the history of detections  [Permian basin]
 
                               IX · Events in space and space-time (10)
 L2    noun                    ├── 21 Point patterns
@@ -638,8 +638,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 9.1 ★ | How much more likely? The probability ratio | verb | `nonstationary_return_period` (primitive) | Iberia | probability ratio, the fraction of attributable risk, counterfactual climates | exists, [the probability ratio](#xev-probability-ratio) |
-| 9.2 | How much more intense? Return-level change | verb | `nonstationary_return_level` (primitive) | Iberia | changes in return levels, intensity | new |
-| 9.3 | Records: how often a record should fall | verb | — | Seville | record counts, records under a trend | new |
+| 9.2 | How much more intense? Return-level change | verb | `nonstationary_return_level` (primitive) | Iberia | changes in return levels, intensity | exists, [the change in intensity](#xev-intensity) |
+| 9.3 | Records: how often a record should fall | verb | — | Seville | record counts, records under a trend | exists, [records](#xev-records) |
 
 (xev-part-5)=
 ## Part V · Dynamical extremes
@@ -688,10 +688,10 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10.1 ★ | A random walk in the GEV location | noun | `RW1` (structure) | Seville | random walks, state-space priors, smoothing | new, from [MCMC with INLA](../notebooks/11_sites/00_lgm_mcmc_inla.ipynb) |
-| 10.2 | A Markov GP with a GEV likelihood | noun | `MarkovGPPrior` (model) | Seville | SDE kernels, Kalman smoothing, non-Gaussian sites | new, from [Markov GPs, non-Gaussian](#gp-state-space-sites) |
-| 10.3 | Filtering return levels as years arrive | verb | — | Seville | filtering, forecasts, updating return levels | new |
-| 10.4 | A regional signal plus local departures | noun | `SharedPlusSiteMarkovGPPrior` (model) | Iberia | a shared process, site departures | new, from [shared plus site](../notebooks/06_state_space/04_ssm_shared_plus_site.ipynb) |
+| 10.1 ★ | A random walk in the GEV location | noun | `RW1` (structure) | Seville | random walks, state-space priors, smoothing | exists, [a walk](#xev-random-walk) |
+| 10.2 | A Markov GP with a GEV likelihood | noun | `MarkovGPPrior` (model) | Seville | SDE kernels, Kalman smoothing, non-Gaussian sites | exists, [every month](#xev-markov-gp) |
+| 10.3 | Filtering return levels as years arrive | verb | — | Seville | filtering, forecasts, updating return levels | exists, [a bank of filters](#xev-filtering) |
+| 10.4 | A regional signal plus local departures | noun | `SharedPlusSiteMarkovGPPrior` (model) | Iberia | a shared process, site departures | exists, [36 stations with one climate](#xev-region) |
 
 (xev-ch11)=
 ### 11 · ODE-driven extremes
@@ -725,9 +725,9 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11.1 | A trend from a neural ODE | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | neural ODEs, smooth trends | rework, [a neural ODE trend](notebooks/evt_nonstat_neural_ode.ipynb), [ODE trends at many stations](tutorials/spatial_extremes/04_nonstationary/11_nonstationary_ode.ipynb) |
-| 11.2 | An energy-balance ODE drives the location | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | energy balance, forcing, response time | new |
-| 11.3 | One latent ODE shared by many stations | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | a shared latent ODE, station loadings | new |
+| 11.1 | A trend from a neural ODE | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | neural ODEs, smooth trends | exists, [a neural ODE](#xev-neural-ode) |
+| 11.2 | An energy-balance ODE drives the location | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | energy balance, forcing, response time | exists, [an energy balance](#xev-energy-balance) |
+| 11.3 | One latent ODE shared by many stations | noun | `assemble_nonstationary_gev_fields` (setup) | Iberia | a shared latent ODE, station loadings | exists, [one ODE for many stations](#xev-shared-ode) |
 
 (xev-part-6)=
 ## Part VI · Extremes in space
@@ -751,20 +751,21 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **ELI5.** Each town has only a few decades of records, so each town's guess about its own tail is shaky. But nearby towns have similar weather, so if they share what they learn, each guess gets much better.
 
-**What it is.** The first notebook fits each Iberian station on its own and shows how noisy the shapes are. The second pools them with a hierarchical GEV that shares the shape and draws the locations from a common distribution.
+**What it is.** The first tutorial fits the wettest day of the year at 110 Iberian stations, each on its own, and shows how much of the map of the shape is luck. The second draws the location, the relative spread and the shape of all stations from one group, and lets the data say how alike they are.
 
 **The essence.** Pool the parameter that is hardest to learn, usually the shape.
 
 **Objectives.** By the end of the chapter you can:
 
-- fit many stations independently;
-- fit a hierarchical GEV and read its shrinkage.
+- fit many stations independently, and say which of their maps would come back;
+- fit a hierarchical GEV and read its shrinkage;
+- find the places where one group is too few.
 
-**Symbols.** $j$ indexes stations, and $\bar{\mu}$ and $\tau_\mu$ are the mean and spread of the station locations.
+**Symbols.** $j$ indexes stations, and $\bar{\mu}$ and $\tau_\mu$ are the centre and spread of the station locations in the group ($\bar{\xi}$ and $\tau_\xi$ for the shapes).
 
 **Key equations**
 
-- Hierarchy: $\mu_j \sim \mathcal{N}(\bar{\mu}, \tau_\mu^2)$, with one $\xi$ for all stations, and $y_{jn} \sim \mathrm{GEV}(\mu_j, \sigma_j, \xi)$
+- Hierarchy: $\log \mu_j \sim \mathcal{N}(\log \bar{\mu}, \tau_\mu^2)$, $\xi_j \sim \mathcal{N}(\bar{\xi}, \tau_\xi^2)$, and $y_{jn} \sim \mathrm{GEV}(\mu_j, \sigma_j, \xi_j)$
 
 **Under the hood.** NumPyro plates hold the stations, and `pyrox_xtreme.distributions.GeneralizedExtremeValueDistribution` is the likelihood.
 
@@ -774,8 +775,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 12.1 ★ | One station at a time, and the noise | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | independent fits, noisy shapes | rework, [independent stations](tutorials/spatial_extremes/02_pooling/04_many_stations_independent.ipynb) |
-| 12.2 ★ | Pooling: a hierarchical GEV | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | partial pooling, shared shape, Laplace | rework, [Laplace at many stations](tutorials/spatial_extremes/02_pooling/04_many_stations_laplace.ipynb), [hierarchical pooling](tutorials/spatial_extremes/02_pooling/05_hierarchical_pooling.ipynb) |
+| 12.1 ★ | One station at a time, and the noise | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | independent fits, noisy shapes | exists, [110 stations, one by one](#xev-one-by-one) |
+| 12.2 ★ | Pooling: a hierarchical GEV | noun | `GeneralizedExtremeValueDistribution` (model) | Iberia | partial pooling, shared shape, Laplace | exists, [110 stations in a group](#xev-pooling) |
 
 (xev-ch13)=
 ### 13 · Spatial GPs on the parameters
@@ -809,12 +810,12 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 13.1 ★ | A GP on the location | noun | `GPPrior` (model) | Iberia | a GP over stations, kriging, lengthscales | rework, [a GP primer](tutorials/spatial_extremes/02_pooling/06_gp_primer.ipynb), [a GP on the location](tutorials/spatial_extremes/03_spatial_gev/07_spatial_gp_mu.ipynb) |
-| 13.2 | GPs on location, scale and shape | noun | `GPPrior` (model) | Iberia | three latent fields, identifiability | rework, [GPs on location and scale](tutorials/spatial_extremes/03_spatial_gev/08_spatial_gp_mu_sigma.ipynb), [GPs on all three](tutorials/spatial_extremes/03_spatial_gev/09_spatial_gp_mu_sigma_xi.ipynb) |
-| 13.3 | Covariates in space: height, coast, land | noun | — | Alps | elevation, distance to coast, a mean function | new |
-| 13.4 | Return-level maps with uncertainty | verb | `gev_return_level` (primitive) | Iberia | return-level maps, posterior bands | rework, [GPs on all three](tutorials/spatial_extremes/03_spatial_gev/09_spatial_gp_mu_sigma_xi.ipynb) |
-| 13.5 | Space and time: a spatial GP with a trend | noun | `GPPrior` (model) | Iberia | space-time fields, a trend in each place | rework, [a GP trend at many stations](tutorials/spatial_extremes/04_nonstationary/12_nonstationary_gp.ipynb) |
-| 13.6 | Many stations: random features, sparse GPs | noun | `RBFFourierFeatures` (structure) | Iberia | random Fourier features, inducing points | new |
+| 13.1 ★ | A GP on the location | noun | `GPPrior` (model) | Iberia | a GP over stations, kriging, lengthscales | exists, [110 stations and a map between them](#xev-gp-location) |
+| 13.2 | GPs on location, scale and shape | noun | `GPPrior` (model) | Iberia | three latent fields, identifiability | exists, [which numbers earn a map](#xev-three-fields) |
+| 13.3 | Covariates in space: height, coast, land | noun | — | Alps | elevation, distance to coast, a mean function | exists, [the Alps, with their height](#xev-space-covariates) |
+| 13.4 | Return-level maps with uncertainty | verb | `gev_return_level` (primitive) | Iberia | return-level maps, posterior bands | exists, [return-level maps with their ranges, from draws of whole maps](#xev-level-maps) |
+| 13.5 | Space and time: a spatial GP with a trend | noun | `GPPrior` (model) | Iberia | space-time fields, a trend in each place | exists, [each station with its own trend, and all of them on one map](#xev-space-time) |
+| 13.6 | Many stations: random features, sparse GPs | noun | `RBFFourierFeatures` (structure) | Iberia | random Fourier features, inducing points | exists, [706 gauges, short records too](#xev-many-places) |
 
 (xev-ch14)=
 ### 14 · Extremes that happen together
@@ -841,20 +842,20 @@ These keep one meaning through the whole series. A bold small letter is a vector
 - For a Gaussian copula with correlation $\rho < 1$, $\chi = 0$, while $\bar{\chi} = \rho$
 - A flow: $\mathbf{y} = g_{\boldsymbol{\theta}}(\mathbf{z})$, with density $p(\mathbf{y}) = p_z(g^{-1}(\mathbf{y})) \left| \det \frac{\partial g^{-1}}{\partial \mathbf{y}} \right|$
 
-**Under the hood.** `pyrox_xtreme.primitives.two_range_correlation` gives the Gaussian-copula correlation across sites, and `pyrox_flows.flow_to_numpyro` and `pyrox_flows.NumpyroBase` turn a flow with any NumPyro base, a generalised Pareto one included, into a NumPyro distribution. The tail-dependence measures and max-stable processes are code we don't have yet.
+**Under the hood.** `pyrox_xtreme.primitives.two_range_correlation` gives the Gaussian-copula correlation across sites, and `pyrox_flows.flow_to_numpyro` and `pyrox_flows.NumpyroBase` turn a flow with any NumPyro base, a generalised Pareto one included, into a NumPyro distribution. `tail_dependence` estimates $\chi$ and $\bar{\chi}$ of all pairs of stations, and `max_stable_pairwise_log_prob` is the likelihood of the Schlather and Brown–Resnick processes. Making up networks from a max-stable process is not in the library yet; the page of 14.3 has it in its code.
 
 **Read more.** [The pyrox-xtreme overview](extremes.md) and [interop with NumPyro](interop.md).
 
-**Where it breaks.** Link two stations with a Gaussian copula of correlation 0.7. The chance that one exceeds its level given that the other does is 0.47 at the 90th percentile, 0.27 at the 99th, and 0.16 at the 99.9th, falling towards zero. A Gumbel copula with the same rank correlation keeps it at 0.58 at every level, so the choice of link decides whether the 1000-year floods come together.
+**Where it breaks.** Link two stations with a Gaussian copula of correlation 0.7. The chance that one exceeds its level given that the other does is 0.47 at the 90th percentile, 0.27 at the 99th, and 0.16 at the 99.9th, falling towards zero. A Gumbel copula with the same rank correlation keeps it at 0.58 at every level, so the choice of link decides whether the 1000-year floods come together. And neither has to be right: the wet autumn days of Spain let go of each other faster than the Gaussian link that fits their 1-in-10 days.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 14.1 | Tail dependence: χ and χ̄ | noun | — | Iberia | joint exceedances, asymptotic dependence | new ⚒ |
-| 14.2 | A Gaussian copula, and where it fails | noun | `two_range_correlation` (primitive) | Iberia | Gaussian copulas, asymptotic independence | new |
-| 14.3 | Max-stable processes | noun | — | Iberia | max-stable processes, spatial extremes together | new ⚒ |
-| 14.4 | Compound events: hot and dry at once | noun | — | Iberia | bivariate extremes, joint return periods | new |
-| 14.5 | A normalising flow for joint maxima | noun | `flow_to_numpyro` (setup) | Iberia | normalising flows, joint distributions of maxima | new |
-| 14.6 | Flows with heavy-tailed bases | noun | `NumpyroBase` (structure) | Valencia | heavy-tailed bases, tail behaviour of flows | new |
+| 14.1 | Tail dependence: χ and χ̄ | noun | `tail_dependence` (primitive) | Iberia | joint exceedances, asymptotic dependence | exists, [hot days and wet days](#xev-tail-dependence) |
+| 14.2 | A Gaussian copula, and where it fails | noun | `two_range_correlation` (primitive) | Iberia | Gaussian copulas, asymptotic independence | exists, [67 stations at once](#xev-gaussian-copula) |
+| 14.3 | Max-stable processes | noun | `max_stable_pairwise_log_prob` (primitive) | Iberia | max-stable processes, spatial extremes together | exists, [the highest storm wins](#xev-max-stable) |
+| 14.4 | Compound events: hot and dry at once | noun | — | Iberia | bivariate extremes, joint return periods | exists, [Madrid, 2022](#xev-hot-and-dry) |
+| 14.5 | A normalising flow for joint maxima | noun | `flow_to_numpyro` (setup) | Iberia | normalising flows, joint distributions of maxima | exists, [a flow against a formula](#xev-joint-flow) |
+| 14.6 | Flows with heavy-tailed bases | noun | `NumpyroBase` (structure) | Valencia | heavy-tailed bases, tail behaviour of flows | exists, [four bases, one record](#xev-heavy-base) |
 
 (xev-part-7)=
 ## Part VII · Events in time
@@ -973,7 +974,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 - Markov-modulated: $\lambda(t) = \lambda_{c_t}$, where $c_t$ is a continuous-time Markov chain
 - History encoder: $\lambda(t \mid \mathcal{H}_t) = \mathrm{softplus}(\mathbf{w}^\top \mathbf{h}_t)$, with $\mathbf{h}_t$ computed from the past events
 
-**Under the hood.** `pyrox_gp.PoissonLikelihood` and `pyrox_gp.gp_factor` give the GP Cox process, `pyrox_ssm.ConditionedNonGaussMarkovGP` its Markov form, `pyrox_xtreme.point_processes.operators.MarkovModulatedPoisson` and `pyrox_xtreme.point_processes.primitives.mmpp_forward_filter` the regimes. A likelihood for an intensity computed from the whole history is code we don't have yet.
+**Under the hood.** `pyrox_gp.PoissonLikelihood` and `pyrox_gp.gp_factor` give the GP Cox process, `pyrox_ssm.ConditionedNonGaussMarkovGP` its Markov form, `pyrox_xtreme.point_processes.operators.MarkovModulatedPoisson` and `pyrox_xtreme.point_processes.primitives.mmpp_forward_filter` the regimes. `pyrox_xtreme.point_processes.operators.HistoryIntensityProcess` and `history_intensity_log_prob` score an intensity that is computed from the whole history, by a network or by anything else.
 
 **Read more.** [A latent ODE intensity](notebooks/latent_ode_ipp.ipynb) and [Markov GPs with non-Gaussian likelihoods](#gp-state-space-sites).
 
@@ -982,10 +983,10 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 17.1 ★ | A GP intensity in time (a Cox process) | noun | `markov_gp_innovations_sample` (structure) | Valencia | log-Gaussian Cox processes, overdispersion | exists, [a Cox process](#xev-cox-process) |
-| 17.2 | A Markov GP intensity: Kalman for counts | adverb | `ConditionedNonGaussMarkovGP` (model) | Valencia | a Markov GP log-rate, non-Gaussian smoothing | new, from [Markov GPs, non-Gaussian](#gp-state-space-sites) |
-| 17.3 | Regimes: a Markov-modulated Poisson | noun | `MarkovModulatedPoisson` (model) | Valencia | hidden regimes, the forward filter | new |
-| 17.4 | A latent ODE intensity | noun | `ipp_log_prob` (primitive) | Valencia | latent ODEs, intensities | rework, [a latent ODE intensity](notebooks/latent_ode_ipp.ipynb) |
-| 17.5 | An intensity read from the history | noun | — | Central Italy 2016 | history encoders, neural intensities | new ⚒ |
+| 17.2 | A Markov GP intensity: Kalman for counts | adverb | `ConditionedNonGaussMarkovGP` (model) | Valencia | a Markov GP log-rate, non-Gaussian smoothing | exists, [Kalman for counts](#xev-markov-intensity) |
+| 17.3 | Regimes: a Markov-modulated Poisson | noun | `MarkovModulatedPoisson` (model) | Valencia | hidden regimes, the forward filter | exists, [a switch behind the rain](#xev-regimes) |
+| 17.4 | A latent ODE intensity | noun | `ipp_log_prob` (primitive) | Valencia | latent ODEs, intensities | exists, [a latent ODE intensity](#xev-latent-ode) |
+| 17.5 | An intensity read from the history | noun | `HistoryIntensityProcess` | Central Italy 2016 | history encoders, neural intensities | exists, [an intensity read from the history](#xev-history) |
 
 (xev-ch18)=
 ### 18 · Is the model right?
@@ -1011,7 +1012,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 - Time rescaling: if the model is right, $\Lambda(t_k) - \Lambda(t_{k-1})$ are independent with an exponential distribution of mean 1
 - Mean residual life: $m(t) = \int_t^\infty \exp\left( -\int_t^s \lambda(r) \mathrm{d}r \right) \mathrm{d}s$
 
-**Under the hood.** `pyrox_xtreme.point_processes.primitives` holds `compensator_curve`, `ks_statistic_exp1`, `qq_exp1_quantiles`, `hpp_predict_count` and `ipp_predict_count`, and `pyrox_xtreme.point_processes.GoodnessOfFit` runs the checks. The mean residual life of an inhomogeneous rate is open as [pyrox#566](https://github.com/jejjohnson/pyrox/issues/566).
+**Under the hood.** `pyrox_xtreme.point_processes.primitives` holds `compensator_curve`, `ks_statistic_exp1`, `qq_exp1_quantiles`, `hpp_predict_count` and `ipp_predict_count`, and `pyrox_xtreme.point_processes.GoodnessOfFit` runs the checks. `ipp_mean_residual_life` gives the mean wait for a rate that changes.
 
 **Read more.** [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb) and [inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb).
 
@@ -1019,10 +1020,10 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 18.1 ★ | Time rescaling: compensators, KS, QQ | verb | `ks_statistic_exp1` (primitive) | Central Italy 2016 | the compensator, time rescaling, KS and QQ plots | rework, [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb), [inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb) |
-| 18.2 | The next event and the count to come | verb | `hpp_predict_count` (primitive) | Atlantic hurricanes | predictive counts, the next event | rework, [Poisson](notebooks/hpp_from_scratch_and_numpyro.ipynb) |
-| 18.3 | Mean residual life of a varying rate | verb | — | Valencia | waiting time to the next event under a varying rate | new ⚒ |
-| 18.4 | Event-level skill: hits, misses, false alarms | verb | — | Valencia | contingency tables, event matching | new |
+| 18.1 ★ | Time rescaling: compensators, KS, QQ | verb | `ks_statistic_exp1` (primitive) | Central Italy 2016 | the compensator, time rescaling, KS and QQ plots | exists, [a clock for a rate](#xev-rescaling) |
+| 18.2 | The next event and the count to come | verb | `hpp_predict_count` (primitive) | Atlantic hurricanes | predictive counts, the next event | exists, [the hurricanes still to come](#xev-next-event) |
+| 18.3 | Mean residual life of a varying rate | verb | `ipp_mean_residual_life` (primitive) | Valencia | waiting time to the next event under a varying rate | exists, [how long until the next storm](#xev-waiting) |
+| 18.4 | Event-level skill: hits, misses, false alarms | verb | `contingency_table` (diagnostix) | Valencia | contingency tables, event matching | exists, [hits, misses and false alarms](#xev-event-skill) |
 
 (xev-part-8)=
 ## Part VIII · Marks, thinning and persistence
@@ -1046,7 +1047,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **ELI5.** Some events come with a size: a plume of methane has a rate, a fire has an area. Often a few huge ones carry most of the total, like a handful of leaky sites emitting more than all the others together. Then the average size tells you little, and the biggest events matter most.
 
-**What it is.** The first notebook fits a marked process to methane plumes over the Permian basin: when they happen and how large they are. The second lets the mark distribution change with time. The third learns the mark distribution with a normalising flow.
+**What it is.** The first notebook fits a marked process to methane plumes over the Permian basin: when they happen and how large they are. The second lets the mark distribution change with time and with the wind, which hides the small plumes. The third learns the mark distribution with a normalising flow, and compares it with a mixture of normals.
 
 **The essence.** With heavy-tailed marks, the total is decided by a few events.
 
@@ -1070,9 +1071,9 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 19.1 ★ | Marked events: sizes that come with times | noun | `MarkedTemporalPointProcess` (model) | Permian basin | marks, emission rates, the joint likelihood | rework, [marked](notebooks/marked_from_scratch_and_numpyro.ipynb) |
-| 19.2 | Marks that change with time | noun | `time_varying_marks` (setup) | Permian basin | time-varying mark distributions | new |
-| 19.3 | A normalising flow for the marks | noun | `flow_to_numpyro` (setup) | Permian basin | flows as mark distributions | new |
+| 19.1 ★ | Marked events: sizes that come with times | noun | `MarkedTemporalPointProcess` (model) | Permian basin | marks, emission rates, the joint likelihood | exists, [events with a size](#xev-marks) |
+| 19.2 | Marks that change with time | noun | `time_varying_marks` (setup) | Permian basin | time-varying mark distributions, sizes that hide | exists, [when the sizes move](#xev-moving-marks) |
+| 19.3 | A normalising flow for the marks | noun | `flow_to_numpyro` (setup) | Permian basin | flows as mark distributions | exists, [a flow for the sizes](#xev-flow-marks) |
 
 (xev-ch20)=
 ### 20 · Seen and unseen: thinned sources
@@ -1081,7 +1082,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **ELI5.** A satellite flies over an oil field once a day, but clouds hide it half the time, and small leaks are too faint to see. A leak can also stop and start again. If you count only what you saw, you'll think the field leaks less often and more strongly than it really does.
 
-**What it is.** The first notebook treats detection as thinning: each event is kept with a probability that depends on its size. The second models a source that switches on and off as a continuous-time hidden Markov chain, with held emission rates. The third turns overpass schedules and clouds into a retention function. The fourth filters many sources at once with a panel filter. The fifth estimates a source's state now from the history of its detections and non-detections.
+**What it is.** The first tutorial treats detection as thinning: each event is kept with a probability that depends on its size. The second models a source that switches on and off as a continuous-time hidden Markov chain, with held emission rates. The third turns overpass schedules and clouds into a retention function. The fourth filters many sources at once with a panel filter. The fifth estimates a source's state now from the history of its detections and non-detections.
 
 **The essence.** A non-detection is data: it says the source was off, hidden, or too small.
 
@@ -1106,11 +1107,11 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 20.1 ★ | Detection as thinning: small events vanish | noun | `ThinningProcess` (model) | Permian basin | detection probability, mark-dependent thinning | rework, [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb) |
-| 20.2 ★ | An on–off source: persistence as a CT-HMM | noun | `OnOffRateSource` (model) | Permian basin | on–off sources, held rates, switching rates | new |
-| 20.3 | Revisits: overpass schedules as retention | noun | `ScheduleRetention` (structure) | Permian basin | overpass schedules, clouds, retention | new |
-| 20.4 | Many sources: a panel filter | verb | `panel_forward_filter` (algorithm) | Permian basin | many sources, the panel forward filter | new |
-| 20.5 | Persistence from the history of detections | verb | — | Permian basin | filtering a source's state from its detections | new |
+| 20.1 ★ | Detection as thinning: small events vanish | noun | `ThinningProcess` (model) | Permian basin | detection probability, mark-dependent thinning | exists, [small leaks go unseen](#xev-detection); the older [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb) notebook has the general case |
+| 20.2 ★ | An on–off source: persistence as a CT-HMM | noun | `OnOffRateSource` (model) | Permian basin | on–off sources, held rates, switching rates | exists, [a source that switches on and off](#xev-on-off) |
+| 20.3 | Revisits: overpass schedules as retention | noun | `ScheduleRetention` (structure) | Permian basin | overpass schedules, clouds, retention | exists, [what the overpasses let through](#xev-overpasses) |
+| 20.4 | Many sources: a panel filter | verb | `panel_forward_filter` (algorithm) | Permian basin | many sources, the panel forward filter | exists, [many sources at once](#xev-panel-filter) |
+| 20.5 | Persistence from the history of detections | verb | — | Permian basin | filtering a source's state from its detections | exists, [is it on now?](#xev-is-it-on) |
 
 (xev-part-9)=
 ## Part IX · Events in space and space-time
@@ -1321,14 +1322,7 @@ These subjects touch extremes and are taught elsewhere, on purpose.
 (xev-build-list)=
 ## What has to be built first
 
-Four notebooks carry a ⚒, and none of them is on the core path.
-
-| For | What is missing | Issue |
-| --- | --- | --- |
-| 14.1 | the tail-dependence measures $\chi$ and $\bar{\chi}$, with their estimators | [pyrox#643](https://github.com/jejjohnson/pyrox/issues/643) |
-| 14.3 | max-stable processes for spatial extremes | [pyrox#644](https://github.com/jejjohnson/pyrox/issues/644) |
-| 17.5 | a point-process likelihood for an intensity computed from the whole history | [pyrox#645](https://github.com/jejjohnson/pyrox/issues/645) |
-| 18.3 | the mean residual life of an inhomogeneous Poisson process | [pyrox#566](https://github.com/jejjohnson/pyrox/issues/566) |
+Nothing any more: every notebook of the list can be written with the code that we have.
 
 (xev-written)=
 ## Where the written pages go
@@ -1372,5 +1366,5 @@ The series takes over the notebooks below, and links the pages of other series f
 | [Spatial extremes 08: GPs on location and scale](tutorials/spatial_extremes/03_spatial_gev/08_spatial_gp_mu_sigma.ipynb) | 13.2 |
 | [Spatial extremes 09: GPs on all three](tutorials/spatial_extremes/03_spatial_gev/09_spatial_gp_mu_sigma_xi.ipynb) | 13.2, 13.4 |
 | [Spatial extremes 10: a parametric trend](tutorials/spatial_extremes/04_nonstationary/10_nonstationary_parametric.ipynb) | 7.1, 8.4, 8.5 |
-| [Spatial extremes 11: ODE trends](tutorials/spatial_extremes/04_nonstationary/11_nonstationary_ode.ipynb) | 11.1 |
+| [Spatial extremes 11: ODE trends](tutorials/spatial_extremes/04_nonstationary/11_nonstationary_ode.ipynb) | 11.2 |
 | [Spatial extremes 12: a GP trend](tutorials/spatial_extremes/04_nonstationary/12_nonstationary_gp.ipynb) | 8.3, 13.5 |

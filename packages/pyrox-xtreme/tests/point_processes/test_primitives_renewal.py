@@ -16,6 +16,79 @@ from pyrox_xtreme.point_processes.primitives.renewal import (
 )
 
 
+class TestWindowEndsOnLastEvent:
+    """``T = t_n`` leaves a tail gap of exactly zero, where ``F(0) = 0``."""
+
+    times = jnp.array([1.0, 3.0, 4.5, 4.5])
+    mask = jnp.array([True, True, True, False])
+
+    @pytest.mark.parametrize("shape", [0.5, 1.0, 2.0])
+    @pytest.mark.parametrize(
+        "law",
+        [
+            lambda k, s: dist.Gamma(k, 1.0 / s),
+            lambda k, s: dist.Weibull(s, k),
+            lambda k, s: dist.LogNormal(jnp.log(s), k),
+        ],
+        ids=["gamma", "weibull", "lognormal"],
+    )
+    def test_gradient_is_the_one_of_the_gaps(self, law, shape):
+        """The likelihood and its gradient are those of the gaps alone."""
+        gaps = jnp.array([1.0, 2.0, 1.5])
+        value, grad = jax.value_and_grad(
+            lambda k, s: renewal_log_prob(
+                self.times, self.mask, self.times[2], law(k, s)
+            ),
+            (0, 1),
+        )(shape, 1.5)
+        want, want_grad = jax.value_and_grad(
+            lambda k, s: law(k, s).log_prob(gaps).sum(), (0, 1)
+        )(shape, 1.5)
+        assert float(value) == pytest.approx(float(want), rel=1e-5)
+        assert [float(g) for g in grad] == pytest.approx(
+            [float(g) for g in want_grad], rel=1e-4, abs=1e-5
+        )
+
+    def test_narrow_law_on_a_short_scale(self):
+        """``(1 / 0.01) ** 25`` overflows float32, so 1 is no safe stand-in for zero."""
+        times = 0.01 * self.times
+        grad = jax.grad(
+            lambda s, k: renewal_log_prob(
+                times[:1], self.mask[:1], times[0], dist.Weibull(s, k)
+            ),
+            (0, 1),
+        )(jnp.float32(0.01), jnp.float32(25.0))
+        assert all(jnp.isfinite(g) for g in grad)
+
+    def test_batched_law(self):
+        """One gradient per law of a batch, all finite."""
+        times, mask = (jnp.broadcast_to(a, (2, 4)) for a in (self.times, self.mask))
+        grad = jax.grad(
+            lambda k: renewal_log_prob(times, mask, 4.5, dist.Gamma(k, 1.0)).sum()
+        )(jnp.array([0.5, 2.0]))
+        assert jnp.isfinite(grad).all()
+
+    def test_cumulative_hazard_at_zero(self):
+        """No parameter moves it, and it still rises with the elapsed time."""
+        by_shape = jax.grad(
+            lambda k: renewal_cumulative_hazard(0.0, dist.Gamma(k, 1.0))
+        )(0.5)
+        by_time = jax.grad(
+            lambda t: renewal_cumulative_hazard(t, dist.Exponential(2.0))
+        )(0.0)
+        assert float(by_shape) == 0.0
+        assert float(by_time) > 0.0
+
+    def test_law_with_mass_below_zero_keeps_its_gradient(self):
+        """``-log S(0)`` of a Normal does depend on its mean: slope ``-f(0) / S(0)``."""
+        law = dist.Normal(2.0, 1.5)
+        grad = jax.grad(lambda m: renewal_cumulative_hazard(0.0, dist.Normal(m, 1.5)))(
+            2.0
+        )
+        want = -jnp.exp(law.log_prob(0.0)) / (1.0 - law.cdf(0.0))
+        assert float(grad) == pytest.approx(float(want), rel=1e-5)
+
+
 class TestRenewalLogProb:
     @pytest.mark.slow
     def test_exponential_matches_hpp_log_prob(self):

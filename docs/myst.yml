@@ -463,12 +463,68 @@ project:
               children:
                 - file: xtreme/xev_probability_ratio.md
                   title: "9.1 How much more likely? The probability ratio"
+                - file: xtreme/xev_intensity.md
+                  title: "9.2 The change in intensity"
+                - file: xtreme/xev_records.md
+                  title: "9.3 Records"
         - title: V · Dynamical extremes
           children:
+            - title: "10 · State-space extremes"
+              children:
+                - file: xtreme/xev_random_walk.md
+                  title: "10.1 A random walk in the GEV location"
+                - file: xtreme/xev_markov_gp.md
+                  title: "10.2 · A Markov GP with a GEV likelihood"
+                - file: xtreme/xev_filtering.md
+                  title: "10.3 · Filtering return levels"
+                - file: xtreme/xev_region.md
+                  title: "10.4 Regional plus local"
             - title: "11 · ODE-driven extremes"
               children:
+                - file: xtreme/xev_neural_ode.md
+                  title: "11.1 A trend from a neural ODE"
+                - file: xtreme/xev_energy_balance.md
+                  title: "11.2 An energy-balance ODE"
+                - file: xtreme/xev_shared_ode.md
+                  title: "11.3 One ODE, many stations"
                 - file: xtreme/notebooks/evt_nonstat_neural_ode.ipynb
-                  title: "11.1 Neural ODE"
+                  title: "11.1 Neural ODE, notebook"
+        - title: VI · Extremes in space
+          children:
+            - title: "12 · Many stations"
+              children:
+                - file: xtreme/xev_one_by_one.md
+                  title: "12.1 One station at a time, and the noise"
+                - file: xtreme/xev_pooling.md
+                  title: "12.2 Pooling: a hierarchical GEV"
+            - title: "13 · Spatial GPs on the parameters"
+              children:
+                - file: xtreme/xev_gp_location.md
+                  title: "13.1 A GP on the location"
+                - file: xtreme/xev_three_fields.md
+                  title: "13.2 GPs on location, scale and shape"
+                - file: xtreme/xev_space_covariates.md
+                  title: "13.3 Covariates in space"
+                - file: xtreme/xev_level_maps.md
+                  title: "13.4 Return-level maps"
+                - file: xtreme/xev_space_time.md
+                  title: "13.5 Space and time"
+                - file: xtreme/xev_many_places.md
+                  title: "13.6 Many stations"
+            - title: "14 · Extremes that happen together"
+              children:
+                - file: xtreme/xev_tail_dependence.md
+                  title: "14.1 Tail dependence: χ and χ̄"
+                - file: xtreme/xev_gaussian_copula.md
+                  title: "14.2 A Gaussian copula, and where it fails"
+                - file: xtreme/xev_max_stable.md
+                  title: "14.3 Max-stable processes"
+                - file: xtreme/xev_hot_and_dry.md
+                  title: "14.4 Compound events: hot and dry at once"
+                - file: xtreme/xev_joint_flow.md
+                  title: "14.5 A normalising flow for joint maxima"
+                - file: xtreme/xev_heavy_base.md
+                  title: "14.6 Flows with heavy-tailed bases"
         - title: VII · Events in time
           children:
             - title: "15 · Poisson processes"
@@ -505,18 +561,52 @@ project:
               children:
                 - file: xtreme/xev_cox_process.md
                   title: "17.1 A GP intensity in time"
+                - file: xtreme/xev_markov_intensity.md
+                  title: "17.2 A Markov GP intensity"
+                - file: xtreme/xev_regimes.md
+                  title: "17.3 Regimes"
+                - file: xtreme/xev_latent_ode.md
+                  title: "17.4 A latent ODE intensity"
+                - file: xtreme/xev_history.md
+                  title: "17.5 An intensity read from the history"
                 - file: xtreme/notebooks/latent_ode_ipp.ipynb
                   title: "17.4 Latent ODE, notebook"
+            - title: "18 · Is the model right?"
+              children:
+                - file: xtreme/xev_rescaling.md
+                  title: "18.1 Time rescaling"
+                - file: xtreme/xev_next_event.md
+                  title: "18.2 The next event and the count to come"
+                - file: xtreme/xev_waiting.md
+                  title: "18.3 The mean wait for the next storm"
+                - file: xtreme/xev_event_skill.md
+                  title: "18.4 Hits, misses and false alarms"
         - title: VIII · Marks, thinning and persistence
           children:
             - title: "19 · Marks"
               children:
+                - file: xtreme/xev_marks.md
+                  title: "19.1 Events with a size"
+                - file: xtreme/xev_moving_marks.md
+                  title: "19.2 When the sizes move"
+                - file: xtreme/xev_flow_marks.md
+                  title: "19.3 A normalising flow for the sizes"
                 - file: xtreme/notebooks/marked_from_scratch_and_numpyro.ipynb
-                  title: "19.1 Marked events"
+                  title: "19.1 Marked events, notebook"
             - title: "20 · Seen and unseen"
               children:
+                - file: xtreme/xev_detection.md
+                  title: "20.1 Small leaks go unseen"
+                - file: xtreme/xev_on_off.md
+                  title: "20.2 A source that switches on and off"
+                - file: xtreme/xev_overpasses.md
+                  title: "20.3 What the overpasses let through"
+                - file: xtreme/xev_panel_filter.md
+                  title: "20.4 Many sources at once"
+                - file: xtreme/xev_is_it_on.md
+                  title: "20.5 Is it on now?"
                 - file: xtreme/notebooks/thinning_from_scratch_and_numpyro.ipynb
-                  title: "20.1 Thinning"
+                  title: "20.1 Thinning, notebook"
         - title: IX · Events in space and space-time
           children:
             - title: "21 · Point patterns"

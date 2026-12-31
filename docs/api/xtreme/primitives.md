@@ -157,3 +157,24 @@ fields.
       members:
         - pairwise_distances
         - two_range_correlation
+
+## Extremes that happen together
+
+`tail_dependence` measures from the ranks of a record whether the largest
+values of two sites come together, for every pair of sites. The max-stable
+functions model yearly maxima that do: `max_stable_pairwise_log_prob` is the
+pairwise likelihood of a Schlather or a Brown–Resnick process with GEV
+margins, a function of one number per pair (a correlation or a variogram), and
+`extremal_coefficient` says how many independent sites a pair is worth.
+
+::: pyrox_xtreme.primitives
+    options:
+      merge_init_into_class: true
+      show_root_heading: false
+      show_root_toc_entry: false
+      members:
+        - tail_dependence
+        - schlather_exponent
+        - brown_resnick_exponent
+        - extremal_coefficient
+        - max_stable_pairwise_log_prob
