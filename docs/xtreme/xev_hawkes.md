@@ -253,9 +253,8 @@ def rate(t, history):
 
 
 def ceiling(history):
-    """The rate only falls until the next event, so it's highest right after the last one."""
-    last = jnp.max(jnp.where(history.mask, history.times, 0.0))
-    return rate(last, history)
+    """At or above the rate until the next event. This rate only falls until then, so take it right after the last one."""
+    return rate(history.last_time(), history)
 
 
 def one(key):
@@ -273,7 +272,7 @@ gain = jax.vmap(lambda t, m: true.log_prob(t, m) - flat.log_prob(t, m))(times, m
 print(f"better than a constant rate by {gain:.2f} nats an event")
 ```
 
-The formula is {eq}`xev-hawkes-eq-family` times the events of the background. It counts complete families, so it's a little high for a record that ends. For this kernel you'd simply call `ExponentialHawkes(...).sample`. But if you change `rate`, for example so that a network misses everything in the minute after a large shock, this still works. Look at the last two counts of the print: if one of them reaches its limit, the record was cut.
+The formula is {eq}`xev-hawkes-eq-family` times the events of the background. It counts complete families, so it's a little high for a record that ends. For this kernel you'd simply call `ExponentialHawkes(...).sample`. But you can also change `rate`, for example to a lift that grows for an hour before it fades. Then change `ceiling` with it: it has to stay at or above the rate until the next event comes, and nobody tells you if it doesn't. And look at the last two counts of the print. If one of them reaches its limit, the record was cut.
 :::
 
 (xev-hawkes-step-3)=

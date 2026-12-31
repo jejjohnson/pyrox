@@ -1303,7 +1303,7 @@ Nothing any more: every notebook of the list can be written with the code that w
 (xev-written)=
 ## Where the older pages went
 
-Before this series there were 38 notebooks on extremes and events, one per method, and a page that led through 15 of them. Each was compared with the tutorials on the same subject. What the tutorials didn't have yet moved into them, and then the notebook was retired. The old addresses still work: each one leads to the first tutorial in its row.
+Before this series there were 38 notebooks on extremes and events, one per method, and a page that led through 15 of them. Each was compared with the tutorials on the same subject. What the tutorials didn't have yet moved into them, and then the notebook was retired. The old addresses still work: each one leads to the first tutorial in its row. The notebooks themselves, with their outputs, are in [the last commit that had them](https://github.com/jejjohnson/pyrox/tree/56eca05/docs/xtreme).
 
 | Older page | Now in |
 | --- | --- |

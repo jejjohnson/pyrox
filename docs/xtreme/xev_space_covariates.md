@@ -238,23 +238,27 @@ from scipy.optimize import minimize
 
 deg = np.pi / 180 * 6371.0  # km
 place = np.column_stack([(lon - 10) * deg * np.cos(np.radians(46.5)), (lat - 46.5) * deg, height])  # km east, north, up
+spread = place.std(0)  # so that a length of 1 means the same in each direction
 centred = jnp.asarray(location - location.mean())
 
 
 def loss(v):
     """Minus the evidence. A length of its own for east, north and up."""
     lengths, size, own = jnp.exp(v[:3]), jnp.exp(v[3]), jnp.exp(v[4])
-    field = GPPrior(kl.Matern(nu=1.5, variance=size**2), jnp.asarray(place) / lengths)
+    field = GPPrior(kl.Matern(nu=1.5, variance=size**2), jnp.asarray(place / spread) / lengths)
     return -field.log_marginal(centred, own**2 + error**2)
 
 
 f = jax.jit(jax.value_and_grad(loss))
-found = minimize(lambda v: [np.asarray(o) for o in f(v)], np.log([200.0, 200.0, 2.0, 5.0, 0.5]), jac=True)
+found = minimize(lambda v: [np.asarray(o) for o in f(v)], np.log([1.0, 1.0, 3.0, 5.0, 0.5]), jac=True)
 east, north, up, size, own = np.exp(found.x)
-print(f"it forgets after {east:.0f} km to the east, {north:.0f} km to the north and {up:.1f} km upwards; own part {own:.1f} °C")
+print(f"lengths in spreads of the stations: east {east:.0f}, north {north:.1f}, up {up:.1f}; own part {own:.1f} °C")
+print(f"in km: north {north * spread[1]:.0f}, up {up * spread[2]:.1f}")
 ```
 
-It says that the hottest day forgets itself after 3.6 km upwards, but only after 1,000 km to the north and even more to the east. The lengths tell you which direction counts: **a short one matters, a long one doesn't.** That's handy if you've ten features and no idea. If the directions aren't the ones on your map, for example because a mountain range runs from the southwest to the northeast, `kl.LinearTransform` takes a full matrix and turns the axes as well.
+The lengths are in spreads of the stations: 6.2 upwards, 7.7 to the north and 28 to the east. **The shorter one counts more, and one that's far longer than your network says "I see no change this way".** So the height counts most, and east and west hardly at all. That's handy if you've ten features and no idea. But divide each feature by its spread first, as the code does. In km the two lengths are 3.6 upwards and 1,065 to the north, and you can't compare those: they mostly say that mountains are lower than countries are wide.
+
+If the directions aren't the ones on your map, for example because a mountain range runs from the southwest to the northeast, `kl.LinearTransform` takes a full matrix and turns the axes as well.
 
 I still prefer the height in the mean. A slope of −7.9 °C per km goes on above the highest station. A kernel with a length goes back to the average there, like [the GP in time](#xev-gp-trend-step-4) after its last year. To compare the two at stations that are left out you don't have to fit again: the [leave-one-out scores](#gp-evidence) come from the same factor.
 :::

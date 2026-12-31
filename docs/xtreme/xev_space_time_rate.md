@@ -219,13 +219,13 @@ def log_rate(s, t):
     return -9.0 + 0.5 * n + 1.0 * m + 3.0 * a + 2.0 * n * m
 
 
-clock = ipp_spatiotemporal_marginal_temporal_intensity(jnp.array([75.0, 225.0]), log_rate, box)
+clock = ipp_spatiotemporal_marginal_temporal_intensity(jnp.array([75.0, 225.0]), log_rate, box, 4096)
 print("fires a day in the whole country, middle of March and of August:", clock.round(1))
 map_ = ipp_spatiotemporal_marginal_spatial_intensity(jnp.array([[50.0, 10.0], [50.0, 90.0]]), log_rate, year, 366)
 print("fires a year in a km², south and north:", map_.round(3))
 ```
 
-It says 7.9 fires a day in the middle of March and 25.7 in August. Over the year it's 0.10 fires per km² in the south and 0.31 in the north.
+It says 8.1 fires a day in the middle of March and 25.8 in August. (4096 is the number of places for the sum. With the 256 that you get if you leave it out, March has 7.9.) Over the year it's 0.10 fires per km² in the south and 0.31 in the north.
 :::
 
 (xev-space-time-rate-step-3)=

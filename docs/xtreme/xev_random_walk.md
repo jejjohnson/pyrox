@@ -268,7 +268,7 @@ Do you believe that Seville stops warming in 2022? I don't. If you know that som
 
 :::{dropdown} Code: a walk in the slope
 
-Here is that second-order walk as a state with two numbers, the level and its slope. The slope takes the random steps, and the level adds the slope up. Books call it a *local linear trend*. Over a gap of $\Delta$ years the state moves as
+The same idea works in continuous time, as a state with two numbers, the level and its slope. The slope takes the random steps, and the level adds the slope up. Books call it a *local linear trend*. Over a gap of $\Delta$ years the state moves as
 
 $$
 \begin{aligned}
@@ -281,11 +281,12 @@ $$
 $q$ says how much the slope moves in a year. It goes on from the block in [Step 3](#xev-random-walk-step-3), with the same `model`:
 
 ```python
+from pyrox_ssm import IntegratedWienerSDE
+
+
 def slope_that_walks(gap, q):
-    """From one state (level, slope) to the next one, `gap` years later: x' = A x + noise with covariance Q."""
-    A = jnp.array([[1.0, gap], [0.0, 1.0]])
-    Q = q**2 * jnp.array([[gap**3 / 3, gap**2 / 2], [gap**2 / 2, gap]])
-    return A, Q
+    """A and Q from one state (level, slope) to the next one, `gap` years later."""
+    return IntegratedWienerSDE(q**2, order=1).discretise(gap)
 
 
 # two steps of a year are one step of two years, so gaps in the record don't matter
@@ -319,7 +320,7 @@ for year in (1951, 2022, 2072):
     print(f"{year}: {middle:.1f} °C ({low:.1f} to {high:.1f})")
 ```
 
-It gives 42.6 °C for 2022, close to the 42.5 of the line. For 2072 it says 43.8 °C, and the range goes from 41.5 to 47.1. That's nearly twice as wide as for the walk in the level. That's the price of a slope that goes on and may still turn.
+It gives 42.6 °C for 2022, close to the 42.5 of the line. For 2072 it says 43.8 °C, and the range goes from 41.5 to 47.1. That's nearly twice as wide as for the walk in the level. That's the price of a slope that goes on and may still turn. (Don't expect the number of 8.2: the priors here aren't the same.)
 :::
 
 (xev-random-walk-test)=
