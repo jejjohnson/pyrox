@@ -43,9 +43,10 @@ One problem on real data in each form of a GP: the model, every inference scheme
 ## Extremes (pyrox-xtreme)
 
 - [Overview](https://jejjohnson.github.io/pyrox/extremes/): installation, quick start, the example notebooks
-- [GEV on annual block maxima](https://jejjohnson.github.io/pyrox/evt-gevd-block-maxima/)
-- [GPD via peaks over threshold](https://jejjohnson.github.io/pyrox/evt-gpd-pot/)
-- [Spatial extremes tutorials](https://jejjohnson.github.io/pyrox/spatial-extremes/): CDS station data over Spain, from block maxima to spatial GEV fields
+- [Extremes and events](https://jejjohnson.github.io/pyrox/extremes-and-events/): the contents of the 105 extremes tutorials
+- [A GEV on annual maxima](https://jejjohnson.github.io/pyrox/xev-hottest-day/)
+- [The GPD over a threshold](https://jejjohnson.github.io/pyrox/xev-gpd/)
+- [A GP on the GEV location](https://jejjohnson.github.io/pyrox/xev-gp-location/): many stations on one map
 
 ## Optional
 
