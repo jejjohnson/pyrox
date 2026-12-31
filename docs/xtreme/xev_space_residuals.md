@@ -148,36 +148,19 @@ own, children, decay, width = 0.01, 0.6, 1.0, 0.7
 box, days = RectangularDomain(jnp.zeros(2), jnp.full(2, side)), TemporalDomain(0.0, length)
 model = SpatioTemporalHawkes(own, children, decay, width, box, days)
 
-
-def make(rng):
-    """A record of the model: quakes by themselves, then their children, and theirs."""
-    first = rng.poisson(own * side**2 * length)
-    parents = np.c_[rng.uniform(0, length, first), rng.uniform(0, side, (first, 2))]
-    record = [parents]
-    while len(parents):
-        born = np.repeat(parents, rng.poisson(children, len(parents)), axis=0)
-        born[:, 0] += rng.exponential(1 / decay, len(born))
-        born[:, 1:] += rng.normal(0, width, (len(born), 2))
-        inside = (born[:, 0] < length) & np.all((born[:, 1:] > 0) & (born[:, 1:] < side), axis=1)
-        parents = born[inside]
-        record.append(parents)
-    record = np.concatenate(record)
-    return record[np.argsort(record[:, 0])]
-
-
 edges = [np.linspace(0, end, n + 1) for n, end in ((4, length), (5, side), (5, side))]
 fine = [(np.arange(n) + 0.5) * end / n for n, end in ((160, length), (20, side), (20, side))]
 nodes = np.stack([axis.ravel() for axis in np.meshgrid(*fine, indexing="ij")], axis=1)
 volume = length * side**2 / len(nodes)  # days times km² a node stands for
+draw = jax.jit(lambda key: model.sample(key, max_events=300))
 rate = jax.jit(lambda *record: model.intensity(*record))  # given the quakes before each time
 
 chi2, sizes = [], []
 for seed in range(100):
-    seen = make(np.random.default_rng(seed))
-    padded = np.zeros((300, 3))
-    padded[: len(seen)] = seen
-    real = np.arange(300) < len(seen)
-    rates = rate(nodes[:, 1:], nodes[:, 0], padded[:, 1:], padded[:, 0], real)
+    places, times, real, _ = made = draw(jax.random.key(seed))
+    assert made.n_events < 300  # or the record may end early
+    seen = np.c_[times, places][real]
+    rates = rate(nodes[:, 1:], nodes[:, 0], places, times, real)
     count, _ = np.histogramdd(seen, edges)
     expected, _ = np.histogramdd(nodes, edges, weights=np.asarray(rates) * volume)
     chi2.append(((count - expected) ** 2 / expected).sum())
@@ -190,7 +173,7 @@ print(f"above the textbook's limit of {limit:.0f}: {np.mean(chi2 > limit):.0%} o
 print(f"the limit from the made records: {np.quantile(chi2, 0.95):.0f}")
 ```
 
-A right model with children has a χ² of 66 on 100 cells. Set `children` to nearly zero and raise `own` to 0.022, so that there are as many quakes: then it's 101, as the textbook says. So it's the children that make the difference. For one record, `ipp_spatiotemporal_pearson_residuals` in `pyrox-xtreme` does the counting, for any function that gives the log of the rate.
+A right model with children has a χ² of 65 on 100 cells. Set `children` to nearly zero and raise `own` to 0.022, so that there are as many quakes: then it's 100, as the textbook says. So it's the children that make the difference. For one record, `ipp_spatiotemporal_pearson_residuals` in `pyrox-xtreme` does the counting, for any function that gives the log of the rate.
 :::
 
 (xev-space-residuals-step-3)=
