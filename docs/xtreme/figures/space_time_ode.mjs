@@ -107,6 +107,7 @@ const floats = (s) => unpack(s, Float32Array);
 const inWords = (iso) => { const [y, m, d] = iso.split("-"); return `${+d} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]} ${y}`; };
 const boxAt = (x, y) => { const c = cellAt(x, y); return c < 0 ? -1 : BOX[c]; };
 // an axis of days, as [day, month] marks, for a record that starts on 1 January
+const newYear = (y, first) => Math.round((Date.UTC(y, 0, 1) - Date.UTC(first, 0, 1)) / 864e5);  // days from the start of the record to 1 January
 const yearMarks = (first, many) => range(0, many - 1, 1).map((i) => { const d = Math.round(i * 365.25); return [d, first + i]; });
 // rows of [name, [mean, low, high], colour]: a dot with its 90 % range
 function gains(box, alt, rowsOf, [a, b], ticks, words, left = 128) {

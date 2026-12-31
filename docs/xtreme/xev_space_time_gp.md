@@ -150,7 +150,9 @@ A made country with 64 boxes and 200 days. You can run it without the data.
 import jax
 import jax.numpy as jnp
 import kernellib as kl
+import lineax as lx
 import numpy as np
+from gaussx_linalg import cholesky, solve_matrix
 from pyrox_ssm import PlaceFeatures
 
 jax.config.update("jax_enable_x64", True)
@@ -178,12 +180,14 @@ def day(yesterday, y):
     m, P = yesterday
     m, P = keep * m, keep**2 * P + (1 - keep**2) * one
     forecast = rate * jnp.exp(phi @ m + 0.5 * jnp.sum((phi @ P) * phi, 1))
+    root = cholesky(lx.MatrixLinearOperator(P, lx.positive_semidefinite_tag)).as_matrix()
     z, S = m, P
     for _ in range(6):  # the normal law that is closest to what the guess and the fires say
         mean = rate * jnp.exp(phi @ z + 0.5 * jnp.sum((phi @ S) * phi, 1))
         curve = (phi.T * mean) @ phi
-        z = m + jnp.linalg.solve(one + P @ curve, P @ (phi.T @ (y - mean) + curve @ (z - m)))
-        S = jnp.linalg.solve(one + P @ curve, P)
+        told = lx.MatrixLinearOperator(one + root.T @ curve @ root, lx.positive_semidefinite_tag)
+        S = root @ solve_matrix(told, root.T)  # the inverse of (P⁻¹ + curve), without inverting P
+        z = m + S @ (phi.T @ (y - mean) + curve @ (z - m))
     return (z, S), forecast
 
 

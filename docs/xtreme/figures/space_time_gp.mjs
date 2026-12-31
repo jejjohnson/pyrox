@@ -107,6 +107,7 @@ const floats = (s) => unpack(s, Float32Array);
 const inWords = (iso) => { const [y, m, d] = iso.split("-"); return `${+d} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]} ${y}`; };
 const boxAt = (x, y) => { const c = cellAt(x, y); return c < 0 ? -1 : BOX[c]; };
 // an axis of days, as [day, month] marks, for a record that starts on 1 January
+const newYear = (y, first) => Math.round((Date.UTC(y, 0, 1) - Date.UTC(first, 0, 1)) / 864e5);  // days from the start of the record to 1 January
 const yearMarks = (first, many) => range(0, many - 1, 1).map((i) => { const d = Math.round(i * 365.25); return [d, first + i]; });
 // rows of [name, [mean, low, high], colour]: a dot with its 90 % range
 function gains(box, alt, rowsOf, [a, b], ticks, words, left = 128) {
@@ -114,7 +115,7 @@ function gains(box, alt, rowsOf, [a, b], ticks, words, left = 128) {
 }
 
 // ---- tutorial 22.6: the fires ink, the rate without the field f4, with the field f1, and its parts
-const PART = { days: ["days", "f1"], weeks: ["weeks", "f3"], years: ["years", "f2"] }, SER = DATA.series, YEARS = [2011, 2012, 2013, 2014, 2015], from = (y) => Math.round((y - 2011) * 365.25 - (y > 2012 ? 0.3 : 0.5));
+const PART = { days: ["days", "f1"], weeks: ["weeks", "f3"], years: ["years", "f2"] }, SER = DATA.series, YEARS = [2011, 2012, 2013, 2014, 2015];
 
 // ---- a made field: how long it remembers and how far it reaches
 function made(box, alt) {
@@ -135,14 +136,14 @@ function left(box, alt) {
 
 // ---- the parts of the field over the hidden years
 function parts(box, alt) {
-  const n = SER.came.length, p = plot(box, alt, (W) => { const K = Object.keys(SER.parts), H = 40 + K.length * 105, X = (d) => 40 + (d / n) * (W - 46); let out = ""; K.forEach((k, i) => { const v = SER.parts[k], T = 20 + i * 105, Y = (q) => T + 34 - clamp(q, -3.6, 2) * 15; out += text(0, T - 6, `the part that lives for ${PART[k][0]}`, "start", "ink"); for (const [q, s] of [[-Math.log(16), "× 1/16"], [-Math.log(4), "× ¼"], [0, "× 1"], [Math.log(4), "× 4"]]) out += `<line x1="40" x2="${W - 6}" y1="${Y(q).toFixed(1)}" y2="${Y(q).toFixed(1)}" stroke="var(--rule)"/>` + text(34, Y(q) + 4, s, "end"); out += line(path(v.map((_, d) => X(d)), v.map(Y)), PART[k][1], 1.3); }); YEARS.forEach((y, i) => { out += text(X(i * 365.25 + 182), H - 6, y); }); return [H, out]; });
+  const n = SER.came.length, p = plot(box, alt, (W) => { const K = Object.keys(SER.parts), H = 40 + K.length * 105, X = (d) => 40 + (d / n) * (W - 46); let out = ""; K.forEach((k, i) => { const v = SER.parts[k], T = 20 + i * 105, Y = (q) => T + 34 - clamp(q, -3.6, 2) * 15; out += text(0, T - 6, `the part that lives for ${PART[k][0]}`, "start", "ink"); for (const [q, s] of [[-Math.log(16), "× 1/16"], [-Math.log(4), "× ¼"], [0, "× 1"], [Math.log(4), "× 4"]]) out += `<line x1="40" x2="${W - 6}" y1="${Y(q).toFixed(1)}" y2="${Y(q).toFixed(1)}" stroke="var(--rule)"/>` + text(34, Y(q) + 4, s, "end"); out += line(path(v.map((_, d) => X(d)), v.map(Y)), PART[k][1], 1.3); }); YEARS.forEach((y, i) => { out += text(X(newYear(y, 2011) + 182), H - 6, y); }); return [H, out]; });
   p.redraw(); say(quiet(box), "The mean over the country of what was known on each day (the middle value, and not the mean factor). The shift of the level is in the part of the years. That one stands at ", [`× ${num(DATA.slow.seasons.winter, 2)} in winter and × ${num(DATA.slow.seasons.summer, 2)} in summer`], ".");
 }
 
 // ---- the forecast for tomorrow
 function tomorrow(box, alt) {
   let y = 2012, show = false; const pick = choose(box, YEARS.map((v) => [v, `${v}`]), y, (v) => { y = v; if (show) go(); });
-  const p = plot(box, alt, (W) => { const H = 280, i = Math.max(0, from(y)), cut = (v) => v.slice(i, i + 365), c = cut(SER.came), a = cut(SER.none), b = cut(SER.field), lo = cut(SER.range[0]), hi = cut(SER.range[1]), sq = Math.sqrt, f = frame(W, H, [0, 364], [0, sq(260)], { yticks: [], left: 34, xticks: [15, 74, 135, 196, 258, 319].map((d, k) => [d, MONTHS[2 * k]]), x: `${y}`, y: "fires a day" }), px = c.map((_, d) => f.X(d)), Y = (v) => f.Y(sq(Math.min(v, 260))); return [H, f.s + rows(f, W, [0, 10, 50, 100, 200].map((v) => [sq(v), v])) + fill(area(px, lo.map(Y), hi.map(Y)), "f1", 0.22) + line(path(px, a.map(Y)), "f4", 1.2) + line(path(px, b.map(Y)), "f1", 1.6) + c.map((v, d) => (v ? `<circle cx="${px[d].toFixed(1)}" cy="${Y(v).toFixed(1)}" r="1.5" fill="var(--ink)" opacity="0.75"/>` : "")).join("")]; });
+  const p = plot(box, alt, (W) => { const H = 280, i = newYear(y, 2011), cut = (v) => v.slice(i, newYear(y + 1, 2011)), c = cut(SER.came), a = cut(SER.none), b = cut(SER.field), lo = cut(SER.range[0]), hi = cut(SER.range[1]), sq = Math.sqrt, f = frame(W, H, [0, 365], [0, sq(260)], { yticks: [], left: 34, xticks: [15, 74, 135, 196, 258, 319].map((d, k) => [d, MONTHS[2 * k]]), x: `${y}`, y: "fires a day" }), px = c.map((_, d) => f.X(d)), Y = (v) => f.Y(sq(Math.min(v, 260))); return [H, f.s + rows(f, W, [0, 10, 50, 100, 200].map((v) => [sq(v), v])) + fill(area(px, lo.map(Y), hi.map(Y)), "f1", 0.22) + line(path(px, a.map(Y)), "f4", 1.2) + line(path(px, b.map(Y)), "f1", 1.6) + c.map((v, d) => (v ? `<circle cx="${px[d].toFixed(1)}" cy="${Y(v).toFixed(1)}" r="1.5" fill="var(--ink)" opacity="0.75"/>` : "")).join("")]; });
   key(box, [["ink", "came", "dot"], ["f4", "without the field"], ["f1", "with it, one day ahead"], ["f1", "90 % range", "band"]]); const out = quiet(box), go = () => { p.redraw(); const v = DATA.years[y]; say(out, `${y}: ${count(v.came)} fires came. Without the field ${count(v.none)} were expected, `, [`with it ${count(v.field)}`], `. Over all five years ${pct(DATA.inside.field)} of the days are inside the range, and ${pct(DATA.inside.none)} without the field.`); }; show = true; pick();
 }
 
