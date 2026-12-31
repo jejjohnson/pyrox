@@ -342,6 +342,31 @@ def test_inla_fits_two_intrinsic_components():
     assert np.allclose(res.latent_variances[k], np.diag(cov), rtol=1e-6)
 
 
+def test_covariates_keep_the_factor_of_a_mesh_sparse():
+    # A covariate is read by every row, so it couples every node of the mesh.
+    # Inside the band of the factor it filled all of it, and `inla` was too slow
+    # for fine meshes: each covariate may add its own row, and nothing more.
+    rng = np.random.default_rng(0)
+    side = 14
+    names = ("one", "slope")
+    data = {
+        "y": rng.poisson(1.0, 300).astype(float),
+        "s": rng.uniform(0.0, side - 1.0, (300, 2)),
+        "one": np.ones(300),
+        "slope": rng.normal(size=300),
+    }
+    field = lgm.SPDE(grid=(side, side), name="s")
+    theta = {"s.range_sigma": np.array([4.0, 1.0])}
+    alone, both = (
+        lgm.LGMPrior((field,), fixed).condition_nongauss(theta, lgm.Poisson(), data)
+        for fixed in (None, lgm.FixedEffects(names))
+    )
+    fill = [fit.fit.factor.symbolic.nnz for fit in (alone, both)]
+    n_nodes = side * side
+    assert fill[1] <= fill[0] + 2 * n_nodes + 3
+    assert both.fit.factor.symbolic.banded
+
+
 def test_a_projector_lets_an_spde_predict_under_jit():
     prior = lgm.LGMPrior((lgm.SPDE(grid=(4, 4), name="s"),))
     points = np.random.default_rng(0).uniform(0.2, 2.8, size=(6, 2))
