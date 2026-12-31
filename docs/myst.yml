@@ -611,12 +611,20 @@ project:
           children:
             - title: "21 · Point patterns"
               children:
+                - file: xtreme/xev_randomness.md
+                  title: "21.1 Thrown at random?"
+                - file: xtreme/xev_covariates.md
+                  title: "21.2 What the land says"
+                - file: xtreme/xev_lgcp.md
+                  title: "21.3 A smooth surprise"
+                - file: xtreme/xev_burned.md
+                  title: "21.4 Many fires, or big ones?"
                 - file: xtreme/notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb
-                  title: "21.1 Poisson in space"
+                  title: "21.1 Poisson in space, notebook"
                 - file: xtreme/notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb
-                  title: "21.2 Inhomogeneous Poisson in space"
+                  title: "21.2 Inhomogeneous Poisson in space, notebook"
                 - file: xtreme/notebooks/marked_spatial_from_scratch_and_numpyro.ipynb
-                  title: "21.4 Marked patterns"
+                  title: "21.4 Marked patterns, notebook"
             - title: "22 · Space-time events"
               children:
                 - file: xtreme/notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb
@@ -631,6 +639,18 @@ project:
                   title: "22.4 Residuals in space and time"
                 - file: xtreme/notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb
                   title: "22.3 Hawkes (ETAS), notebook"
+        - title: X · At scale
+          children:
+            - title: "23 · Extremes on cubes"
+              children:
+                - file: xtreme/xev_cube_maxima.md
+                  title: "23.1 Maxima and thresholds on an ERA5 cube"
+                - file: xtreme/xev_every_cell.md
+                  title: "23.2 A GEV at every cell with vmap"
+                - file: xtreme/xev_reanalysis_maps.md
+                  title: "23.3 Return-level maps from a reanalysis"
+                - file: xtreme/xev_station_or_cell.md
+                  title: "23.4 Station or cell? Representativeness"
         - title: "Course: spatial extremes over Spain"
           children:
             - file: xtreme/tutorials/spatial_extremes.md

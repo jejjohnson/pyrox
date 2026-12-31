@@ -173,6 +173,14 @@ EXTREMES = (
     "is_it_on",
     "etas",
     "space_residuals",
+    "randomness",
+    "covariates",
+    "lgcp",
+    "burned",
+    "cube_maxima",
+    "every_cell",
+    "reanalysis_maps",
+    "station_or_cell",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN

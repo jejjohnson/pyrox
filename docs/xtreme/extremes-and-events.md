@@ -175,10 +175,10 @@ L3  ✓ verb                        └──   20.5 Persistence from the histor
 
                               IX · Events in space and space-time (10)
 L2    noun                    ├── 21 Point patterns
-L3  ◐ verb         primitive  │   ├── ★ 21.1 Randomness: Ripley's K, L and g  [Portugal fires]
-L3  ◐ noun         model      │   ├──   21.2 An intensity driven by covariates  [Portugal fires]
-L3  ○ noun         algorithm  │   ├──   21.3 A spatial GP intensity (LGCP, pyrox-lgm)  [Portugal fires]
-L3  ◐ noun         model      │   └──   21.4 Marked patterns: burned area  [Portugal fires]
+L3  ✓ verb         primitive  │   ├── ★ 21.1 Randomness: Ripley's K, L and g  [Portugal fires]
+L3  ✓ noun         model      │   ├──   21.2 An intensity driven by covariates  [Portugal fires]
+L3  ✓ noun         algorithm  │   ├──   21.3 A spatial GP intensity (LGCP, pyrox-lgm)  [Portugal fires]
+L3  ✓ noun         model      │   └──   21.4 Marked patterns: burned area  [Portugal fires]
 L2    noun                    └── 22 Space-time events
 L3  ◐ noun         model          ├── ★ 22.1 A rate that moves in space and time  [Portugal fires]
 L3  ◐ noun         model          ├──   22.2 Marked space-time events  [Portugal fires]
@@ -189,10 +189,10 @@ L3  ○ noun                        └──   22.6 A space-time GP intensity  
 
                               X · At scale (4)
 L2    adverb                  └── 23 Extremes on cubes
-L3  ○ verb         primitive      ├── ★ 23.1 Maxima and thresholds on an ERA5 cube  [Iberia]
-L3  ○ adverb       primitive      ├──   23.2 A GEV at every cell with vmap  [Iberia]
-L3  ○ verb         primitive      ├──   23.3 Return-level maps from a reanalysis  [Iberia]
-L3  ○ noun                        └──   23.4 Station or cell? Representativeness  [Valencia]
+L3  ✓ verb         primitive      ├── ★ 23.1 Maxima and thresholds on an ERA5 cube  [Iberia]
+L3  ✓ adverb       primitive      ├──   23.2 A GEV at every cell with vmap  [Iberia]
+L3  ✓ verb         primitive      ├──   23.3 Return-level maps from a reanalysis  [Iberia]
+L3  ✓ noun                        └──   23.4 Station or cell? Representativeness  [Valencia]
 
                               XI · Put it to work (7)
 L1    sentence                └── 24 Capstones
@@ -1135,7 +1135,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **ELI5.** Look at a map of where fires started last summer. Are they bunched together because one fire starts others, or only because there are more forests, roads and people in some places? A pattern can look bunched for either reason, and you have to tell which.
 
-**What it is.** The first notebook tests ignitions in Portugal for complete spatial randomness with Ripley's $K$, the $L$ function and the pair correlation $g$. The second explains the intensity with covariates such as land cover and roads. The third puts a spatial GP on the log-intensity, a log-Gaussian Cox process, fitted with INLA. The fourth adds marks: the area each fire burned.
+**What it is.** The first notebook tests ignitions in Portugal for complete spatial randomness with Ripley's $K$, the $L$ function and the pair correlation $g$. The second explains the intensity with covariates: people, trees, terrain and crops. The third puts a spatial GP on the log-intensity, a log-Gaussian Cox process, fitted with INLA. The fourth adds marks: the area each fire burned.
 
 **The essence.** $K$ compares a pattern with a constant intensity, so a varying intensity alone makes it look clustered.
 
@@ -1153,7 +1153,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 - $L(r) = \sqrt{K(r) / \pi}$, so $L(r) - r = 0$ for complete randomness
 - Spatial log-likelihood: $\sum_k \log \lambda(s_k) - \int_W \lambda(s) \mathrm{d}s$
 
-**Under the hood.** `pyrox_xtreme.point_processes.primitives` holds `csr_ripleys_k`, `csr_l_function` and `csr_pair_correlation`, `pyrox_xtreme.point_processes.operators` holds `HomogeneousSpatialPP`, `InhomogeneousSpatialPP` and `MarkedSpatialPP`, and `pyrox_lgm.Poisson`, `pyrox_lgm.SPDE` and `pyrox_lgm.inla` fit the Cox process.
+**Under the hood.** `pyrox_xtreme.point_processes.primitives` holds `ripleys_k` and `pair_correlation` for a pattern in a rectangle or in any outline drawn in cells, and `csr_ripleys_k`, `csr_l_function` and `csr_pair_correlation` for complete randomness. `pyrox_xtreme.point_processes.operators` holds `HomogeneousSpatialPP`, `InhomogeneousSpatialPP` and `MarkedSpatialPP`, and `pyrox_lgm.Poisson`, `pyrox_lgm.SPDE` and `pyrox_lgm.inla` fit the Cox process.
 
 **Read more.** [Spatial Poisson](notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb), [inhomogeneous spatial](notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb), [marked spatial](notebooks/marked_spatial_from_scratch_and_numpyro.ipynb) and [MCMC with INLA](../notebooks/11_sites/00_lgm_mcmc_inla.ipynb).
 
@@ -1161,10 +1161,10 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 21.1 ★ | Randomness: Ripley's K, L and g | verb | `csr_ripleys_k` (primitive) | Portugal fires | complete spatial randomness, K, L, pair correlation | rework, [spatial Poisson](notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb) |
-| 21.2 | An intensity driven by covariates | noun | `InhomogeneousSpatialPP` (model) | Portugal fires | log-linear spatial intensity, covariates | rework, [inhomogeneous spatial](notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb) |
-| 21.3 | A spatial GP intensity (LGCP, pyrox-lgm) | noun | `inla` (algorithm) | Portugal fires | log-Gaussian Cox processes, INLA | new, from [MCMC with INLA](../notebooks/11_sites/00_lgm_mcmc_inla.ipynb) |
-| 21.4 | Marked patterns: burned area | noun | `MarkedSpatialPP` (model) | Portugal fires | marked spatial patterns, burned area | rework, [marked spatial](notebooks/marked_spatial_from_scratch_and_numpyro.ipynb) |
+| 21.1 ★ | Randomness: Ripley's K, L and g | verb | `ripleys_k` (primitive) | Portugal fires | complete spatial randomness, K, L, pair correlation | exists, [neighbours in the summer of 2015](#xev-randomness) |
+| 21.2 | An intensity driven by covariates | noun | `InhomogeneousSpatialPP` (model) | Portugal fires | log-linear spatial intensity, covariates | exists, [people, trees, terrain and crops](#xev-covariates) |
+| 21.3 | A spatial GP intensity (LGCP, pyrox-lgm) | noun | `inla` (algorithm) | Portugal fires | log-Gaussian Cox processes, INLA | exists, [what the land leaves out](#xev-lgcp) |
+| 21.4 | Marked patterns: burned area | noun | `MarkedSpatialPP` (model) | Portugal fires | marked spatial patterns, burned area | exists, [count and size are two questions](#xev-burned) |
 
 (xev-ch22)=
 ### 22 · Space-time events
@@ -1243,18 +1243,18 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 - Areal reduction factor: $\mathrm{ARF} = \frac{z_T^\text{area}}{z_T^\text{point}}$
 
-**Under the hood.** `pyrox_xtreme.extraction` works on xarray `DataArray`s, and `pyrox_xtreme.primitives.gev_log_prob` is mapped over cells with `jax.vmap`.
+**Under the hood.** `pyrox_xtreme.extraction` works on xarray `DataArray`s, and `pyrox_xtreme.primitives.gev_log_prob` is mapped over cells with `jax.vmap`. The areal reduction factor comes from pairs of gauges, on the page of 23.4.
 
 **Read more.** [The pyrox-xtreme overview](extremes.md).
 
-**Where it breaks.** Make a convective rain field with a correlation length of about 3 km and average it over a 28 km cell. The 99th percentile of the cell is 0.37 times that of a point at its centre, so a reanalysis's 100-year rain is not a gauge's 100-year rain.
+**Where it breaks.** Make a convective rain field with a correlation length of about 3 km and average it over a 28 km cell. The 99th percentile of the cell is 0.37 times that of a point at its centre, so a reanalysis's 100-year rain is not a gauge's 100-year rain. In the real ERA5 it's milder and still too much: at 706 gauges in Iberia, 12.9% of the years pass the 1-in-100 height of their cell.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 23.1 ★ | Maxima and thresholds on an ERA5 cube | verb | `temporal_block_maxima` (primitive) | Iberia | block maxima and thresholds on xarray | new |
-| 23.2 | A GEV at every cell with vmap | adverb | `gev_log_prob` (primitive) | Iberia | vmap, per-cell fits, shared shape | new |
-| 23.3 | Return-level maps from a reanalysis | verb | `gev_return_level` (primitive) | Iberia | reanalysis maps, uncertainty | new |
-| 23.4 | Station or cell? Representativeness | noun | — | Valencia | areal reduction, points against cells | new |
+| 23.1 ★ | Maxima and thresholds on an ERA5 cube | verb | `temporal_block_maxima` (primitive) | Iberia | block maxima and thresholds on xarray | exists, [four choices on a cube](#xev-cube-maxima) |
+| 23.2 | A GEV at every cell with vmap | adverb | `gev_log_prob` (primitive) | Iberia | vmap, per-cell fits, shared shape | exists, [995 cells at once](#xev-every-cell) |
+| 23.3 | Return-level maps from a reanalysis | verb | `gev_return_level` (primitive) | Iberia | reanalysis maps, uncertainty | exists, [a map that is too sure](#xev-reanalysis-maps) |
+| 23.4 | Station or cell? Representativeness | noun | — | Valencia | areal reduction, points against cells | exists, [València and its cell](#xev-station-or-cell) |
 
 (xev-part-11)=
 ## Part XI · Put it to work
