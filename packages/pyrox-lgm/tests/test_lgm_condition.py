@@ -221,7 +221,7 @@ def test_condition_nongauss_is_what_inla_mixes():
     res = lgm.inla(model, data, strategy="gaussian")
     k = int(jnp.argmax(res.theta_weights))
     theta = model.unflatten(res.theta_points[k])
-    posterior = prior.condition(theta, data, NOISE)
+    posterior = prior.condition_nongauss(theta, lgm.Poisson(), data)
     mean, var = posterior.predict_latent()
     assert np.allclose(mean, res.latent_means[k], rtol=1e-7, atol=1e-9)
     assert np.allclose(var, res.latent_variances[k], rtol=1e-7, atol=1e-9)
