@@ -673,8 +673,12 @@ project:
                   title: "24.3 Marine heatwaves"
                 - file: xtreme/xev_winter_storms.md
                   title: "24.4 Winter storms and the NAO"
+                - file: xtreme/xev_aftershock_forecast.md
+                  title: "24.5 An aftershock forecast"
                 - file: xtreme/xev_methane_source.md
                   title: "24.6 A methane source"
+                - file: xtreme/xev_fire_season.md
+                  title: "24.7 A fire season"
         - title: "Course: spatial extremes over Spain"
           children:
             - file: xtreme/tutorials/spatial_extremes.md
