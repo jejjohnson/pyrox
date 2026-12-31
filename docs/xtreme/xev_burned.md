@@ -286,7 +286,7 @@ This surprised us. If you want hectares, a map of hectares should win. It doesn'
 
 ### Is one summer like another?
 
-Now add up a whole summer. We leave each one out, fit the sizes on the other fourteen, and draw as many fires as it had.
+Now add up a whole summer. We leave each one out, fit the sizes on the other fourteen, and draw as many fires as it had. (We keep the lognormal, which was chosen on the first ten summers.)
 
 ::::{figure}
 :label: fig-xev-burned-sums
