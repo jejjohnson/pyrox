@@ -1247,7 +1247,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Read more.** [The pyrox-xtreme overview](extremes.md).
 
-**Where it breaks.** Make a convective rain field with a correlation length of about 3 km and average it over a 28 km cell. The 99th percentile of the cell is 0.37 times that of a point at its centre, so a reanalysis's 100-year rain is not a gauge's 100-year rain. In the real ERA5 it's milder and still too much: at 706 gauges in Iberia, 12.6% of the years pass the 1-in-100 height of their cell.
+**Where it breaks.** Make a convective rain field with a correlation length of about 3 km and average it over a 28 km cell. The 99th percentile of the cell is 0.37 times that of a point at its centre, so a reanalysis's 100-year rain is not a gauge's 100-year rain. In the real ERA5 it's milder and still too much: at 706 gauges in Iberia, 12.9% of the years pass the 1-in-100 height of their cell.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |

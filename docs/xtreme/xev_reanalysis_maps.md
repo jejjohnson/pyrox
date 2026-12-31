@@ -12,7 +12,7 @@ abbreviations:
 
 +++ {"part": "abstract"}
 
-In [13.4](#xev-level-maps) we made a map of the wettest day in 100 years from 110 rain gauges, and had to guess everywhere between them. A reanalysis has 76 complete years in every cell, so its map needs no guessing between places. We make it here, and it's lovely: 43 to 163 mm, and the high end of a range is only 1.24 times the low one. For a region the cells must move together, or the range of the mean over Iberia comes out seven times too narrow. Then we test the map. On hidden years of ERA5 itself it's right, 10.0 % pass their 1-in-10 height. At 706 gauges it's far off. There 38 % of the years pass that line, and 12.6 % the 1-in-100 one. The map says how unsure it is about the climate of the model. It doesn't say that the model isn't the rain on your roof.
+In [13.4](#xev-level-maps) we made a map of the wettest day in 100 years from 110 rain gauges, and had to guess everywhere between them. A reanalysis has 76 complete years in every cell, so its map needs no guessing between places. We make it here, and it's lovely: 43 to 163 mm, and the high end of a range is only 1.24 times the low one. For a region the cells must move together, or the range of the mean over Iberia comes out seven times too narrow. Then we test the map. On hidden years of ERA5 itself it's right, 10.0 % pass their 1-in-10 height. At 706 gauges it's far off. There 39 % of the years pass that line, and 12.9 % the 1-in-100 one. The map says how unsure it is about the climate of the model. It doesn't say that the model isn't the rain on your roof.
 
 +++
 
@@ -181,7 +181,7 @@ First the pattern. Here is our map at the cells of the map from 13.4:
 Switch between the first two buttons, then press the third.
 ::::
 
-Dry and wet places are mostly where they should be, with a rank correlation of 0.68. But the map of the reanalysis is too low nearly everywhere. In the middle it has 62 % of the level of the gauges, and 44 to 88 % over 90 % of the map. The highest cell there has 270 mm, and here, read at the same places, 160. (In the south of Portugal the map of the gauges has no gauge to lean on, so there the ratio says little.)
+Dry and wet places are mostly where they should be, with a rank correlation of 0.70. But the map of the reanalysis is too low nearly everywhere. In the middle it has 62 % of the level of the gauges, and 45 to 87 % over 90 % of the map. The highest cell there has 270 mm, and here, read at the same places, 161. (In the south of Portugal the map of the gauges has no gauge to lean on, so there the ratio says little.)
 
 The map from the gauges is a model as well, so let's ask the gauges themselves. If a level is right for a place, one year in ten passes the 1-in-10 height there:
 
@@ -193,14 +193,14 @@ The map from the gauges is a model as well, so let's ask the gauges themselves. 
 
 {
   "figure": "passed",
-  "alt": "Years above the 1-in-10 height and the 1-in-100 height of the map of ERA5. Hidden years of the cells: 10.0 and 1.0 percent. Years of 706 gauges: 38.4 and 12.6 percent"
+  "alt": "Years above the 1-in-10 height and the 1-in-100 height of the map of ERA5. Hidden years of the cells: 10.0 and 1.0 percent. Years of 706 gauges: 38.8 and 12.9 percent"
 }
 :::
 
 Blue is the reanalysis tested on itself, on years that the fit hadn't seen.
 ::::
 
-**On its own terms the map is right.** 10.0 % and 1.03 % of the hidden years pass their lines. And for a gauge it's useless as it stands. Of 12,551 gauge-years, 4,819 pass the 1-in-10 height, and 1,578 the 1-in-100 height. That's 12.6 %. What the map calls the day of the century happens to a gauge about once in 8 years.
+**On its own terms the map is right.** 10.0 % and 1.03 % of the hidden years pass their lines. And for a gauge it's useless as it stands. Of 12,551 gauge-years, 4,867 pass the 1-in-10 height, and 1,613 the 1-in-100 height. That's 12.9 %. What the map calls the day of the century happens to a gauge about once in 8 years.
 
 Look at what the ranges did in all this. They're the narrowest of the whole series, and the gauges lie far outside. More years would make them narrower still. **A range tells you about the noise that the model knows. It says nothing about the question whether you measured the right thing.**
 
