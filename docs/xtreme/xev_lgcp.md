@@ -309,11 +309,11 @@ The normal thing to do is to make the mesh finer until the answer stops moving, 
 
 {
   "figure": "reach",
-  "alt": "The range of the field against the distance between the corners of the mesh, from 20 to 4 km. With every fire it falls all the way, from 73 to 16 km. With each place counted once it comes to rest near 38 km, and with a number for each square near 46 km. A button shows made summers with a true range of 60 km, where a smooth field alone gives the truth back and crowded squares pull the range down"
+  "alt": "The range of the field against the distance between the corners of the mesh, from 20 to 4 km. With every fire it falls all the way, from 73 to 16 km. With each place counted once it comes to rest near 38 km, and with a number for each square near 46 km. A second view shows made summers with a true range of 60 km, where a smooth field alone gives the truth back and crowded squares pull the range down. A third view has the gains on hidden fires, 0.90, 0.91, 0.91 and 0.85 from the coarse to the fine mesh"
 }
 :::
 
-Every point is a fit of its own. The button shows summers that we made ourselves, where we know the answer.
+Every point is a fit of its own. The second button shows summers that we made ourselves, where we know the answer. The third hides half of the fires, for [the forecast](#fig-xev-lgcp-scores).
 ::::
 
 | Corners apart | Corners | Every fire | Each place once | A number for each square |
