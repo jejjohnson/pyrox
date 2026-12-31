@@ -182,6 +182,8 @@ With only 12 stations, the maps of this page are still far away. But you can alr
 
 There's a catch when you put many stations into one NUTS run. The chain moves all stations at once, and if the step is bad for *one* of them, the whole step is marked as divergent. So what's rare at one station is common in a network. If you write the model the usual way, in mm with a half-normal prior on $\sigma_j$, 4.4 % of the steps diverge. With the logarithms of A2 it's 2.7 %, and that's still not nothing.
 
+You can also keep a station from running away. Write the shape as $\xi_j = \tfrac{1}{2} \tanh(z_j)$ with a free $z_j$. Then it can never leave the range from −½ to ½, where the likelihood behaves and the mean and the variance of the law exist. It's a prior too, so only do it if you'd never believe a shape outside of it.
+
 Since no station knows about another, there's no need for a common chain. You can also fit each one by itself. That's what we did for the numbers on this page: 6,000 weighted draws per station and no chain at all. The shapes of the two ways differ by 0.015 at most.
 
 (xev-one-by-one-step-2)=

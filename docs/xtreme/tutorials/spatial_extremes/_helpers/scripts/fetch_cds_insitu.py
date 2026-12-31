@@ -1,14 +1,14 @@
 #!/usr/bin/env python
 """Download + cache CDS in-situ land-station data over Iberia.
 
-The one-shot real-data step for the spatial-extremes curriculum. It drives
+The one-shot real-data step for the station-data notebook. It drives
 ``xrreader.CDSInsituArchive`` one year at a time and caches a GeoParquet
-archive under ``docs/tutorials/spatial_extremes/data/cds_insitu_land/``. Once the
-cache exists, every notebook's ``load_station_daily(prefer_real=True)`` picks it
-up automatically; without it the notebooks fall back to a synthetic series.
+archive under ``docs/xtreme/tutorials/spatial_extremes/data/cds_insitu_land/``. Once the
+cache exists, the notebook's ``load_station_daily(prefer_real=True)`` picks it
+up automatically; without it the loader falls back to a synthetic series.
 
 Progress is logged with **loguru** to both the console and a rotating file under
-``docs/tutorials/spatial_extremes/logs/`` so a long historical pull can be watched
+``docs/xtreme/tutorials/spatial_extremes/logs/`` so a long historical pull can be watched
 (e.g. inside ``tmux``) and audited afterwards. The fetch is **resumable**: years
 already in the archive manifest are skipped, so re-running only pulls what is
 missing, and every year is committed to disk as it lands.
@@ -18,9 +18,9 @@ Credentials (Climate Data Store account + accepted dataset licence):
     CDSAPI_KEY=<your-key>
 exported in the environment, in a ``.env`` file, or in ``~/.cdsapirc``.
 
-Usage (from the pyrox_xtreme repo root, with ``uv sync --group tutorials``)
+Usage (from the pyrox_xtreme repo root, with ``uv sync --package pyrox-xtreme --group tutorials``)
 -----
-    H=docs/tutorials/spatial_extremes/_helpers
+    H=docs/xtreme/tutorials/spatial_extremes/_helpers
     uv run python $H/scripts/fetch_cds_insitu.py                     # 1800-2026
     uv run python $H/scripts/fetch_cds_insitu.py --start 1950-01-01  # narrower
     uv run python $H/scripts/fetch_cds_insitu.py --overwrite         # re-pull all

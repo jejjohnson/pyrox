@@ -266,6 +266,62 @@ A walk has no mean to go home to. That's the difference to the GP. Its best gues
 
 Do you believe that Seville stops warming in 2022? I don't. If you know that something pushes the location, say so: the last row has a slope of 0.20 °C in ten years (−0.05 to 0.42), and the walk takes what's left. (There's also a second-order walk, where the *slope* walks. [8.2](#xev-splines) shows how that one ends: from 40.5 to 49.2 °C in 2072.)
 
+:::{dropdown} Code: a walk in the slope
+
+Here is that second-order walk as a state with two numbers, the level and its slope. The slope takes the random steps, and the level adds the slope up. Books call it a *local linear trend*. Over a gap of $\Delta$ years the state moves as
+
+$$
+\begin{aligned}
+\mathbf{x}_{t+\Delta} &= \mathbf{A} \mathbf{x}_t + \boldsymbol{\epsilon}, \quad \boldsymbol{\epsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{Q}) \\
+\mathbf{A} &= \begin{bmatrix} 1 & \Delta \\ 0 & 1 \end{bmatrix} \\
+\mathbf{Q} &= q^2 \begin{bmatrix} \Delta^3 / 3 & \Delta^2 / 2 \\ \Delta^2 / 2 & \Delta \end{bmatrix}
+\end{aligned}
+$$
+
+$q$ says how much the slope moves in a year. It goes on from the block in [Step 3](#xev-random-walk-step-3), with the same `model`:
+
+```python
+def slope_that_walks(gap, q):
+    """From one state (level, slope) to the next one, `gap` years later: x' = A x + noise with covariance Q."""
+    A = jnp.array([[1.0, gap], [0.0, 1.0]])
+    Q = q**2 * jnp.array([[gap**3 / 3, gap**2 / 2], [gap**2 / 2, gap]])
+    return A, Q
+
+
+# two steps of a year are one step of two years, so gaps in the record don't matter
+A, Q = slope_that_walks(1.0, 0.02)
+A2, Q2 = slope_that_walks(2.0, 0.02)
+print("same after two years:", bool(jnp.allclose(A @ A, A2) and jnp.allclose(A @ Q @ A.T + Q, Q2)))
+
+
+def by_its_slope():
+    first = numpyro.sample("first", dist.Normal(40.0, 5.0))
+    slope = numpyro.sample("slope", dist.Normal(0.0, 0.05))  # °C a year, in 1951
+    q = numpyro.sample("q", dist.Exponential(-jnp.log(0.01) / 0.02))  # how much the slope moves in a year
+    z = numpyro.sample("z", dist.Normal(0.0, 1.0).expand([N - 1, 2]))
+    A, Q = slope_that_walks(1.0, 1.0)
+    push = q * z @ jnp.linalg.cholesky(Q).T
+
+    def step(state, push):
+        state = A @ state + push
+        return state, state[0]
+
+    _, rest = jax.lax.scan(step, jnp.stack([first, slope]), push)
+    return jnp.append(first, rest)
+
+
+start = init_to_value(values={"first": 41.0, "slope": 0.01, "q": 0.005, "scale": 1.6, "shape": -0.2, "z": jnp.zeros((N - 1, 2))})
+run = MCMC(NUTS(model, target_accept_prob=0.95, init_strategy=start), num_warmup=1000, num_samples=1000, num_chains=2, progress_bar=False)
+run.run(jax.random.PRNGKey(0), y, by_its_slope)
+s = run.get_samples()
+for year in (1951, 2022, 2072):
+    low, middle, high = np.quantile(s["location"][:, years == year], [0.05, 0.5, 0.95])
+    print(f"{year}: {middle:.1f} °C ({low:.1f} to {high:.1f})")
+```
+
+It gives 42.6 °C for 2022, close to the 42.5 of the line. For 2072 it says 43.8 °C, and the range goes from 41.5 to 47.1. That's nearly twice as wide as for the walk in the level. That's the price of a slope that goes on and may still turn.
+:::
+
 (xev-random-walk-test)=
 ## Does it hold?
 

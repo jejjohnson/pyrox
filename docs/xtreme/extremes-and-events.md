@@ -23,7 +23,7 @@ A chapter is one subject and a notebook is one sitting with one idea. Each chapt
 
 **What the letters mean.** [One table](#xev-symbols) holds the symbols that every chapter shares, and each chapter adds its own before its equations.
 
-**Status.** *Exists* means that the notebook is written, and links to it. *New* means that it has not been written. *Rework* means that a notebook in these docs already does part of it, and moves into the series. If a notebook needs code we don't have yet, [the list at the end](#xev-build-list) says what is missing. Every number under *Where it breaks* was measured, on a small made-up version of the problem it names.
+**Status.** *Exists* means that the notebook is written, and links to it. *New* means that it has not been written. If a notebook needs code we don't have yet, [the list at the end](#xev-build-list) says what is missing. Every number under *Where it breaks* was measured, on a small made-up version of the problem it names.
 
 (xev-levels-roles)=
 ## Levels and roles
@@ -50,7 +50,7 @@ Most chapters are nouns, because most of the modelling here is a choice of what 
 
 The name in brackets is the [system](#xev-systems) the notebook runs on.
 
-The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook of the series that is written, ◐ a notebook in these docs already does part of it, ○ it is still to be written.
+The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook of the series that is written, ○ it is still to be written.
 
 ```text
 L1    sentence                Extremes and events (104)   ★ core path (32)
@@ -288,8 +288,6 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.extraction.temporal_block_maxima` keeps the maxima, `pyrox_xtreme.distributions.GeneralizedExtremeValueDistribution` is the NumPyro likelihood, and `pyrox_xtreme.primitives.gev_return_level` computes $z_T$.
 
-**Read more.** [GEV on block maxima](notebooks/evt_gevd_block_maxima.ipynb), [a GEV at one station](tutorials/spatial_extremes/01_evt_foundations/02_gev_one_station.ipynb) and [return levels](tutorials/spatial_extremes/01_evt_foundations/03_return_levels.ipynb).
-
 **Where it breaks.** Draw 40 years of maxima from a GEV with a heavy tail ($\xi = 0.15$, like daily rain) and estimate the 100-year level. A normal fit to the maxima comes out 23% low on a typical draw, and a GEV fit 1% low. The normal distribution's tail falls too fast, and it does so exactly where the question is.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
@@ -338,8 +336,6 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.extraction` holds `temporal_block_maxima`, `temporal_block_minima`, `r_largest_block_maxima`, `spatial_block_maxima`, `sliding_block_maxima` and `declustered_block_maxima`.
 
-**Read more.** [Block maxima](tutorials/spatial_extremes/01_evt_foundations/01_block_maxima.ipynb).
-
 **Where it breaks.** Take a year of 365 independent days and keep its maximum. If 40% of the days are missing, the maximum comes out 0.44 standard deviations of the maxima lower on average. A few such years in a record pull the fitted location down, so return levels come out too low and a given level looks rarer than it is.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
@@ -373,8 +369,6 @@ These keep one meaning through the whole series. A bold small letter is a vector
 - With clustering, $P(\max_{t \leq n} X_t \leq u) \approx F(u)^{n \theta}$
 
 **Under the hood.** `pyrox_xtreme.extraction` holds `constant_threshold`, `quantile_threshold`, `seasonal_threshold`, `rolling_threshold`, `temporal_threshold`, `decluster_runs`, `decluster_separation`, `estimate_extremal_index`, `exceedance_counts`, `quantile_regression_threshold` and `XarrayQuantileRegressor`.
-
-**Read more.** [Quantile-regression thresholds](notebooks/evt_quantile_regression_gpd.ipynb).
 
 **Where it breaks.** Take 50 years of daily anomalies with a day-to-day correlation of 0.8 and a threshold at the 98th percentile. The 365 days above it fall in 203 clusters, so the extremal index is about 0.56. Treat every exceedance as independent, and you use almost twice as many events as you have.
 
@@ -427,8 +421,6 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.distributions` holds `GeneralizedExtremeValueDistribution`, `GumbelType1GEVD`, `FrechetType2GEVD` and `WeibullType3GEVD`, and `pyrox_xtreme.primitives` holds `gev_cdf`, `gev_icdf`, `gev_return_level`, `gumbel_return_level`, `frechet_return_level` and `weibull_return_level`.
 
-**Read more.** [A tour of the five](notebooks/evt_distributions_overview.ipynb), [Fréchet](notebooks/evt_frechet_heavy_tails.ipynb), [Weibull](notebooks/evt_weibull_bounded.ipynb) and [return levels](tutorials/spatial_extremes/01_evt_foundations/03_return_levels.ipynb).
-
 **Where it breaks.** Fit a Gumbel to 50 years of maxima that really have a heavy tail ($\xi = 0.2$). The 100-year level comes out 22% low on a typical draw, because the Gumbel fixes the tail that the data could have revealed.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
@@ -466,8 +458,6 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.distributions.GeneralizedParetoDistribution` is the likelihood, with `conditional_excess_mean`, `threshold_stability_plot_data` and `hill_plot_data`, and `pyrox_xtreme.primitives` holds `gpd_log_prob`, `gpd_return_level` and `expected_exceedances`. `gev_point_process_log_prob` is the likelihood of the fourth, for storms and quiet days together.
 
-**Read more.** [The GPD](notebooks/evt_gpd_pot.ipynb).
-
 **Where it breaks.** Make a tail with $\xi = 0.1$ above the 95th percentile and an ordinary bulk below it, and fit a GPD at three thresholds. At the 80th percentile the fit says $\xi = 0.13 \pm 0.02$, precise and wrong; at the 95th, $0.10 \pm 0.04$; at the 99th, $0.08 \pm 0.08$, right on average but four times as uncertain.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
@@ -503,7 +493,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.primitives.gev_log_prob` is differentiated with `jax.grad` and `jax.hessian`, NumPyro's NUTS samples the Bayesian fit, and `pyrox_xtreme.primitives.gev_icdf` gives the quantiles for the plots. `pyrox_xtreme.primitives.gev_fit_l_moments` fits by L-moments.
 
-**Read more.** [Maximum likelihood](#xev-likelihood), [priors on the shape](#xev-shape-prior), [diagnostic plots](#xev-diagnostic-plots), [L-moments](#xev-l-moments), [GEV on block maxima](notebooks/evt_gevd_block_maxima.ipynb) and [a GEV at one station](tutorials/spatial_extremes/01_evt_foundations/02_gev_one_station.ipynb).
+**Read more.** [Maximum likelihood](#xev-likelihood), [priors on the shape](#xev-shape-prior), [diagnostic plots](#xev-diagnostic-plots) and [L-moments](#xev-l-moments).
 
 **Where it breaks.** Fit a GEV by maximum likelihood to records with a true shape of 0.1. With 20 years the fitted shape has a standard deviation of 0.24, and 19% of fits give a shape above 0.4 or below −0.2; with 30 years, 0.18 and 9%; with 50 years, 0.13 and 2%.
 
@@ -556,8 +546,6 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.primitives.design_matrix` builds the covariate design and `assemble_nonstationary_gev_fields` turns it into parameters, `pyrox_xtreme.simulations.generate_gmst_trajectory` makes a synthetic GMST to test on, and NumPyro's model comparison tools give LOO and WAIC.
 
-**Read more.** [A parametric trend](notebooks/evt_nonstat_parametric.ipynb) and [non-stationary stations](tutorials/spatial_extremes/04_nonstationary/10_nonstationary_parametric.ipynb).
-
 **Where it breaks.** Give 60 years of maxima with no link to anything 20 random indices to choose from, and test each with a likelihood-ratio test at the 5% level. In 62% of trials at least one index looks significant, which is what twenty tries at 5% give.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
@@ -594,7 +582,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.primitives.assemble_nonstationary_gev_fields` and `nonstationary_return_level` handle the moving parameters, and `pyrox_gp.GPPrior` with `pyrox_gp.Matern` puts the GP on the trend.
 
-**Read more.** [One trend in the extremes, four priors](../four_priors.md), [P-splines](notebooks/evt_nonstat_splines.ipynb) and [a GP trend at many stations](tutorials/spatial_extremes/04_nonstationary/12_nonstationary_gp.ipynb).
+**Read more.** [One trend in the extremes, four priors](../four_priors.md).
 
 **Where it breaks.** Fit a Gaussian process with a 20-year lengthscale to 75 years of a trend that rises 0.02 per year. In the last year of data it gives +0.69 against the true +0.74. Ten years later it says +0.47 against +0.94, twenty years later +0.10 against +1.14: beyond the data, a stationary GP falls back to its mean.
 
@@ -631,8 +619,6 @@ These keep one meaning through the whole series. A bold small letter is a vector
 - Expected records in $n$ independent years with no change: $\sum_{k = 1}^{n} 1/k$
 
 **Under the hood.** `pyrox_xtreme.primitives.nonstationary_return_period` gives the return period in each climate, and `nonstationary_return_level` the change in intensity.
-
-**Read more.** [A parametric trend](notebooks/evt_nonstat_parametric.ipynb).
 
 **Where it breaks.** Count records in 40 years. With no change, the average is 4.26, as theory says (4.28); with a warming of 0.03 standard deviations per year, it is 5.46. One extra record in 40 years is the whole signal, so a single series cannot tell the two apart, and attribution needs a model, not a count.
 
@@ -720,8 +706,6 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.primitives.assemble_nonstationary_gev_fields` takes the trend, and the ODEs are solved with diffrax.
 
-**Read more.** [A neural ODE trend](notebooks/evt_nonstat_neural_ode.ipynb) and [ODE trends at many stations](tutorials/spatial_extremes/04_nonstationary/11_nonstationary_ode.ipynb).
-
 **Where it breaks.** Drive 70 annual maxima with an energy-balance response whose true response time is 8 years, under a ramping forcing. The 95% profile interval of the response time covers every value we tried, from 1 to 60 years: the maxima fix the size of the response but not its delay.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
@@ -770,8 +754,6 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** NumPyro plates hold the stations, and `pyrox_xtreme.distributions.GeneralizedExtremeValueDistribution` is the likelihood.
 
-**Read more.** [Independent stations](tutorials/spatial_extremes/02_pooling/04_many_stations_independent.ipynb), [Laplace at many stations](tutorials/spatial_extremes/02_pooling/04_many_stations_laplace.ipynb) and [hierarchical pooling](tutorials/spatial_extremes/02_pooling/05_hierarchical_pooling.ipynb).
-
 **Where it breaks.** Fit the shape from one station with 30 years, and its standard deviation is 0.18. Pool 20 stations that share the shape, and it is 0.03. On its own, one station cannot tell a light tail from a heavy one.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
@@ -807,7 +789,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_gp.GPPrior`, `pyrox_gp.Matern` and `pyrox_gp.gp_factor` hold the field, `pyrox_xtreme.primitives.pairwise_distances` builds distances, `pyrox_nn.RBFFourierFeatures` and `pyrox_nn.HSGPFeatures` give random and Hilbert-space features, and `pyrox_gp.SparseGPPrior` with `pyrox_gp.svgp_factor` gives the sparse GP.
 
-**Read more.** [A GP primer](tutorials/spatial_extremes/02_pooling/06_gp_primer.ipynb), [a GP on the location](tutorials/spatial_extremes/03_spatial_gev/07_spatial_gp_mu.ipynb), [GPs on all three](tutorials/spatial_extremes/03_spatial_gev/09_spatial_gp_mu_sigma_xi.ipynb) and [the Gaussian-process series](../notebooks/tutorials.md).
+**Read more.** [The Gaussian-process series](../notebooks/tutorials.md).
 
 **Where it breaks.** Let the location fall 6.5 °C per km of height over rough terrain, give 60 stations, and predict at 240 other places. A spatial GP without height has an error of 5.2 °C; the same GP with height in the mean has 0.23 °C. No lengthscale can follow terrain that changes faster than the stations are spaced.
 
@@ -903,8 +885,6 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.point_processes.operators` holds `HomogeneousPoissonProcess`, `InhomogeneousPoissonProcess` and `RenewalProcess`, and `pyrox_xtreme.point_processes.primitives` holds `hpp_return_period`, `ipp_log_prob`, `ipp_sample_inversion`, `ipp_sample_thinning` and `renewal_log_prob`.
 
-**Read more.** [Poisson](notebooks/hpp_from_scratch_and_numpyro.ipynb), [inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb), [renewal](notebooks/renewal_from_scratch_and_numpyro.ipynb) and [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb).
-
 **Where it breaks.** Valencia has 2.6 storms of 30 mm or more a year, and their rate peaks in early October. The seasonal model gives a 41% chance of at least one in October and 5% in July. A constant rate gives 20% for both, so it is wrong in both directions.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
@@ -941,8 +921,6 @@ These keep one meaning through the whole series. A bold small letter is a vector
 - Omori–Utsu kernel: $\phi(s) = \frac{K}{(c + s)^p}$
 
 **Under the hood.** `pyrox_xtreme.point_processes.operators` holds `ExponentialHawkes`, `ExponentialKernel` and `GeneralHawkesProcess`, and the primitives `exp_hawkes_log_prob`, `general_hawkes_log_prob` and `exp_hawkes_sample` compute and simulate them.
-
-**Read more.** [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb).
 
 **Where it breaks.** Simulate a Hawkes process with a branching ratio of 0.6 and 1.75 events a week on average. It has at least five events in 11% of weeks; a Poisson process with the same mean has them in 3.3%. Ignore the triggering, and bursts look three times rarer than they are.
 
@@ -1018,8 +996,6 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.point_processes.primitives` holds `compensator_curve`, `ks_statistic_exp1`, `qq_exp1_quantiles`, `hpp_predict_count` and `ipp_predict_count`, and `pyrox_xtreme.point_processes.GoodnessOfFit` runs the checks. `ipp_mean_residual_life` gives the mean wait for a rate that changes.
 
-**Read more.** [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb) and [inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb).
-
 **Where it breaks.** Let the true rate swing by half its mean over the year, fit a constant rate, and test the rescaled gaps with KS. With 30 events the test rejects the wrong model in 2% of trials, with 100 in 3%, and with 300 in 8%. The gaps look exponential either way; it is their order in the year that gives the model away, so plot the compensator against time.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
@@ -1069,7 +1045,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.point_processes.operators.MarkedTemporalPointProcess` and the primitive `marks_log_prob` fit the marks, `pyrox_xtreme.point_processes.time_varying_marks` lets them move, and `pyrox_flows.flow_to_numpyro` makes a flow a mark distribution.
 
-**Read more.** [Marked](notebooks/marked_from_scratch_and_numpyro.ipynb) and [interop with NumPyro](interop.md).
+**Read more.** [Interop with NumPyro](interop.md).
 
 **Where it breaks.** Draw 200 emission rates from a generalised Pareto distribution. With $\xi = 0.3$ the largest 10 carry 29% of the total; with $\xi = 0.6$ they carry 42%. An estimate of the total from a sample that missed a few of the largest is far too low.
 
@@ -1105,13 +1081,13 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.point_processes.operators` holds `ThinningProcess`, `AbstractRetention`, `ScheduleRetention`, `ProductRetention` and `OnOffRateSource`, and `pyrox_xtreme.point_processes` holds `time_varying_retention`; the primitives `thinning_retention_log_prob`, `retention_compensator` and `panel_forward_filter` fit and filter them.
 
-**Read more.** [Thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb) and [map methane from one overpass](../methane_overpass.md).
+**Read more.** [Map methane from one overpass](../methane_overpass.md).
 
 **Where it breaks.** Detect plumes with a chance of 50% at 500 kg h⁻¹ that rises with the rate. A third of the plumes are seen, and their mean rate is twice the true mean. For a source that is on 57% of the days, under daily overpasses with half of them cloudy and a 70% detection chance, detections per overpass say 18%, per clear overpass 37%, and only correcting for both gives 52%.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 20.1 ★ | Detection as thinning: small events vanish | noun | `ThinningProcess` (model) | Permian basin | detection probability, mark-dependent thinning | exists, [small leaks go unseen](#xev-detection); the older [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb) notebook has the general case |
+| 20.1 ★ | Detection as thinning: small events vanish | noun | `ThinningProcess` (model) | Permian basin | detection probability, mark-dependent thinning | exists, [small leaks go unseen](#xev-detection) |
 | 20.2 ★ | An on–off source: persistence as a CT-HMM | noun | `OnOffRateSource` (model) | Permian basin | on–off sources, held rates, switching rates | exists, [a source that switches on and off](#xev-on-off) |
 | 20.3 | Revisits: overpass schedules as retention | noun | `ScheduleRetention` (structure) | Permian basin | overpass schedules, clouds, retention | exists, [what the overpasses let through](#xev-overpasses) |
 | 20.4 | Many sources: a panel filter | verb | `panel_forward_filter` (algorithm) | Permian basin | many sources, the panel forward filter | exists, [many sources at once](#xev-panel-filter) |
@@ -1159,7 +1135,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.point_processes.primitives` holds `ripleys_k` and `pair_correlation` for a pattern in a rectangle or in any outline drawn in cells, and `csr_ripleys_k`, `csr_l_function` and `csr_pair_correlation` for complete randomness. `pyrox_xtreme.point_processes.operators` holds `HomogeneousSpatialPP`, `InhomogeneousSpatialPP` and `MarkedSpatialPP`, and `pyrox_lgm.Poisson`, `pyrox_lgm.SPDE` and `pyrox_lgm.inla` fit the Cox process.
 
-**Read more.** [Spatial Poisson](notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb), [inhomogeneous spatial](notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb), [marked spatial](notebooks/marked_spatial_from_scratch_and_numpyro.ipynb) and [MCMC with INLA](../notebooks/11_sites/00_lgm_mcmc_inla.ipynb).
+**Read more.** [MCMC with INLA](../notebooks/11_sites/00_lgm_mcmc_inla.ipynb).
 
 **Where it breaks.** Scatter 200 ignitions independently with an intensity that falls by a factor of 20 across the region, so there is no clustering at all. $L(r) - r$ lies above the 95% envelope of complete randomness in every one of 100 trials. The test is right that the pattern is not random, and wrong if you read that as fires starting fires.
 
@@ -1196,17 +1172,15 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** `pyrox_xtreme.point_processes.operators` holds `HomogeneousSpatioTemporalPP`, `InhomogeneousSpatioTemporalPP`, `MarkedSpatioTemporalPP` and `SpatioTemporalHawkes`, and the primitives `stpp_hawkes_log_prob`, `ipp_spatiotemporal_pearson_residuals` and `ipp_spatiotemporal_chi_square_gof` fit and check them.
 
-**Read more.** [Space-time Poisson](notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb), [inhomogeneous space-time](notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb), [marked space-time](notebooks/marked_spatiotemporal_from_scratch_and_numpyro.ipynb) and [space-time Hawkes](notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb).
-
 **Where it breaks.** After a magnitude 6 earthquake, with a background of one M3 event every 50 days and a productivity of about 63 M3 aftershocks, ask for the chance of an M5 or larger in the next week. The background alone gives 0.1%; the aftershocks of the M6 alone give 26%. A forecast that leaves out triggering is wrong by a factor of 190 exactly when people need it.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 22.1 ★ | A rate that moves in space and time | noun | `InhomogeneousSpatioTemporalPP` (model) | Portugal fires | space-time intensity, separable and not | exists, [a rate that moves in space and time](#xev-space-time-rate); the older [space-time Poisson](notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb) and [inhomogeneous space-time](notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb) notebooks have the general case |
-| 22.2 | Marked space-time events | noun | `MarkedSpatioTemporalPP` (model) | Portugal fires | marks in space and time | exists, [where, when, and how large](#xev-space-time-marks); the older [marked space-time](notebooks/marked_spatiotemporal_from_scratch_and_numpyro.ipynb) notebook has the general case |
-| 22.3 ★ | ETAS: space-time Hawkes for aftershocks | noun | `SpatioTemporalHawkes` (model) | Central Italy 2016 | ETAS, Omori–Utsu, Gutenberg–Richter, productivity | exists, [when and where the next quakes come](#xev-etas); the older [space-time Hawkes](notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb) notebook has the general case |
+| 22.1 ★ | A rate that moves in space and time | noun | `InhomogeneousSpatioTemporalPP` (model) | Portugal fires | space-time intensity, separable and not | exists, [a rate that moves in space and time](#xev-space-time-rate) |
+| 22.2 | Marked space-time events | noun | `MarkedSpatioTemporalPP` (model) | Portugal fires | marks in space and time | exists, [where, when, and how large](#xev-space-time-marks) |
+| 22.3 ★ | ETAS: space-time Hawkes for aftershocks | noun | `SpatioTemporalHawkes` (model) | Central Italy 2016 | ETAS, Omori–Utsu, Gutenberg–Richter, productivity | exists, [when and where the next quakes come](#xev-etas) |
 | 22.4 | Residuals in space and time | verb | `ipp_spatiotemporal_pearson_residuals` (primitive) | Central Italy 2016 | Pearson residuals, χ² goodness of fit | exists, [residuals in space and time](#xev-space-residuals) |
-| 22.5 | A latent ODE intensity in space and time | noun | — | Portugal fires | latent ODEs in space and time | exists, [what the ground remembers](#xev-space-time-ode); the older [latent ODE intensity](notebooks/latent_ode_ipp.ipynb) notebook has the general case |
+| 22.5 | A latent ODE intensity in space and time | noun | — | Portugal fires | latent ODEs in space and time | exists, [what the ground remembers](#xev-space-time-ode) |
 | 22.6 | A space-time GP intensity | noun | — | Portugal fires | space-time Cox processes | exists, [a field that remembers](#xev-space-time-gp) |
 
 (xev-part-10)=
@@ -1298,8 +1272,6 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Under the hood.** Each capstone uses the operators and primitives of the earlier chapters.
 
-**Read more.** [The spatial extremes tutorial](tutorials/spatial_extremes.md).
-
 **Where it breaks.** Draw 69 ordinary years, then a true 1-in-500-year event in year 70, and estimate its return period. With the event in the fit, the median estimate is 380 years; without it, 537 years. Including the event that prompted the study makes it look commoner, and leaving it out discards real information, so say which you did. In real life it's worse: at Turís near València, fifteen reasonable fits put the rain of October 2024 between once in 19,000 and once in 8 million years. What they agree on is the 100-year level.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
@@ -1329,46 +1301,51 @@ These subjects touch extremes and are taught elsewhere, on purpose.
 Nothing any more: every notebook of the list can be written with the code that we have.
 
 (xev-written)=
-## Where the written pages go
+## Where the older pages went
 
-The series takes over the notebooks below, and links the pages of other series from the notebooks that use them.
+Before this series there were 38 notebooks on extremes and events, one per method, and a page that led through 15 of them. Each was compared with the tutorials on the same subject. What the tutorials didn't have yet moved into them, and then the notebook was retired. The old addresses still work: each one leads to the first tutorial in its row.
 
-| Written page | Goes into |
+| Older page | Now in |
 | --- | --- |
-| [A tour of the five](notebooks/evt_distributions_overview.ipynb) | 4.1, 4.2 |
-| [GEV on block maxima](notebooks/evt_gevd_block_maxima.ipynb) | 4.1, 6.1 |
-| [Fréchet: heavy tails](notebooks/evt_frechet_heavy_tails.ipynb) | 4.3 |
-| [Weibull: bounded tails](notebooks/evt_weibull_bounded.ipynb) | 4.4 |
-| [The GPD](notebooks/evt_gpd_pot.ipynb) | 5.1, 5.2 |
-| [Quantile-regression thresholds](notebooks/evt_quantile_regression_gpd.ipynb) | 3.4 |
-| [A parametric trend](notebooks/evt_nonstat_parametric.ipynb) | 7.1, 8.1 |
-| [P-splines](notebooks/evt_nonstat_splines.ipynb) | 8.2 |
-| [A neural ODE trend](notebooks/evt_nonstat_neural_ode.ipynb) | 11.1 |
-| [Poisson](notebooks/hpp_from_scratch_and_numpyro.ipynb) | 15.1, 18.2 |
-| [Inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb) | 15.2, 18.1 |
-| [Renewal](notebooks/renewal_from_scratch_and_numpyro.ipynb) | 15.5 |
-| [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb) | 16.1, 16.2, 18.1 |
-| [Marked](notebooks/marked_from_scratch_and_numpyro.ipynb) | 19.1 |
-| [Thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb) | 15.4, 20.1 |
-| [Spatial Poisson](notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb) | 21.1 |
-| [Inhomogeneous spatial Poisson](notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb) | 21.2 |
-| [Marked spatial](notebooks/marked_spatial_from_scratch_and_numpyro.ipynb) | 21.4 |
-| [Space-time Poisson](notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb) | 22.1 |
-| [Inhomogeneous space-time Poisson](notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb) | 22.1, 22.4 |
-| [Marked space-time](notebooks/marked_spatiotemporal_from_scratch_and_numpyro.ipynb) | 22.2 |
-| [Space-time Hawkes (ETAS)](notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb) | 22.3 |
-| [A latent ODE intensity](notebooks/latent_ode_ipp.ipynb) | 17.4, 22.5 |
-| [Spatial extremes 01: block maxima](tutorials/spatial_extremes/01_evt_foundations/01_block_maxima.ipynb) | 2.1 |
-| [Spatial extremes 02: a GEV at one station](tutorials/spatial_extremes/01_evt_foundations/02_gev_one_station.ipynb) | 1.1, 6.2 |
-| [Spatial extremes 03: extremal types](tutorials/spatial_extremes/01_evt_foundations/03_extremal_types.ipynb) | 4.1 |
-| [Spatial extremes 03: return levels](tutorials/spatial_extremes/01_evt_foundations/03_return_levels.ipynb) | 1.1, 4.5 |
-| [Spatial extremes 04: independent stations](tutorials/spatial_extremes/02_pooling/04_many_stations_independent.ipynb) | 12.1 |
-| [Spatial extremes 04: Laplace at many stations](tutorials/spatial_extremes/02_pooling/04_many_stations_laplace.ipynb) | 12.2 |
-| [Spatial extremes 05: hierarchical pooling](tutorials/spatial_extremes/02_pooling/05_hierarchical_pooling.ipynb) | 12.2 |
-| [Spatial extremes 06: a GP primer](tutorials/spatial_extremes/02_pooling/06_gp_primer.ipynb) | 13.1 |
-| [Spatial extremes 07: a GP on the location](tutorials/spatial_extremes/03_spatial_gev/07_spatial_gp_mu.ipynb) | 13.1 |
-| [Spatial extremes 08: GPs on location and scale](tutorials/spatial_extremes/03_spatial_gev/08_spatial_gp_mu_sigma.ipynb) | 13.2 |
-| [Spatial extremes 09: GPs on all three](tutorials/spatial_extremes/03_spatial_gev/09_spatial_gp_mu_sigma_xi.ipynb) | 13.2, 13.4 |
-| [Spatial extremes 10: a parametric trend](tutorials/spatial_extremes/04_nonstationary/10_nonstationary_parametric.ipynb) | 7.1, 8.4, 8.5 |
-| [Spatial extremes 11: ODE trends](tutorials/spatial_extremes/04_nonstationary/11_nonstationary_ode.ipynb) | 11.2 |
-| [Spatial extremes 12: a GP trend](tutorials/spatial_extremes/04_nonstationary/12_nonstationary_gp.ipynb) | 8.3, 13.5 |
+| A tour of the five | [4.1](#xev-three-types), [4.2](#xev-gumbel) |
+| GEV on block maxima | [6.1](#xev-likelihood), [4.1](#xev-three-types), [6.3](#xev-diagnostic-plots) |
+| Fréchet: heavy tails | [4.3](#xev-frechet) |
+| Weibull: bounded tails | [4.4](#xev-weibull) |
+| The GPD | [5.1](#xev-gpd), [5.2](#xev-picking-threshold) |
+| Quantile-regression thresholds | [3.4](#xev-quantile-regression) |
+| A parametric trend | [8.1](#xev-linear-trend), [7.1](#xev-warming) |
+| P-splines | [8.2](#xev-splines) |
+| A neural ODE trend | [11.1](#xev-neural-ode) |
+| Poisson | [15.1](#xev-homogeneous-poisson), [18.2](#xev-next-event) |
+| Inhomogeneous Poisson | [15.2](#xev-seasonal-poisson), [15.4](#xev-poisson-sampling), [18.1](#xev-rescaling) |
+| Renewal | [15.5](#xev-renewal) |
+| Hawkes | [16.1](#xev-hawkes), [16.2](#xev-kernels), [18.1](#xev-rescaling) |
+| Marked | [19.1](#xev-marks) |
+| Thinning | [20.1](#xev-detection), [15.4](#xev-poisson-sampling), [16.1](#xev-hawkes) |
+| Spatial Poisson | [21.1](#xev-randomness) |
+| Inhomogeneous spatial Poisson | [21.2](#xev-covariates) |
+| Marked spatial | [21.4](#xev-burned) |
+| Space-time Poisson | [22.1](#xev-space-time-rate) |
+| Inhomogeneous space-time Poisson | [22.1](#xev-space-time-rate), [22.4](#xev-space-residuals) |
+| Marked space-time | [22.2](#xev-space-time-marks) |
+| Space-time Hawkes (ETAS) | [22.3](#xev-etas) |
+| Spatial extremes 01: block maxima | [2.1](#xev-block-maxima) |
+| Spatial extremes 02: a GEV at one station | [1.1](#xev-hottest-day), [6.2](#xev-shape-prior) |
+| Spatial extremes 03: extremal types | [4.1](#xev-three-types) |
+| Spatial extremes 03: return levels | [4.5](#xev-return-levels), [1.1](#xev-hottest-day) |
+| Spatial extremes 04: independent stations | [12.1](#xev-one-by-one) |
+| Spatial extremes 04: Laplace at many stations | [12.2](#xev-pooling), [23.2](#xev-every-cell) |
+| Spatial extremes 05: hierarchical pooling | [12.2](#xev-pooling) |
+| Spatial extremes 06: a GP primer | [13.1](#xev-gp-location), [13.3](#xev-space-covariates) |
+| Spatial extremes 07: a GP on the location | [13.1](#xev-gp-location) |
+| Spatial extremes 08: GPs on location and scale | [13.2](#xev-three-fields) |
+| Spatial extremes 09: GPs on all three | [13.2](#xev-three-fields), [13.4](#xev-level-maps) |
+| Spatial extremes 10: a parametric trend | [8.5](#xev-moving-levels), [7.1](#xev-warming), [8.4](#xev-all-moving) |
+| Spatial extremes 11: ODE trends | [11.2](#xev-energy-balance) |
+| Spatial extremes 12: a GP trend | [10.1](#xev-random-walk), [8.3](#xev-gp-trend), [13.5](#xev-space-time) |
+| Spatial extremes: overview | this page |
+
+Two are still here, because no tutorial has what's in them:
+
+- [A latent ODE intensity](notebooks/latent_ode_ipp.ipynb) builds the encoder of [17.4](#xev-latent-ode) step by step, on made sequences.
+- [Iberian stations from the Copernicus Climate Data Store](tutorials/spatial_extremes/00_data/00_cds_insitu_iberia.ipynb) shows how to get daily temperatures at 198 stations from Copernicus. The tutorials take theirs from AEMET, NOAA and E-OBS.

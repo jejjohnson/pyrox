@@ -229,6 +229,36 @@ Read the third row. Without the height, the model says that each place is off by
 
 And is −7.9 °C per km a sensible number? Dry air that rises cools by 9.8 °C per km, and air in which clouds form by about 4 to 7. The mean over a year in the mountains is often taken as 6.5. The hottest day of the summer is dry and sunny, with a well-mixed air column, so something between 6.5 and 9.8 is what you'd expect. Nobody told the model.
 
+:::{dropdown} Code: or the height as a third direction
+
+There's another way to use the height. Leave the mean alone, and make the height a third direction of the kernel, with a length of its own. So "near" means near on the map *and* at a similar height. (It's called ARD, for *automatic relevance determination*.) It goes on from the block above:
+
+```python
+from scipy.optimize import minimize
+
+deg = np.pi / 180 * 6371.0  # km
+place = np.column_stack([(lon - 10) * deg * np.cos(np.radians(46.5)), (lat - 46.5) * deg, height])  # km east, north, up
+centred = jnp.asarray(location - location.mean())
+
+
+def loss(v):
+    """Minus the evidence. A length of its own for east, north and up."""
+    lengths, size, own = jnp.exp(v[:3]), jnp.exp(v[3]), jnp.exp(v[4])
+    field = GPPrior(kl.Matern(nu=1.5, variance=size**2), jnp.asarray(place) / lengths)
+    return -field.log_marginal(centred, own**2 + error**2)
+
+
+f = jax.jit(jax.value_and_grad(loss))
+found = minimize(lambda v: [np.asarray(o) for o in f(v)], np.log([200.0, 200.0, 2.0, 5.0, 0.5]), jac=True)
+east, north, up, size, own = np.exp(found.x)
+print(f"it forgets after {east:.0f} km to the east, {north:.0f} km to the north and {up:.1f} km upwards; own part {own:.1f} °C")
+```
+
+It says that the hottest day forgets itself after 3.6 km upwards, but only after 1,000 km to the north and even more to the east. The lengths tell you which direction counts: **a short one matters, a long one doesn't.** That's handy if you've ten features and no idea. If the directions aren't the ones on your map, for example because a mountain range runs from the southwest to the northeast, `kl.LinearTransform` takes a full matrix and turns the axes as well.
+
+I still prefer the height in the mean. A slope of −7.9 °C per km goes on above the highest station. A kernel with a length goes back to the average there, like [the GP in time](#xev-gp-trend-step-4) after its last year. To compare the two at stations that are left out you don't have to fit again: the [leave-one-out scores](#gp-evidence) come from the same factor.
+:::
+
 (xev-space-covariates-step-2)=
 ### Step 2: Draw the map
 

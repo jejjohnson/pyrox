@@ -231,6 +231,51 @@ print(len(times), "quakes: background, children, delay in days", np.exp(best.x).
 In `pyrox-xtreme` the kernel is $\alpha e^{-\beta s}$. So $\beta = 1/w$, and the branching ratio is $\alpha / \beta$, not $\alpha$. In other texts it's $\alpha \beta e^{-\beta s}$, and there $\alpha$ is the branching ratio. Check which one you have before you compare numbers.
 :::
 
+:::{dropdown} Code: make your own events
+
+[15.4](#xev-poisson-sampling) made events by thinning, and said that it also works if the rate depends on the past. Here's how. `thinning_sample` hands your function the time and an `EventHistory`: the times so far, and a mask that says which places in the list are real. The ceiling is a function of the history as well.
+
+```python
+import jax
+import jax.numpy as jnp
+from pyrox_xtreme.point_processes.operators import ExponentialHawkes
+from pyrox_xtreme.point_processes.primitives import thinning_sample
+
+jax.config.update("jax_enable_x64", True)
+background, children, delay, days = 0.5, 0.75, 0.1, 100.0  # a day, each, days, days
+
+
+def rate(t, history):
+    """The background, plus a lift for every event so far. Write any other rule here."""
+    ago = jnp.where(history.mask, t - history.times, 0.0)
+    lifts = jnp.where(history.mask & (ago >= 0), jnp.exp(-ago / delay), 0.0)
+    return background + children / delay * lifts.sum()
+
+
+def ceiling(history):
+    """The rate only falls until the next event, so it's highest right after the last one."""
+    last = jnp.max(jnp.where(history.mask, history.times, 0.0))
+    return rate(last, history)
+
+
+def one(key):
+    return thinning_sample(key, rate, ceiling, jnp.asarray(days), max_events=1200, max_candidates=5000)
+
+
+times, mask, tried = jax.lax.map(one, jax.random.split(jax.random.key(0), 400), batch_size=100)
+print(f"{mask.sum(1).mean():.0f} events a record, the formula says {background * days / (1 - children):.0f}")
+print("largest count", int(mask.sum(1).max()), "of 1200, most darts", int(tried.max()), "of 5000")
+
+# the same record goes straight into the likelihood: a pair of times and a mask of what's real
+true = ExponentialHawkes(background, children / delay, 1 / delay, observation_window=days)
+flat = ExponentialHawkes(mask.sum(1).mean() / days, 1e-9, 1 / delay, observation_window=days)
+gain = jax.vmap(lambda t, m: true.log_prob(t, m) - flat.log_prob(t, m))(times, mask).sum() / mask.sum()
+print(f"better than a constant rate by {gain:.2f} nats an event")
+```
+
+The formula is {eq}`xev-hawkes-eq-family` times the events of the background. It counts complete families, so it's a little high for a record that ends. For this kernel you'd simply call `ExponentialHawkes(...).sample`. But if you change `rate`, for example so that a network misses everything in the minute after a large shock, this still works. Look at the last two counts of the print: if one of them reaches its limit, the record was cut.
+:::
+
 (xev-hawkes-step-3)=
 ### Step 3: Who set off whom?
 

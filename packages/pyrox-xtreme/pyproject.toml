@@ -48,9 +48,8 @@ threshold = [
 Repository = "https://github.com/jejjohnson/pyrox"
 
 [dependency-groups]
-# Re-executes the example notebooks in docs/xtreme/notebooks (they ship
-# pre-executed; the docs build never runs them). The latent-ODE notebook uses
-# diffrax, interpax and optax. `uv sync --package pyrox-xtreme --group notebooks`.
+# Re-executes the latent-ODE notebook in docs/xtreme/notebooks (it ships
+# pre-executed; the docs build never runs it). `uv sync --package pyrox-xtreme --group notebooks`.
 notebooks = [
     "diffrax>=0.7.2",
     "interpax>=0.3.14",
@@ -60,17 +59,12 @@ notebooks = [
     "ipykernel>=7.2.0",
     "nbconvert>=7.16.6",
 ]
-# Re-runs the spatial-extremes tutorials in docs/xtreme/tutorials/spatial_extremes,
-# which also ship pre-executed and need CDS credentials and data (see the
-# tutorial index). pyrox resolves to the workspace member.
+# Re-runs the station-data notebook in docs/xtreme/tutorials/spatial_extremes,
+# which also ships pre-executed and needs CDS credentials and data (its last
+# section says how).
 tutorials = [
     "xrreader[cds-insitu]",
-    "pyrox",
-    "optax>=0.2",
-    "diffrax>=0.7.2",
     "cartopy>=0.22",
-    "shapely>=2.0",
-    "pyproj>=3.6",
     "matplotlib>=3.8",
     "pandas>=2.0",
     "seaborn>=0.13",

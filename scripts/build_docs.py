@@ -55,6 +55,48 @@ ROOT_FILES: tuple[str, ...] = (
     "explainers/pages/averaging-kernel-kiss-gp.html",
 )
 
+# Retired pages: the old address -> the page that took over. Each one becomes a
+# small page that sends the reader on, since GitHub Pages has no redirects.
+REDIRECTS: dict[str, str] = {
+    "evt-distributions-overview": "xev-three-types",
+    "evt-gevd-block-maxima": "xev-likelihood",
+    "evt-frechet-heavy-tails": "xev-frechet",
+    "evt-weibull-bounded": "xev-weibull",
+    "evt-gpd-pot": "xev-gpd",
+    "evt-quantile-regression-gpd": "xev-quantile-regression",
+    "evt-nonstat-parametric": "xev-linear-trend",
+    "evt-nonstat-splines": "xev-splines",
+    "evt-nonstat-neural-ode": "xev-neural-ode",
+    "hpp-from-scratch-and-numpyro": "xev-homogeneous-poisson",
+    "ipp-from-scratch-and-numpyro": "xev-seasonal-poisson",
+    "renewal-from-scratch-and-numpyro": "xev-renewal",
+    "hawkes-from-scratch-and-numpyro": "xev-hawkes",
+    "marked-from-scratch-and-numpyro": "xev-marks",
+    "thinning-from-scratch-and-numpyro": "xev-detection",
+    "hpp-spatial-from-scratch-and-numpyro": "xev-randomness",
+    "ipp-spatial-from-scratch-and-numpyro": "xev-covariates",
+    "marked-spatial-from-scratch-and-numpyro": "xev-burned",
+    "hpp-spatiotemporal-from-scratch-and-numpyro": "xev-space-time-rate",
+    "ipp-spatiotemporal-from-scratch-and-numpyro": "xev-space-time-rate",
+    "marked-spatiotemporal-from-scratch-and-numpyro": "xev-space-time-marks",
+    "hawkes-spatiotemporal-from-scratch-and-numpyro": "xev-etas",
+    "block-maxima": "xev-block-maxima",
+    "gev-one-station": "xev-hottest-day",
+    "extremal-types": "xev-three-types",
+    "return-levels": "xev-return-levels",
+    "many-stations-independent": "xev-one-by-one",
+    "many-stations-laplace": "xev-pooling",
+    "hierarchical-pooling": "xev-pooling",
+    "gp-primer": "xev-gp-location",
+    "spatial-gp-mu": "xev-gp-location",
+    "spatial-gp-mu-sigma": "xev-three-fields",
+    "spatial-gp-mu-sigma-xi": "xev-three-fields",
+    "nonstationary-parametric": "xev-moving-levels",
+    "nonstationary-ode": "xev-energy-balance",
+    "nonstationary-gp": "xev-random-walk",
+    "spatial-extremes": "extremes-and-events",
+}
+
 # Must match `references.api` in docs/myst.yml. mystmd only loads intersphinx
 # inventories over http(s), so the freshly built Zensical output is served here
 # during the MyST build and the resulting URLs are rewritten afterwards.
@@ -409,6 +451,40 @@ def build_prose(*, html: bool) -> None:
         server.shutdown()
 
 
+def write_redirects(root: Path, base_url: str, redirects: dict[str, str]) -> None:
+    """Write a page at each retired address that sends the reader on.
+
+    ``verify_links`` follows the link in each of them, so a target that doesn't
+    exist fails the build.
+
+    Args:
+        root: The assembled site root.
+        base_url: Deployment path prefix, e.g. ``/pyrox``.
+        redirects: The old address of each page and the new one, both without
+            slashes.
+
+    Raises:
+        ValueError: If a page of the site still has one of the old addresses.
+    """
+    for old, new in redirects.items():
+        page = root / old / "index.html"
+        if page.exists():
+            raise ValueError(f"/{old}/ is a page of the site, so it can't redirect")
+        page.parent.mkdir(parents=True, exist_ok=True)
+        url = f"{base_url}/{new}/"
+        page.write_text(
+            "<!doctype html>\n"
+            '<html lang="en"><head><meta charset="utf-8">\n'
+            "<title>This page has moved</title>\n"
+            f'<link rel="canonical" href="{url}">\n'
+            f'<meta http-equiv="refresh" content="0; url={url}">\n'
+            "</head><body>\n"
+            f'<p>This page has moved to <a href="{url}">{url}</a>.</p>\n'
+            "</body></html>\n",
+            encoding="utf-8",
+        )
+
+
 def assemble(base_url: str) -> list[str]:
     """Combine both builds into ``public/`` and repair cross-references.
 
@@ -433,6 +509,7 @@ def assemble(base_url: str) -> list[str]:
     for name in ROOT_FILES:
         (PUBLIC / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(MYST_DIR / name, PUBLIC / name)
+    write_redirects(PUBLIC, base_url, REDIRECTS)
 
     inventory = parse_inventory((MKDOCS_OUT / "objects.inv").read_bytes())
     mapping = anchor_case_map(inventory)

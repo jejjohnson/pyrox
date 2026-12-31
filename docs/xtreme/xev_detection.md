@@ -247,6 +247,11 @@ for name in ("pace", "middle", "sd"):
 
 `ThinningProcess` takes any point process and a function that says how likely an event is kept. With `mean_retention_fn` you hand it $\bar p$ in closed form. If you leave that out, it can't know how the chance averages over the sizes, so for a chance that depends on the size, always pass it. In the example you see about 18 plumes an hour with 271 kg/h in the middle, and the fit gets back to 37 leaks an hour (33 to 42) round 166 kg/h (142 to 190). The truth is 40 and 156.
 
+Two more things about that function:
+
+- **It also gets the time.** An instrument that warms up, or one that ages, is a chance like $0.9\,(1 - \mathrm{e}^{-t/w})$, and you can give $w$ a prior and learn it with the rest. That works because the *form* of the change is known. If the leaks change with time in the same way, the record can't tell the two apart.
+- **It assumes that hidden events have no children.** If the leaks came from a [Hawkes process](#xev-hawkes), an event that you didn't see could still have set off one that you did. `sample` does that right. But `log_prob` only knows the events that were seen as parents, so there it's an approximation. For a Poisson process it's exact.
+
 (xev-detection-test)=
 ## Does it hold?
 

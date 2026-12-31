@@ -383,36 +383,24 @@ project:
                   title: "3.3 The extremal index: how much extremes clump"
                 - file: xtreme/xev_quantile_regression.md
                   title: "3.4 Quantile-regression thresholds: a line that moves with the climate"
-                - file: xtreme/notebooks/evt_quantile_regression_gpd.ipynb
-                  title: "3.4 Quantile-regression thresholds"
         - title: III · The limit laws
           children:
             - title: "4 · Maxima and the GEV"
               children:
                 - file: xtreme/xev_three_types.md
                   title: "4.1 The GEV and its three types"
-                - file: xtreme/notebooks/evt_distributions_overview.ipynb
-                  title: "4.1 A tour of the five distributions"
-                - file: xtreme/notebooks/evt_gevd_block_maxima.ipynb
-                  title: "4.1 GEV on block maxima"
                 - file: xtreme/xev_gumbel.md
                   title: "4.2 Gumbel: the light tail"
                 - file: xtreme/xev_frechet.md
                   title: "4.3 Fréchet: heavy tails"
-                - file: xtreme/notebooks/evt_frechet_heavy_tails.ipynb
-                  title: "4.3 A heavy tail, notebook"
                 - file: xtreme/xev_weibull.md
                   title: "4.4 Weibull: a tail that ends"
-                - file: xtreme/notebooks/evt_weibull_bounded.ipynb
-                  title: "4.4 A bounded tail, notebook"
                 - file: xtreme/xev_return_levels.md
                   title: "4.5 Return levels, with error bars"
             - title: "5 · Exceedances and the GPD"
               children:
                 - file: xtreme/xev_gpd.md
                   title: "5.1 The GPD on peaks over a threshold"
-                - file: xtreme/notebooks/evt_gpd_pot.ipynb
-                  title: "5.1 Peaks over a threshold, notebook"
                 - file: xtreme/xev_picking_threshold.md
                   title: "5.2 Picking the threshold: mean residual life"
                 - file: xtreme/xev_rate_and_tail.md
@@ -447,12 +435,8 @@ project:
               children:
                 - file: xtreme/xev_linear_trend.md
                   title: "8.1 A linear trend in the location"
-                - file: xtreme/notebooks/evt_nonstat_parametric.ipynb
-                  title: "8.1 A parametric trend, notebook"
                 - file: xtreme/xev_splines.md
                   title: "8.2 P-splines"
-                - file: xtreme/notebooks/evt_nonstat_splines.ipynb
-                  title: "8.2 P-splines, notebook"
                 - file: xtreme/xev_gp_trend.md
                   title: "8.3 A GP in time on the location"
                 - file: xtreme/xev_all_moving.md
@@ -487,8 +471,6 @@ project:
                   title: "11.2 An energy-balance ODE"
                 - file: xtreme/xev_shared_ode.md
                   title: "11.3 One ODE, many stations"
-                - file: xtreme/notebooks/evt_nonstat_neural_ode.ipynb
-                  title: "11.1 Neural ODE, notebook"
         - title: VI · Extremes in space
           children:
             - title: "12 · Many stations"
@@ -533,20 +515,14 @@ project:
               children:
                 - file: xtreme/xev_homogeneous_poisson.md
                   title: "15.1 Homogeneous Poisson: counts and gaps"
-                - file: xtreme/notebooks/hpp_from_scratch_and_numpyro.ipynb
-                  title: "15.1 Poisson"
                 - file: xtreme/xev_seasonal_poisson.md
                   title: "15.2 Inhomogeneous Poisson: a seasonal rate"
-                - file: xtreme/notebooks/ipp_from_scratch_and_numpyro.ipynb
-                  title: "15.2 Inhomogeneous Poisson"
                 - file: xtreme/xev_covariate_poisson.md
                   title: "15.3 A rate with covariates: the NAO and storms"
                 - file: xtreme/xev_poisson_sampling.md
                   title: "15.4 Sampling by inversion and by thinning"
                 - file: xtreme/xev_renewal.md
                   title: "15.5 Renewal: gaps that are not exponential"
-                - file: xtreme/notebooks/renewal_from_scratch_and_numpyro.ipynb
-                  title: "15.5 Renewal"
             - title: "16 · Self-exciting events"
               children:
                 - file: xtreme/xev_hawkes.md
@@ -557,8 +533,6 @@ project:
                   title: "16.3 A Bayesian Hawkes and its branching ratio"
                 - file: xtreme/xev_drivers.md
                   title: "16.4 A background that moves with covariates"
-                - file: xtreme/notebooks/hawkes_from_scratch_and_numpyro.ipynb
-                  title: "16.1 Hawkes, notebook"
             - title: "17 · Latent intensities"
               children:
                 - file: xtreme/xev_cox_process.md
@@ -593,8 +567,6 @@ project:
                   title: "19.2 When the sizes move"
                 - file: xtreme/xev_flow_marks.md
                   title: "19.3 A normalising flow for the sizes"
-                - file: xtreme/notebooks/marked_from_scratch_and_numpyro.ipynb
-                  title: "19.1 Marked events, notebook"
             - title: "20 · Seen and unseen"
               children:
                 - file: xtreme/xev_detection.md
@@ -607,8 +579,6 @@ project:
                   title: "20.4 Many sources at once"
                 - file: xtreme/xev_is_it_on.md
                   title: "20.5 Is it on now?"
-                - file: xtreme/notebooks/thinning_from_scratch_and_numpyro.ipynb
-                  title: "20.1 Thinning, notebook"
         - title: IX · Events in space and space-time
           children:
             - title: "21 · Point patterns"
@@ -621,12 +591,6 @@ project:
                   title: "21.3 A smooth surprise"
                 - file: xtreme/xev_burned.md
                   title: "21.4 Many fires, or big ones?"
-                - file: xtreme/notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb
-                  title: "21.1 Poisson in space, notebook"
-                - file: xtreme/notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb
-                  title: "21.2 Inhomogeneous Poisson in space, notebook"
-                - file: xtreme/notebooks/marked_spatial_from_scratch_and_numpyro.ipynb
-                  title: "21.4 Marked patterns, notebook"
             - title: "22 · Space-time events"
               children:
                 - file: xtreme/xev_space_time_rate.md
@@ -641,14 +605,6 @@ project:
                   title: "22.5 A latent ODE intensity in space and time"
                 - file: xtreme/xev_space_time_gp.md
                   title: "22.6 A space-time GP intensity"
-                - file: xtreme/notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb
-                  title: "22.1 Poisson in space and time, notebook"
-                - file: xtreme/notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb
-                  title: "22.1 Inhomogeneous Poisson in space and time, notebook"
-                - file: xtreme/notebooks/marked_spatiotemporal_from_scratch_and_numpyro.ipynb
-                  title: "22.2 Marked space-time events, notebook"
-                - file: xtreme/notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb
-                  title: "22.3 Hawkes (ETAS), notebook"
         - title: X · At scale
           children:
             - title: "23 · Extremes on cubes"
@@ -679,50 +635,8 @@ project:
                   title: "24.6 A methane source"
                 - file: xtreme/xev_fire_season.md
                   title: "24.7 A fire season"
-        - title: "Course: spatial extremes over Spain"
-          children:
-            - file: xtreme/tutorials/spatial_extremes.md
-              title: Overview
-            - title: Data
-              children:
-                - file: xtreme/tutorials/spatial_extremes/00_data/00_cds_insitu_iberia.ipynb
-                  title: Iberian stations
-            - title: Foundations
-              children:
-                - file: xtreme/tutorials/spatial_extremes/01_evt_foundations/01_block_maxima.ipynb
-                  title: Block maxima
-                - file: xtreme/tutorials/spatial_extremes/01_evt_foundations/02_gev_one_station.ipynb
-                  title: "One station's GEV"
-                - file: xtreme/tutorials/spatial_extremes/01_evt_foundations/03_extremal_types.ipynb
-                  title: The three GEV types
-                - file: xtreme/tutorials/spatial_extremes/01_evt_foundations/03_return_levels.ipynb
-                  title: Return levels
-            - title: Pooling
-              children:
-                - file: xtreme/tutorials/spatial_extremes/02_pooling/04_many_stations_independent.ipynb
-                  title: Each station alone
-                - file: xtreme/tutorials/spatial_extremes/02_pooling/04_many_stations_laplace.ipynb
-                  title: Fast Laplace fits
-                - file: xtreme/tutorials/spatial_extremes/02_pooling/05_hierarchical_pooling.ipynb
-                  title: Hierarchical pooling
-                - file: xtreme/tutorials/spatial_extremes/02_pooling/06_gp_primer.ipynb
-                  title: A GP primer
-            - title: Spatial GEV
-              children:
-                - file: xtreme/tutorials/spatial_extremes/03_spatial_gev/07_spatial_gp_mu.ipynb
-                  title: A location field
-                - file: xtreme/tutorials/spatial_extremes/03_spatial_gev/08_spatial_gp_mu_sigma.ipynb
-                  title: Location and scale
-                - file: xtreme/tutorials/spatial_extremes/03_spatial_gev/09_spatial_gp_mu_sigma_xi.ipynb
-                  title: All three fields
-            - title: Non-stationary
-              children:
-                - file: xtreme/tutorials/spatial_extremes/04_nonstationary/10_nonstationary_parametric.ipynb
-                  title: Parametric trend
-                - file: xtreme/tutorials/spatial_extremes/04_nonstationary/11_nonstationary_ode.ipynb
-                  title: Mechanistic ODE
-                - file: xtreme/tutorials/spatial_extremes/04_nonstationary/12_nonstationary_gp.ipynb
-                  title: State-space GP
+        - file: xtreme/tutorials/spatial_extremes/00_data/00_cds_insitu_iberia.ipynb
+          title: Station data from Copernicus
         - file: xtreme/interop.md
           title: Interop with pipekit and NumPyro
     - title: Project

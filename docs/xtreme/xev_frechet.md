@@ -332,6 +332,39 @@ Is it *right*, though? The coast of València gets its big storms from a warm se
 Force a Fréchet on Seville's heat and it obeys. The shape goes to 0.02, as close to zero as it can, and the 100-year level is 49.6 °C (48.2 to 51.7) instead of 46.6 °C. No error, no warning. So fit the general law first, and take the Fréchet only when the posterior is on that side anyway.
 :::
 
+:::{dropdown} Code: the shape of a year isn't the shape of the storms
+
+A year is a short block. Say that 9 of 10 rainy days are harmless and only 1 in 10 is a storm with a heavy tail. In most years the wettest day is then not from far out in that tail. What does the GEV make of it? No record is needed for this, since we know the law of the maximum exactly:
+
+```python
+import numpy as np
+from scipy import stats
+from scipy.optimize import minimize
+
+# a rainy day: 1 in 10 is a storm with a power tail (ξ = 1/3), the others are exponential with 5 mm on average
+z = np.geomspace(1e-3, 1e7, 200_001)  # mm
+pass_z = 0.1 * (1 + z / 10) ** -3 + 0.9 * np.exp(-z / 5)
+chance = (np.arange(20_000) + 0.5) / 20_000
+
+for years in (1, 100, 100_000):
+    law = 50 * years * np.log1p(-pass_z)  # the log of the chance that 50 rainy days a year all stay below z
+    maxima = np.interp(np.log(chance), law, z)
+    unit = maxima.mean()
+    loss = lambda v: -stats.genextreme.logpdf(maxima / unit, -v[2], v[0], np.exp(v[1])).mean()
+    mu, log_scale, shape = minimize(loss, [0.8, -1.0, 0.2], method="Nelder-Mead", options={"maxiter": 2000}).x
+    level = unit * stats.genextreme.ppf(0.99, -shape, mu, np.exp(log_scale))
+    print(f"blocks of {years} years: shape {shape:.2f}, one block in 100 passes {level:.0f} mm, truth {np.interp(np.log(0.99), law, z):.0f} mm")
+```
+
+| Blocks of | Shape of the closest GEV | 1-in-100 level | Truth |
+|---|--:|--:|--:|
+| 1 year | 0.18 | 60 mm | 69 mm |
+| 100 years | 0.40 | 391 mm | 358 mm |
+| 100,000 years | 0.33 | 3670 mm | 3668 mm |
+
+The tail of the storms is 1/3, and yearly maxima say 0.18. Nothing is wrong with the fit: it describes the *years* as well as a GEV can. But it's 13 % too low at 100 years. And the shape doesn't come closer step by step, it overshoots first. So if you know that two kinds of rain are mixed, don't wait for longer blocks. Take the storms by themselves ([5.1](#xev-gpd)), or give each kind its own law.
+:::
+
 (xev-frechet-test)=
 ## Does it hold?
 

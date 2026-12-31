@@ -1,4 +1,4 @@
-"""Shared data layer for the spatial-extremes curriculum.
+"""Data layer of the station-data notebook.
 
 Two interchangeable sources, one schema:
 
@@ -6,7 +6,7 @@ Two interchangeable sources, one schema:
   stations over the Iberian peninsula, pulled and cached with
   :class:`xrreader.CDSInsituArchive`.
 * **Synthetic** — a deterministic generator with the *same* tidy schema, so
-  every notebook runs end-to-end with no network and no CDS credentials.
+  the notebook runs end-to-end with no network and no CDS credentials.
 
 Swapping one for the other is a single flag (``prefer_real``). The real path
 imports ``xrreader`` lazily, so this module imports cleanly in a minimal
@@ -53,18 +53,12 @@ SPAIN_ID_PREFIX = "SP"
 DEFAULT_START = "1950-01-01"
 DEFAULT_END = "2024-12-31"
 
-# Longest continuous single-station record in the cache: GHCN/WMO id of the
-# Albacete station (lon -1.86, lat 38.95), 1901->2025 with ~115 usable annual
-# maxima. The "oldest *and* most modern" series — used by the non-stationary
-# (single-station) notebooks (10/11/12). See ``load_single_station``.
-LONGEST_STATION = "SP000008280"
-
 
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
 def project_root() -> Path:
-    """Return the ``docs/tutorials/spatial_extremes`` directory."""
+    """Return the ``docs/xtreme/tutorials/spatial_extremes`` directory."""
     # data.py -> spatial_extremes -> _helpers -> spatial_extremes (tutorial)
     return Path(__file__).resolve().parents[2]
 
@@ -73,7 +67,7 @@ def default_cache_root() -> Path:
     """Directory that holds the cached CDS archive (``<root>/<preset>/...``).
 
     Honours ``CDS_INSITU_SCRATCH_ROOT`` / ``XR_TOOLZ_CDS_ROOT`` if set, else
-    falls back to ``docs/tutorials/spatial_extremes/data``.
+    falls back to ``docs/xtreme/tutorials/spatial_extremes/data``.
     """
     for var in ("CDS_INSITU_SCRATCH_ROOT", "XR_TOOLZ_CDS_ROOT"):
         override = os.environ.get(var)
@@ -105,7 +99,7 @@ def fetch_cds_insitu(
     Returns the path to the cached GeoParquet archive. Re-running is cheap:
     the archive only fetches years not already present in its manifest.
 
-    By default only ``air_temperature`` is requested (this curriculum models
+    By default only ``air_temperature`` is requested (the notebook shows
     temperature extremes); set ``temperature_only=False`` to pull the whole
     land preset.
     """
@@ -348,126 +342,3 @@ def to_station_time_dataarray(df_daily: pd.DataFrame, *, aggfunc: str = "max"):
         name=TEMPERATURE_VARIABLE,
     )
     return da
-
-
-def load_annual_maxima(
-    *,
-    prefer_real: bool = True,
-    root: Path | None = None,
-    n_stations: int = 40,
-    start: str | None = None,
-    end: str | None = None,
-    seed: int = 2024,
-    min_periods: int = 300,
-    min_years: int | None = None,
-):
-    """Convenience used by the capstone notebooks.
-
-    Returns ``(maxima, stations, years, is_real)``:
-
-    * ``maxima`` — ``float`` array ``(S, T)`` of annual maximum temperature
-    * ``stations`` — ``float`` array ``(S, 2)`` of ``[lon, lat]``
-    * ``years`` — ``int`` array ``(T,)``
-    * ``is_real`` — whether the source was the real CDS cache
-
-    Annual maxima are extracted with
-    :func:`pyrox_xtreme.extraction.temporal_block_maxima`, the same routine the
-    foundations notebooks introduce step by step.
-
-    Station selection across the ``(station, year)`` grid:
-
-    * ``min_years=None`` (default) — keep only **fully-covered** stations (a
-      year for every column), so ``maxima`` has no gaps. Back-compatible.
-    * ``min_years=k`` — keep every station observed in **at least ``k``** years.
-      Missing station-years are returned as ``NaN``; downstream models must mask
-      them (``mask = ~np.isnan(maxima)``). This admits far more stations at the
-      cost of ragged records — the regime where pooling earns its keep.
-    """
-    from pyrox_xtreme.extraction import temporal_block_maxima
-
-    df, is_real = load_station_daily(
-        prefer_real=prefer_real,
-        root=root,
-        n_stations=n_stations,
-        start=start,
-        end=end,
-        seed=seed,
-    )
-    da = to_station_time_dataarray(df)
-    bm = temporal_block_maxima(da, freq="YE", time_dim="time", min_periods=min_periods)
-    bm = bm.dropna("time", how="all")
-    if min_years is None:
-        # stations with full coverage only -> a clean (S, T) matrix
-        bm = bm.dropna("station", how="any")
-    else:
-        # stations seen in >= min_years -> a ragged (S, T) matrix with NaN gaps
-        keep = bm.notnull().sum("time") >= int(min_years)
-        bm = bm.isel(station=keep.to_numpy())
-
-    maxima = bm.transpose("station", "time").to_numpy().astype(float)
-    stations = np.stack(
-        [bm["lon"].to_numpy().astype(float), bm["lat"].to_numpy().astype(float)],
-        axis=1,
-    )
-    years = pd.to_datetime(bm["time"].to_numpy()).year.to_numpy()
-    return maxima, stations, years, is_real
-
-
-def load_single_station(
-    station_id: str = LONGEST_STATION,
-    *,
-    prefer_real: bool = True,
-    root: Path | None = None,
-    min_periods: int = 300,
-    n_stations: int = 40,
-    seed: int = 2024,
-) -> tuple[np.ndarray, np.ndarray, dict]:
-    """Annual maxima for one long station — driver for the NS notebooks (10-12).
-
-    Returns ``(years, maxima, meta)``:
-
-    * ``years`` — ``int`` array ``(T,)`` of block years (gaps dropped)
-    * ``maxima`` — ``float`` array ``(T,)`` of annual maximum temperature (degC)
-    * ``meta`` — ``dict`` with ``station_id``, ``lon``, ``lat``, ``name`` (nearest
-      city), ``country`` and ``is_real``
-
-    The default ``station_id`` is :data:`LONGEST_STATION` (Albacete), the longest
-    continuous record in the cache (1901-2025). On the synthetic / no-cache path
-    the requested id is absent, so we fall back to the synthetic station with the
-    most valid annual maxima — every notebook still runs offline.
-    """
-    from pyrox_xtreme.extraction import temporal_block_maxima
-
-    from . import places
-
-    df, is_real = load_station_daily(
-        prefer_real=prefer_real, root=root, n_stations=n_stations, seed=seed
-    )
-    sub = df[df["station_id"].astype(str) == str(station_id)]
-    da = to_station_time_dataarray(df if sub.empty else sub)
-    bm = temporal_block_maxima(
-        da, freq="YE", time_dim="time", min_periods=min_periods
-    ).dropna("time", how="all")
-
-    if sub.empty:
-        # synthetic / id-absent: pick the station with the most valid blocks
-        idx = int(np.argmax(bm.notnull().sum("time").to_numpy()))
-        bm = bm.isel(station=idx)
-    else:
-        bm = bm.isel(station=0)
-
-    valid = bm.notnull().to_numpy()
-    maxima = bm.to_numpy().astype(float)[valid]
-    years = pd.to_datetime(bm["time"].to_numpy()).year.to_numpy()[valid]
-    lon = float(bm["lon"].item())
-    lat = float(bm["lat"].item())
-    sid = str(bm["station"].item())
-    meta = {
-        "station_id": sid,
-        "lon": lon,
-        "lat": lat,
-        "name": places.nearest_city(lon, lat)[0],
-        "country": places.country_from_id(sid),
-        "is_real": bool(is_real),
-    }
-    return years, maxima, meta

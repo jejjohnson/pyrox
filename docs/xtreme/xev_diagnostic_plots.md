@@ -274,6 +274,46 @@ KS is the largest gap in the PP plot (the exact version also looks at the other 
 
 For Seville: 66 % of the made-up records have a larger KS, 62 % a larger AD, and 32 % an odder hottest year. Nothing there. But only 3 % lean as much over time. The last decades of Seville are a bit hotter than the first ones, and that's a warning about [A1](#xev-diagnostic-plots-a1) which no QQ plot gave us. [Chapter 8](#xev-ch8) takes it from here.
 
+:::{dropdown} Code: AIC, BIC and CRPS, if you have to choose between laws
+
+KS and AD ask if *one* law is wrong. If you have several laws and want the best one, there are other numbers. Lower is better in all three:
+
+- **AIC** is $2k - 2\ell$, with $\ell$ the log-likelihood at its top and $k$ the number of parameters. Each parameter has to earn one nat.
+- **BIC** is $k \log N - 2\ell$. With 72 years each parameter has to earn 2.1 nats.
+- **CRPS** is $\int (F(z) - \mathbb{1}[y \le z])^2\, \mathrm{d}z$, the mean over the years [@gneiting2007strictly]. It's in °C, and for a law that's a single point it's the plain absolute error.
+
+```python
+import numpy as np
+from scipy import stats
+
+# the same 72 years of Seville, °C
+y = np.array([
+    43.2, 41.7, 40.7, 42.3, 41.3, 40.5, 42.6, 44.3, 43.1, 40.8, 40.8, 43.2, 40.5, 41.2, 45.2, 41.0, 44.6, 43.0,
+    39.8, 42.4, 40.0, 38.8, 41.6, 42.2, 44.0, 42.6, 38.4, 44.0, 42.6, 41.8, 43.0, 43.4, 40.4, 42.4, 42.6, 40.8,
+    40.4, 42.6, 44.8, 42.0, 44.4, 43.2, 42.4, 43.9, 46.6, 42.2, 39.7, 41.2, 41.2, 41.8, 40.5, 40.3, 45.2, 44.3,
+    42.6, 43.6, 42.9, 41.2, 42.0, 42.5, 42.0, 45.9, 42.8, 40.6, 42.9, 44.8, 43.6, 44.5, 40.8, 43.2, 44.9, 44.8,
+])  # fmt: skip
+z = np.linspace(25, 65, 8001)  # °C, wide enough for every law here
+
+for name, family in (("GEV", stats.genextreme), ("Gumbel", stats.gumbel_r), ("normal", stats.norm)):
+    numbers = family.fit(y)  # note that scipy's shape is −ξ
+    law, k = family(*numbers), len(numbers)
+    top = law.logpdf(y).sum()
+    crps = np.trapezoid((law.cdf(z) - (y[:, None] <= z)) ** 2, z, axis=1).mean()
+    print(f"{name}: AIC {2 * k - 2 * top:.1f}, BIC {k * np.log(len(y)) - 2 * top:.1f}, CRPS {crps:.3f} °C")
+```
+
+| Law | AIC | BIC | CRPS |
+|---|--:|--:|--:|
+| GEV | 285.0 | 291.8 | 0.960 °C |
+| Gumbel | 291.4 | 296.0 | 0.969 °C |
+| normal | 283.7 | 288.3 | 0.961 °C |
+
+AIC and BIC turn the Gumbel down. They'd even take the normal law, by a little, because it does the same job with one number less. You know from [1.2](#xev-normal-tail) why you shouldn't: they score the 72 years, and not the years beyond them. The CRPS hardly sees a difference at all. It averages over all years, so the middle decides, and a bad tail costs almost nothing. Don't choose a law for extremes with it.
+
+All of these score a law on the years that it was fitted to. [7.5](#xev-which-covariates) does it with hidden years.
+:::
+
 (xev-diagnostic-plots-test)=
 ## Does it hold?
 
