@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.2.7](https://github.com/jejjohnson/pyrox/compare/pyrox-ssm-v0.2.6...pyrox-ssm-v0.2.7) (2026-12-31)
+
+
+### Features
+
+* build four pieces of pyrox on the version that already exists ([#907](https://github.com/jejjohnson/pyrox/issues/907)) ([b4187fd](https://github.com/jejjohnson/pyrox/commit/b4187fd90a5b58ee6fbda35595ceef41b86231f8))
+* every sparse bound takes the same mask, batch size, kl weight and data ([#910](https://github.com/jejjohnson/pyrox/issues/910)) ([8b77f16](https://github.com/jejjohnson/pyrox/commit/8b77f16cf4e57437c5f3ab9f8262ef4f51c6486e))
+* factors take any prior, random features take any spectrum ([#913](https://github.com/jejjohnson/pyrox/issues/913)) ([819333e](https://github.com/jejjohnson/pyrox/commit/819333e3a01df8d5d59dfb818e05729d06bba2dc))
+* **gp:** a warp in front of any conjugate GP prior ([#837](https://github.com/jejjohnson/pyrox/issues/837)) ([820ca7d](https://github.com/jejjohnson/pyrox/commit/820ca7d752875bd477d8e8dbd1393cc60ddeb4e5))
+* **gp:** add a gp prior in which each reading has a few neighbours ([#706](https://github.com/jejjohnson/pyrox/issues/706)) ([5965b65](https://github.com/jejjohnson/pyrox/commit/5965b65199df37f1124b9978d3a1592897cb5318))
+* **gp:** add a gp prior with inducing points and neighbours, and tutorial 9.7 ([#713](https://github.com/jejjohnson/pyrox/issues/713)) ([684f50f](https://github.com/jejjohnson/pyrox/commit/684f50fe81776adf90b477efd0168db4b5290cac))
+* **gp:** fit non-Gaussian readings over any prior, with one shared loop ([#894](https://github.com/jejjohnson/pyrox/issues/894)) ([483de05](https://github.com/jejjohnson/pyrox/commit/483de0592d33e48c4ce0fd2c31e1aae6d2c0f887))
+* **gp:** let a stochastic solver read rows of a kernel operator ([#695](https://github.com/jejjohnson/pyrox/issues/695)) ([e446e9f](https://github.com/jejjohnson/pyrox/commit/e446e9f6ce8d75cddf92a74b761ee7ef879d8910))
+* **gp:** mix any latent priors with OrthogonalMixingGPPrior ([#869](https://github.com/jejjohnson/pyrox/issues/869)) ([e612140](https://github.com/jejjohnson/pyrox/commit/e6121409c7439d78f7edf6c09f2f7c21304ee0bd))
+* **gp:** predict jointly, with missing, new and held-out readings ([#826](https://github.com/jejjohnson/pyrox/issues/826)) ([45f131a](https://github.com/jejjohnson/pyrox/commit/45f131a5230ad20f3b9564eb467d9128e9220831))
+* **gp:** several outputs in batches, a score of predictions, priors, features and spectral mixtures ([#835](https://github.com/jejjohnson/pyrox/issues/835)) ([95755dc](https://github.com/jejjohnson/pyrox/commit/95755dcddcd8aceacab95bbc198dd3fca41f661f))
+* **pyrox-ssm:** report the evidence of expectation propagation itself ([#739](https://github.com/jejjohnson/pyrox/issues/739)) ([8e8c7ce](https://github.com/jejjohnson/pyrox/commit/8e8c7ce108ab32bed5155c680e72178cfc49bfdd))
+* **ssm:** add a markov gp with inducing states, linear in the record and in the states ([#720](https://github.com/jejjohnson/pyrox/issues/720)) ([1ac654b](https://github.com/jejjohnson/pyrox/commit/1ac654bc29cde23fd02695888f0170ca3b4a1d3c))
+* **ssm:** export the rational rbf, and add tutorial 9.5 ([#709](https://github.com/jejjohnson/pyrox/issues/709)) ([ca88a83](https://github.com/jejjohnson/pyrox/commit/ca88a83bd8cf4dcba9f9aa1da99019df3f86895a))
+* **ssm:** forced means and settings that switch on a date ([#836](https://github.com/jejjohnson/pyrox/issues/836)) ([2283f56](https://github.com/jejjohnson/pyrox/commit/2283f56038f3e36fb90b9f1e2972597314cad32c))
+* **ssm:** joint draws on every fitted time model ([#829](https://github.com/jejjohnson/pyrox/issues/829)) ([c15b1c5](https://github.com/jejjohnson/pyrox/commit/c15b1c59526e65789595b651ab14711b6b75bf17))
+* **ssm:** known mixes, changing noise and space-time maps ([#831](https://github.com/jejjohnson/pyrox/issues/831)) ([b35b7da](https://github.com/jejjohnson/pyrox/commit/b35b7da15dba636ebbf0b24ce80510a9c611189c))
+
+
+### Bug Fixes
+
+* **deps:** move to gauss-flows-maps 0.3.2 and gauss-flows-models 0.3.3 ([#866](https://github.com/jejjohnson/pyrox/issues/866)) ([9a295ad](https://github.com/jejjohnson/pyrox/commit/9a295adc9b0ac7f1bb63bfe8af596d96e051bcc2))
+* **gp,ssm:** find precise readings in expectation propagation ([#758](https://github.com/jejjohnson/pyrox/issues/758)) ([696e1a9](https://github.com/jejjohnson/pyrox/commit/696e1a98e2b4821c1bd4889857b59c657560e139))
+* **gp,ssm:** keep floored ep sites centred on the tilted mean ([#755](https://github.com/jejjohnson/pyrox/issues/755)) ([9b18fb2](https://github.com/jejjohnson/pyrox/commit/9b18fb2afb324f9d011cf9443413674548bc8257))
+* **gp:** score each reading with its own noise value ([#828](https://github.com/jejjohnson/pyrox/issues/828)) ([b897fe6](https://github.com/jejjohnson/pyrox/commit/b897fe66ef25a53883f3faea6951c5fe5429d892))
+* **gp:** stop four silent failures of the gp models ([#790](https://github.com/jejjohnson/pyrox/issues/790)) ([ab84439](https://github.com/jejjohnson/pyrox/commit/ab84439c36b2728c578734815416514b856d85c6))
+
 ## [0.2.6](https://github.com/jejjohnson/pyrox/compare/pyrox-ssm-v0.2.5...pyrox-ssm-v0.2.6) (2026-12-25)
 
 

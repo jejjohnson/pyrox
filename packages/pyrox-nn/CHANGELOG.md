@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.4.0](https://github.com/jejjohnson/pyrox/compare/pyrox-nn-v0.3.3...pyrox-nn-v0.4.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **nn:** `DenseFlipout` has no `weight` sample site any more. It holds `weight_loc`, `weight_scale` and `bias` as param sites and adds its KL as a factor. Use `DenseReparameterization` with NUTS or an autoguide.
+
+### Features
+
+* build four pieces of pyrox on the version that already exists ([#907](https://github.com/jejjohnson/pyrox/issues/907)) ([b4187fd](https://github.com/jejjohnson/pyrox/commit/b4187fd90a5b58ee6fbda35595ceef41b86231f8))
+* factors take any prior, random features take any spectrum ([#913](https://github.com/jejjohnson/pyrox/issues/913)) ([819333e](https://github.com/jejjohnson/pyrox/commit/819333e3a01df8d5d59dfb818e05729d06bba2dc))
+* **gp:** add a gp prior in which each reading has a few neighbours ([#706](https://github.com/jejjohnson/pyrox/issues/706)) ([5965b65](https://github.com/jejjohnson/pyrox/commit/5965b65199df37f1124b9978d3a1592897cb5318))
+* **gp:** add a gp prior with inducing points and neighbours, and tutorial 9.7 ([#713](https://github.com/jejjohnson/pyrox/issues/713)) ([684f50f](https://github.com/jejjohnson/pyrox/commit/684f50fe81776adf90b477efd0168db4b5290cac))
+* **gp:** let a stochastic solver read rows of a kernel operator ([#695](https://github.com/jejjohnson/pyrox/issues/695)) ([e446e9f](https://github.com/jejjohnson/pyrox/commit/e446e9f6ce8d75cddf92a74b761ee7ef879d8910))
+* **gp:** predict jointly, with missing, new and held-out readings ([#826](https://github.com/jejjohnson/pyrox/issues/826)) ([45f131a](https://github.com/jejjohnson/pyrox/commit/45f131a5230ad20f3b9564eb467d9128e9220831))
+* **gp:** several outputs in batches, a score of predictions, priors, features and spectral mixtures ([#835](https://github.com/jejjohnson/pyrox/issues/835)) ([95755dc](https://github.com/jejjohnson/pyrox/commit/95755dcddcd8aceacab95bbc198dd3fca41f661f))
+* one base for the point processes, and a prior on the weights of any network ([#919](https://github.com/jejjohnson/pyrox/issues/919)) ([9f293c6](https://github.com/jejjohnson/pyrox/commit/9f293c62f00052a97bde3a45ba03f66cbe4e61c2))
+* **ssm:** known mixes, changing noise and space-time maps ([#831](https://github.com/jejjohnson/pyrox/issues/831)) ([b35b7da](https://github.com/jejjohnson/pyrox/commit/b35b7da15dba636ebbf0b24ce80510a9c611189c))
+
+
+### Bug Fixes
+
+* **deps:** move to gauss-flows-maps 0.3.2 and gauss-flows-models 0.3.3 ([#866](https://github.com/jejjohnson/pyrox/issues/866)) ([9a295ad](https://github.com/jejjohnson/pyrox/commit/9a295adc9b0ac7f1bb63bfe8af596d96e051bcc2))
+* **gp,ssm:** find precise readings in expectation propagation ([#758](https://github.com/jejjohnson/pyrox/issues/758)) ([696e1a9](https://github.com/jejjohnson/pyrox/commit/696e1a98e2b4821c1bd4889857b59c657560e139))
+* **nn:** give DenseFlipout its sign flips and Matérn features isotropic frequencies ([#881](https://github.com/jejjohnson/pyrox/issues/881)) ([0be9b49](https://github.com/jejjohnson/pyrox/commit/0be9b49789103028121bb404c04255ee3cf87d95))
+
 ## [0.3.3](https://github.com/jejjohnson/pyrox/compare/pyrox-nn-v0.3.2...pyrox-nn-v0.3.3) (2026-12-25)
 
 

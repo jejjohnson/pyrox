@@ -154,7 +154,7 @@ from pyrox_ssm._windows import (
 )
 
 
-__version__ = "0.2.6"  # x-release-please-version
+__version__ = "0.2.7"  # x-release-please-version
 
 # Old names, kept as deprecated aliases of the same objects.
 _RENAMED = {

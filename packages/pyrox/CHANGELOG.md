@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.4](https://github.com/jejjohnson/pyrox/compare/pyrox-v0.3.3...pyrox-v0.3.4) (2026-12-31)
+
+
+### Features
+
+* factors take any prior, random features take any spectrum ([#913](https://github.com/jejjohnson/pyrox/issues/913)) ([819333e](https://github.com/jejjohnson/pyrox/commit/819333e3a01df8d5d59dfb818e05729d06bba2dc))
+* **gp:** fit non-Gaussian readings over any prior, with one shared loop ([#894](https://github.com/jejjohnson/pyrox/issues/894)) ([483de05](https://github.com/jejjohnson/pyrox/commit/483de0592d33e48c4ce0fd2c31e1aae6d2c0f887))
+
+
+### Bug Fixes
+
+* **gp:** score each reading with its own noise value ([#828](https://github.com/jejjohnson/pyrox/issues/828)) ([b897fe6](https://github.com/jejjohnson/pyrox/commit/b897fe66ef25a53883f3faea6951c5fe5429d892))
+
 ## [0.3.3](https://github.com/jejjohnson/pyrox/compare/pyrox-v0.3.2...pyrox-v0.3.3) (2026-12-05)
 
 
