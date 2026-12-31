@@ -181,6 +181,11 @@ EXTREMES = (
     "every_cell",
     "reanalysis_maps",
     "station_or_cell",
+    "july_2022",
+    "valencia_rain",
+    "marine_heatwaves",
+    "winter_storms",
+    "methane_source",
 )
 FORMS = sorted(
     path.stem for path in (GP / "figures").glob("*.mjs") if path.stem not in WRITTEN

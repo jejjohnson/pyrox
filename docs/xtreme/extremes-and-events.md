@@ -196,12 +196,12 @@ L3  ✓ noun                        └──   23.4 Station or cell? Representa
 
                               XI · Put it to work (7)
 L1    sentence                └── 24 Capstones
-L1  ○ sentence     primitive      ├──   24.1 Iberia, July 2022: how rare, how much likelier  [Iberia]
-L1  ○ sentence     model          ├──   24.2 Valencia, October 2024: the rain's return level  [Valencia]
-L1  ○ sentence                    ├──   24.3 Mediterranean marine heatwaves under warming  [Mediterranean]
-L1  ○ sentence     model          ├──   24.4 Winter storms and the NAO  [North Atlantic storms]
+L1  ✓ sentence     primitive      ├──   24.1 Iberia, July 2022: how rare, how much likelier  [Iberia]
+L1  ✓ sentence     model          ├──   24.2 Valencia, October 2024: the rain's return level  [Valencia]
+L1  ✓ sentence                    ├──   24.3 Mediterranean marine heatwaves under warming  [Mediterranean]
+L1  ✓ sentence     model          ├──   24.4 Winter storms and the NAO  [North Atlantic storms]
 L1  ○ sentence     model          ├──   24.5 An aftershock forecast with ETAS  [Central Italy 2016]
-L1  ○ sentence     model          ├──   24.6 A methane source: on, off, and seen or not  [Permian basin]
+L1  ✓ sentence     model          ├──   24.6 A methane source: on, off, and seen or not  [Permian basin]
 L1  ○ sentence     model          └──   24.7 Portugal's fire season: ignitions in space  [Portugal fires]
 ```
 
@@ -1277,7 +1277,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **ELI5.** You have learned to find extremes, fit their laws, let them change, map them, and count events in time and space. Now you use it to answer questions people really ask after a disaster: how rare was it, how much did warming change the odds, what comes next, and how much did we miss?
 
-**What it is.** The first capstone asks how rare the Iberian heat of July 2022 was, and how much more likely warming made it. The second computes the return level of the Valencia rain of October 2024. The third follows marine heatwaves in the Mediterranean under warming. The fourth links winter storms to the NAO. The fifth forecasts aftershocks with ETAS. The sixth follows a methane source that switches on and off, seen by a satellite between clouds. The seventh maps Portugal's fire season in space and time.
+**What it is.** The first capstone asks how rare the Iberian heat of July 2022 was, and how much more likely warming made it. The second computes the return level of the Valencia rain of October 2024. The third follows marine heatwaves in the Mediterranean under warming. The fourth links winter storms to the NAO. The fifth forecasts aftershocks with ETAS. The sixth follows a methane source that switches on and off, seen by an aircraft on a few flights. The seventh maps Portugal's fire season in space and time.
 
 **The essence.** Decide before fitting whether the triggering event belongs in the data.
 
@@ -1296,16 +1296,16 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Read more.** [The spatial extremes tutorial](tutorials/spatial_extremes.md).
 
-**Where it breaks.** Draw 69 ordinary years, then a true 1-in-500-year event in year 70, and estimate its return period. With the event in the fit, the median estimate is 380 years; without it, 537 years. Including the event that prompted the study makes it look commoner, and leaving it out discards real information, so say which you did.
+**Where it breaks.** Draw 69 ordinary years, then a true 1-in-500-year event in year 70, and estimate its return period. With the event in the fit, the median estimate is 380 years; without it, 537 years. Including the event that prompted the study makes it look commoner, and leaving it out discards real information, so say which you did. In real life it's worse: at Turís near València, fifteen reasonable fits put the rain of October 2024 between once in 19,000 and once in 8 million years. What they agree on is the 100-year level.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 24.1 | Iberia, July 2022: how rare, how much likelier | sentence | `nonstationary_return_period` (primitive) | Iberia | a non-stationary GEV, the probability ratio | new |
-| 24.2 | Valencia, October 2024: the rain's return level | sentence | `GeneralizedParetoDistribution` (model) | Valencia | GPD, seasonal thresholds, selection bias | new |
-| 24.3 | Mediterranean marine heatwaves under warming | sentence | — | Mediterranean | thresholds, spells, a covariate in the rate | new |
-| 24.4 | Winter storms and the NAO | sentence | `MarkedTemporalPointProcess` (model) | North Atlantic storms | a covariate-driven Poisson rate, marks | new |
+| 24.1 | Iberia, July 2022: how rare, how much likelier | sentence | `nonstationary_return_period` (primitive) | Iberia | a non-stationary GEV, the probability ratio, the choice of the event | exists, [fifty ways to define it](#xev-july-2022) |
+| 24.2 | Valencia, October 2024: the rain's return level | sentence | `gpd_log_prob` (primitive) | Valencia | GPD, seasonal thresholds, selection bias | exists, [the storm in or out](#xev-valencia-rain) |
+| 24.3 | Mediterranean marine heatwaves under warming | sentence | — | Mediterranean | thresholds, spells, a baseline that stays | exists, [heatwaves that grow together](#xev-marine-heatwaves) |
+| 24.4 | Winter storms and the NAO | sentence | `GeneralizedParetoDistribution` (model) | North Atlantic storms | a covariate-driven Poisson rate, marks, a forecast's worth | exists, [more gales, not more lows](#xev-winter-storms) |
 | 24.5 | An aftershock forecast with ETAS | sentence | `SpatioTemporalHawkes` (model) | Central Italy 2016 | ETAS, forecasts, time rescaling | new |
-| 24.6 | A methane source: on, off, and seen or not | sentence | `OnOffRateSource` (model) | Permian basin | on–off sources, thinning, revisits | new |
+| 24.6 | A methane source: on, off, and seen or not | sentence | `OnOffRateSource` (model) | Permian basin | on–off sources, histories, revisits | exists, [ten looks at one source](#xev-methane-source) |
 | 24.7 | Portugal's fire season: ignitions in space | sentence | `InhomogeneousSpatioTemporalPP` (model) | Portugal fires | space-time intensity, covariates, LGCP | new |
 
 (xev-left-out)=
