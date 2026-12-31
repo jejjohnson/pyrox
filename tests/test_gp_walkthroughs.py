@@ -160,6 +160,7 @@ EXTREMES = (
     "level_maps",
     "space_time",
     "many_places",
+    "hillsides",
     "tail_dependence",
     "gaussian_copula",
     "max_stable",

@@ -511,6 +511,8 @@ project:
                   title: "13.5 Space and time"
                 - file: xtreme/xev_many_places.md
                   title: "13.6 Many stations"
+                - file: xtreme/xev_hillsides.md
+                  title: "13.7 Slope and facing"
             - title: "14 · Extremes that happen together"
               children:
                 - file: xtreme/xev_tail_dependence.md
