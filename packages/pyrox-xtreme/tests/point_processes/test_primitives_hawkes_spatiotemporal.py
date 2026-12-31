@@ -254,6 +254,37 @@ class TestStppHawkesSample:
         # 4 standard errors of the mean
         assert jnp.all(jnp.abs(scores.mean(axis=0)) < 4 * scores.std(axis=0) / n**0.5)
 
+    def test_same_record_far_from_the_origin(self) -> None:
+        # At t = 7e5 a float32 has a spacing of 1/16: a clock that adds short
+        # waits there drifts, and the count came out 17 % too high.
+        def draw(start):
+            return stpp_hawkes_sample(
+                random.PRNGKey(0),
+                mu=1.0,
+                alpha=0.5,
+                beta=2.0,
+                sigma=0.1,
+                spatial=RectangularDomain.from_size(jnp.array([4.0, 4.0])),
+                temporal=TemporalDomain(start, start + 10.0),
+                max_events=1000,
+            )
+
+        near, far = draw(0.0), draw(7e5)
+        assert int(near.n_events) == int(far.n_events) < 1000
+        assert jnp.array_equal(near.locations, far.locations)
+        assert float(far.times[far.mask].max()) < 7e5 + 10.0
+
+    def test_float32_parameters_in_a_default_box(self) -> None:
+        # With x64 on, the box is float64 and the parameters are not.
+        out = stpp_hawkes_sample(
+            random.PRNGKey(0),
+            *jnp.array([0.5, 0.5, 1.0, 0.5], dtype=jnp.float32),
+            spatial=RectangularDomain.from_size(jnp.array([2.0, 2.0])),
+            temporal=TemporalDomain.from_duration(2.0),
+            max_events=32,
+        )
+        assert out.locations.dtype == out.times.dtype == jnp.zeros(()).dtype
+
     def test_full_buffer_is_reported_and_sorted(self) -> None:
         _, times, mask, n = stpp_hawkes_sample(
             random.PRNGKey(0),

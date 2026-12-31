@@ -309,17 +309,19 @@ def stpp_hawkes_sample(
         ``n_events == max_events``: then the buffer was full, the record may
         end early, and ``max_events`` should be larger.
     """
-    dtype = jnp.result_type(mu, alpha, beta, sigma, float)
+    lo, hi, t0, t1 = spatial.lo, spatial.hi, temporal.t0, temporal.t1
+    dtype = jnp.result_type(mu, alpha, beta, sigma, lo, hi, t0, t1, float)
     mu, alpha, beta, sigma = (
         jnp.asarray(p, dtype=dtype) for p in (mu, alpha, beta, sigma)
     )
-    t1 = jnp.asarray(temporal.t1, dtype=dtype)
+    # the clock starts at 0: far from the origin, a float32 cannot add a short wait
+    length = (jnp.asarray(t1) - jnp.asarray(t0)).astype(dtype)
     tiny = jnp.finfo(dtype).tiny
     own_rate = mu * spatial.volume()
 
     def running(carry):
         _, _, _, count, t, _ = carry
-        return (t < t1) & (count < max_events)
+        return (t < length) & (count < max_events)
 
     def step(carry):
         key, locs, times, count, t, excitation = carry
@@ -348,7 +350,7 @@ def stpp_hawkes_sample(
         anywhere = spatial.sample_uniform(k_loc, shape=()).astype(dtype)
         place = jnp.where(wait_child < wait_own, near, anywhere)
 
-        keep = (t < t1) & jnp.all((place >= spatial.lo) & (place < spatial.hi))
+        keep = (t < length) & spatial.contains(place)
         locs = locs.at[count].set(jnp.where(keep, place, locs[count]))
         times = times.at[count].set(jnp.where(keep, t, times[count]))
         excitation = excitation + jnp.where(keep, alpha * beta, 0.0)
@@ -357,12 +359,15 @@ def stpp_hawkes_sample(
     start = (
         key,
         jnp.zeros((max_events, spatial.n_dims), dtype=dtype),
-        jnp.full((max_events,), t1),
+        jnp.full((max_events,), length),
         jnp.asarray(0, dtype=jnp.int32),
-        jnp.asarray(temporal.t0, dtype=dtype),
+        jnp.asarray(0.0, dtype=dtype),
         jnp.asarray(0.0, dtype=dtype),
     )
     _, locs, times, count, _, _ = jax.lax.while_loop(running, step, start)
     mask = jnp.arange(max_events) < count
-    locations = jnp.where(mask[:, None], locs, spatial.lo)
+    locations = jnp.where(mask[:, None], locs, lo)
+    end = jnp.asarray(t1, dtype=dtype)
+    before_end = jnp.nextafter(end, jnp.asarray(-jnp.inf, dtype=dtype))
+    times = jnp.where(mask, jnp.minimum(t0 + times, before_end), end)
     return SpatiotemporalSampleResult(locations, times, mask, count)
