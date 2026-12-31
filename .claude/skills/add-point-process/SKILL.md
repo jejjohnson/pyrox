@@ -95,9 +95,9 @@ Exemplar: `distributions/temporal.py` (temporal),
 
 `members:` entries on `docs/api/xtreme/point-process-primitives.md`,
 `point-process-operators.md` and `point-process-distributions.md` (shared
-types on `point-processes.md`); `uv run poe capabilities`. A from-scratch
-notebook, if wanted, follows the `add-notebook` skill (the existing ones
-are `docs/xtreme/notebooks/<family>_from_scratch_and_numpyro.ipynb`).
+types on `point-processes.md`); `uv run poe capabilities`. If the family is
+taught in the extremes series, put a code dropdown that runs into its tutorial
+(`docs/xtreme/xev_<name>.md`; the contents are `docs/xtreme/extremes-and-events.md`).
 
 ## 6. Tests (`packages/pyrox-xtreme/tests/point_processes/`)
 

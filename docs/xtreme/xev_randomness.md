@@ -91,7 +91,20 @@ $$
 L(r) = \sqrt{K(r)/\pi}, \qquad L(r) - r = 0
 $$ (xev-randomness-eq-l)
 
-Both add up everything *within* $r$. A clump of 2 km still lifts $K$ at 30 km. To see at which distance it happens, look at a thin ring instead of the disc:
+:::{dropdown} On a line, in a volume, and the nearest neighbour
+
+In time there's only one direction, and in the ocean or the crust there are three. $K$ is then the length or the volume within $r$: $2r$ on a line, $\pi r^2$ on a map and $\tfrac{4}{3} \pi r^3$ in a volume. `csr_ripleys_k(r, n_dims)` has them all.
+
+There's also a quicker look than $K$: how far is it to the nearest neighbour? For a random pattern on a map it's on average
+
+$$
+\frac{1}{2 \sqrt{\bar\lambda}}
+$$
+
+So with 2 fires in 100 km² the next one is 3.5 km away. If yours are much closer, there are clumps. (`hpp_spatial_nearest_neighbor_distance` does it in any dimension.) But it's one number, and it only sees the smallest distances.
+:::
+
+$K$ and $L$ add up everything *within* $r$. A clump of 2 km still lifts $K$ at 30 km. To see at which distance it happens, look at a thin ring instead of the disc:
 
 $$
 g(r) = \frac{1}{2 \pi r}\, \frac{\mathrm{d} K}{\mathrm{d} r}

@@ -1220,7 +1220,7 @@ If heavy rain is getting heavier, the estimate has to change with the years as w
 **What it is.**
 A station's yearly maxima follow a generalised extreme-value distribution, and nearby stations have similar ones.
 The capstone gives the distribution's parameters GP priors in space and a trend in time, and reads off return levels where there is no station.
-[pyrox-xtreme's spatial extremes series](../xtreme/tutorials/spatial_extremes.md) does this on real stations, one step at a time; this notebook is the one-sitting version.
+[Chapter 13 of the extremes series](#xev-ch13) does this on real stations, one step at a time; this notebook is the one-sitting version.
 
 **The essence.** One station has too few extremes to learn from, so let the stations share.
 

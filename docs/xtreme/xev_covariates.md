@@ -170,6 +170,29 @@ print(f"twice the people: {2**mid:.2f} times the fires")
 ```
 :::
 
+:::{dropdown} Code: the integral, if the feature isn't constant in a square
+
+In the block above the number of people changes smoothly, so the integral isn't a sum over squares any more. There are two ways to do it. A grid with the trapezoid rule, or *Halton points*, which fill the box evenly but not in rows. The integral is the mean of the rate at the points times the area. It goes on from the block above:
+
+```python
+from pyrox_xtreme.point_processes import integrate_log_intensity_spatial
+
+for method in ("qmc", "trapezoid"):
+    for points in (64, 1024, 4096, 65_536):
+        total = integrate_log_intensity_spatial(lambda s: -6.2 + 0.6 * people(s), box, points, method)
+        print(f"{method}, {points} points: {total:.1f} fires expected")
+```
+
+| Points | Halton | Grid |
+|--:|--:|--:|
+| 64 | 404.2 | 438.9 |
+| 1,024 | 441.4 | 440.3 |
+| 4,096 | 440.3 | 440.4 |
+| 65,536 | 440.5 | 440.5 |
+
+On a map the grid needs fewer points. In three dimensions it's different, because a grid with 1,024 points has only about 10 along each side. The package uses Halton points unless you tell it something else. Always try it once with four times the points. A town that falls between them doesn't give an error, only a wrong total.
+:::
+
 (xev-covariates-step-3)=
 ### Step 3: Read the slopes
 

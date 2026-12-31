@@ -233,6 +233,21 @@ for k in (2, 3, 4):
 ```
 :::
 
+:::{dropdown} Which law ends up in which type?
+
+You can tell from the tail alone [@gnedenko1943]. Let $S(y)$ be the chance that a single day passes $y$, and compare the chance a bit further out with the chance here:
+
+| Type | What the tail does | In a formula, for each $c > 0$ | Laws that do it |
+|---|---|---|---|
+| Fréchet, $\xi > 0$ | go $c$ times as far, and the chance falls by the same factor, however far out you are | $S(cy)\, /\, S(y) \to c^{-1/\xi}$ as $y \to \infty$ | Pareto, Student $t$ |
+| Weibull, $\xi < 0$ | the same, but measured backwards from an end $y_\text{end}$ | $S(y_\text{end} - ch)\, /\, S(y_\text{end} - h) \to c^{-1/\xi}$ as $h \to 0$ | uniform, beta |
+| Gumbel, $\xi = 0$ | a step of the right size $a(y)$ always costs the same factor | $S(y + c\, a(y))\, /\, S(y) \to \mathrm{e}^{-c}$ as $y$ goes to the end | normal, log-normal, exponential, gamma |
+
+Take the uniform law between 0 and 1. The chance to be within $h$ of the end is $h$, so the ratio is $c$, and $-1/\xi = 1$ gives $\xi = -1$, the same as in the table of [5.1](#xev-gpd-step-5).
+
+There are laws that do none of the three, for example a count that follows a Poisson law. Its maxima jump from one whole number to the next, and no scaling makes that smooth.
+:::
+
 (xev-three-types-step-3)=
 ### Step 3: A height, a slope and a bend
 

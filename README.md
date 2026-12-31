@@ -232,7 +232,7 @@ Nothing points back up (the core only looks pyrox-nn up for two deprecated names
 | 4 | [Random features as networks](https://jejjohnson.github.io/pyrox/rff-as-neural-networks/) | From a GP to a Bayesian layer |
 | 5 | [MCMC with INLA](https://jejjohnson.github.io/pyrox/lgm-mcmc-inla/) | A parameter outside the latent Gaussian model |
 | 6 | [Kalman, streaming](https://jejjohnson.github.io/pyrox/gp-stream/) and [many sites](https://jejjohnson.github.io/pyrox/ssm-hierarchical-sites/) | Markov GPs, on one record and on a network of stations |
-| 7 | [A tour of the EVT distributions](https://jejjohnson.github.io/pyrox/evt-distributions-overview/) and [spatial extremes](https://jejjohnson.github.io/pyrox/spatial-extremes/) | Extremes, up to spatial GEV fields over Spain |
+| 7 | [Seville's hottest day](https://jejjohnson.github.io/pyrox/xev-hottest-day/) and [extremes and events](https://jejjohnson.github.io/pyrox/extremes-and-events/) | Extremes, from one station to maps, and events in space and time |
 
 ## 🖼️ Gallery
 

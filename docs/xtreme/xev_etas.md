@@ -152,7 +152,7 @@ $$
 \log p = \sum_k \log \lambda(t_k, \mathbf{x}_k) - \int_0^\tau \!\! \int_W \lambda\, \mathrm{d}\mathbf{x}\, \mathrm{d}t
 $$ (xev-etas-eq-loglik)
 
-The integral looks bad but isn't. The time part of each child has a formula. So does the part of the cloud within a distance $r$. The window isn't a circle, so look from the quake in 180 directions, take the distance to the edge in each of them, and average. If you skip this and say that the whole cloud lies in the window, the model thinks that it has children that nobody could see.
+The integral looks bad but isn't. The time part of each child has a formula. So does the part of the cloud within a distance $r$. The window isn't a circle, so look from the quake in 180 directions, take the distance to the edge in each of them, and average. If you skip this and say that the whole cloud lies in the window, the model thinks that it has children that nobody could see. (For the normal cloud no directions are needed. In a rectangle its share is a product of two differences of error functions, one for each side, and `SpatioTemporalHawkes` does that for you.)
 
 :::{prf:assumption} Every quake is a parent of the same kind
 :label: xev-etas-a1

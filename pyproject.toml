@@ -126,9 +126,9 @@ target-version = "py312"
 line-length = 88
 extend-exclude = [
     "design_docs",
-    # The spatial-extremes tutorials ship pre-executed on CDS data that CI
-    # cannot fetch; reformatting their sources would desynchronise code from
-    # the committed outputs. Their `_helpers/` modules are linted as normal.
+    # The station-data notebook ships pre-executed on CDS data that CI
+    # cannot fetch; reformatting its source would desynchronise code from
+    # the committed outputs. Its `_helpers/` modules are linted as normal.
     "docs/xtreme/tutorials/spatial_extremes/**/*.ipynb",
 ]
 # Honour the exclude even when pre-commit passes the files explicitly.

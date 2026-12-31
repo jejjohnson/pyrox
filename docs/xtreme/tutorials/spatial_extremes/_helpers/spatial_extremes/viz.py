@@ -1,6 +1,6 @@
-"""Plotting helpers for the spatial-extremes notebooks.
+"""Plotting helpers for the station-data notebook.
 
-Keeps map boilerplate out of the notebooks and degrades gracefully: cartopy
+Keeps map boilerplate out of the notebook and degrades gracefully: cartopy
 gives a proper gridded land/ocean basemap when available and online, but the
 Natural Earth shapefiles it pulls on first use can fail offline / in CI, so
 every cartopy call is guarded and falls back to a plain lon/lat axis.

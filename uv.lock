@@ -3006,17 +3006,12 @@ notebooks = [
 ]
 tutorials = [
     { name = "cartopy" },
-    { name = "diffrax" },
     { name = "ipykernel" },
     { name = "loguru" },
     { name = "matplotlib" },
     { name = "nbconvert" },
-    { name = "optax" },
     { name = "pandas" },
-    { name = "pyproj" },
-    { name = "pyrox" },
     { name = "seaborn" },
-    { name = "shapely" },
     { name = "xrreader", extra = ["cds-insitu"] },
 ]
 
@@ -3049,17 +3044,12 @@ notebooks = [
 ]
 tutorials = [
     { name = "cartopy", specifier = ">=0.22" },
-    { name = "diffrax", specifier = ">=0.7.2" },
     { name = "ipykernel", specifier = ">=7.2.0" },
     { name = "loguru", specifier = ">=0.7" },
     { name = "matplotlib", specifier = ">=3.8" },
     { name = "nbconvert", specifier = ">=7.16.6" },
-    { name = "optax", specifier = ">=0.2" },
     { name = "pandas", specifier = ">=2.0" },
-    { name = "pyproj", specifier = ">=3.6" },
-    { name = "pyrox", editable = "packages/pyrox" },
     { name = "seaborn", specifier = ">=0.13" },
-    { name = "shapely", specifier = ">=2.0" },
     { name = "xrreader", extras = ["cds-insitu"], git = "https://github.com/jejjohnson/xrreader.git?tag=v0.0.2" },
 ]
 

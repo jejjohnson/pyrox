@@ -300,7 +300,7 @@ In the made years that's 1.94 storms instead of 2.57, and the variance of the ye
 | the padded list is too short | the busiest years are cut | compare the drawn number with the room |
 | events bring other events | the made ones never come in bursts | thinning still works, with the rate after each event: [self-exciting events](#xev-ch16) |
 
-The last line is why thinning is the more general one. If the rate depends on what has happened so far, there's no clock to draw up front. But you can still take one candidate after the other, and ask at each one how high the rate is now.
+The last line is why thinning is the more general one. If the rate depends on what has happened so far, there's no clock to draw up front. But you can still take one candidate after the other, and ask at each one how high the rate is now. [16.1](#xev-hawkes-step-2) has the code.
 
 (xev-poisson-sampling-which)=
 ## Which one to use

@@ -59,35 +59,19 @@ threshold = xtx.quantile_threshold(da, quantile=0.95)
 peaks = xtx.decluster_runs(da, threshold=threshold)
 ```
 
-## Examples
+## Tutorials
 
-**Extreme value distributions** — pick the tail behaviour:
+[Extremes and events](extremes-and-events.md) is the contents page of the series, from one station's hottest day to fires in space and time, on real records. Some good places to start:
 
-- [Distributions overview](notebooks/evt_distributions_overview.ipynb) — the whole family side by side
-- [GEVD: annual block maxima](notebooks/evt_gevd_block_maxima.ipynb) — the canonical block-maxima workflow
-- [Fréchet: heavy-tailed maxima](notebooks/evt_frechet_heavy_tails.ipynb) and [Weibull: bounded extremes](notebooks/evt_weibull_bounded.ipynb) — fixed-type fits
+- **The whole path once**: [Seville's hottest day](#xev-hottest-day).
+- **The largest of each year**: [the three types](#xev-three-types), [maximum likelihood](#xev-likelihood) and [priors on the shape](#xev-shape-prior).
+- **Everything above a line**: [the GPD](#xev-gpd), [picking the threshold](#xev-picking-threshold) and [a threshold that moves](#xev-quantile-regression).
+- **A climate that changes**: [a linear trend](#xev-linear-trend), [P-splines](#xev-splines), [the warming of the globe](#xev-warming) and [a neural ODE](#xev-neural-ode).
+- **Many stations**: [a hierarchical GEV](#xev-pooling), [a GP on the location](#xev-gp-location) and [return-level maps](#xev-level-maps).
+- **Events in time**: [Poisson](#xev-homogeneous-poisson), [with a season](#xev-seasonal-poisson), [renewal](#xev-renewal), [Hawkes](#xev-hawkes), [with sizes](#xev-marks) and [with events that you miss](#xev-detection).
+- **Events in space**: [are they random?](#xev-randomness), [covariates](#xev-covariates), [space and time](#xev-space-time-rate) and [aftershocks](#xev-etas).
 
-**Peaks over threshold** — use more of the data than block maxima:
-
-- [GPD: peaks-over-threshold](notebooks/evt_gpd_pot.ipynb) — threshold selection, declustering, and GPD fits
-- [GPD: quantile-regression threshold](notebooks/evt_quantile_regression_gpd.ipynb) — trend-following thresholds
-
-**Non-stationary EVT** — when the climate moves under you:
-
-- [Parametric trend](notebooks/evt_nonstat_parametric.ipynb) — covariate-dependent parameters
-- [P-splines](notebooks/evt_nonstat_splines.ipynb) — smooth non-parametric trends
-- [Neural ODE](notebooks/evt_nonstat_neural_ode.ipynb) — learned parameter dynamics
-
-**Point processes** — each built from scratch with primitives, then fit through NumPyro:
-
-- *Temporal*: [homogeneous Poisson](notebooks/hpp_from_scratch_and_numpyro.ipynb), [inhomogeneous Poisson](notebooks/ipp_from_scratch_and_numpyro.ipynb), [renewal](notebooks/renewal_from_scratch_and_numpyro.ipynb), [Hawkes](notebooks/hawkes_from_scratch_and_numpyro.ipynb), [marked](notebooks/marked_from_scratch_and_numpyro.ipynb), [thinning](notebooks/thinning_from_scratch_and_numpyro.ipynb)
-- *Spatial*: [homogeneous](notebooks/hpp_spatial_from_scratch_and_numpyro.ipynb), [inhomogeneous](notebooks/ipp_spatial_from_scratch_and_numpyro.ipynb), [marked](notebooks/marked_spatial_from_scratch_and_numpyro.ipynb)
-- *Spatiotemporal*: [homogeneous](notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb), [inhomogeneous](notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb), [marked](notebooks/marked_spatiotemporal_from_scratch_and_numpyro.ipynb), [Hawkes / ETAS](notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb)
-- *Neural*: [latent ODE for irregular IPPs](notebooks/latent_ode_ipp.ipynb)
-
-**Tutorials** — a longer, real-data curriculum:
-
-- [Spatial extremes](tutorials/spatial_extremes.md) — from one station's annual maxima to spatial GEV fields and non-stationary trends, on CDS station data over Spain
+Two notebooks outside the series: [a latent ODE for irregular Poisson processes](notebooks/latent_ode_ipp.ipynb), with its encoder built step by step, and [station data from Copernicus](tutorials/spatial_extremes/00_data/00_cds_insitu_iberia.ipynb).
 
 ## Links
 

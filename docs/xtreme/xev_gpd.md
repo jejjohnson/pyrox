@@ -269,6 +269,40 @@ print(f"above 50 mm: {left.size} storms, {left.mean():.0f} mm further, and the l
 `GeneralizedParetoDistribution` takes the *excess*. If you forget to take the line away, it runs without an error and gives you a wrong shape.
 :::
 
+:::{dropdown} The mean, the spread, and the mean of the bad ones
+
+Three numbers follow from the two of the law. The mean and the variance of the excess are
+
+$$
+\begin{aligned}
+\mathbb{E}[E] &= \frac{\sigma}{1 - \xi} \\
+\operatorname{Var}[E] &= \frac{\sigma^2}{(1 - \xi)^2 (1 - 2 \xi)}
+\end{aligned}
+$$
+
+The mean only exists for $\xi < 1$, and the variance for $\xi < 1/2$. ([4.3](#xev-frechet-step-3) shows what happens to an average that doesn't exist.)
+
+The third one answers "if it gets bad, how bad on average?" Raise the line to a level $z$ with {eq}`xev-gpd-eq-scale` and take the mean again:
+
+$$
+\mathbb{E}[\, y \mid y > z\,] = z + \frac{\sigma + \xi (z - u)}{1 - \xi}
+$$
+
+In finance it's called the **expected shortfall**, and it's a better number for a planner than the level itself. The level says where the bad storms begin. This one says what they bring.
+
+```python
+from pyrox_xtreme.distributions import GeneralizedParetoDistribution
+
+u, law = 26.5, GeneralizedParetoDistribution(19.2, 0.27)
+print(f"a storm passes the line by {law.mean:.0f} mm on average, with a spread of {law.variance**0.5:.0f} mm")
+for level in (100.0, 200.0):
+    further = law.conditional_excess_mean(level - u)
+    print(f"storms above {level:.0f} mm reach {level + further:.0f} mm on average")
+```
+
+With the medians of València, a storm above 100 mm brings 153 mm on average, and one above 200 mm brings 290.
+:::
+
 (xev-gpd-step-4)=
 ### Step 4: Why the shape is that of the GEV
 
