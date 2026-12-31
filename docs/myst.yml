@@ -627,6 +627,18 @@ project:
                   title: "22.2 Marked space-time events"
                 - file: xtreme/notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb
                   title: "22.3 Hawkes (ETAS)"
+        - title: X · At scale
+          children:
+            - title: "23 · Extremes on cubes"
+              children:
+                - file: xtreme/xev_cube_maxima.md
+                  title: "23.1 Maxima and thresholds on an ERA5 cube"
+                - file: xtreme/xev_every_cell.md
+                  title: "23.2 A GEV at every cell with vmap"
+                - file: xtreme/xev_reanalysis_maps.md
+                  title: "23.3 Return-level maps from a reanalysis"
+                - file: xtreme/xev_station_or_cell.md
+                  title: "23.4 Station or cell? Representativeness"
         - title: "Course: spatial extremes over Spain"
           children:
             - file: xtreme/tutorials/spatial_extremes.md
