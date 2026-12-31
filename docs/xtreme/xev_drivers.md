@@ -131,7 +131,7 @@ The effect of the low is large. Right at the place it multiplies the background 
 
 :::{dropdown} Code: a Hawkes process with a moving background
 
-`ExponentialHawkes` in `pyrox-xtreme` has a constant background. In steps of a day the likelihood is short, so we write it ourselves.
+Our record only says if a day was wet, not when it rained. So the process goes in steps of a day, and its likelihood is short enough to write ourselves. If you have the times of your events, `pyrox-xtreme` does it for you. That's in the second block.
 
 ```python
 import io
@@ -207,6 +207,21 @@ for covariates in (False, True):
     print("children", np.quantile(draws["children"], [0.5, 0.05, 0.95]).round(2))
     if covariates:
         print("a low multiplies by", np.exp(np.quantile(draws["low"], [0.5, 0.05, 0.95])).round(0))
+```
+
+With event times you give the background to `ExponentialHawkes` as a Poisson process. Here it has one rate for each day:
+
+```python
+from pyrox_xtreme.point_processes.operators import ExponentialHawkes, InhomogeneousPoissonProcess
+
+
+def hawkes(log_background, children, delay):
+    n_days = len(log_background)
+    background = InhomogeneousPoissonProcess.from_piecewise_constant(jnp.arange(n_days + 1.0), jnp.exp(log_background))
+    return ExponentialHawkes(background, children / delay, 1 / delay, observation_window=n_days)
+
+
+# in a model: numpyro.factor("events", hawkes(log_background, children, delay).log_prob(times, mask))
 ```
 :::
 
