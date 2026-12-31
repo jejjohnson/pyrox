@@ -426,7 +426,7 @@ No score can see the last one. LOO asks about another winter *of the same 76 yea
 
 If you remember one thing: **a column earns its place on winters that neither the fit nor you have seen.**
 
-That's the end of the chapter on covariates. In [chapter 8](#xev-ch8) nobody hands you a driver at all: you only know that things change with time.
+Next, in [7.6](#xev-local-sea), we stop searching. There's a driver right next door with a good reason behind it, the sea off València, and the question is whether one gauge can see it at all.
 
 (xev-which-covariates-words)=
 ## Words and symbols

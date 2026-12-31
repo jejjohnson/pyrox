@@ -161,6 +161,7 @@ EXTREMES = (
     "space_time",
     "many_places",
     "hillsides",
+    "local_sea",
     "tail_dependence",
     "gaussian_copula",
     "max_stable",

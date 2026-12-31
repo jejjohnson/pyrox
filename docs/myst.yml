@@ -431,6 +431,8 @@ project:
                   title: "7.4 · Seasons as waves"
                 - file: xtreme/xev_which_covariates.md
                   title: "7.5 · Which covariates?"
+                - file: xtreme/xev_local_sea.md
+                  title: "7.6 · The sea next door"
             - title: "8 · Priors on the trend"
               children:
                 - file: xtreme/xev_linear_trend.md

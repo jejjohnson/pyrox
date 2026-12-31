@@ -1,8 +1,8 @@
 ---
 title: Extremes and events
-subtitle: "How rare, how often, and how it changes, with pyrox-xtreme: 104 notebooks in eleven parts"
+subtitle: "How rare, how often, and how it changes, with pyrox-xtreme: 105 notebooks in eleven parts"
 short_title: Extremes and events
-description: "The contents of the pyrox-xtreme tutorial series: 104 notebooks in 24 chapters and eleven parts, from one station's hottest day to space-time point processes, with what each chapter is, its essence, its objectives, its symbols and key equations, what runs under the hood, one way it breaks, and what has been written."
+description: "The contents of the pyrox-xtreme tutorial series: 105 notebooks in 24 chapters and eleven parts, from one station's hottest day to space-time point processes, with what each chapter is, its essence, its objectives, its symbols and key equations, what runs under the hood, one way it breaks, and what has been written."
 ---
 
 +++ {"part": "abstract"}
@@ -53,7 +53,7 @@ The name in brackets is the [system](#xev-systems) the notebook runs on.
 The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook of the series that is written, ○ it is still to be written.
 
 ```text
-L1    sentence                Extremes and events (104)   ★ core path (32)
+L1    sentence                Extremes and events (105)   ★ core path (32)
 
                               I · The whole path (2)
 L1    sentence                └── 1 One extreme, start to finish
@@ -89,13 +89,14 @@ L3  ✓ adverb       model          ├── ★ 6.2 A Bayesian GEV in NumPyro:
 L3  ✓ verb         primitive      ├──   6.3 QQ, PP and return-level plots  [Seville]
 L3  ✓ adverb       primitive      └──   6.4 L-moments for short records  [Seville]
 
-                              IV · Covariates and trends (13)
+                              IV · Covariates and trends (14)
 L2    noun                    ├── 7 Covariates
 L3  ✓ noun         model      │   ├── ★ 7.1 Global warming (GMST) as a covariate  [Iberia]
 L3  ✓ noun         setup      │   ├── ★ 7.2 Circulation: the NAO and winter rain  [Iberia]
 L3  ✓ noun         setup      │   ├──   7.3 ENSO and the AMO: far-away drivers  [Iberia]
 L3  ✓ noun         setup      │   ├──   7.4 Seasons as harmonics in the parameters  [Valencia]
-L3  ✓ verb                    │   └──   7.5 Which covariates? LOO, WAIC and leakage  [Iberia]
+L3  ✓ verb                    │   ├──   7.5 Which covariates? LOO, WAIC and leakage  [Iberia]
+L3  ✓ noun         primitive  │   └──   7.6 The sea next door: a local driver  [Valencia]
 L2    noun                    ├── 8 Priors on the trend
 L3  ✓ noun         model      │   ├── ★ 8.1 A linear trend in the location  [Seville]
 L3  ✓ noun         model      │   ├──   8.2 P-splines  [Seville]
@@ -526,7 +527,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **ELI5.** Hot summers are more likely in a warmer world, and wet winters in Spain are more likely when the winds over the Atlantic blow a certain way. If you know those drivers, you can say how likely a record is this year rather than in an average year. But if you try enough drivers, one will look important by pure luck.
 
-**What it is.** The first notebook uses the global mean surface temperature (GMST) as a covariate in the GEV location of Iberian stations. The second uses the North Atlantic Oscillation (NAO) for winter rain. The third tries far-away drivers, El Niño–Southern Oscillation (ENSO) and the Atlantic Multidecadal Oscillation (AMO), with lags. The fourth puts seasonal harmonics in the parameters of monthly maxima. The fifth compares models with LOO and WAIC, and shows how fishing for covariates fools them.
+**What it is.** The first notebook uses the global mean surface temperature (GMST) as a covariate in the GEV location of Iberian stations. The second uses the North Atlantic Oscillation (NAO) for winter rain. The third tries far-away drivers, El Niño–Southern Oscillation (ENSO) and the Atlantic Multidecadal Oscillation (AMO), with lags. The fourth puts seasonal harmonics in the parameters of monthly maxima. The fifth compares models with LOO and WAIC, and shows how fishing for covariates fools them. The sixth takes a driver from next door, the sea off València, asks how much one gauge could ever say about it, and then asks the whole coast.
 
 **The essence.** A covariate earns its place out of sample, not in the fit.
 
@@ -534,7 +535,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 - link GEV parameters to covariates;
 - add seasonal harmonics;
-- compare models without leaking the test data into the choice.
+- compare models without leaking the test data into the choice;
+- tell "no effect" from "a record too short to see it", and borrow the answer from the neighbours.
 
 **Symbols.** $\beta$ are regression coefficients and $x_t$ the covariates in year $t$.
 
@@ -542,6 +544,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 - Location with a covariate: $\mu_t = \beta_0 + \beta_1 \mathrm{GMST}_t$
 - Scale through a log link: $\log \sigma_t = \gamma_0 + \gamma_1 x_t$
+- One factor on location and scale: $(\mu_t, \sigma_t) = (\mu, \sigma)\, e^{\beta x_t}$
 - Seasonal harmonics: $\mu_m = \beta_0 + \sum_{k} \left[ a_k \cos \frac{2 \pi k m}{12} + b_k \sin \frac{2 \pi k m}{12} \right]$
 
 **Under the hood.** `pyrox_xtreme.primitives.design_matrix` builds the covariate design and `assemble_nonstationary_gev_fields` turns it into parameters, `pyrox_xtreme.simulations.generate_gmst_trajectory` makes a synthetic GMST to test on, and NumPyro's model comparison tools give LOO and WAIC.
@@ -555,6 +558,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | 7.3 | ENSO and the AMO: far-away drivers | noun | `design_matrix` (setup) | Iberia | teleconnections, lags, ENSO, the AMO | exists, [far-away drivers, and what a search costs](#xev-far-drivers) |
 | 7.4 | Seasons as harmonics in the parameters | noun | `design_matrix` (setup) | Valencia | harmonics, seasonal parameters, monthly maxima | exists, [seasons as waves in the parameters](#xev-harmonics) |
 | 7.5 | Which covariates? LOO, WAIC and leakage | verb | — | Iberia | model comparison, LOO, WAIC, fishing for covariates | exists, [LOO and WAIC, and two ways to leak](#xev-which-covariates) |
+| 7.6 | The sea next door: a local driver | noun | `gev_log_prob` (primitive) | Valencia | sea surface temperature, what one gauge can see, borrowing an effect, one storm counted twice | exists, [a warm sea off València and its heaviest rain](#xev-local-sea) |
 
 (xev-ch8)=
 ### 8 · Priors on the trend
