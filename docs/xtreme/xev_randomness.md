@@ -290,7 +290,7 @@ Pairs of fires less than 1 km apart, but not at the same spot, are 1.62 times as
 - **The map is drawn in squares of 2 km.** It can't know that a village is in one corner of its square. So below 2 km a part of the difference may be the map's own blur.
 - **The same day.** 16 % of the pairs less than 1 km apart (but not at the same spot) began within a day of each other. If you shuffle the dates, it's 2 %. A hot, windy day lights up a whole district, so this doesn't prove that one fire lit the other.
 
-Even with one fire a spot, the pattern doesn't pass the test, because of the short distances. So something's left, and one summer's map of places can't say what. For that you need time as well as space, and that's [chapter 22](#xev-ch22).
+Even with one fire a spot, the pattern doesn't pass the test, because of the short distances. So something's left, and one summer's map of places can't say what. For that you need time as well as space, and that's chapter 22, which starts with [22.1](#xev-space-time-rate).
 
 ### Is 2015 special?
 

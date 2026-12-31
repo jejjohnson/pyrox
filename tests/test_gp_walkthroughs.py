@@ -173,6 +173,10 @@ EXTREMES = (
     "is_it_on",
     "etas",
     "space_residuals",
+    "space_time_rate",
+    "space_time_marks",
+    "space_time_ode",
+    "space_time_gp",
     "randomness",
     "covariates",
     "lgcp",
@@ -263,4 +267,4 @@ def test_a_tutorial_and_its_module_hold_the_same_figures(name: str) -> None:
 
 @pytest.mark.parametrize("name", EXTREMES)
 def test_an_extremes_tutorial_and_its_module_hold_the_same_figures(name: str) -> None:
-    _holds_the_same_figures(XTREME, f"xev_{name}*.md", name)
+    _holds_the_same_figures(XTREME, f"xev_{name}.md", name)

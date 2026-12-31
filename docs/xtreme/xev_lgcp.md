@@ -338,7 +338,7 @@ So why bother? Because of the ranges. Cut the country into squares of 20 km and 
 | [A2](#xev-lgcp-a2), the field is smooth | events come in clumps smaller than a triangle | $g$ is still high at short distances | a finer mesh, or events that start events, [chapter 22](#xev-ch22) |
 | the features and the field are separate | a feature is itself a smooth map | its slope gets a wide range, and the field takes its share | say that the data can't separate them |
 | the mesh is fine enough | the range is near the length of a triangle | the range changes with the mesh | a finer mesh |
-| the field stays the same | the regions change from summer to summer | last summer's field doesn't help | a field in space and time, [chapter 22](#xev-ch22) |
+| the field stays the same | the regions change from summer to summer | last summer's field doesn't help | a field in space and time, [22.6](#xev-space-time-gp) |
 
 (xev-lgcp-which)=
 ## Which one to use
