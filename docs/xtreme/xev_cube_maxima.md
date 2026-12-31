@@ -13,7 +13,7 @@ abbreviations:
 
 +++ {"part": "abstract"}
 
-So far every record came from a station, with its gaps and its own story. A reanalysis has none of that: a value for every hour and every square of the map, back to 1940. Here we take the extremes out of 76 years of it, for the 995 squares of Iberia. In code it's the same few lines as for one station. The work is in four choices that the code won't ask you about. How the numbers lie on the disk decides whether you read 51 pieces or 438,312. A day that starts at midnight cuts storms in two, and the wettest day of a year has on average 13 % less rain than the wettest 24 hours. One threshold for the whole map gives one cell 18 days a year and another a single day in 8 years. And if you average the map before you take the maximum, you lose 10 % of it in a block of 140 km, and half of it over all of Iberia.
+So far every record came from a station, with its gaps and its own story. A reanalysis has none of that: a value for every hour and every square of the map, back to 1940. Here we take the extremes out of 76 years of it, for the 995 squares of Iberia. In code it's the same few lines as for one station. The work is in four choices that the code won't ask you about. How the numbers lie on the disk decides whether you read 51 pieces or 438,312. A day that starts at midnight cuts storms in two, and the wettest day of a year has on average 13 % less rain than the wettest 24 hours. One threshold for the whole map gives one cell 18 days a year and another a single day in 8 years. And if you average the map before you take the maximum, you lose 10 % of it in a block of 5 × 5 cells, and half of it over all of Iberia.
 
 +++
 
@@ -38,7 +38,7 @@ ERA5 is a reanalysis [@hersbach2020]: a weather model that's pulled back to the 
 
 {
   "figure": "record",
-  "alt": "Every day from 1950 to 2025 in the ERA5 cell of València in grey, and the wettest day of each year as a dark dot, from 11 to 141 millimetres. Blue dots above a dashed line at 20.6 millimetres are the peaks over the threshold. Buttons change the cell to Vigo, Madrid or Sevilla and the rain to the highest temperature"
+  "alt": "Every day from 1950 to 2025 in the ERA5 cell of València in grey, and the wettest day of each year as a dark dot, from 12 to 141 millimetres. Blue dots above a dashed line at 20.6 millimetres are the peaks over the threshold. Buttons change the cell to Vigo, Madrid or Sevilla and the rain to the highest temperature"
 }
 :::
 
@@ -251,7 +251,7 @@ with $x_t(s)$ the rain of day $t$ in cell $s$ and $A$ the block of cells. On the
 The middle block of each size, and 90 % of the blocks.
 ::::
 
-In a block of 5 × 5 cells, 140 km, 10 % is gone. Over all of Iberia the mean of the maxima is 36.8 mm, and the maximum of the mean 17.9 mm, less than half. Both are correct. **A river feels the left side, and a street the right one.** What you can't do is regrid a cube to half a degree because it's handy, and then call the result the wettest day at a place.
+In a block of 5 × 5 cells, 139 by 107 km, 10 % is gone. Over all of Iberia the mean of the maxima is 36.8 mm, and the maximum of the mean 17.9 mm, less than half. Both are correct. **A river feels the left side, and a street the right one.** What you can't do is regrid a cube to half a degree because it's handy, and then call the result the wettest day at a place.
 
 And now the uncomfortable thought. Somebody has already done this for you, before you opened the file. The cell of ERA5 is a mean over 28 km. We come back to that in [23.4](#xev-station-or-cell).
 
@@ -265,7 +265,7 @@ ERA5 has a value everywhere, but does it know the days? I took 67 AEMET stations
 | hottest day | 4,257 | 58 % |
 | wettest day | 2,508 | 27 % |
 
-For the heat that's good. A hot summer has several days within half a degree of each other, and any of them may win. For the rain it's sobering. In 3 of 4 years the station had its wettest day on another date than the square around it.
+For the heat that's good. A hot summer often has a second day that's nearly as hot, and either may win. For the rain it's sobering. In 3 of 4 years the station had its wettest day on another date than the square around it.
 
 That doesn't mean that ERA5 missed the storm. It may have put it 50 km further, or the gauge got a shower that's too small for the square. But it tells you what these maxima are good for. As a climate, "how much falls on the wettest day of a year around here?", yes. As a diary, "what fell in this town on that day?", rather not.
 

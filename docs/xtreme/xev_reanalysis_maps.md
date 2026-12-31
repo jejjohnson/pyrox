@@ -118,7 +118,7 @@ Every cell keeps its own range, to the last digit. But now draw 1 is a whole map
 Point at a region.
 ::::
 
-The mean 100-year level over Iberia is 74.5 mm. If each cell draws for itself, its range is 74.3 to 74.8. If they move together, 72.7 to 76.5, seven times as wide. Already for 5 × 5 cells it's 14 % instead of 4 %. The same whole maps answer [the other questions of 13.4](#xev-level-maps-step-3), too. The highest cell of the middle map has 163 mm, and that of a possible map 170 (156 to 195).
+The mean 100-year level over Iberia is 74.5 mm. If each cell draws for itself, its range is 74.3 to 74.8. If they move together, 72.7 to 76.5, seven times as wide. Already for 5 × 5 cells it's 14 % instead of 4 %. (You could also use the redrawn fits as they are. Then you get 70.7 to 76.2 mm, half as wide again, since each of them fits every cell alone, without the neighbours' help for the shape.) The same whole maps answer [the other questions of 13.4](#xev-level-maps-step-3), too. The highest cell of the middle map has 163 mm, and that of a possible map 170 (156 to 195).
 
 :::{dropdown} Code: a region of 144 cells, with and without partners
 
@@ -174,14 +174,14 @@ First the pattern. Here is our map at the cells of the map from 13.4:
 
 {
   "figure": "beside",
-  "alt": "Three maps of Iberia. The 100-year level of ERA5, mostly below 120 millimetres. The one from the gauges, up to 270 at the Mediterranean. And their ratio, which is lowest in the hills inland of València and along much of the coast, and near 1 in parts of the west and of the Pyrenees"
+  "alt": "Three maps of Iberia. The 100-year level of ERA5, mostly below 120 millimetres. The one from the gauges, up to 270 at the Mediterranean. And their ratio, which is lowest in the hills inland of València and in the south-west corner of Portugal, and near 1 in parts of the west and of the Pyrenees"
 }
 :::
 
 Switch between the first two buttons, then press the third.
 ::::
 
-Dry and wet places are mostly where they should be, with a rank correlation of 0.68. But the map of the reanalysis is too low nearly everywhere. In the middle it has 62 % of the level of the gauges, and 44 to 88 % over 90 % of the map. The highest cell there has 270 mm, and here 160.
+Dry and wet places are mostly where they should be, with a rank correlation of 0.68. But the map of the reanalysis is too low nearly everywhere. In the middle it has 62 % of the level of the gauges, and 44 to 88 % over 90 % of the map. The highest cell there has 270 mm, and here, read at the same places, 160. (In the south of Portugal the map of the gauges has no gauge to lean on, so there the ratio says little.)
 
 The map from the gauges is a model as well, so let's ask the gauges themselves. If a level is right for a place, one year in ten passes the 1-in-10 height there:
 
@@ -235,7 +235,7 @@ My guess is that it's the observations, but I haven't tested that. Whatever it i
 (xev-reanalysis-maps-heat)=
 ## Does it hold for heat?
 
-For the hottest day of the summer things look much better. It's a field that varies over hundreds of kilometres, and a cell shouldn't differ much from a town in it. At 74 stations the cell is 1.8 °C cooler in the middle, but some are 6.7 °C off. Most of those are in the mountains: the cell has one height, the mean over all peaks and valleys, and the station sits in the valley. Per km that the cell lies above the station, it's cooler by 7.5 °C. If you correct for that, 1.3 °C are left (between 4.4 too cool and 1.5 too warm).
+For the hottest day of the summer things look much better. It's a field that varies over hundreds of kilometres, and a cell shouldn't differ much from a town in it. At 74 stations the cell is 1.8 °C cooler in the middle, but at one station in 20 it's more than 6.7 °C cooler, and at the worst 10.3. Part of that is height: the cell has one, the mean over all peaks and valleys, and the station often sits in the valley. Two of the worst four are at the coast, where part of the square is sea. Per km that the cell lies above the station, it's cooler by 7.5 °C. If you correct for that, 1.3 °C are left (between 4.4 too cool and 1.5 too warm).
 
 That's worth doing always. A height is in every reanalysis, and in every list of stations.
 
@@ -257,7 +257,7 @@ That's worth doing always. A height is in every reanalysis, and in every list of
 |---|---|
 | which parts of a country are wetter than others? | the map of the reanalysis |
 | rain on a large basin | the mean of the cells first, [then the maximum](#xev-cube-maxima-step-5), and check the total against gauges |
-| the range of a regional mean | whole years drawn again in all cells, or shuffled draws |
+| the range of a regional mean | shuffled draws, or whole years drawn again in all cells, which is simpler and a bit wider |
 | a drain in a town | never this map as it is. The [gauges' map](#xev-level-maps), or the one that we build in [23.4](#xev-station-or-cell) |
 | has the extreme rain changed? | stations |
 

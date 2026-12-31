@@ -76,10 +76,8 @@ const levelOf = (T, m, s, xi) => { const y = -Math.log1p(-1 / T); return Math.ab
 const band = (f, xs, rows, colour, o = 0.22) => fill(area(xs.map(f.X), rows.map((q) => f.Y(q[1])), rows.map((q) => f.Y(q[2]))), colour, o);
 const middle = (f, xs, rows, colour, w = 2.2, more = "") => line(path(xs.map(f.X), rows.map((q) => f.Y(q[0]))), colour, w, more);
 const yearAxis = (a, b, W) => range(1900, 2100, W < 480 && b - a > 90 ? 40 : 20).filter((v) => v >= a && v <= b).map((v) => [v, String(v)]);
-const flat = (T) => -Math.log(-Math.log1p(-1 / T));   // where a return period is on that axis
-const yearTicks = (W, most = 1000) => [2, 5, 10, 20, 50, 100, 200, 500, 1000, 10000].filter((T) => T <= most && (W > 480 || [2, 10, 100, 1000, 10000].includes(T))).map((T) => [flat(T), count(T)]);
-const ranked = (tops) => [...tops].sort((a, b) => a - b).map((v, i) => [flat((tops.length + 1) / (tops.length - i)), v]);   // each maximum at its return period, (n + 1) / rank
-const bent = (x, m, s, xi) => (Math.abs(xi) < 1e-6 ? m + s * x : m + (s / xi) * Math.expm1(xi * x));   // the level there
+const inLogs = (low, high) => (v) => (2 * Math.log(v / low)) / Math.log(high / low) - 1;
+const spot = (f, M, la, lo) => { const rows = Math.max(...unpack(M.row, Uint8Array)) + 1; return [((lo - M.corner[1]) * 4 + 0.5) * f.w, f.T + (rows - (la - M.corner[0]) * 4 - 0.5) * f.h]; };
 // ---- what the figures of chapter 7 share: the GEV of a year with its covariate, a cloud of days, and a map of the cells of Iberia
 const both = (b, d = 1) => `${num(b[1], d)} to ${num(b[2], d)}`;
 const rangeOf = (values) => { const s = Float64Array.from(values).sort(); return [0.5, 0.05, 0.95].map((q) => quantile(s, q)); };   // median, and the two ends of 90 %
@@ -106,12 +104,10 @@ const ringed = (f, c) => ["paper", "ink"].map((k, i) => `<circle cx="${f.x(c).to
 
 // ---- what the figures of chapter 23 share: colours in logarithms, names of places, and sums over the cells
 const NC = unpack(DATA.map.row, Uint8Array).length, mm = (v, d = 0) => `${num(v, d)} mm`, pc = (v, d = 0) => `${num(100 * v, d)} %`;
-const inLogs = (low, high) => (v) => (2 * Math.log(v / low)) / Math.log(high / low) - 1, onLine = (low, high) => (v) => (2 * (v - low)) / (high - low) - 1;
+const onLine = (low, high) => (v) => (2 * (v - low)) / (high - low) - 1;
 const field = (s, scale, Kind = Int16Array) => Float32Array.from(unpack(s, Kind), (v) => v / scale);
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayOf = (n) => { const d = new Date(Date.UTC(1950, 0, 1) + n * 86400000); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
-const share = (test) => range(0, NC - 1, 1).filter(test).length / NC;
-const middleOf = (values) => quantile(Float64Array.from(values).sort(), 0.5);
 const bars = (f, x, w, v, colour, o = 1) => `<rect x="${x.toFixed(1)}" y="${f.Y(v).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0, f.Y(0) - f.Y(v)).toFixed(1)}" fill="var(--${colour})" opacity="${o}"/>`;
 
 // ---- tutorial 23.3: return levels from a reanalysis

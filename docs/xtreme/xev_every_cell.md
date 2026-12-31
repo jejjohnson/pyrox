@@ -12,7 +12,7 @@ abbreviations:
 
 +++ {"part": "abstract"}
 
-A GEV at one station took us a chapter. Now we have 995 cells with 76 yearly maxima each, and we want one law per cell. You write the fit for a single cell, `jax.vmap` turns it into a fit for all, and it takes seconds. This page is about what you find when you look at the 995 answers. Without a brake in the optimiser 27 cells never arrive, and 17 of those hand you a normal-looking number. Each cell alone gives a shape between −0.18 and 0.27, and most of that map is noise. If all cells share one shape it's 0.04 ± 0.013, and not ± 0.003 as the sum of the cells claims, because neighbours get the same storms. Sharing narrows the range of the 100-year level from a factor of 1.43 to 1.24. How far to share, 50 km or all of Iberia, the hidden years can't tell.
+A GEV at one station took us a chapter. Now we have 995 cells with 76 yearly maxima each, and we want one law per cell. You write the fit for a single cell, `jax.vmap` turns it into a fit for all, and it takes seconds. This page is about what you find when you look at the 995 answers. Without a brake in the optimiser 27 cells never arrive, and 16 of those hand you a finite number that's wrong. Each cell alone gives a shape between −0.18 and 0.27, and most of that map is noise. If all cells share one shape it's 0.04 ± 0.013, and not ± 0.003 as the sum of the cells claims, because neighbours get the same storms. Sharing narrows the range of the 100-year level from a factor of 1.43 to 1.24. How far to share, 50 km or all of Iberia, the hidden years can't tell.
 
 +++
 
@@ -106,14 +106,14 @@ What happens without the brake?
 
 {
   "figure": "lost",
-  "alt": "Map of the 27 of 995 cells in which Newton without a brake has not arrived after 12 steps. Most lie in the south-east. 10 of them end at nan, and 17 at numbers that are finite but wrong"
+  "alt": "Map of the 27 of 995 cells in which Newton without a brake has not arrived after 12 steps. Most lie in the south-east. 11 of them end at nan, and 16 at numbers that are finite but wrong"
 }
 :::
 
 Tap an orange cell.
 ::::
 
-Of the 995 cells, 27 don't arrive. Ten of them say so with a `nan`. **The other 17 give you a number.** And most of the 27 lie next to each other in the south-east, where the tail is heavier. On a map of the shape you'd take them for a region with a climate of its own. With a brake of six halvings or more, all 995 arrive.
+Of the 995 cells, 27 don't arrive. Eleven of them say so with a `nan`. **The other 16 give you a number**, and most of these look perfectly normal. Also, most of the 27 lie next to each other in the south-east, where the tail is heavier. On a map of the shape you'd take them for a region with a climate of its own. With a brake of six halvings or more, all 995 arrive.
 
 So never trust a batch by its look. Ask each cell one question: how steep is it still where you stopped? I measure the slope against the width of the hill (the gradient times the posterior spread), so that the same limit, 0.001, works for all cells.
 
@@ -128,7 +128,7 @@ $$
 \ell_s(\xi_k) = \log p(\mathbf{y}_s \mid \xi_k)
 $$ (xev-every-cell-eq-table)
 
-Location and scale are integrated out here, with a normal law around their best values (Laplace's method). After that, no fit ever runs again. A cell that decides alone uses its own row. Cells that share a shape add their rows. And cells that listen to their neighbourhood add the rows with weights:
+Location and scale are integrated out here, with a normal law around their best values (Laplace's method). All three numbers have a wide prior, for the shape of a single cell $\mathcal{N}(0, 0.2^2)$. After that, no fit ever runs again. A cell that decides alone uses its own row. Cells that share a shape add their rows. And cells that listen to their neighbourhood add the rows with weights:
 
 :::{prf:assumption} The shape changes slowly on the map
 :label: xev-every-cell-a2
@@ -160,7 +160,7 @@ for the shape only, with $d_{sr}$ the distance between two cells. $L = 0$ is eac
 Start with *Alone* and move to the right. Watch the ± of your cell.
 ::::
 
-Alone, the shapes go from −0.18 to 0.27, and 31 % of the cells claim that rain has a ceiling. But each of these numbers comes with ± 0.08. If you ask how different the shapes really are once this noise is taken out, the best answer is a spread of 0.02. So nearly all you see on the first map is luck. On top of that the patches look convincing, because neighbours share their luck.
+Alone, the shapes go from −0.18 to 0.27, and 31 % of the cells claim that rain has a ceiling. But each of these numbers comes with ± 0.08. If you ask how different the shapes really are once this noise is taken out, the best answer is a spread of about 0.02 (it takes the cells for strangers, so don't lean on the second digit). So most of what you see on the first map is luck. On top of that the patches look convincing, because neighbours share their luck.
 
 (xev-every-cell-step-4)=
 ### Step 4: 995 cells aren't 995 opinions
@@ -194,7 +194,7 @@ The needle counts each storm many times.
 
 The honest answer is 0.04 ± 0.013, nearly five times as wide. **995 cells are worth about 45.** I checked it in a way that needs no formula: draw 76 years with replacement, always the same ones in all cells, and look for the best shape again. Over 2,000 rounds it jumps by 0.013, too.
 
-A finer grid of cells wouldn't help you either. It adds cells, and no storms.
+Cutting the same weather into smaller cells wouldn't help you either. It adds cells, and no storms.
 
 :::{dropdown} Code: 144 cells at once, with one shape for all
 
@@ -281,7 +281,7 @@ I hide a tenth of the years, the same ones in all cells (or a neighbour would te
 
 {
   "figure": "scores",
-  "alt": "Gain in score over fitting each cell alone, in nats per 100 years: 0.41 with 50 kilometres, 0.48 with 100, 200 and 400, and 0.46 with one shape for all, each with an error bar of about plus or minus 0.2"
+  "alt": "Gain in score over fitting each cell alone, in nats per 100 years: 0.41 with 50 kilometres, 0.48 with 100, 200 and 400, and 0.46 with one shape for all, each with an error bar of 0.12 to 0.2"
 }
 :::
 
@@ -296,13 +296,13 @@ Point at a choice.
 | about 400 km | +0.48 | 10.0 % | 1.01 % | 1.22 |
 | one shape for all | +0.46 | 9.9 % | 0.99 % | 1.22 |
 
-Sharing helps, in 8 of 10 cells. But look at the size: half a nat in 100 years. A forecast of an ordinary next year barely notices the shape. And between 50 km and all of Iberia the scores can't tell, since the error bars overlap completely.
+Sharing helps, in 8 of 10 cells. But look at the size: half a nat in 100 years. A forecast of an ordinary next year barely notices the shape. Hold the choices against each other in the same years, and 100 km beats 50 km by 0.07 nats (± 0.03). Everything further out ties: 400 km is behind by 0.00 (± 0.05) and one shape for all by 0.02 (± 0.06).
 
-So I choose by what I believe about rain. The Mediterranean coast has another kind of storm than Galicia, and [the gauges say so, too](#xev-pooling). I take 100 km. If you'd rather have one shape for all, no number on this page is against you.
+So I choose by what I believe about rain. The Mediterranean coast has another kind of storm than Galicia, so its tail may be another one, too. [The gauges](#xev-pooling) hint at it, with 0.14 near the Mediterranean and 0.10 elsewhere, but the two ranges overlap. I take 100 km. If you'd rather have one shape for all, no number on this page is against you.
 
 What the table can't show is whether the narrow ranges are honest, because nobody has 1,000 years to check a 100-year level. That's why the factor $\kappa$ matters. Without it the last column would look better and be wrong.
 
-And one more thing to remember for later. The shape of the cells is 0.04. The [110 gauges of AEMET](#xev-pooling) had 0.11. Same country, same years, and nearly three times the shape. The rain in the reanalysis has a lighter tail than the rain in the gauge.
+And one more thing to remember for later. The shape of the cells is 0.04. The [110 gauges of AEMET](#xev-pooling) had 0.11, more than twice as much, on mostly the same land and with shorter records. The rain in the reanalysis has a lighter tail than the rain in the gauge.
 
 (xev-every-cell-breaks)=
 ## When the assumptions break
@@ -322,7 +322,7 @@ And one more thing to remember for later. The shape of the cells is 0.04. The [1
 | 30 years or fewer per cell | one shape for a region, with the honest width |
 | 76 years, as here | neighbours, and it hardly matters how far they reach |
 | gauges at scattered places | a [hierarchical model](#xev-pooling) or a [spatial GP](#xev-three-fields) |
-| a million cells | the same table. It has no coupling between cells until the last sum |
+| a million cells | the same table, with one shape for each region. Weights between all pairs of cells wouldn't fit in memory |
 
 For 995 cells the table takes about a minute on the four cores of my machine.
 
