@@ -348,7 +348,7 @@ With all stations in and one tenth left out at a time, 10.3 % of the years pass 
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
 | [A1](#xev-space-covariates-a1), a straight line | cold nights, when the cold air sinks and valleys are colder than slopes | leftovers that bend with the height | a [spline](#xev-splines) in the height, or minima by [2.3](#xev-minima) |
-| [A1](#xev-space-covariates-a1), one slope everywhere | rain: more on the side that faces the wind | leftovers with the sign of the slope's direction | a slope that has a field itself, or the exposure as a feature |
+| [A1](#xev-space-covariates-a1), one slope everywhere | rain: more on the side that faces the wind | leftovers with the sign of the slope's direction | a slope that has a field itself, or the way the hillside faces as a feature: [13.7](#xev-hillsides) |
 | the feature of a cell is that of the place | cells of 10 km in steep terrain | the map is right for the mean height of the cell, not for your village | take the height of the village |
 | [A2](#xev-space-covariates-a2), no height in the scale | heat: high stations may jump less from year to year | too many or too few years pass high up | let the scale have a slope, too |
 | the stations cover the feature | mountains, towns, forests | a coefficient with a range as wide as its prior, or none that you'd trust | say "we don't know" and ask for a station |

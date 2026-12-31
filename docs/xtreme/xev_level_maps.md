@@ -315,7 +315,7 @@ Which number should go into a building code, if you want just one? Not the middl
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
 | [A1](#xev-level-maps-a1), forest goes with rain | irrigated land, burned forest, another continent | a coefficient that doesn't travel | a feature that is closer to the cause, for example the mean rain of a weather model |
-| [A1](#xev-level-maps-a1), the land at a place | the lee and the windward side of one mountain | gauges that are wrong with the sign of the slope | the direction of the slope as a feature |
+| [A1](#xev-level-maps-a1), the land at a place | the lee and the windward side of one mountain | gauges that are wrong with the sign of the slope | the direction of the slope as a feature, with a wind for each region: [13.7](#xev-hillsides) |
 | [A2](#xev-level-maps-a2), all years alike | heat, or rain in a climate that moves | the later years pass too often | [13.5](#xev-space-time) |
 | [A2](#xev-level-maps-a2), one law for all storms | a rare kind of storm that most records never saw | one value far above all others, like Turís | more places, more years, or [a law for the storms themselves](#xev-poisson-gev) |
 | a map of single places | "what's the most that this river basin gets in one day?" | the answer needs how storms look on the map, not only the law at each place | chapter 14 |
