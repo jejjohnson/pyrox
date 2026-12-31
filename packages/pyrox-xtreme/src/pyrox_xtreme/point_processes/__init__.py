@@ -64,7 +64,8 @@ pytrees, and let wrapper operators dispatch on the result *type*
 instead of shape/dtype heuristics. The ``n_events`` semantics are
 family-specific and documented per sampler (HPP: uncapped event count;
 thinning IPPs: uncapped candidate count; Hawkes: proposals consumed;
-renewal: retained events). ``sample_shape`` batching exists only on the
+renewal and space-time Hawkes: retained events). ``sample_shape`` batching
+exists only on the
 temporal HPP; batch every other sampler with ``jax.vmap`` /
 ``equinox.filter_vmap`` over keys.
 

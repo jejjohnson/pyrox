@@ -35,7 +35,7 @@ kernels each integrate to one over :math:`\mathbb{R}^d` and
 Following the temporal Hawkes module
 (:mod:`pyrox_xtreme.point_processes.primitives.hawkes`), the user-facing
 log-prob takes padded ``(locations, times, mask)`` inputs and the
-sampler returns the same triple plus an uncapped count.
+sampler returns the same triple plus the number of events.
 """
 
 from __future__ import annotations
@@ -270,21 +270,28 @@ def stpp_hawkes_sample(
     temporal: TemporalDomain,
     max_events: int,
 ) -> tuple[Float[Array, ...], Float[Array, ...], Bool[Array, ...], Int[Array, ...]]:
-    r"""Ogata-style spatiotemporal thinning sample.
+    r"""Exact sample, from one event to the next.
 
-    Algorithm (per Daley & Vere-Jones, §7.3):
+    The rate over all of space is that of a temporal Hawkes process,
 
-    1. Maintain a running history ``(locs, times, mask)``.
-    2. At each step, draw a candidate inter-event time from
-       ``Exp(λ̄)`` with adaptive bound :math:`\bar\lambda` from
-       :func:`stpp_hawkes_lambda_max`.
-    3. Draw a candidate location uniformly on ``D``.
-    4. Accept with probability
-       :math:`\lambda^*(s, t)/\bar\lambda`; otherwise discard and try
-       again.
+    .. math::
+        \mu |D| + E(t), \qquad
+        E(t) = \alpha \beta \sum_{t_i < t} e^{-\beta (t - t_i)},
 
-    Loops via :func:`jax.lax.scan` over a fixed budget of
-    ``5 * max_events`` candidates so the function is jit-compatible.
+    so the next event is the earlier of two waits: an exponential one with
+    rate :math:`\mu |D|`, and one for :math:`E`, whose integral has a closed
+    inverse (Dassios & Zhao, 2013). No proposal is refused in time.
+
+    1. Draw both waits and move to the earlier one.
+    2. An event of the first kind falls uniformly in ``D``. One of the second
+       kind picks a parent with probability :math:`\propto e^{-\beta (t - t_i)}`
+       and falls round it with the Gaussian :math:`k_s`.
+    3. A child outside ``D`` is dropped and has no children, since the
+       intensity only knows the events in ``D``.
+
+    The loop runs until the window ends or the buffer is full
+    (:func:`jax.lax.while_loop`), so there is no budget of proposals to use
+    up. It works under ``jit`` and ``vmap``, and has no reverse-mode gradient.
 
     Args:
         key: PRNG key.
@@ -298,107 +305,69 @@ def stpp_hawkes_sample(
 
     Returns:
         ``(locations, times, mask, n_events)`` with ``times`` sorted
-        ascending. ``n_events`` counts *accepted* events and can never
-        exceed ``max_events`` — acceptance stops once the buffer is
-        full, so a saturated buffer (``n_events == max_events``, equiv.
-        ``mask.sum() == max_events``) signals probable truncation and
-        the user should increase ``max_events``. There is no separate
-        uncapped attempt count.
+        ascending. The record covers the whole window unless
+        ``n_events == max_events``: then the buffer was full, the record may
+        end early, and ``max_events`` should be larger.
     """
-    mu_arr = jnp.asarray(mu)
-    alpha_arr = jnp.asarray(alpha)
-    beta_arr = jnp.asarray(beta)
-    sigma_arr = jnp.asarray(sigma)
-
-    d = spatial.n_dims
-    n_max = max_events
-    candidate_budget = 5 * n_max
-
-    init_locs = jnp.zeros((n_max, d), dtype=mu_arr.dtype)
-    init_times = jnp.full((n_max,), temporal.t1, dtype=mu_arr.dtype)
-    init_mask = jnp.zeros((n_max,), dtype=jnp.bool_)
-    init_count = jnp.asarray(0, dtype=jnp.int32)
-    init_t = jnp.asarray(temporal.t0, dtype=mu_arr.dtype)
-
-    keys = random.split(key, candidate_budget)
-
-    box_vol = spatial.volume()
-
-    def step(carry, k_step):
-        locs, times, mask, count, t_curr = carry
-        k_dt, k_loc, k_acc, k_thin = random.split(k_step, 4)
-
-        # Per-unit-volume peak intensity, valid as an upper bound on
-        # ``λ*(s, t)`` for any ``s ∈ D`` from the current step onward.
-        # Floor with ``eps`` so that a μ=0, count=0 history does not
-        # divide by zero in either ``dt`` or the acceptance ratio
-        # (Codex P1 in PR #13 review). The clamp matches the pattern in
-        # :func:`thinning_sample`.
-        eps = jnp.asarray(1e-30, dtype=mu_arr.dtype)
-        lam_bar_per_vol = jnp.maximum(
-            stpp_hawkes_lambda_max(count, mu_arr, alpha_arr, beta_arr, sigma_arr, d),
-            eps,
-        )
-        # The inter-event waiting time over the whole domain is
-        # exponential with rate ``λ̄·|D|``: integrating the per-volume
-        # bound across ``D`` gives the rate at which space-time events
-        # arrive anywhere in the box.
-        lam_bar_total = jnp.maximum(lam_bar_per_vol * box_vol, eps)
-        u = random.uniform(k_dt, minval=1e-30, maxval=1.0)
-        dt = -jnp.log(u) / lam_bar_total
-        t_next = t_curr + dt
-
-        s_cand = spatial.sample_uniform(k_loc, shape=())
-        # Intensity uses the *current* history (events before t_next).
-        lam = stpp_hawkes_intensity(
-            s_cand,
-            t_next,
-            locs,
-            times,
-            mask,
-            mu_arr,
-            alpha_arr,
-            beta_arr,
-            sigma_arr,
-        )
-        u_acc = random.uniform(k_acc, minval=1e-30, maxval=1.0)
-        # Acceptance is against the per-volume bound — the candidate
-        # location is uniform on ``D`` so the proposal already accounts
-        # for the spatial integration in ``λ_bar_total``.
-        accept_in_box = u_acc < (lam / lam_bar_per_vol)
-        del k_thin
-
-        in_window = t_next < temporal.t1
-        room = count < n_max
-        accept = accept_in_box & in_window & room
-
-        # Clip the write index to ``[0, n_max - 1]``. Using ``n_max`` as
-        # a sentinel for rejected candidates is undefined: in JAX the
-        # default ``promise_in_bounds`` semantics make scatter/gather at
-        # that index backend-dependent and can corrupt buffer state on
-        # rejection-heavy runs (Copilot/Codex P1 in PR #13 review). The
-        # ``accept`` flag in ``jnp.where`` already keeps rejected
-        # candidates from changing the slot — the clip just keeps the
-        # index in range for the no-op read-modify-write.
-        safe_idx = jnp.clip(count, 0, n_max - 1)
-        locs = locs.at[safe_idx].set(jnp.where(accept, s_cand, locs[safe_idx]))
-        times = times.at[safe_idx].set(jnp.where(accept, t_next, times[safe_idx]))
-        mask = mask.at[safe_idx].set(jnp.where(accept, True, mask[safe_idx]))
-        count = count + accept.astype(jnp.int32)
-        # Always advance t_curr by dt — even rejected candidates consume
-        # the exponential clock per Ogata's argument.
-        t_curr = jnp.minimum(t_next, temporal.t1)
-        return (locs, times, mask, count, t_curr), None
-
-    (locs, times, mask, count, _), _ = jax.lax.scan(
-        step,
-        (init_locs, init_times, init_mask, init_count, init_t),
-        keys,
+    lo, hi, t0, t1 = spatial.lo, spatial.hi, temporal.t0, temporal.t1
+    dtype = jnp.result_type(mu, alpha, beta, sigma, lo, hi, t0, t1, float)
+    mu, alpha, beta, sigma = (
+        jnp.asarray(p, dtype=dtype) for p in (mu, alpha, beta, sigma)
     )
+    # the clock starts at 0: far from the origin, a float32 cannot add a short wait
+    length = (jnp.asarray(t1) - jnp.asarray(t0)).astype(dtype)
+    tiny = jnp.finfo(dtype).tiny
+    own_rate = mu * spatial.volume()
 
-    # Buffer is already filled in event-arrival order; events are
-    # naturally time-sorted because the Ogata sampler walks ``t``
-    # monotonically forward.
-    locations = jnp.where(mask[:, None], locs, spatial.lo)
-    times = jnp.where(mask, times, temporal.t1)
+    def running(carry):
+        _, _, _, count, t, _ = carry
+        return (t < length) & (count < max_events)
+
+    def step(carry):
+        key, locs, times, count, t, excitation = carry
+        key, k_own, k_child, k_parent, k_loc, k_move = random.split(key, 6)
+
+        # -log(u) > 0, so a rate of zero gives an infinite wait and no nan
+        wait_own = -jnp.log(random.uniform(k_own, dtype=dtype, minval=tiny)) / own_rate
+        # ∫₀ʷ E e^{-βs} ds = -log(u) has no solution when the children run out
+        # first: `left` is then negative, and the wait infinite
+        spent = -jnp.log(random.uniform(k_child, dtype=dtype, minval=tiny))
+        left = 1.0 - beta * spent / excitation
+        wait_child = jnp.where(
+            left > 0, -jnp.log(jnp.where(left > 0, left, 1.0)) / beta, jnp.inf
+        )
+        wait = jnp.minimum(wait_own, wait_child)
+        t = t + wait
+        excitation = excitation * jnp.exp(-beta * wait)
+
+        slots = jnp.arange(max_events)
+        parent = random.categorical(
+            k_parent, jnp.where(slots < count, beta * (times - t), -jnp.inf)
+        )
+        near = locs[parent] + sigma * random.normal(
+            k_move, (spatial.n_dims,), dtype=dtype
+        )
+        anywhere = spatial.sample_uniform(k_loc, shape=()).astype(dtype)
+        place = jnp.where(wait_child < wait_own, near, anywhere)
+
+        keep = (t < length) & spatial.contains(place)
+        locs = locs.at[count].set(jnp.where(keep, place, locs[count]))
+        times = times.at[count].set(jnp.where(keep, t, times[count]))
+        excitation = excitation + jnp.where(keep, alpha * beta, 0.0)
+        return key, locs, times, count + keep.astype(jnp.int32), t, excitation
+
+    start = (
+        key,
+        jnp.zeros((max_events, spatial.n_dims), dtype=dtype),
+        jnp.full((max_events,), length),
+        jnp.asarray(0, dtype=jnp.int32),
+        jnp.asarray(0.0, dtype=dtype),
+        jnp.asarray(0.0, dtype=dtype),
+    )
+    _, locs, times, count, _, _ = jax.lax.while_loop(running, step, start)
+    mask = jnp.arange(max_events) < count
+    locations = jnp.where(mask[:, None], locs, lo)
+    end = jnp.asarray(t1, dtype=dtype)
+    before_end = jnp.nextafter(end, jnp.asarray(-jnp.inf, dtype=dtype))
+    times = jnp.where(mask, jnp.minimum(t0 + times, before_end), end)
     return SpatiotemporalSampleResult(locations, times, mask, count)
