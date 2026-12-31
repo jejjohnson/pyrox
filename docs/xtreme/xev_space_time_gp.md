@@ -149,18 +149,13 @@ A made country with 64 boxes and 200 days. You can run it without the data.
 ```python
 import jax
 import jax.numpy as jnp
+import kernellib as kl
 import numpy as np
 from pyrox_ssm import PlaceFeatures
 
 jax.config.update("jax_enable_x64", True)
 
-
-def reach(a, b, length=40.0):
-    """Matern-3/2: how alike two places are."""
-    r = jnp.sqrt(jnp.sum((a[:, None] - b[None]) ** 2, -1) + 1e-12) * jnp.sqrt(3.0) / length
-    return (1 + r) * jnp.exp(-r)
-
-
+reach = kl.Matern(nu=1.5, lengthscale=40.0)  # how alike two places are, 40 km
 grid = lambda n: jnp.stack(jnp.meshgrid(*2 * [(jnp.arange(n) + 0.5) * 100 / n]), -1).reshape(-1, 2)
 boxes, spots = grid(8), grid(4)  # 64 boxes in a country of 100 km, 16 spots that hold the field
 size, memory, rate = 1.0, 5.0, 0.3  # of the field in the log, in days, and fires in a box and day
