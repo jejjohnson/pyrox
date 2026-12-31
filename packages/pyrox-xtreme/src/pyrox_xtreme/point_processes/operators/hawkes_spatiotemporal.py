@@ -142,7 +142,11 @@ class SpatioTemporalHawkes(eqx.Module):
         key: PRNGKeyArray,
         max_events: int,
     ) -> tuple[Float[Array, ...], Float[Array, ...], Bool[Array, ...], Int[Array, ...]]:
-        """Ogata-style spatiotemporal thinning sample."""
+        """Exact sample of the whole window.
+
+        If ``n_events == max_events`` the buffer was full and the record may
+        end early: use a larger ``max_events``. See :func:`stpp_hawkes_sample`.
+        """
         return stpp_hawkes_sample(
             key,
             self.mu,

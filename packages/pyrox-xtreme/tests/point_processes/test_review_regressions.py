@@ -724,9 +724,7 @@ class TestStppHawkesSampleNoOOB:
 
     @pytest.mark.slow
     def test_high_rejection_rate_keeps_buffer_clean(self) -> None:
-        # μ=0, α=0 → never any acceptance; every step is a rejection.
-        # Without the clip-to-(n_max-1) guard this would scatter at
-        # ``n_max`` repeatedly.
+        # μ ≈ 0, α = 0 → the first wait already passes the window's end.
         from jax import random
         from pyrox_xtreme.point_processes import RectangularDomain, TemporalDomain
         from pyrox_xtreme.point_processes.primitives import stpp_hawkes_sample

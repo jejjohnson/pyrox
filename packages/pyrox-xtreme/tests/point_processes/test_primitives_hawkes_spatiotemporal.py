@@ -202,6 +202,74 @@ class TestStppHawkesSample:
         assert jnp.all(times[mask] < temporal.t1 + 1e-6)
         assert jnp.all(jnp.isfinite(locs))
 
+    @pytest.mark.slow
+    def test_reaches_the_end_of_a_long_window(self) -> None:
+        # The sampler had a budget of proposals under a bound that grew with
+        # every event: here it stopped after 3 of the 50 days, with 31 events.
+        temporal = TemporalDomain.from_duration(50.0)
+        alpha, beta = 0.7, 2.0
+        draws = jax.vmap(
+            lambda k: stpp_hawkes_sample(
+                k,
+                mu=0.05,
+                alpha=alpha,
+                beta=beta,
+                sigma=0.01,  # so narrow that no child leaves the box
+                spatial=RectangularDomain.from_size(jnp.array([10.0, 10.0])),
+                temporal=temporal,
+                max_events=2048,
+            )
+        )(random.split(random.PRNGKey(0), 40))
+        counts = draws[3].astype(jnp.float32)
+        assert int(counts.max()) < 2048
+        # E[N] of a temporal Hawkes process with own rate μ|D| = 5
+        gap = beta * (1 - alpha)
+        early = alpha / gap * (1 - jnp.exp(-gap * 50.0))
+        expected = 5.0 * (50.0 - early) / (1 - alpha)
+        assert jnp.abs(counts.mean() - expected) < 4 * counts.std() / 40**0.5
+        last = jnp.where(draws[2], draws[1], 0.0).max(axis=1)
+        assert last.min() > 45.0
+
+    @pytest.mark.slow
+    def test_draws_have_a_score_of_zero_mean(self) -> None:
+        # At the true parameters the gradient of the log-likelihood has mean
+        # zero. That holds the rate, the children, their wait, their distance
+        # and the edge of the box against the closed-form likelihood.
+        spatial = RectangularDomain.from_size(jnp.array([3.0, 2.0]))
+        temporal = TemporalDomain(1.0, 9.0)
+        truth = jnp.array([0.5, 0.6, 1.5, 0.4])
+        n = 1000
+
+        def score(k):
+            locs, times, mask, count = stpp_hawkes_sample(
+                k, *truth, spatial, temporal, max_events=200
+            )
+            grad = jax.grad(
+                lambda q: stpp_hawkes_log_prob(locs, times, mask, *q, spatial, temporal)
+            )(truth)
+            return grad, count
+
+        scores, counts = jax.vmap(score)(random.split(random.PRNGKey(3), n))
+        assert int(counts.max()) < 200
+        # 4 standard errors of the mean
+        assert jnp.all(jnp.abs(scores.mean(axis=0)) < 4 * scores.std(axis=0) / n**0.5)
+
+    def test_full_buffer_is_reported_and_sorted(self) -> None:
+        _, times, mask, n = stpp_hawkes_sample(
+            random.PRNGKey(0),
+            mu=5.0,
+            alpha=0.5,
+            beta=1.0,
+            sigma=0.5,
+            spatial=RectangularDomain.from_size(jnp.array([4.0, 4.0])),
+            temporal=TemporalDomain.from_duration(10.0),
+            max_events=16,
+        )
+        assert int(n) == 16
+        assert bool(mask.all())
+        assert bool((jnp.diff(times) >= 0).all())
+        assert float(times[-1]) < 10.0
+
 
 class TestLambdaMax:
     def test_monotone_in_n(self) -> None:
