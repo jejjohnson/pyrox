@@ -238,13 +238,14 @@ def test_samples_pass_the_time_rescaling_test() -> None:
         observation_window=60.0,
         lambda_max=lambda s: MU + s,
     )
+    size = 320  # a record has 53 events on average, and the longest of 200 about 180
 
     def one(key):
-        times, mask, _ = process.sample(key, 160, 640)
+        times, mask, _ = process.sample(key, size, 4 * size)
         fit = process.goodness_of_fit(times, mask)
         return fit.ks_statistic, mask.sum()
 
     ks, n = jax.lax.map(one, jax.random.split(jax.random.key(0), 200), batch_size=50)
-    assert int(n.max()) < 160
+    assert int(n.max()) < size
     failed = int((ks * jnp.sqrt(n) > 1.358).sum())
     assert failed <= 20
