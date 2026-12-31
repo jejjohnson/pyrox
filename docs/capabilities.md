@@ -1148,7 +1148,7 @@ compose it; if it is almost here, extend it where it lives. Regenerate with
 | `stpp_hawkes_intensity` | function | Conditional intensity :math:`\lambda^*(s, t)` of the ETAS Hawkes process. |
 | `stpp_hawkes_lambda_max` | function | Adaptive upper bound :math:`\bar\lambda = \mu + N \alpha \beta k_s(0)`. |
 | `stpp_hawkes_log_prob` | function | Log-likelihood :math:`\sum_i \log \lambda^*(s_i, t_i) - \Lambda`. |
-| `stpp_hawkes_sample` | function | Ogata-style spatiotemporal thinning sample. |
+| `stpp_hawkes_sample` | function | Exact sample, from one event to the next. |
 
 #### Point processes whose intensity is read from the event history by an encoder. (`pyrox_xtreme.point_processes.primitives.history`)
 

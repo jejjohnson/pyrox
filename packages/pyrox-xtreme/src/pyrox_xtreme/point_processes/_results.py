@@ -20,7 +20,7 @@ documented per operator:
   uncapped Poisson *candidate* count (``> max_candidates`` signals a
   truncated candidate pool);
 * **Hawkes** (Ogata thinning) — proposals consumed;
-* **renewal** — retained (accepted) events.
+* **renewal** and **space-time Hawkes** — retained (accepted) events.
 
 ``sample_shape`` batching is supported only by the temporal HPP sampler;
 every other operator is batched with ``jax.vmap`` /
