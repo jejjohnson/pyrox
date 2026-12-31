@@ -189,13 +189,13 @@ Gains over a rate that's the same everywhere and always. They split into two par
 
 | Model | When | Where | Behind the last one |
 |---|--:|--:|--:|
-| exponential, normal cloud | 2.05 | 1.90 | 0.5 to 1.7 |
-| + Omori's law | 2.47 | 2.16 | 0.2 to 0.7 |
-| + long tail in space | 2.46 | 2.46 | −0.1 to 0.4 |
-| + children by size | 2.59 | 2.40 | −0.03 to 0.21 |
+| exponential, normal cloud | 2.05 | 1.90 | 1.0 to 1.6 |
+| + Omori's law | 2.47 | 2.16 | 0.4 to 0.8 |
+| + long tail in space | 2.46 | 2.46 | 0.13 to 0.24 |
+| + children by size | 2.59 | 2.40 | 0.07 to 0.15 |
 | **+ cloud by size = ETAS** | **2.65** | **2.43** | |
 
-The numbers are nats a quake. The last column is a 90 % range that we get by drawing the weeks again. **The long tails are the big steps, in time and in space.** The magnitudes help too, but on these ten months we can't be sure of it. On the whole year, where Norcia is in the fit, they gain 160 nats, and there's no doubt left.
+The numbers are nats a quake. The last column is a 90 % range that we get by drawing the weeks again. **The long tails are the big steps, in time and in space.** The magnitudes add less: 0.15 nats a quake for the two steps together (0.13 to 0.24). On the whole year, where Norcia is in the fit, they gain 160 nats.
 
 A gain of 5.08 nats a quake is a factor of $e^{5.08} \approx 160$ in the likelihood, for each quake. Most of it is the rate at the quakes, which is about 130 times that of the flat map. The rest is the total: the flat map takes its rate from the first 62 days and expects 986 quakes in the hidden months, ETAS expects 794, and 818 came.
 
@@ -358,7 +358,7 @@ At each quake the rate is a sum, and the share of each part is the chance that t
 The nine quakes of magnitude 5 or more. Dark blue dots are almost surely its children.
 ::::
 
-**Only about 4 of the 1,019 quakes came by themselves.** The background is 1 to 10 quakes a year. For the rest there was something before, nearby. That sounds too good, and it partly is: with a memory this long, the background has nothing left to do.
+**Only about 4 of the 1,019 quakes came by themselves.** The background is 1 to 12 quakes a year. For the rest there was something before, nearby. That sounds too good, and it partly is: with a memory this long, the background has nothing left to do.
 
 Look at the parents of Norcia. The likeliest one is a quake of magnitude 4.1 from the afternoon before, with a chance of 31 %. The shock of 5.7 near Visso, four days earlier, isn't among the first three. A seismologist might say that Visso loaded the fault of Norcia. ETAS doesn't know about stress. It only knows near and recent.
 
