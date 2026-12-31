@@ -310,7 +310,7 @@ The other way round it's different. If the exponential is true, it's never clear
 |---|---|---|---|
 | the lift comes at once | the effect needs time, like a tracer that travels | the first pieces are low, and there's a hump later | a kernel with a hump, such as a gamma law for the delay |
 | events only add | an event can also calm things down | fewer events just after one | [renewal](#xev-renewal), if it needs to load again |
-| all events are alike | a large quake has more children | too few in the bursts, too many later | [ETAS](#xev-ch22) |
+| all events are alike | a large quake has more children | too few in the bursts, too many later | [ETAS](#xev-etas) |
 | all events were found | after a large quake the small ones are hidden | the first piece is low, and $c$ too long | leave out the first minutes |
 
 The last line is true here too. After Norcia the instruments shook so much that small quakes were lost, and 2.9 minutes is partly the time until one could see them again.

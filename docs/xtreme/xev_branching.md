@@ -327,7 +327,7 @@ With small quakes in the record a quake has more children. If you leave them out
 |---|---|---|---|
 | [A1](#xev-branching-a1), below 1 | the sequence grows, or the kernel has a long tail | draws that pile up at 1 | an open prior, and children within a time you name |
 | the kernel is right | the memory is longer | the ratio jumps to the edge of its range as the record grows | [other kernels](#xev-kernels) |
-| all events are alike | large ones bring more | the number depends on whether a large shock is in the record | [ETAS](#xev-ch22) |
+| all events are alike | large ones bring more | the number depends on whether a large shock is in the record | [ETAS](#xev-etas) |
 | a constant background | there's a season or a driver | too many children | [a background that moves](#xev-drivers) |
 
 (xev-branching-which)=

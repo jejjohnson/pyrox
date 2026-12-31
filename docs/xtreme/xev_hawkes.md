@@ -322,7 +322,7 @@ We let the fitted process make 1,000 years:
 | on the busiest day | 280 | 8 to 11 | 30 to 87 |
 | days without any | 51 % | 4 to 8 % | 42 to 51 % |
 
-These are 90 % ranges. The quiet days are about right. **The busiest day isn't close.** The reason is [A1](#xev-hawkes-a1): to this model the shock of Norcia is a quake like any other, with 0.75 children. In truth 300 quakes came in the day after it. [ETAS](#xev-ch22) gives each quake children according to its size, and that's what seismologists use.
+These are 90 % ranges. The quiet days are about right. **The busiest day isn't close.** The reason is [A1](#xev-hawkes-a1): to this model the shock of Norcia is a quake like any other, with 0.75 children. In truth 300 quakes came in the day after it. [ETAS](#xev-etas) gives each quake children according to its size, and that's what seismologists use.
 
 ### How much does it matter?
 
@@ -345,7 +345,7 @@ With 50 events you know that there's triggering, but not much more. With 200 the
 
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
-| [A1](#xev-hawkes-a1), all events are alike | large ones bring more | made records without the big bursts | children that depend on the size: [ETAS](#xev-ch22) |
+| [A1](#xev-hawkes-a1), all events are alike | large ones bring more | made records without the big bursts | children that depend on the size: [ETAS](#xev-etas) |
 | [A1](#xev-hawkes-a1), an exponential delay | some children come after weeks | the model forgets too soon | [another kernel](#xev-kernels), the next tutorial |
 | [A1](#xev-hawkes-a1), a constant background | there's a season, or a driver | too many children, since a good season looks like triggering | [a background that moves](#xev-drivers) |
 | nothing was missed | small quakes drown in the noise of a large one | a gap just after each large shock | leave out the first minutes, or use a higher threshold |

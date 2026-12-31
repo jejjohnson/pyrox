@@ -182,8 +182,8 @@ L3  ◐ noun         model      │   └──   21.4 Marked patterns: burned a
 L2    noun                    └── 22 Space-time events
 L3  ◐ noun         model          ├── ★ 22.1 A rate that moves in space and time  [Portugal fires]
 L3  ◐ noun         model          ├──   22.2 Marked space-time events  [Portugal fires]
-L3  ◐ noun         model          ├── ★ 22.3 ETAS: space-time Hawkes for aftershocks  [Central Italy 2016]
-L3  ◐ verb         primitive      ├──   22.4 Residuals in space and time  [Central Italy 2016]
+L3  ✓ noun         model          ├── ★ 22.3 ETAS: space-time Hawkes for aftershocks  [Central Italy 2016]
+L3  ✓ verb         primitive      ├──   22.4 Residuals in space and time  [Central Italy 2016]
 L3  ◐ noun                        ├──   22.5 A latent ODE intensity in space and time  [Portugal fires]
 L3  ○ noun                        └──   22.6 A space-time GP intensity  [Portugal fires]
 
@@ -1173,7 +1173,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **ELI5.** Fires spread from one valley to the next as summer goes on, and aftershocks crowd around a big earthquake for days. To forecast them you need a rate that changes both over the map and over time, and for earthquakes, a rate that each new shock pushes up nearby.
 
-**What it is.** The first notebook fits a space-time Poisson intensity to fire ignitions, separable and not. The second adds marks in space and time. The third fits ETAS, a space-time Hawkes process with Omori–Utsu decay in time, spatial spreading and Gutenberg–Richter magnitudes, to the Central Italy sequence. The fourth checks a space-time fit with Pearson residuals and a $\chi^2$ test. The fifth drives a space-time intensity with a latent ODE. The sixth puts a space-time GP on the log-intensity.
+**What it is.** The first notebook fits a space-time Poisson intensity to fire ignitions, separable and not. The second adds marks in space and time. The third fits [ETAS](#xev-etas), a space-time Hawkes process with Omori–Utsu decay in time, spatial spreading and Gutenberg–Richter magnitudes, to the Central Italy sequence. The fourth [checks that fit](#xev-space-residuals) with Pearson residuals and a $\chi^2$ whose limits come from made years. The fifth drives a space-time intensity with a latent ODE. The sixth puts a space-time GP on the log-intensity.
 
 **The essence.** After a large event, the triggered rate dwarfs the background for days.
 
@@ -1200,8 +1200,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | --- | --- | --- | --- | --- | --- | --- |
 | 22.1 ★ | A rate that moves in space and time | noun | `InhomogeneousSpatioTemporalPP` (model) | Portugal fires | space-time intensity, separable and not | rework, [space-time Poisson](notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb), [inhomogeneous space-time](notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb) |
 | 22.2 | Marked space-time events | noun | `MarkedSpatioTemporalPP` (model) | Portugal fires | marks in space and time | rework, [marked space-time](notebooks/marked_spatiotemporal_from_scratch_and_numpyro.ipynb) |
-| 22.3 ★ | ETAS: space-time Hawkes for aftershocks | noun | `SpatioTemporalHawkes` (model) | Central Italy 2016 | ETAS, Omori–Utsu, Gutenberg–Richter, productivity | rework, [space-time Hawkes](notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb) |
-| 22.4 | Residuals in space and time | verb | `ipp_spatiotemporal_pearson_residuals` (primitive) | Central Italy 2016 | Pearson residuals, χ² goodness of fit | rework, [inhomogeneous space-time](notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb) |
+| 22.3 ★ | ETAS: space-time Hawkes for aftershocks | noun | `SpatioTemporalHawkes` (model) | Central Italy 2016 | ETAS, Omori–Utsu, Gutenberg–Richter, productivity | exists, [when and where the next quakes come](#xev-etas); the older [space-time Hawkes](notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb) notebook has the general case |
+| 22.4 | Residuals in space and time | verb | `ipp_spatiotemporal_pearson_residuals` (primitive) | Central Italy 2016 | Pearson residuals, χ² goodness of fit | exists, [residuals in space and time](#xev-space-residuals) |
 | 22.5 | A latent ODE intensity in space and time | noun | — | Portugal fires | latent ODEs in space and time | rework, [a latent ODE intensity](notebooks/latent_ode_ipp.ipynb) |
 | 22.6 | A space-time GP intensity | noun | — | Portugal fires | space-time Cox processes | new |
 
