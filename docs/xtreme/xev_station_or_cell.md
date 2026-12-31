@@ -155,10 +155,10 @@ It has 46 years, since this copy of ERA5 starts in 1975, and it fits by [L-momen
 Suppose ERA5 were perfect, and its cell really were the mean over 28 × 21 km. How much of a gauge's wettest day would it keep? Hydrologists call this the *areal reduction factor*:
 
 $$
-\mathrm{ARF} = \frac{\text{wettest day of the mean over the square}}{\text{wettest day at a point in it, on average}}
+\mathrm{ARF} = \frac{\text{wettest day of the mean}}{\text{mean of the wettest days}}
 $$ (xev-station-or-cell-eq-arf)
 
-We'd need a hundred gauges in one cell. We have at most a few. But we have many *pairs*, and a pair is a tiny square with two points. For two gauges at distance $d$ we can compute the factor from their records: average them day by day, and take the maximum.
+Above is the square, and below all the points in it. We'd need a hundred gauges in one cell. We have at most a few. But we have many *pairs*, and a pair is a tiny square with two points. For two gauges at distance $d$ we can compute the factor from their records: average them day by day, and take the maximum.
 
 :::{prf:assumption} Rain at two points is less alike the further they are apart
 :label: xev-station-or-cell-a1
@@ -235,11 +235,11 @@ We could now divide each cell by its factor. But the factors differ from gauge t
 :enumerator: A2
 
 $$
-\log \mu = \beta_0 + b_1 \log \mu^{\text{E}} + \mathbf{x}^\top \boldsymbol{\beta} + f_1 + e_1
+\begin{aligned}\log \mu ={}& \beta_0 + b_1 \log \mu^{\text{E}} \\ &+ \mathbf{x}^\top \boldsymbol{\beta} + f_1 + e_1\end{aligned}
 $$
 
 $$
-\log \tfrac{\sigma}{\mu} = \gamma_0 + b_2 \log \tfrac{\sigma^{\text{E}}}{\mu^{\text{E}}} + \mathbf{x}^\top \boldsymbol{\gamma} + f_2 + e_2
+\begin{aligned}\log \tfrac{\sigma}{\mu} ={}& \gamma_0 + b_2 \log \tfrac{\sigma^{\text{E}}}{\mu^{\text{E}}} \\ &+ \mathbf{x}^\top \boldsymbol{\gamma} + f_2 + e_2\end{aligned}
 $$
 
 $$

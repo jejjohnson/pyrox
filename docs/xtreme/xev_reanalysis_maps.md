@@ -95,10 +95,10 @@ In truth the errors are shared. If the 76 years happened to contain one big stor
 :enumerator: A1
 
 $$
-\operatorname{rank}\, z^{(r)}(s) = \operatorname{rank}\, \tilde z^{(r)}(s) \quad \text{in every cell } s
+\operatorname{rank}\, z^{(r)}(s) = \operatorname{rank}\, \tilde z^{(r)}(s)
 $$
 
-with $\tilde z^{(r)}$ the level fitted to the $r$-th set of years, and $z^{(r)}$ the draw that we use.
+in every cell $s$, with $\tilde z^{(r)}$ the level fitted to the $r$-th set of years, and $z^{(r)}$ the draw that we use.
 :::
 
 Every cell keeps its own range, to the last digit. But now draw 1 is a whole map: if set 1 has the wet years, all cells that were wet in them get a high draw.
