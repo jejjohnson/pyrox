@@ -2,7 +2,7 @@
 title: "22.5 · What the ground remembers"
 subtitle: "Extremes and events · space-time events"
 short_title: "22.5 A latent ODE in space and time"
-description: "In February 2012 Portugal burned after a dry winter, and a rate that knows only today's weather expected half of the fires. We give each place two stores of water that rain fills and dry air empties, written as an ODE that nobody can see. It's fitted from the fires alone. It gains 0.14 nats a fire on hidden years. Six running means and a small neural ODE do as well, so the reason to write a law isn't the score."
+description: "In February 2012 Portugal burned after a dry winter, and a rate that knows only today's weather expected half of the fires. We give each place two stores of water that rain fills and dry air empties, written as an ODE that nobody can see. It's fitted from the fires alone. It gains 0.14 nats a fire on hidden years. Six running means do as well and a small neural ODE a little better, so the reason to write a law isn't the score."
 label: "xev-space-time-ode"
 date: "2026-12-31"
 keywords: ["latent ODE", "neural ODE", "space-time point process", "water balance", "wildfire", "fuel moisture", "vapour pressure deficit", "ERA5", "Portugal", "diffrax", "pyrox-xtreme"]
@@ -10,7 +10,7 @@ keywords: ["latent ODE", "neural ODE", "space-time point process", "water balanc
 
 +++ {"part": "abstract"}
 
-In [22.1](#xev-space-time-rate) the rate looked at the weather of the day, and in the dry February of 2012 it was far too low. Here each place gets a store of water: rain fills it, thirsty air empties it. That's an ODE, and nobody measures its state, so we fit it through the fires. **In February and March 2012, 2,369 fires came. The weather of the day expects 1,177, and with two stores it's 2,082.** The model never saw that year. Over all hidden years the stores add 0.14 nats a fire. Six running means, made by hand, add just as much. So does a neural ODE, which has 227 numbers where the law has 51. What the law gives you is something to ask questions of.
+In [22.1](#xev-space-time-rate) the rate looked at the weather of the day, and in the dry February of 2012 it was far too low. Here each place gets a store of water: rain fills it, thirsty air empties it. That's an ODE, and nobody measures its state, so we fit it through the fires. **In February and March 2012, 2,369 fires came. The weather of the day expects 1,177, and with two stores it's 2,082.** The model never saw that year. Over all hidden years the stores add 0.14 nats a fire. Six running means, made by hand, add just as much. A neural ODE adds a little more, 0.05, with 227 numbers where the law has 51. What the law gives you is something to ask questions of.
 
 +++
 
@@ -278,7 +278,7 @@ In the wettest tenth the weather of the day expects 3.4 times as many fires as c
 A law is only one way to remember. So we give the same weather to two rivals:
 
 - **Six memories by hand.** Running means of rain and of thirst, that forget over 3, 10 and 30 days. They go into the rate as six more slopes, and the two stores have six numbers as well.
-- **A neural ODE.** Two stores again, but a small network decides what goes in and out, from the store and the weather of the day. It has 227 numbers in all, and the law has 51. We train it five times and take the mean rate. When to stop, within 200 steps, is chosen on 2009 and 2010.
+- **A neural ODE.** Two stores again, but a small network decides what goes in and out, from the store and the weather of the day. It has 227 numbers in all, and the law has 51. We train it five times and take the mean rate. How many steps it takes, 138 out of 200, is chosen on 2009 and 2010, and then it's trained again on all ten years.
 
 ::::{figure}
 :label: fig-xev-space-time-ode-ladder
@@ -288,7 +288,7 @@ A law is only one way to remember. So we give the same weather to two rivals:
 
 {
   "figure": "ladder",
-  "alt": "Scores against the two stores in nats a fire. The weather of the day is 0.14 behind and one store 0.02. Six memories are 0.01 ahead and the neural ODEs 0.02, and both ranges hold zero"
+  "alt": "Scores against the two stores in nats a fire. The weather of the day is 0.14 behind and one store 0.02. Six memories are 0.01 ahead, and the range holds zero. The neural ODEs are 0.05 ahead, and theirs doesn't"
 }
 :::
 
@@ -300,13 +300,13 @@ Look at when, and then at where.
 | one store | 0.12 (0.07 to 0.17) | −0.02 (−0.04 to −0.01) |
 | **two stores** | **0.14 (0.09 to 0.21)** | |
 | six memories by hand | 0.15 (0.09 to 0.22) | +0.01 (−0.03 to 0.04) |
-| five neural ODEs | 0.16 | +0.02 (−0.02 to 0.06) |
+| five neural ODEs | 0.20 | +0.05 (0.02 to 0.09) |
 
-**The past matters, and most of it is in one store with three numbers.** But the law isn't better than six running means or five networks. It's a tie between the three. For *where*, the means are even a little ahead (0.015, 0.009 to 0.022).
+**The past matters, and most of it is in one store with three numbers.** But the law isn't better than six running means: that's a tie, and for *where* the means are even a little ahead (0.015, 0.009 to 0.022). And the networks beat the law, by about a third of what the stores gained. They see the heat and the wind too when they fill and empty, and our law only sees rain and thirst.
 
-Why have a law, then? It isn't the score. It's that you can ask it things: how long does a shower protect, how dry is it now against a usual February, what if the summer were 5 hPa thirstier? The numbers have names. For a forecast and nothing else, take the running means: they're a line of code and need no search.
+Why have a law, then? It isn't the score. It's that you can ask it things: how long does a shower protect, how dry is it now against a usual February, what if the summer were 5 hPa thirstier? The numbers have names. For a forecast and nothing else, start with the running means: they're a line of code and need no search. If the last 0.05 is worth it to you, train the networks.
 
-The network had to find out by itself that rain fills and dry air empties, and it did. But it was touchy. The five runs differ only in their random start, and alone they're anywhere from 0.03 behind the two stores to 0.03 ahead. And when we first trained it with smaller steps, it wasn't done after 200 of them and lost clearly. **If a neural ODE loses to your law, look at its training before you believe it.**
+The networks weren't told that rain fills and dry air empties. The five runs differ only in their random start, and each one alone is ahead of the two stores, by 0.03 to 0.08. But it took us three tries. With smaller steps the training wasn't done after 200 of them, and the network lost clearly. Then we forgot to give it 2009 and 2010 back after the choice, and it was a tie. **If a neural ODE loses to your law, look at its training before you believe it.**
 
 ### What's left
 
@@ -330,7 +330,8 @@ The last row matters. We call it water because we wrote the law that way. The fi
 
 | You want | Use |
 |---|---|
-| the best score, quickly | running means of several lengths |
+| a good score, quickly | running means of several lengths |
+| the best score | several neural ODEs, trained with care |
 | a number you can explain, or a *what if* | the law, with an exact step |
 | a law where you don't know the terms | a neural ODE, but with a simple law beside it |
 | a state that events themselves change | [22.3](#xev-etas) |
