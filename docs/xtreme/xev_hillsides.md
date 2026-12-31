@@ -2,7 +2,7 @@
 title: "13.7 · Slope and facing: the side of the mountain that gets the rain"
 subtitle: "Extremes and events · Spatial GPs on the parameters"
 short_title: "13.7 Slope and facing"
-description: "Two rain gauges at nearly the same height, 22 km apart, and one gets nearly four times the rain on its wettest day. Between them runs a mountain range. We teach the map of extremes which way the land rises, find that this is useless until each region has its own wind, and then check the wind that 706 rain gauges imply against the real one."
+description: "Two rain gauges at nearly the same height, 23 km apart, and one gets nearly four times the rain on its wettest day. Between them runs a mountain range. We teach the map of extremes which way the land rises, find that this is useless until each region has its own wind, and then check the wind that 706 rain gauges imply against the real one."
 label: "xev-hillsides"
 date: "2026-12-31"
 keywords: ["extreme values", "GEV", "Gaussian process", "covariates", "slope", "aspect", "orographic precipitation", "windward", "rain shadow", "spatially varying coefficients", "upslope model", "ERA5", "extreme rainfall", "Spain", "AEMET", "pyrox-gp"]
@@ -15,7 +15,7 @@ abbreviations:
 
 +++ {"part": "abstract"}
 
-Does it matter for the wettest day of the year how steep the land is, and which way it faces? We ask 706 rain gauges in Iberia. How steep it is hardly matters. One effect of the facing for the whole peninsula does nothing, because the rain comes from the south in Gredos, from the east in València and from the north-west on the north coast. So we let each region have a wind of its own, as a Gaussian process, and learn it from the rain alone. Where a whole block of 110 km has no gauges, that map is better by 2.6 nats in 100 years than the best one we had. The wind that comes out points within 45° of the real wind of the wettest days at 88 % of the gauges, though the model has never seen a wind. Then we turn it round and give the model the real wind of ERA5. One number then does the work of the whole wind map: each cm/s by which the wind is lifted over the hills adds 6.6 % to the wettest day. What counts is the side of the whole mountain range, blurred over 20 km, and not the slope under your feet.
+Does it matter for the wettest day of the year how steep the land is, and which way it faces? We ask 706 rain gauges in Iberia. How steep it is hardly helps the map. One effect of the facing for the whole peninsula does almost nothing, because the rain comes from the south in Gredos, from the north-east in València and from the north-west on the north coast. So we let each region have a wind of its own, as a Gaussian process, and learn it from the rain alone. Where a whole block of 110 km has no gauges, that map is better by 2.6 nats in 100 years than the best one we had. The wind that comes out points within 45° of the real wind of the wettest days at 88 % of the gauges, though the model has never seen a wind. Then we turn it round and give the model the real wind of ERA5. One number then does the work of the whole wind map: each cm/s by which the wind is lifted over the hills adds 6.8 % to the wettest day. What counts is the side of the whole mountain range, blurred over 20 km, and not the slope under your feet.
 
 +++
 
@@ -30,7 +30,7 @@ You know this from the ocean. When a current $\mathbf{u}$ runs over a sloping bo
 
 ### Running example: Two sides of the Sierra de Gredos
 
-The Sierra de Gredos runs from west to east, west of Madrid. At 1,285 m, next to the pass that it's named after, there's a gauge called Puerto del Pico. 22 km to the north, behind the range, there's one in Muñotello, at 1,178 m. For the map of 13.4 these are close neighbours at nearly the same height, so they should be similar.
+The Sierra de Gredos runs from west to east, west of Madrid. At 1,285 m, next to the pass that it's named after, there's a gauge called Puerto del Pico. 23 km to the north, behind the range, there's one in Muñotello, at 1,178 m. For the map of 13.4 these are close neighbours at nearly the same height, so they should be similar.
 
 They have six whole years in common. In those the wettest day had 168 mm on average at Puerto del Pico, and 56 mm in Muñotello. Over all their years, the location of the wettest day is 132 mm at the pass and 35 mm behind the range.
 
@@ -82,14 +82,14 @@ Take Puerto del Pico. The gauge stands just behind the pass, so with a blur of 0
 
 {
   "figure": "section",
-  "alt": "A cut from 39.4 to 41.2 degrees north over the Sierra de Gredos: flat land at 400 m in the south, a steep wall up to about 2,000 m near 40.25 north, and high plains near 1,000 m behind it. With a blur of 20 km one broad hill is left. Below, the location of the wettest day at eleven gauges: 73 to 132 mm on the south side of the crest and at it, and 21 to 35 mm north of it"
+  "alt": "A cut from 39.4 to 41.2 degrees north over the Sierra de Gredos: hills and then flat land near 360 m in the south, a steep wall up to about 2,000 m near 40.25 north, and high plains near 1,000 m behind it. With a blur of 20 km one broad hill is left, and a low bump south of it. Below, the location of the wettest day at eleven gauges: 35 to 70 mm at four gauges far in the south, 73 to 132 mm at three on the south side and at the crest, and 21 to 35 mm at four north of it"
 }
 :::
 
 Choose a blur, and move along the cut. The orange line is the slope that a gauge at that spot would get.
 ::::
 
-With 0.5 km you see every gully, and the slope changes its sign every few steps. With 20 km the whole range is one hill with a south side and a north side. In the lower plot the rain goes with the wide hill: it's high up the whole south side and drops behind the top.
+With 0.5 km you see every gully, and the slope changes its sign every few steps. With 20 km the whole range is one hill with a south side and a north side. In the lower plot the rain goes with the wide hill: it's highest on its south side and drops behind the top.
 
 **Don't use the compass angle.** Many people write the facing as a number from 0 to 360°. Then 359° and 1° are almost the same hillside and almost 360 apart, and flat land has an angle, too, which is pure noise. The two parts of $\nabla h_b$ have neither problem: they go smoothly through north, and on flat land they're zero.
 
@@ -119,7 +119,7 @@ Here is what the two do, against the map of 13.4 with all 706 gauges:
 |---|--:|
 | nothing more | 0 |
 | how steep the land is | +5 |
-| the facing, one rain wind for all of Iberia | −3 |
+| the facing, one rain wind for all of Iberia | −1 |
 
 A little for the steepness, and nothing for the facing: its two extra numbers cost more than they explain. If we stopped here, we'd write "slope and aspect hardly matter for extreme rain", and we'd be wrong. Turn the wind yourself and see why:
 
@@ -131,14 +131,14 @@ A little for the steepness, and nothing for the facing: its two extra numbers co
 
 {
   "figure": "leftovers",
-  "alt": "What the map without hillsides leaves over at gauges, against the rise of the land along a wind that the reader turns. In the south-west a wind from the south gives a clear upward line, with 41 percent more for a rise of 10 metres per km. On the east coast the best wind is from the north-east, with 20 percent, and on the north coast from the north-west, with 23. For all of Iberia no wind gives a line"
+  "alt": "What the map without hillsides leaves over at gauges, against the rise of the land along a wind that the reader turns. In the south-west a wind from the south gives a clear upward line, with 47 percent more for a rise of 10 metres per km. On the east coast the best wind is from the north-east, with 20 percent, and on the north coast from the north-west, with 23. For all of Iberia no wind gives a line"
 }
 :::
 
-Pick a region, and turn the wind until the line is as steep as possible. Then try *All of Iberia*.
+Pick a region, and turn the wind until the correlation is as high as you can get it. Then try *All of Iberia*.
 ::::
 
-In the south-west the line fits best for a wind from 200°, so from the south, with a correlation of 0.62. On the east coast it's 60°, with 0.39, and on the north coast 300°, with 0.30. For all of Iberia together no direction works: the best correlation is 0.07. **Three effects that point in different ways add up to nothing.** A regression with one slope can't tell "no effect" from "effects that cancel".
+In the south-west the line fits best for a wind from 210°, between south and south-west, with a correlation of 0.63. On the east coast it's 60°, with 0.39, and on the north coast 300°, with 0.30. For all of Iberia together no direction works: the best correlation is 0.08. **Three effects that point in different ways add up to nothing.** A regression with one slope can't tell "no effect" from "effects that cancel".
 
 (xev-hillsides-step-3)=
 ### Step 3: A wind for every place
@@ -188,25 +188,25 @@ from pyrox_gp import GPPrior
 jax.config.update("jax_enable_x64", True)
 
 # 72 gauges on steep sides of mountains, 24 in each of three regions: latitude, longitude, how fast the land rises to the east
-# and to the north (m per km, after a blur of 20 km), what the map of 13.4 leaves over of log μ
-# when it has not seen the 110 km around them, and its error (both times 100)
+# and to the north (m per km, after a blur of 20 km), and what the land of 13.4 alone, without its field, leaves over of log μ,
+# with its error (both times 100)
 GAUGES = """
-40.29 -4.59 -6 12 1 7 / 40.36 -5.52 5 4 -32 12 / 40.30 -6.81 0 7 18 8 / 40.34 -5.01 -5 13 79 14 / 40.47 -4.46 -5 10 2
-9 / 40.14 -5.31 -2 20 37 13 / 40.15 -5.37 -1 20 52 11 / 39.95 -5.58 0 9 22 9 / 40.11 -5.78 6 14 82 7 / 40.41 -6.24 2 7
-47 9 / 40.19 -6.17 4 8 16 7 / 40.27 -5.86 10 8 41 16 / 40.08 -6.34 1 7 32 7 / 40.26 -5.68 7 10 36 10 / 40.12 -5.83 7
-13 56 9 / 40.17 -6.72 -1 10 33 10 / 40.21 -6.90 0 9 15 10 / 37.58 -6.77 2 6 2 11 / 37.73 -6.94 3 5 35 6 / 38.02 -4.80
--2 7 -7 14 / 37.23 -4.55 7 -3 -39 11 / 37.27 -4.83 4 -5 -8 9 / 37.79 -6.08 -2 8 31 13 / 37.24 -5.11 4 -6 -19 10 /
-37.66 -1.69 -10 7 -25 8 / 38.28 -0.57 -5 9 -28 7 / 38.37 -0.49 -6 11 -23 6 / 39.96 -0.07 -9 8 -0 8 / 40.82 0.49 -10 2
-22 5 / 38.05 -1.70 -11 -2 12 22 / 38.39 -0.76 -5 11 -12 15 / 38.29 -0.68 -6 10 -9 14 / 38.85 -0.12 -8 -5 -4 15 / 39.13
--0.79 -11 -3 16 13 / 39.39 -0.62 -11 1 23 14 / 39.75 -0.99 -6 10 -8 13 / 39.66 -0.65 -11 9 9 11 / 39.80 -0.49 -12 11
-10 15 / 39.70 -0.26 -8 6 -6 14 / 40.09 -0.55 -11 13 11 14 / 40.36 -0.45 -10 7 -27 21 / 40.23 -0.17 -16 13 -7 22 /
-39.99 -0.03 -9 8 7 12 / 40.21 0.18 -10 8 22 13 / 40.69 0.17 -12 1 -5 14 / 40.83 -0.79 -5 -10 10 12 / 41.17 -0.44 -6 -8
-12 12 / 40.95 -0.24 -4 -11 -1 10 / 43.31 -2.04 1 -10 6 4 / 43.42 -3.83 1 -11 8 4 / 43.39 -4.39 -4 -16 19 6 / 43.18
--4.60 -8 -22 -6 5 / 43.35 -5.87 -2 -18 7 4 / 43.38 -4.12 -1 -14 1 6 / 43.28 -1.68 2 -12 48 8 / 43.33 -1.80 2 -11 27 9
-/ 43.21 -1.88 2 -12 37 10 / 43.05 -2.23 1 -11 -1 8 / 43.06 -2.18 1 -11 1 12 / 43.09 -1.95 2 -11 20 8 / 43.17 -2.27 0
--12 23 9 / 43.14 -2.50 0 -11 -3 10 / 43.21 -2.41 -0 -11 27 13 / 43.20 -2.71 -0 -11 7 11 / 43.18 -3.21 -5 -12 19 9 /
-43.26 -3.47 -3 -14 45 16 / 43.43 -3.83 1 -11 10 7 / 43.25 -3.85 0 -16 16 11 / 43.15 -4.21 -6 -18 25 9 / 43.36 -4.03 -0
--14 11 7 / 43.35 -5.87 -2 -18 10 7 / 43.10 -6.26 2 -17 -13 12
+40.29 -4.59 -6 12 5 7 / 40.36 -5.52 5 4 -9 12 / 40.30 -6.81 0 7 45 8 / 40.34 -5.01 -5 13 98 14 / 40.47 -4.46 -5 10 -4
+9 / 40.14 -5.31 -2 20 75 13 / 40.15 -5.37 -1 20 88 11 / 39.95 -5.58 0 9 42 9 / 40.11 -5.78 6 14 96 7 / 40.41 -6.24 2 7
+50 9 / 40.19 -6.17 4 8 27 7 / 40.27 -5.86 10 8 51 16 / 40.08 -6.34 1 7 43 7 / 40.26 -5.68 7 10 54 10 / 40.12 -5.83 7
+13 72 9 / 40.17 -6.72 -1 10 62 10 / 40.21 -6.90 0 9 39 10 / 37.58 -6.77 2 6 23 11 / 37.73 -6.94 3 5 49 6 / 38.02 -4.80
+-2 7 15 14 / 37.23 -4.55 7 -3 -45 11 / 37.27 -4.83 4 -5 -3 9 / 37.79 -6.08 -2 8 48 13 / 37.24 -5.11 4 -6 -6 10 / 37.66
+-1.69 -10 7 -31 8 / 38.28 -0.57 -5 9 -16 7 / 38.37 -0.49 -6 11 -7 6 / 39.96 -0.07 -9 8 24 8 / 40.82 0.49 -10 2 26 5 /
+38.05 -1.70 -11 -2 -9 22 / 38.39 -0.76 -5 11 -3 15 / 38.29 -0.68 -6 10 2 14 / 38.85 -0.12 -8 -5 36 15 / 39.13 -0.79
+-11 -3 30 13 / 39.39 -0.62 -11 1 38 14 / 39.75 -0.99 -6 10 -12 13 / 39.66 -0.65 -11 9 19 11 / 39.80 -0.49 -12 11 26 15
+/ 39.70 -0.26 -8 6 17 14 / 40.09 -0.55 -11 13 14 14 / 40.36 -0.45 -10 7 -28 21 / 40.23 -0.17 -16 13 11 22 / 39.99
+-0.03 -9 8 32 12 / 40.21 0.18 -10 8 42 13 / 40.69 0.17 -12 1 -3 14 / 40.83 -0.79 -5 -10 -12 12 / 41.17 -0.44 -6 -8 2
+12 / 40.95 -0.24 -4 -11 -9 10 / 43.31 -2.04 1 -10 20 4 / 43.42 -3.83 1 -11 22 4 / 43.39 -4.39 -4 -16 30 6 / 43.18
+-4.60 -8 -22 -3 5 / 43.35 -5.87 -2 -18 3 4 / 43.38 -4.12 -1 -14 15 6 / 43.28 -1.68 2 -12 56 8 / 43.33 -1.80 2 -11 36 9
+/ 43.21 -1.88 2 -12 46 10 / 43.05 -2.23 1 -11 14 8 / 43.06 -2.18 1 -11 15 12 / 43.09 -1.95 2 -11 33 8 / 43.17 -2.27 0
+-12 40 9 / 43.14 -2.50 0 -11 13 10 / 43.21 -2.41 -0 -11 44 13 / 43.20 -2.71 -0 -11 9 11 / 43.18 -3.21 -5 -12 8 9 /
+43.26 -3.47 -3 -14 40 16 / 43.43 -3.83 1 -11 23 7 / 43.25 -3.85 0 -16 27 11 / 43.15 -4.21 -6 -18 23 9 / 43.36 -4.03 -0
+-14 25 7 / 43.35 -5.87 -2 -18 7 7 / 43.10 -6.26 2 -17 -18 12
 """
 rows = np.array([[float(v) for v in r.split()] for r in GAUGES.replace("\n", " ").split("/")])
 lat, lon, left, error = rows[:, 0], rows[:, 1], jnp.asarray(rows[:, 4] / 100), jnp.asarray(rows[:, 5] / 100)
@@ -265,7 +265,7 @@ for name, w in zip(towns, winds.transpose(1, 0, 2)):
 
 72 gauges in three regions, and no wind anywhere in the data. To keep it short, the GEV of each gauge is boiled down to one number with an error, and the land of 13.4 is already taken out of it. The trick for reading the wind is in the last part: ask the same Gaussian process about the same place three times, once with flat land and twice with made-up hills. The difference is the wind.
 
-It prints a rain wind from 180° in Gredos, with +53 % (35 to 74) where the land climbs by 10 m per km along it. Near Alicante it's from 55° and in Bilbao from 336°, and both of these ranges reach down to zero.
+It prints a rain wind from 179° in Gredos, with +52 % (35 to 74) where the land climbs by 10 m per km along it. Near Alicante it's from 54° and in Bilbao from 338°, and both of these ranges reach just below zero.
 :::
 
 With all gauges, all three numbers of the law and the land:
@@ -302,7 +302,7 @@ The model has seen rain and terrain. It has never seen a wind, so here's a real 
 
 We know the date of each wettest day, so we look up the wind 100 m above the ground in ERA5 for those 24 hours, and weight each hour by its rain. Then we take the mean over the wettest days of the gauges around a place, with a bell curve of 75 km. That's $\bar{\mathbf{u}}(s)$, and it's the second button of the figure.
 
-The two winds agree. The angle between them is 16° at a typical gauge, below 45° at 88 % of the gauges and below 90° at 99 %. Remember what the first one is made of: rain in buckets, and a map of the height. No weather map was involved, and it still says that Gredos gets its rain from the south and Bilbao from the north-west. The agreement isn't a surprise from physics, but it's the best sign I know that the model has learned the cause and not a pattern that happens to fit.
+The two winds agree. The angle between them is 16° at a typical gauge, below 45° at 88 % of the gauges and below 90° at 99 %. Remember what the first one is made of: rain in buckets, and a map of the height. No weather map was involved, and it still says that Gredos gets its rain from the south and Bilbao from the north-west. The agreement isn't a surprise from physics, but it's a good sign that the model has learned the cause and not a pattern that happens to fit.
 
 That's more than a nice check. If the real wind does the same job, we don't need to learn a map at all:
 
@@ -321,9 +321,9 @@ $$
 $w_\uparrow$ is the speed at which air that follows the ground is lifted, in cm/s, and $\beta$ is one number for all of Iberia.
 :::
 
-This is $w = \mathbf{u} \cdot \nabla h$ from the beginning. 5 m/s of wind against a slope of 10 m per km lift the air by 5 cm/s. The fit says that each cm/s adds 6.6 % (5.6 to 7.7). At most gauges the lift is between −1.3 cm/s, where the air sinks, and 4.2 cm/s, which makes the wettest side 42 % wetter than the driest one.
+This is $w = \mathbf{u} \cdot \nabla h$ from the beginning. 5 m/s of wind against a slope of 10 m per km lift the air by 5 cm/s. The fit says that each cm/s adds 6.8 % (5.7 to 7.9). At most gauges the lift is between −1.3 cm/s, where the air sinks, and 4.2 cm/s, and that alone makes 43 % between the two.
 
-And the evidence is +42 nats over the map of 13.4, against +28 for the learned wind. **One number with the right cause does as well as two whole fields, and more cheaply.** That's the way I'd like every covariate to be: start with the feature, see that it needs a map of its own, ask what that map *is*, and put the answer in.
+And the evidence is +43 nats over the map of 13.4, against +28 for the learned wind. **One number with the right cause does as well as two whole fields, and more cheaply.** That's the way I'd like every covariate to be: start with the feature, see that it needs a map of its own, ask what that map *is*, and put the answer in.
 
 (xev-hillsides-test)=
 ## Does it hold?
@@ -340,20 +340,20 @@ We hide a tenth of the gauges at a time, and score all their years by a map that
 
 {
   "figure": "gains",
-  "alt": "Bars with 90 percent ranges for five models. With single gauges hidden the real wind gains 71 nats (14 to 132) and a wind for each region 27 (minus 32 to 89). With whole blocks hidden both gain about 325, with ranges from about 190 to 470. The steepness, one wind for all and shuffled hillsides gain nothing"
+  "alt": "Bars with 90 percent ranges for five models. With single gauges hidden the real wind gains 76 nats (20 to 139) and a wind for each region 28 (minus 32 to 90). With whole blocks hidden both gain about 330, with ranges from about 190 to 490. The steepness, one wind for all and shuffled hillsides gain nothing there"
 }
 :::
 
-The bars are 90 % ranges from drawing whole blocks again. To the right of the line is better than the map of 13.4.
+The bars are 90 % ranges from drawing whole blocks again. A few nats of noise from the draws of the dials come on top. To the right of the line is better than the map of 13.4.
 ::::
 
-With single gauges hidden the lift gains 71 nats (14 to 132) over all 12,551 years. That's half a nat in 100 years: real, but small. The rain wind gains 27 (−32 to 89), which could be nothing. The reason is the neighbours. If there's a gauge 10 km away on the same side of the mountain, it already knows that this side is wet.
+With single gauges hidden the lift gains 76 nats (20 to 139) over all 12,551 years. That's 0.6 nats in 100 years: real, but small. The rain wind gains 28 (−32 to 90), which could be nothing. The reason is the neighbours. If there's a gauge 10 km away on the same side of the mountain, it already knows that this side is wet.
 
-With whole blocks hidden there's no such neighbour, and the gain is 324 nats (193 to 459) with the real wind and 325 (189 to 480) with the rain wind. That's 2.6 nats in 100 years. For comparison, all of the land together gave 7.2 in [13.4](#xev-level-maps), with other gauges. Above 900 m it's 4.9. The controls behave: the steepness and the one wind for all gain nothing that we can tell from zero, and the shuffled hillsides lose 50.
+With whole blocks hidden there's no such neighbour, and the gain is 328 nats (193 to 470) with the real wind and 329 (191 to 488) with the rain wind. That's 2.6 nats in 100 years. For comparison, all of the land together gave 7.2 in [13.4](#xev-level-maps), with other gauges and an easier test. Above 900 m it's 5.0 (1.4 to 9.2). The controls behave: with blocks hidden, the steepness, the one wind for all and the shuffled hillsides gain nothing that we can tell from zero. Only the one wind for all has something at single gauges, 19 nats (2 to 37).
 
 What doesn't change is how honest the map is. With or without hillsides about 10.5 % of the hidden years pass their 1-in-10 height. The old map was wrong about *where* the rain falls, not about how unsure it was.
 
-And our two gauges? With their block hidden, the old map gives 60 mm at the pass and 41 mm in Muñotello. With the lift it's 66 and 35. Muñotello is right now. Puerto del Pico moves in the right direction, but its true 132 mm is still twice as much. Air pressed through a pass, and drops that the wind carries over the top, aren't in our one number. I'd not design a bridge up there with this map.
+And our two gauges? With their block hidden, the old map gives 60 mm at the pass and 41 mm in Muñotello. With the lift it's 66 and 35. Muñotello is right now. Puerto del Pico moves in the right direction, but its own 12 years say 132 mm, still twice as much. Air pressed through a pass, and drops that the wind carries over the top, aren't in our one number. I'd not design a bridge up there with this map.
 
 ### How wide should the blur be?
 
@@ -365,14 +365,18 @@ And our two gauges? With their block hidden, the old map gives 60 mm at the pass
 
 {
   "figure": "widths",
-  "alt": "@@WIDTHSALT@@"
+  "alt": "Evidence over the map without hillsides against the width of the blur, from 1 to 30 km. With the real wind it is minus 6 at 1 km, minus 1 at 5, plus 22 at 10, plus 43 at 20 and plus 37 at 30. With a wind from the rain it goes from minus 11 to plus 28 at 20 km. The steepness stays between minus 2 and plus 6"
 }
 :::
 
 Move along the curves.
 ::::
 
-«WIDTHS_TEXT»
+Up to 5 km the way the ground faces is worth next to nothing, whichever wind you take. It starts to count at 10 km and is best at 20. So the hill under the gauge doesn't matter, and the mountain range does.
+
+It makes sense if you think of the air. It needs time to rise over a hill, to turn into drops and to let them fall, and meanwhile the wind carries it on for many kilometres. The rain can't follow every gully. PRISM, the method behind the rain maps of the United States, does the same: it takes its hillsides from smoothed terrain, since the finest ones are too small to matter for rain ([Daly et al., 2002](https://www.prism.oregonstate.edu/documents/pubs/2002climres_KBapproach_daly.pdf)).
+
+A small print: I picked the 20 km from this curve, and the curve has seen all the gauges, also those that the test above hides. It's one choice out of six, so I don't expect much from it, but the test isn't fully blind.
 
 (xev-hillsides-breaks)=
 ## When the assumptions break
@@ -380,9 +384,9 @@ Move along the curves.
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
 | [A1](#xev-hillsides-a1), one effect for all | more than one kind of storm in your map | an effect of zero, and leftovers that lean one way in each region | a field for the effect, or the real wind |
-| [A2](#xev-hillsides-a2), a smooth rain wind | few gauges: with the 110 long records of 13.4 alone, the evidence didn't gain anything | a wind that is zero with a wide range | the real wind, which doesn't have to be learned |
+| [A2](#xev-hillsides-a2), a smooth rain wind | few gauges: with the 110 long records of 13.4 alone the evidence falls by 4 nats | a wind that costs more than it explains | the real wind, which doesn't have to be learned: +6 nats with the same 110 |
 | [A2](#xev-hillsides-a2), it is a wind | the slope goes with something else, such as the distance to a coast | arrows that no weather map knows | check it against a wind, as in Step 4 |
-| [A3](#xev-hillsides-a3), one mean wind for each place | storms from two sides, as in the south-east | a mean wind of nearly zero between two real ones | a lift for each day and then the mean, or a [mixture](#xev-regimes) |
+| [A3](#xev-hillsides-a3), one mean wind for each place | storms from two sides | a mean wind of nearly zero between two real ones | a lift for each day and then the mean, or a [mixture](#xev-regimes) |
 | [A3](#xev-hillsides-a3), more lift, more rain | small mountains and fast air, which flows round or drops its water further on | the leeward side is wet, too | the blur and the drift in one model of the flow, such as that of Smith and Barstad (2004) |
 | the years are alike and the gauges independent | one storm hits many gauges | ranges that are a bit narrow | [13.5](#xev-space-time) |
 
