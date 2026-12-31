@@ -511,6 +511,8 @@ project:
                   title: "13.5 Space and time"
                 - file: xtreme/xev_many_places.md
                   title: "13.6 Many stations"
+                - file: xtreme/xev_hillsides.md
+                  title: "13.7 Slope and facing"
             - title: "14 · Extremes that happen together"
               children:
                 - file: xtreme/xev_tail_dependence.md
@@ -659,6 +661,20 @@ project:
                   title: "23.3 Return-level maps from a reanalysis"
                 - file: xtreme/xev_station_or_cell.md
                   title: "23.4 Station or cell? Representativeness"
+        - title: XI · Put it to work
+          children:
+            - title: "24 · Capstones"
+              children:
+                - file: xtreme/xev_july_2022.md
+                  title: "24.1 Iberia, July 2022"
+                - file: xtreme/xev_valencia_rain.md
+                  title: "24.2 Valencia, October 2024"
+                - file: xtreme/xev_marine_heatwaves.md
+                  title: "24.3 Marine heatwaves"
+                - file: xtreme/xev_winter_storms.md
+                  title: "24.4 Winter storms and the NAO"
+                - file: xtreme/xev_methane_source.md
+                  title: "24.6 A methane source"
         - title: "Course: spatial extremes over Spain"
           children:
             - file: xtreme/tutorials/spatial_extremes.md

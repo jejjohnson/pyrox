@@ -1,8 +1,8 @@
 ---
 title: Extremes and events
-subtitle: "How rare, how often, and how it changes, with pyrox-xtreme: 103 notebooks in eleven parts"
+subtitle: "How rare, how often, and how it changes, with pyrox-xtreme: 104 notebooks in eleven parts"
 short_title: Extremes and events
-description: "The contents of the pyrox-xtreme tutorial series: 103 notebooks in 24 chapters and eleven parts, from one station's hottest day to space-time point processes, with what each chapter is, its essence, its objectives, its symbols and key equations, what runs under the hood, one way it breaks, and what has been written."
+description: "The contents of the pyrox-xtreme tutorial series: 104 notebooks in 24 chapters and eleven parts, from one station's hottest day to space-time point processes, with what each chapter is, its essence, its objectives, its symbols and key equations, what runs under the hood, one way it breaks, and what has been written."
 ---
 
 +++ {"part": "abstract"}
@@ -53,7 +53,7 @@ The name in brackets is the [system](#xev-systems) the notebook runs on.
 The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook of the series that is written, ◐ a notebook in these docs already does part of it, ○ it is still to be written.
 
 ```text
-L1    sentence                Extremes and events (103)   ★ core path (32)
+L1    sentence                Extremes and events (104)   ★ core path (32)
 
                               I · The whole path (2)
 L1    sentence                └── 1 One extreme, start to finish
@@ -118,7 +118,7 @@ L3  ✓ noun         model          ├──   11.1 A trend from a neural ODE  
 L3  ✓ noun         setup          ├──   11.2 An energy-balance ODE drives the location  [Iberia]
 L3  ✓ noun         setup          └──   11.3 One latent ODE shared by many stations  [Iberia]
 
-                              VI · Extremes in space (14)
+                              VI · Extremes in space (15)
 L2    noun                    ├── 12 Many stations
 L3  ✓ noun         model      │   ├── ★ 12.1 One station at a time, and the noise  [Iberia]
 L3  ✓ noun         model      │   └── ★ 12.2 Pooling: a hierarchical GEV  [Iberia]
@@ -128,7 +128,8 @@ L3  ✓ noun         model      │   ├──   13.2 GPs on location, scale an
 L3  ✓ noun                    │   ├──   13.3 Covariates in space: height, coast, land  [Alps]
 L3  ✓ verb         primitive  │   ├──   13.4 Return-level maps with uncertainty  [Iberia]
 L3  ✓ noun         model      │   ├──   13.5 Space and time: a spatial GP with a trend  [Iberia]
-L3  ✓ noun         structure  │   └──   13.6 Many stations: random features, sparse GPs  [Iberia]
+L3  ✓ noun         structure  │   ├──   13.6 Many stations: random features, sparse GPs  [Iberia]
+L3  ✓ noun                    │   └──   13.7 Slope and facing: which side gets the rain  [Iberia]
 L2    noun                    └── 14 Extremes that happen together
 L3  ✓ noun                        ├──   14.1 Tail dependence: χ and χ̄  [Iberia]
 L3  ✓ noun         primitive      ├──   14.2 A Gaussian copula, and where it fails  [Iberia]
@@ -196,12 +197,12 @@ L3  ✓ noun                        └──   23.4 Station or cell? Representa
 
                               XI · Put it to work (7)
 L1    sentence                └── 24 Capstones
-L1  ○ sentence     primitive      ├──   24.1 Iberia, July 2022: how rare, how much likelier  [Iberia]
-L1  ○ sentence     model          ├──   24.2 Valencia, October 2024: the rain's return level  [Valencia]
-L1  ○ sentence                    ├──   24.3 Mediterranean marine heatwaves under warming  [Mediterranean]
-L1  ○ sentence     model          ├──   24.4 Winter storms and the NAO  [North Atlantic storms]
+L1  ✓ sentence     primitive      ├──   24.1 Iberia, July 2022: how rare, how much likelier  [Iberia]
+L1  ✓ sentence     model          ├──   24.2 Valencia, October 2024: the rain's return level  [Valencia]
+L1  ✓ sentence                    ├──   24.3 Mediterranean marine heatwaves under warming  [Mediterranean]
+L1  ✓ sentence     model          ├──   24.4 Winter storms and the NAO  [North Atlantic storms]
 L1  ○ sentence     model          ├──   24.5 An aftershock forecast with ETAS  [Central Italy 2016]
-L1  ○ sentence     model          ├──   24.6 A methane source: on, off, and seen or not  [Permian basin]
+L1  ✓ sentence     model          ├──   24.6 A methane source: on, off, and seen or not  [Permian basin]
 L1  ○ sentence     model          └──   24.7 Portugal's fire season: ignitions in space  [Portugal fires]
 ```
 
@@ -785,7 +786,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **ELI5.** Between weather stations there are places with no records at all, and you still want to know their risk. A smooth map that bends to pass near each station lets you guess in between, and says how sure it is. But mountains change the weather fast, so the map has to know about height too.
 
-**What it is.** The first notebook puts a Gaussian process over space on the GEV location. The second puts GPs on location, scale and shape, and asks which of them the data can identify. The third adds covariates in space: height, distance to the coast and land cover, in the Alps. The fourth maps return levels with their uncertainty. The fifth adds a trend at every place, so the field changes in space and time. The sixth scales to many stations with random features and sparse GPs.
+**What it is.** The first notebook puts a Gaussian process over space on the GEV location. The second puts GPs on location, scale and shape, and asks which of them the data can identify. The third adds covariates in space: height, distance to the coast and land cover, in the Alps. The fourth maps return levels with their uncertainty. The fifth adds a trend at every place, so the field changes in space and time. The sixth scales to many stations with random features and sparse GPs. The seventh asks which way each hillside faces, and lets every region have its own rainy wind.
 
 **The essence.** A spatial GP interpolates what covariates leave unexplained, so give it the covariates first.
 
@@ -793,13 +794,15 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 - put a GP on one or more GEV parameters;
 - add spatial covariates to the mean;
-- map return levels and scale to many stations.
+- map return levels and scale to many stations;
+- tell a feature that does nothing from one whose effect changes sign from place to place.
 
 **Symbols.** $s_j$ is the position of station $j$, and $h(s)$ its height.
 
 **Key equations**
 
 - Location field: $\mu(s) = \beta_0 + \beta_1 h(s) + g(s)$, with $g \sim \mathcal{GP}(0, k)$
+- An effect that is a field: $\mu(s) = m(s) + \mathbf{w}(s) \cdot \nabla h(s)$, with $w_x, w_y \sim \mathcal{GP}(0, k_w)$
 - Random features: $g(s) \approx \boldsymbol{\phi}(s)^\top \mathbf{w}$, with $\mathbf{w} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$
 
 **Under the hood.** `pyrox_gp.GPPrior`, `pyrox_gp.Matern` and `pyrox_gp.gp_factor` hold the field, `pyrox_xtreme.primitives.pairwise_distances` builds distances, `pyrox_nn.RBFFourierFeatures` and `pyrox_nn.HSGPFeatures` give random and Hilbert-space features, and `pyrox_gp.SparseGPPrior` with `pyrox_gp.svgp_factor` gives the sparse GP.
@@ -816,6 +819,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | 13.4 | Return-level maps with uncertainty | verb | `gev_return_level` (primitive) | Iberia | return-level maps, posterior bands | exists, [return-level maps with their ranges, from draws of whole maps](#xev-level-maps) |
 | 13.5 | Space and time: a spatial GP with a trend | noun | `GPPrior` (model) | Iberia | space-time fields, a trend in each place | exists, [each station with its own trend, and all of them on one map](#xev-space-time) |
 | 13.6 | Many stations: random features, sparse GPs | noun | `RBFFourierFeatures` (structure) | Iberia | random Fourier features, inducing points | exists, [706 gauges, short records too](#xev-many-places) |
+| 13.7 | Slope and facing: which side gets the rain | noun | — | Iberia | slope and aspect, a coefficient that is a field, the lift of the wind | exists, [the wet side and the dry side of a mountain](#xev-hillsides) |
 
 (xev-ch14)=
 ### 14 · Extremes that happen together
@@ -1277,7 +1281,7 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **ELI5.** You have learned to find extremes, fit their laws, let them change, map them, and count events in time and space. Now you use it to answer questions people really ask after a disaster: how rare was it, how much did warming change the odds, what comes next, and how much did we miss?
 
-**What it is.** The first capstone asks how rare the Iberian heat of July 2022 was, and how much more likely warming made it. The second computes the return level of the Valencia rain of October 2024. The third follows marine heatwaves in the Mediterranean under warming. The fourth links winter storms to the NAO. The fifth forecasts aftershocks with ETAS. The sixth follows a methane source that switches on and off, seen by a satellite between clouds. The seventh maps Portugal's fire season in space and time.
+**What it is.** The first capstone asks how rare the Iberian heat of July 2022 was, and how much more likely warming made it. The second computes the return level of the Valencia rain of October 2024. The third follows marine heatwaves in the Mediterranean under warming. The fourth links winter storms to the NAO. The fifth forecasts aftershocks with ETAS. The sixth follows a methane source that switches on and off, seen by an aircraft on a few flights. The seventh maps Portugal's fire season in space and time.
 
 **The essence.** Decide before fitting whether the triggering event belongs in the data.
 
@@ -1296,16 +1300,16 @@ These keep one meaning through the whole series. A bold small letter is a vector
 
 **Read more.** [The spatial extremes tutorial](tutorials/spatial_extremes.md).
 
-**Where it breaks.** Draw 69 ordinary years, then a true 1-in-500-year event in year 70, and estimate its return period. With the event in the fit, the median estimate is 380 years; without it, 537 years. Including the event that prompted the study makes it look commoner, and leaving it out discards real information, so say which you did.
+**Where it breaks.** Draw 69 ordinary years, then a true 1-in-500-year event in year 70, and estimate its return period. With the event in the fit, the median estimate is 380 years; without it, 537 years. Including the event that prompted the study makes it look commoner, and leaving it out discards real information, so say which you did. In real life it's worse: at Turís near València, fifteen reasonable fits put the rain of October 2024 between once in 19,000 and once in 8 million years. What they agree on is the 100-year level.
 
 | # | Tutorial | Role | You call | Runs on | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 24.1 | Iberia, July 2022: how rare, how much likelier | sentence | `nonstationary_return_period` (primitive) | Iberia | a non-stationary GEV, the probability ratio | new |
-| 24.2 | Valencia, October 2024: the rain's return level | sentence | `GeneralizedParetoDistribution` (model) | Valencia | GPD, seasonal thresholds, selection bias | new |
-| 24.3 | Mediterranean marine heatwaves under warming | sentence | — | Mediterranean | thresholds, spells, a covariate in the rate | new |
-| 24.4 | Winter storms and the NAO | sentence | `MarkedTemporalPointProcess` (model) | North Atlantic storms | a covariate-driven Poisson rate, marks | new |
+| 24.1 | Iberia, July 2022: how rare, how much likelier | sentence | `nonstationary_return_period` (primitive) | Iberia | a non-stationary GEV, the probability ratio, the choice of the event | exists, [fifty ways to define it](#xev-july-2022) |
+| 24.2 | Valencia, October 2024: the rain's return level | sentence | `gpd_log_prob` (primitive) | Valencia | GPD, seasonal thresholds, selection bias | exists, [the storm in or out](#xev-valencia-rain) |
+| 24.3 | Mediterranean marine heatwaves under warming | sentence | — | Mediterranean | thresholds, spells, a baseline that stays | exists, [heatwaves that grow together](#xev-marine-heatwaves) |
+| 24.4 | Winter storms and the NAO | sentence | `GeneralizedParetoDistribution` (model) | North Atlantic storms | a covariate-driven Poisson rate, marks, a forecast's worth | exists, [more gales, not more lows](#xev-winter-storms) |
 | 24.5 | An aftershock forecast with ETAS | sentence | `SpatioTemporalHawkes` (model) | Central Italy 2016 | ETAS, forecasts, time rescaling | new |
-| 24.6 | A methane source: on, off, and seen or not | sentence | `OnOffRateSource` (model) | Permian basin | on–off sources, thinning, revisits | new |
+| 24.6 | A methane source: on, off, and seen or not | sentence | `OnOffRateSource` (model) | Permian basin | on–off sources, histories, revisits | exists, [ten looks at one source](#xev-methane-source) |
 | 24.7 | Portugal's fire season: ignitions in space | sentence | `InhomogeneousSpatioTemporalPP` (model) | Portugal fires | space-time intensity, covariates, LGCP | new |
 
 (xev-left-out)=

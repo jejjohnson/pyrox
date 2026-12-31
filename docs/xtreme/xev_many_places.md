@@ -387,7 +387,7 @@ The second row is the next honest step. In [13.1](#xev-gp-location-test) shared 
 
 If you remember one thing: **a record of five years is worth nothing alone and something on a map, as long as you write down how unsure it is.**
 
-That's the end of this chapter. We have the law at every place, with the land, the years and the ranges. What we don't have: whether two places get their worst day *on the same day*. That's for [chapter 14](#xev-ch14).
+One thing is still open from [13.3](#xev-space-covariates) and [13.4](#xev-level-maps): rain falls on the side of a mountain that faces the wind, and none of our maps knows which side that is. With all 706 gauges we can ask. That's [13.7](#xev-hillsides).
 
 (xev-many-places-words)=
 ## Words and symbols
