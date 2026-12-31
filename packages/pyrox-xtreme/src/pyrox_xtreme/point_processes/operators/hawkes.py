@@ -17,11 +17,16 @@ otherwise" pattern used by :class:`InhomogeneousPoissonProcess` in
 :mod:`~pyrox_xtreme.point_processes.operators.temporal`. Parameters live as
 PyTree leaves, not static fields, so gradients flow through
 ``eqx.filter_grad`` and NumPyro NUTS alike.
+
+In both the background is a constant rate, or an
+:class:`InhomogeneousPoissonProcess` for one that follows a season or a
+covariate, λ*(t) = μ(t) + ∑_{tᵢ < t} φ(t − tᵢ).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 import equinox as eqx
 import jax.numpy as jnp
@@ -31,6 +36,10 @@ from jaxtyping import Array, Bool, Float, Int, PRNGKeyArray
 from pyrox_xtreme.point_processes._history import EventHistory
 from pyrox_xtreme.point_processes._integration import integrate_log_intensity
 from pyrox_xtreme.point_processes.operators._base import GoodnessOfFitMixin
+from pyrox_xtreme.point_processes.operators.temporal import (
+    InhomogeneousPoissonProcess,
+    PiecewiseConstantLogIntensity,
+)
 from pyrox_xtreme.point_processes.primitives.hawkes import (
     exp_hawkes_cumulative_intensity,
     exp_hawkes_intensity,
@@ -41,6 +50,71 @@ from pyrox_xtreme.point_processes.primitives.hawkes import (
     general_hawkes_log_prob,
     general_hawkes_sample,
 )
+
+
+class _BackgroundMixin:
+    """The background ``mu`` of a Hawkes operator, constant or moving.
+
+    A moving one is an `InhomogeneousPoissonProcess`: its log-intensity, its
+    quadrature nodes and its ``lambda_max`` are used. Its own window and an
+    ``integrated_intensity`` pinned for that window are not.
+    """
+
+    mu: Any
+    observation_window: Any
+
+    def _mu_at(self, t: Float[Array, ...]) -> Float[Array, ...]:
+        """μ(t); the constant itself, not broadcast, for a constant one."""
+        if isinstance(self.mu, InhomogeneousPoissonProcess):
+            return self.mu.intensity(jnp.asarray(t))
+        return self.mu
+
+    def _mu_at_events(
+        self, event_times: Float[Array, ...], mask: Bool[Array, ...]
+    ) -> Float[Array, ...]:
+        """μ at the events. A padded slot may hold any time, and μ is not read there."""
+        if isinstance(self.mu, InhomogeneousPoissonProcess):
+            inside = 0.5 * self.observation_window[..., None]
+            return self._mu_at(jnp.where(mask, event_times, inside))
+        return self.mu
+
+    def _mu_integral(self, t: Float[Array, ...]) -> Float[Array, ...]:
+        """∫₀ᵗ μ(s) ds."""
+        t = jnp.asarray(t)
+        if not isinstance(self.mu, InhomogeneousPoissonProcess):
+            return self.mu * t
+        background, rate = self.mu, self.mu.log_intensity_fn
+        if isinstance(rate, PiecewiseConstantLogIntensity):
+            # Its value goes on past the outer edges, but its integral stops there
+            edges = rate.bin_edges.astype(rate.log_rates.dtype)
+            edges = edges.at[0].set(-jnp.inf).at[-1].set(jnp.inf)
+            background = InhomogeneousPoissonProcess(
+                PiecewiseConstantLogIntensity(edges, log_rates=rate.log_rates), t
+            )
+        return background.cumulative_intensity(t)
+
+    def _moving_integral(self) -> Float[Array, ...] | None:
+        """∫₀ᵀ μ(s) ds of a moving background, `None` for a constant one."""
+        if isinstance(self.mu, InhomogeneousPoissonProcess):
+            return self._mu_integral(self.observation_window)
+        return None
+
+    def _mu_for_sampler(self) -> Float[Array, ...] | Callable[[Array], Array]:
+        if isinstance(self.mu, InhomogeneousPoissonProcess):
+            return self.mu.intensity
+        return self.mu
+
+    def _mu_max(self) -> Float[Array, ...]:
+        """A bound of μ over the window, for the sampler."""
+        if isinstance(self.mu, InhomogeneousPoissonProcess):
+            return self.mu.effective_lambda_max()
+        return self.mu
+
+
+def _as_background(
+    mu: ArrayLike | InhomogeneousPoissonProcess,
+) -> Float[Array, ...] | InhomogeneousPoissonProcess:
+    return mu if isinstance(mu, InhomogeneousPoissonProcess) else jnp.asarray(mu)
 
 
 class ExponentialKernel(eqx.Module):
@@ -69,11 +143,15 @@ class ExponentialKernel(eqx.Module):
         return jnp.asarray(self.alpha)
 
 
-class ExponentialHawkes(GoodnessOfFitMixin, eqx.Module):
+class ExponentialHawkes(_BackgroundMixin, GoodnessOfFitMixin, eqx.Module):
     r"""Hawkes process with exponential excitation on ``[0, T]``.
 
     Args:
-        mu: Baseline rate ``μ > 0``.
+        mu: Baseline rate ``μ > 0``, or an `InhomogeneousPoissonProcess` whose
+            intensity is a background μ(t) that moves. Its own observation window
+            and a pinned ``integrated_intensity`` are not used, and only
+            :meth:`sample` needs its ``lambda_max``. The outer bins of a
+            piecewise-constant one go on to the ends of ``[0, T]``.
         alpha: Excitation amplitude ``α >= 0``.
         beta: Excitation decay ``β > 0``.
         observation_window: Window length ``T > 0``.
@@ -84,21 +162,38 @@ class ExponentialHawkes(GoodnessOfFitMixin, eqx.Module):
         well-defined regardless, but super-critical branching ratios
         make the adaptive thinning envelope blow up and the sampler
         will often truncate at ``max_events``.
+
+    Examples:
+        A background that follows a daily covariate, a rate for each day:
+
+        >>> import jax.numpy as jnp
+        >>> from pyrox_xtreme.point_processes.operators import (
+        ...     ExponentialHawkes,
+        ...     InhomogeneousPoissonProcess,
+        ... )
+        >>> covariate = jnp.array([0.0, 1.0, 0.0, 2.0])
+        >>> background = InhomogeneousPoissonProcess.from_piecewise_constant(
+        ...     jnp.arange(5.0), jnp.exp(-1.0 + 0.5 * covariate)
+        ... )
+        >>> process = ExponentialHawkes(background, 0.4, 1.0, 4.0)
+        >>> times, mask = jnp.array([1.2, 1.9, 3.5]), jnp.ones(3, bool)
+        >>> process.log_prob(times, mask).shape
+        ()
     """
 
-    mu: Float[Array, ...]
+    mu: Float[Array, ...] | InhomogeneousPoissonProcess
     alpha: Float[Array, ...]
     beta: Float[Array, ...]
     observation_window: Float[Array, ...]
 
     def __init__(
         self,
-        mu: ArrayLike,
+        mu: ArrayLike | InhomogeneousPoissonProcess,
         alpha: ArrayLike,
         beta: ArrayLike,
         observation_window: ArrayLike,
     ) -> None:
-        self.mu = jnp.asarray(mu)
+        self.mu = _as_background(mu)
         self.alpha = jnp.asarray(alpha)
         self.beta = jnp.asarray(beta)
         self.observation_window = jnp.asarray(observation_window)
@@ -114,7 +209,13 @@ class ExponentialHawkes(GoodnessOfFitMixin, eqx.Module):
     ) -> Float[Array, ...]:
         """Log-likelihood by one `VolterraOperator` scan (Ozaki's O(n) recursion)."""
         return exp_hawkes_log_prob(
-            event_times, mask, self.observation_window, self.mu, self.alpha, self.beta
+            event_times,
+            mask,
+            self.observation_window,
+            self._mu_at_events(event_times, mask),
+            self.alpha,
+            self.beta,
+            mu_integral=self._moving_integral(),
         )
 
     def sample(
@@ -123,15 +224,22 @@ class ExponentialHawkes(GoodnessOfFitMixin, eqx.Module):
         max_events: int,
         max_candidates: int | None = None,
     ) -> tuple[Float[Array, ...], Bool[Array, ...], Int[Array, ...]]:
-        """Adaptive thinning sample; envelope ``μ + α N(t)``."""
+        """Adaptive thinning sample; envelope ``μ + α N(t)``.
+
+        For a background that moves, μ is its bound over the whole window, so one
+        with a high, short peak has many proposals refused. ``max_candidates``
+        (``4 * max_events`` by default) has to be well above that bound times
+        ``T``, or the draw stops before ``T``.
+        """
         return exp_hawkes_sample(
             key,
             self.observation_window,
-            self.mu,
+            self._mu_for_sampler(),
             self.alpha,
             self.beta,
             max_events,
             max_candidates=max_candidates,
+            mu_max=self._mu_max(),
         )
 
     # ------------------------------------------------------------
@@ -146,7 +254,7 @@ class ExponentialHawkes(GoodnessOfFitMixin, eqx.Module):
     ) -> Float[Array, ...]:
         """Conditional intensity ``λ*(t | H)``."""
         return exp_hawkes_intensity(
-            t, event_times, mask, self.mu, self.alpha, self.beta
+            t, event_times, mask, self._mu_at(t), self.alpha, self.beta
         )
 
     def cumulative_intensity(
@@ -156,8 +264,8 @@ class ExponentialHawkes(GoodnessOfFitMixin, eqx.Module):
         mask: Bool[Array, ...],
     ) -> Float[Array, ...]:
         """Compensator ``Λ(t | H)``."""
-        return exp_hawkes_cumulative_intensity(
-            t, event_times, mask, self.mu, self.alpha, self.beta
+        return self._mu_integral(t) + exp_hawkes_cumulative_intensity(
+            t, event_times, mask, jnp.zeros(()), self.alpha, self.beta
         )
 
     def hazard(
@@ -175,8 +283,9 @@ class ExponentialHawkes(GoodnessOfFitMixin, eqx.Module):
 
     def effective_lambda_max(self, history: EventHistory) -> Float[Array, ...]:
         """Thinning envelope ``μ + α N(t)`` read from live parameters."""
-        n = jnp.sum(history.mask).astype(self.mu.dtype)
-        return self.mu + self.alpha * n
+        bound = self._mu_max()
+        n = jnp.sum(history.mask).astype(bound.dtype)
+        return bound + self.alpha * n
 
     def effective_integrated_intensity(
         self,
@@ -202,11 +311,15 @@ class ExponentialHawkes(GoodnessOfFitMixin, eqx.Module):
         return cum_fn
 
 
-class GeneralHawkesProcess(GoodnessOfFitMixin, eqx.Module):
+class GeneralHawkesProcess(_BackgroundMixin, GoodnessOfFitMixin, eqx.Module):
     r"""Hawkes process with a user-supplied kernel module.
 
     Args:
-        mu: Baseline rate ``μ > 0``.
+        mu: Baseline rate ``μ > 0``, or an `InhomogeneousPoissonProcess` whose
+            intensity is a background μ(t) that moves. Its own observation window
+            and a pinned ``integrated_intensity`` are not used, and only
+            :meth:`sample` needs its ``lambda_max``. The outer bins of a
+            piecewise-constant one go on to the ends of ``[0, T]``.
         kernel: ``eqx.Module`` exposing ``.kernel(dt) -> Array``. When
             it also exposes ``.kernel_integral(a, b) -> Array`` the
             compensator uses the closed form (exact, differentiable);
@@ -222,7 +335,7 @@ class GeneralHawkesProcess(GoodnessOfFitMixin, eqx.Module):
             envelope ``μ + kernel_max · N(t)``.
     """
 
-    mu: Float[Array, ...]
+    mu: Float[Array, ...] | InhomogeneousPoissonProcess
     kernel: eqx.Module
     observation_window: Float[Array, ...]
     n_integration_points: int = eqx.field(static=True, default=100)
@@ -230,13 +343,13 @@ class GeneralHawkesProcess(GoodnessOfFitMixin, eqx.Module):
 
     def __init__(
         self,
-        mu: ArrayLike,
+        mu: ArrayLike | InhomogeneousPoissonProcess,
         kernel: eqx.Module,
         observation_window: ArrayLike,
         n_integration_points: int = 100,
         max_kernel_value: ArrayLike | None = None,
     ) -> None:
-        self.mu = jnp.asarray(mu)
+        self.mu = _as_background(mu)
         self.kernel = kernel
         self.observation_window = jnp.asarray(observation_window)
         self.n_integration_points = n_integration_points
@@ -276,8 +389,9 @@ class GeneralHawkesProcess(GoodnessOfFitMixin, eqx.Module):
                     "`.max_kernel()` method on the kernel module."
                 )
             max_kernel = fn()
-        n = jnp.sum(history.mask).astype(self.mu.dtype)
-        return self.mu + max_kernel * n
+        bound = self._mu_max()
+        n = jnp.sum(history.mask).astype(bound.dtype)
+        return bound + max_kernel * n
 
     # ------------------------------------------------------------
     # Core distribution API
@@ -292,9 +406,10 @@ class GeneralHawkesProcess(GoodnessOfFitMixin, eqx.Module):
             event_times,
             mask,
             self.observation_window,
-            self.mu,
+            self._mu_at_events(event_times, mask),
             self.kernel.kernel,
             self._kernel_integral_fn(),
+            mu_integral=self._moving_integral(),
         )
 
     def sample(
@@ -310,7 +425,7 @@ class GeneralHawkesProcess(GoodnessOfFitMixin, eqx.Module):
         return general_hawkes_sample(
             key=key,
             T=self.observation_window,
-            mu=self.mu,
+            mu=self._mu_for_sampler(),
             kernel_fn=self.kernel.kernel,
             kernel_max_fn=lambda_max_fn,
             max_events=max_events,
@@ -328,7 +443,7 @@ class GeneralHawkesProcess(GoodnessOfFitMixin, eqx.Module):
         mask: Bool[Array, ...],
     ) -> Float[Array, ...]:
         return general_hawkes_intensity(
-            t, event_times, mask, self.mu, self.kernel.kernel
+            t, event_times, mask, self._mu_at(t), self.kernel.kernel
         )
 
     def cumulative_intensity(
@@ -337,8 +452,8 @@ class GeneralHawkesProcess(GoodnessOfFitMixin, eqx.Module):
         event_times: Float[Array, ...],
         mask: Bool[Array, ...],
     ) -> Float[Array, ...]:
-        return general_hawkes_cumulative_intensity(
-            t, event_times, mask, self.mu, self._kernel_integral_fn()
+        return self._mu_integral(t) + general_hawkes_cumulative_intensity(
+            t, event_times, mask, jnp.zeros(()), self._kernel_integral_fn()
         )
 
     def effective_integrated_intensity(
