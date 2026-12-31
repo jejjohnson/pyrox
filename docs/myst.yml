@@ -629,16 +629,24 @@ project:
                   title: "21.4 Marked patterns, notebook"
             - title: "22 · Space-time events"
               children:
-                - file: xtreme/notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb
-                  title: "22.1 Poisson in space and time"
-                - file: xtreme/notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb
-                  title: "22.1 Inhomogeneous Poisson in space and time"
-                - file: xtreme/notebooks/marked_spatiotemporal_from_scratch_and_numpyro.ipynb
+                - file: xtreme/xev_space_time_rate.md
+                  title: "22.1 A rate that moves in space and time"
+                - file: xtreme/xev_space_time_marks.md
                   title: "22.2 Marked space-time events"
                 - file: xtreme/xev_etas.md
                   title: "22.3 ETAS: when and where the next quakes come"
                 - file: xtreme/xev_space_residuals.md
                   title: "22.4 Residuals in space and time"
+                - file: xtreme/xev_space_time_ode.md
+                  title: "22.5 A latent ODE intensity in space and time"
+                - file: xtreme/xev_space_time_gp.md
+                  title: "22.6 A space-time GP intensity"
+                - file: xtreme/notebooks/hpp_spatiotemporal_from_scratch_and_numpyro.ipynb
+                  title: "22.1 Poisson in space and time, notebook"
+                - file: xtreme/notebooks/ipp_spatiotemporal_from_scratch_and_numpyro.ipynb
+                  title: "22.1 Inhomogeneous Poisson in space and time, notebook"
+                - file: xtreme/notebooks/marked_spatiotemporal_from_scratch_and_numpyro.ipynb
+                  title: "22.2 Marked space-time events, notebook"
                 - file: xtreme/notebooks/hawkes_spatiotemporal_from_scratch_and_numpyro.ipynb
                   title: "22.3 Hawkes (ETAS), notebook"
         - title: X · At scale

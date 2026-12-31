@@ -174,6 +174,10 @@ EXTREMES = (
     "is_it_on",
     "etas",
     "space_residuals",
+    "space_time_rate",
+    "space_time_marks",
+    "space_time_ode",
+    "space_time_gp",
     "randomness",
     "covariates",
     "lgcp",
@@ -245,12 +249,18 @@ def test_every_figure_on_the_pages_is_in_the_module(form: str) -> None:
     assert shown
 
 
-def _holds_the_same_figures(folder: Path, pages: str, name: str) -> None:
+def _holds_the_same_figures(
+    folder: Path, pages: str, name: str, names: tuple[str, ...] = ()
+) -> None:
+    # `space_time*` also finds the pages of `space_time_rate`, a tutorial of its own.
+    longer = tuple(f"xev_{n}" for n in names if n.startswith(f"{name}_"))
     module = (folder / "figures" / f"{name}.mjs").read_text(encoding="utf-8")
     listed = re.search(r"^const FIGURES = \{(.*?)\};$", module, re.MULTILINE)
     assert listed is not None
     asked = set()
     for page in folder.glob(pages):
+        if page.name.startswith(longer):
+            continue
         text = page.read_text(encoding="utf-8")
         blocks = WIDGET.findall(text)
         assert len(blocks) == text.count("{anywidget}"), page.name
@@ -269,4 +279,4 @@ def test_a_tutorial_and_its_module_hold_the_same_figures(name: str) -> None:
 
 @pytest.mark.parametrize("name", EXTREMES)
 def test_an_extremes_tutorial_and_its_module_hold_the_same_figures(name: str) -> None:
-    _holds_the_same_figures(XTREME, f"xev_{name}*.md", name)
+    _holds_the_same_figures(XTREME, f"xev_{name}*.md", name, EXTREMES)

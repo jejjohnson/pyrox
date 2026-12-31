@@ -254,7 +254,7 @@ We can check that against the record without any model. Cut the country into 275
 
 A little, and less than you'd think from the figure above. On the hidden summers, the features gain 0.010 nats a fire (0.005 to 0.019) on whether it passes 10 ha. For the size above 10 ha they gain 0.005 (−0.014 to 0.021), and that may be nothing. For *where* a fire starts, it was 0.59.
 
-A difference between groups can be large and still say little about one fire. The sizes run over four powers of ten, and the features move the middle a bit. The weather of the day and how long it took someone to arrive aren't on our maps, and we'd look there first.
+A difference between groups can be large and still say little about one fire. The sizes run over four powers of ten, and the features move the middle a bit. The weather of the day and how long it took someone to arrive aren't on our maps, and we'd look there first. [22.2](#xev-space-time-marks) takes the weather, and it says a lot about the largest fires.
 
 ### Where would you put the teams?
 
@@ -326,7 +326,7 @@ You can also see it between neighbours:
 :::
 ::::
 
-Take two fires within 2 km and two days of each other. The correlation of their log sizes is 0.18, and by chance it would be within 0.02 of zero. Later in the same summer it's 0.07. That smaller part may be the place, which the two share. The rest needs the two fires to be close in time as well. So A1 doesn't hold. Hot, dry, windy days are the first suspect, but we haven't tested that here.
+Take two fires within 2 km and two days of each other. The correlation of their log sizes is 0.18, and by chance it would be within 0.02 of zero. Later in the same summer it's 0.07. That smaller part may be the place, which the two share. The rest needs the two fires to be close in time as well. So A1 doesn't hold. Hot, dry, windy days are the first suspect. [22.2](#xev-space-time-marks) tests them: they explain why fires far apart are alike, and not why neighbours are.
 
 (xev-burned-breaks)=
 ## When the assumptions break
