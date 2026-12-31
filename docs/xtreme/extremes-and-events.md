@@ -127,8 +127,8 @@ L3  ✓ noun         model      │   ├── ★ 13.1 A GP on the location  [
 L3  ✓ noun         model      │   ├──   13.2 GPs on location, scale and shape  [Iberia]
 L3  ✓ noun                    │   ├──   13.3 Covariates in space: height, coast, land  [Alps]
 L3  ✓ verb         primitive  │   ├──   13.4 Return-level maps with uncertainty  [Iberia]
-L3  ◐ noun         model      │   ├──   13.5 Space and time: a spatial GP with a trend  [Iberia]
-L3  ○ noun         structure  │   └──   13.6 Many stations: random features, sparse GPs  [Iberia]
+L3  ✓ noun         model      │   ├──   13.5 Space and time: a spatial GP with a trend  [Iberia]
+L3  ✓ noun         structure  │   └──   13.6 Many stations: random features, sparse GPs  [Iberia]
 L2    noun                    └── 14 Extremes that happen together
 L3  ✓ noun                        ├──   14.1 Tail dependence: χ and χ̄  [Iberia]
 L3  ✓ noun         primitive      ├──   14.2 A Gaussian copula, and where it fails  [Iberia]
@@ -814,8 +814,8 @@ These keep one meaning through the whole series. A bold small letter is a vector
 | 13.2 | GPs on location, scale and shape | noun | `GPPrior` (model) | Iberia | three latent fields, identifiability | exists, [which numbers earn a map](#xev-three-fields) |
 | 13.3 | Covariates in space: height, coast, land | noun | — | Alps | elevation, distance to coast, a mean function | exists, [the Alps, with their height](#xev-space-covariates) |
 | 13.4 | Return-level maps with uncertainty | verb | `gev_return_level` (primitive) | Iberia | return-level maps, posterior bands | exists, [return-level maps with their ranges, from draws of whole maps](#xev-level-maps) |
-| 13.5 | Space and time: a spatial GP with a trend | noun | `GPPrior` (model) | Iberia | space-time fields, a trend in each place | rework, [a GP trend at many stations](tutorials/spatial_extremes/04_nonstationary/12_nonstationary_gp.ipynb) |
-| 13.6 | Many stations: random features, sparse GPs | noun | `RBFFourierFeatures` (structure) | Iberia | random Fourier features, inducing points | new |
+| 13.5 | Space and time: a spatial GP with a trend | noun | `GPPrior` (model) | Iberia | space-time fields, a trend in each place | exists, [each station with its own trend, and all of them on one map](#xev-space-time) |
+| 13.6 | Many stations: random features, sparse GPs | noun | `RBFFourierFeatures` (structure) | Iberia | random Fourier features, inducing points | exists, [706 gauges, short records too](#xev-many-places) |
 
 (xev-ch14)=
 ### 14 · Extremes that happen together

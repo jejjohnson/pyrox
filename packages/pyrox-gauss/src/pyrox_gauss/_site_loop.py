@@ -313,6 +313,11 @@ class _LinearisationUpdate(_CavityUpdate):
         return nat1, nat2
 
 
+# The rounding of a tilted moment, in units of eps (sd + |mean|) of its cavity: at most
+# 2.7 for logistic, Gaussian, Poisson and Student-t readings in float32.
+_MOMENT_ROUNDING = 8.0
+
+
 class _PropagationUpdate(_CavityUpdate):
     """Expectation propagation: the moments of cavity times likelihood.
 
@@ -350,7 +355,93 @@ class _PropagationUpdate(_CavityUpdate):
         # mean. With 1 / σ̂ₙ² here, a floored site keeps information that depends
         # on where the scale has its zero (°C or K).
         nat1 = tilted_mean * (nat2 + cavity_precision) - cavity_mean / cavity_variance
+        # Where the reading hardly narrows the cavity, both lines subtract nearly equal
+        # numbers of size 1 / σ²_cav, and in float32 only rounding is left of a cavity
+        # as narrow as a clamped estimate gives (pyrox#929).
+        narrowing = jnp.abs(1.0 - tilted_variance / cavity_variance)
+        flat = narrowing < jnp.finfo(narrowing.dtype).eps ** 0.25
+        # An outlier under a Student-t, or a large count, can keep the width and move
+        # the mean out of reach of a rule on the cavity: those keep the adaptive one.
+        flat = flat & ((tilted_mean - cavity_mean) ** 2 < cavity_variance)
+        # The other sites get a harmless cavity on the likelihood's mass, so that no
+        # NaN of a discarded branch reaches a gradient.
+        tiny = jnp.finfo(narrowing.dtype).eps * cavity_variance
+        flat_mean = jnp.where(flat, cavity_mean, tilted_mean)
+        flat_variance = jnp.where(flat, cavity_variance, tiny)
+        gradient, curvature = self._slope_derivatives(
+            flat_mean, flat_variance, site_lik
+        )
+        # The moments of the slopes, μ̂ = m + v g and σ̂² = v + v² h. A likelihood with a
+        # jump has no slope there, so they must give the moments above to rounding.
+        slope_mean = flat_mean + flat_variance * gradient
+        slope_variance = flat_variance * (1.0 + flat_variance * curvature)
+        scale = jnp.sqrt(cavity_variance)
+        rounding = (
+            _MOMENT_ROUNDING
+            * jnp.finfo(narrowing.dtype).eps
+            * (scale + jnp.abs(cavity_mean))
+        )
+        flat = (
+            flat
+            & (jnp.abs(slope_mean - tilted_mean) <= rounding)
+            & (jnp.abs(slope_variance - tilted_variance) <= rounding * scale)
+        )
+        # b = g + λ μ̂, λ = −h / (1 + v h): a Newton site, taken at the tilted mean
+        flat_nat1, flat_nat2 = newton_update(
+            slope_mean,
+            gradient,
+            curvature / (1.0 + flat_variance * curvature),
+            precision_floor=self.precision_floor,
+        )
+        assert isinstance(flat_nat2, jax.Array)  # the sites are diagonal arrays
+        nat1 = jnp.where(flat, flat_nat1, nat1)
+        nat2 = jnp.where(flat, flat_nat2, nat2)
         return nat1, nat2
+
+    def _slope_derivatives(
+        self,
+        cavity_mean: Float[Array, " N"],
+        cavity_variance: Float[Array, " N"],
+        site_lik: CallableLikelihood,
+    ) -> tuple[Float[Array, " N"], Float[Array, " N"]]:
+        r"""The derivatives of $\log \hat Z_n$ in the cavity mean, from slopes.
+
+        Stein's lemma gives both from the slope of the log-likelihood at the nodes
+        $f = m_c + \sqrt{v_c}\, x$, averaged over the tilted density,
+
+        $$
+        g = \mathbb E[\ell'(f)], \qquad
+        h = \operatorname{Cov}[\ell'(f), x] / \sqrt{v_c} ,
+        $$
+
+        so a narrow cavity costs few digits, and a likelihood with a kink (Laplace
+        noise) keeps its curvature, which $\ell''$ at the nodes would miss.
+        `gaussx_infer.moment_match` gives $h$ as a difference of precisions, which
+        loses the digits. The rule sits on the cavity alone, so it is for a
+        likelihood that is nearly flat across it.
+        """
+        unit = jnp.ones((1,), cavity_mean.dtype)
+        # x, w of 𝒩(0, 1)
+        points, weights, _ = _require_gauss_hermite(self.integrator).points_and_weights(
+            GaussianState(jnp.zeros_like(unit), lx.DiagonalLinearOperator(unit))
+        )
+        nodes = points[:, 0]
+
+        def derivatives(
+            m_n: Float[Array, ""], v_n: Float[Array, ""], d_n: PyTree
+        ) -> tuple[Float[Array, ""], Float[Array, ""]]:
+            scale = jnp.sqrt(v_n)
+            # ℓ(f), ℓ'(f) at f = m + √v x
+            value, slope = jax.vmap(
+                jax.value_and_grad(lambda f: site_lik.log_density(f, d_n))
+            )(m_n + scale * nodes)
+            # w exp(ℓ) / ∑ w exp(ℓ)
+            tilted = jax.nn.softmax(value)
+            tilted = weights * tilted / jnp.sum(weights * tilted)
+            gradient = jnp.sum(tilted * slope)
+            return gradient, jnp.sum(tilted * (slope - gradient) * nodes) / scale
+
+        return jax.vmap(derivatives)(cavity_mean, cavity_variance, site_lik.data)
 
     def data_fit(
         self,

@@ -507,6 +507,10 @@ project:
                   title: "13.3 Covariates in space"
                 - file: xtreme/xev_level_maps.md
                   title: "13.4 Return-level maps"
+                - file: xtreme/xev_space_time.md
+                  title: "13.5 Space and time"
+                - file: xtreme/xev_many_places.md
+                  title: "13.6 Many stations"
             - title: "14 · Extremes that happen together"
               children:
                 - file: xtreme/xev_tail_dependence.md
