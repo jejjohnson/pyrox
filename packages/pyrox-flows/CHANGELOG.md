@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.2](https://github.com/jejjohnson/pyrox/compare/pyrox-flows-v0.0.1...pyrox-flows-v0.0.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** move to gauss-flows-maps 0.3.2 and gauss-flows-models 0.3.3 ([#866](https://github.com/jejjohnson/pyrox/issues/866)) ([9a295ad](https://github.com/jejjohnson/pyrox/commit/9a295adc9b0ac7f1bb63bfe8af596d96e051bcc2))
+
 ## 0.0.1 (2026-12-01)
 
 

@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.0.7](https://github.com/jejjohnson/pyrox/compare/pyrox-xtreme-v0.0.6...pyrox-xtreme-v0.0.7) (2026-12-31)
+
+
+### Features
+
+* build four pieces of pyrox on the version that already exists ([#907](https://github.com/jejjohnson/pyrox/issues/907)) ([b4187fd](https://github.com/jejjohnson/pyrox/commit/b4187fd90a5b58ee6fbda35595ceef41b86231f8))
+* one base for the point processes, and a prior on the weights of any network ([#919](https://github.com/jejjohnson/pyrox/issues/919)) ([9f293c6](https://github.com/jejjohnson/pyrox/commit/9f293c62f00052a97bde3a45ba03f66cbe4e61c2))
+* **xtreme:** add a likelihood for an intensity read from the event history ([#928](https://github.com/jejjohnson/pyrox/issues/928)) ([137d1d9](https://github.com/jejjohnson/pyrox/commit/137d1d9afd9c865e43f43b9ff83a9f5ffec36d8a))
+* **xtreme:** add gev_point_process_log_prob, the Poisson–GEV likelihood ([#895](https://github.com/jejjohnson/pyrox/issues/895)) ([d66d13d](https://github.com/jejjohnson/pyrox/commit/d66d13da0f2f1c099ca4583214187866340a442e))
+* **xtreme:** add L-moment estimators of the GEV and GPD ([#897](https://github.com/jejjohnson/pyrox/issues/897)) ([5ccb08a](https://github.com/jejjohnson/pyrox/commit/5ccb08a798dd25b83b1964e0729a6816209490a6))
+* **xtreme:** add tail dependence and the pairwise likelihood of max-stable processes ([#950](https://github.com/jejjohnson/pyrox/issues/950)) ([fd9a2db](https://github.com/jejjohnson/pyrox/commit/fd9a2dbd1c559f3e43c4938d6f5b5aa04e7dcb0a))
+* **xtreme:** estimate ripley's k and the pair correlation of a pattern ([#955](https://github.com/jejjohnson/pyrox/issues/955)) ([94e5e84](https://github.com/jejjohnson/pyrox/commit/94e5e8428820c99ad50cd3d8ade18b331f4bf74f))
+* **xtreme:** let the hawkes processes take a background that moves ([#935](https://github.com/jejjohnson/pyrox/issues/935)) ([19e349f](https://github.com/jejjohnson/pyrox/commit/19e349fea587e50002f3a6ad23c6fb1bfbf4bf30))
+* **xtreme:** let the scale and the shape move in the non-stationary GEV fields ([#914](https://github.com/jejjohnson/pyrox/issues/914)) ([3aab73a](https://github.com/jejjohnson/pyrox/commit/3aab73ae74a8f0c8b8523b707cb22064e4e0742e))
+
+
+### Bug Fixes
+
+* **xtreme:** draw space-time hawkes records to the end of the window ([#967](https://github.com/jejjohnson/pyrox/issues/967)) ([af41791](https://github.com/jejjohnson/pyrox/commit/af41791e90df868ef26338104c85bd0b98bad1a1))
+* **xtreme:** keep a peak beside a missing day in decluster_separation ([#925](https://github.com/jejjohnson/pyrox/issues/925)) ([5a56c1e](https://github.com/jejjohnson/pyrox/commit/5a56c1e4851e0d4d3f10610a3270f3ad4db02bef))
+* **xtreme:** keep the renewal gradient finite when the window ends on the last event ([#933](https://github.com/jejjohnson/pyrox/issues/933)) ([ad1115c](https://github.com/jejjohnson/pyrox/commit/ad1115cfbe265e468d6895fbf160dbdbefae6603))
+* **xtreme:** take numpy locations in ripleys_k and pair_correlation ([#959](https://github.com/jejjohnson/pyrox/issues/959)) ([5d12bf2](https://github.com/jejjohnson/pyrox/commit/5d12bf2b8edb7809272db22173840ea4ddf32960))
+
 ## [0.0.6](https://github.com/jejjohnson/pyrox/compare/pyrox-xtreme-v0.0.5...pyrox-xtreme-v0.0.6) (2026-12-24)
 
 
