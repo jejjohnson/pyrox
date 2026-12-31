@@ -10,7 +10,7 @@ keywords: ["log-Gaussian Cox process", "LGCP", "INLA", "SPDE", "Gaussian process
 
 +++ {"part": "abstract"}
 
-In [21.2](#xev-covariates) five features of the land said where fires start, and they were wrong by whole regions. Here we add a smooth random field that takes what the features leave, and fit both to one summer with INLA. The field reaches some tens of kilometres, and it's strong: on half of the land it doubles the rate or cuts it in half, or does more than that. **With the field there, the slope of people falls from 0.83 to 0.52 and that of rough ground from 0.87 to 0.37. For height and crops we no longer know the sign.** The field makes a much better map of hidden fires than the features alone. In whole hidden squares the lead isn't sure. A smoothed map of the same fires is about as good. But it can't tell you how sure it is, and this one can.
+In [21.2](#xev-covariates) five features of the land said where fires start, and they were wrong by whole regions. Here we add a smooth random field that takes what the features leave, and fit both to one summer with INLA. The field is strong: on half of the land it doubles the rate or cuts it in half, or does more than that. How far it reaches is hard to say: the answer gets shorter with every finer mesh. Once we allow for squares that are crowded on their own, it settles on fine meshes near 46 km (33 to 65). **With the field there, the slope of people falls from 0.83 to 0.52 and that of rough ground from 0.87 to 0.37. For height and crops we no longer know the sign.** The field makes a much better map of hidden fires than the features alone. In whole hidden squares the lead isn't sure. A smoothed map of the same fires is about as good. But it can't tell you how sure it is, and this one can.
 
 +++
 
@@ -207,7 +207,7 @@ For the fires of 2015 the dials are:
 | range $\rho$ | 75 km | 53 to 106 |
 | size $\sigma$ | 1.28 | 1.03 to 1.58 |
 
-75 km is a bit less than from Porto to Viseu: regions, not villages. And one $\sigma$ is a factor of $e^{1.28} = 3.6$. That's a lot for something the features know nothing about. The size holds up when we check it [below](#xev-lgcp-nuts), the range less so.
+75 km is a bit less than from Porto to Viseu. Don't get attached to it: it changes with the mesh, and [below](#xev-lgcp-reach) we find out why. One $\sigma$ is a factor of $e^{1.28} = 3.6$. That's a lot for something the features know nothing about. The size does hold up.
 
 (xev-lgcp-step-4)=
 ### Step 4: Read the map
@@ -294,7 +294,67 @@ INLA approximates twice: a Gaussian around the most likely field, and a few dial
 
 **For the slopes and the dials, INLA and the chain agree.** The maps are close. INLA's log rate is higher by 0.10 on average, 0.16 in the emptiest fifth of the squares and 0.03 in the busiest, where the posterior itself is unsure by 0.47. So INLA expects slightly too many fires where there are few.
 
-Now look at the last column. With smaller triangles the range drops to 45 km (34 to 60). The coarse mesh can't draw a small bump, so it makes the field smoother than the fires want it. The slopes don't care. The map does a little: it has more detail, and it's less sure of itself, with a standard deviation that's a third larger on a typical square. **So don't read the range as a fact about Portugal.** It's a few tens of kilometres, and if you need it better, make the mesh finer until it stops moving. We didn't get that far.
+Now look at the last column. With smaller triangles the range drops to 45 km (34 to 60). The slopes don't care, and the size hardly does. The map changes a little: it has more detail, and it's less sure of itself, with a standard deviation that's a third larger on a typical square. But is it 76 or 45?
+
+(xev-lgcp-reach)=
+### How far does the field really reach?
+
+The normal thing to do is to make the mesh finer until the answer stops moving, as you would with the grid of an ocean model. So we did, down to corners 4 km apart.
+
+::::{figure}
+:label: fig-xev-lgcp-reach
+
+:::{anywidget} figures/lgcp.mjs
+:css: figures/start.css
+
+{
+  "figure": "reach",
+  "alt": "The range of the field against the distance between the corners of the mesh, from 20 to 4 km. With every fire it falls all the way, from 73 to 16 km. With each place counted once it comes to rest near 38 km, and with a number for each square near 46 km. A second view shows made summers with a true range of 60 km, where a smooth field alone gives the truth back and crowded squares pull the range down. A third view has the gains on hidden fires, 0.90, 0.91, 0.91 and 0.85 from the coarse to the fine mesh"
+}
+:::
+
+Every point is a fit of its own. The second button shows summers that we made ourselves, where we know the answer. The third hides half of the fires, for [the forecast](#fig-xev-lgcp-scores).
+::::
+
+| Corners apart | Corners | Every fire | Each place once | A number for each square |
+|--:|--:|--:|--:|--:|
+| 20 km | 413 | 73 km | 79 km | 84 km |
+| 12 km | 1,104 | 45 km | 54 km | 60 km |
+| 8 km | 2,404 | 31 km | 44 km | 49 km |
+| 6 km | 4,223 | 24 km | 38 km | 46 km |
+| 5 km | 6,043 | 23 km | 39 km | — |
+| 4 km | 9,352 | 16 km | 35 km | — |
+
+The columns "every fire" and "each place once" use the quick setting of INLA, with one best pair of dials. That's why the coarse mesh has 73 km here and 75 above.
+
+**It doesn't stop.** With every fire in the fit, the range falls from 73 to 16 km, and it's always about four times the length of a triangle. The model wants small bumps, and a finer mesh lets it have smaller ones.
+
+Why would it want them? Look at the squares. 1,207 of the 22,595 squares have a fire in this summer. 304 of these have more than one, and a single square of 2 by 2 km has 16. A smooth surprise can't do that. It has to be high in the squares next door too, and there it's quiet. So the fit makes the field rougher, to get at least some of the way up.
+
+That's a story, so we tested it. We made six summers with a field whose range is 60 km. In three of them the rate is smooth, like the model says. In the other three, each square also has its rate multiplied by a random number of its own, so some squares are crowded and their neighbours aren't.
+
+- **Smooth field only.** On the finest mesh we used here (6 km) the fit says 71, 59 and 57 km, and it hardly moves from one mesh to the next. The method works.
+- **With crowded squares.** The same fit starts at 54, 44 and 52 km on the coarse mesh and ends at 37, 22 and 23. The truth is still 60.
+
+So crowded squares are enough to make a range that keeps falling. You know this one from altimetry. If the noise of the instrument isn't in your model, the mapping takes it for signal, and your eddies come out too small.
+
+There are two ways out, the last two columns of the table:
+
+- **Count each place once.** In [21.1](#xev-randomness) we saw that a quarter of these fires share their exact place with another, since the place is often a village. That leaves 1,455 fires. Now the range slows down: 44, 38, 39 and 35 km on the four finest meshes, each inside the ranges of the others. But we threw away 292 fires.
+- **Give each square a number of its own.** The rate of a square is then the smooth rate times a random number with mean 1. An altimeter person would call it a nugget. The counts are negative binomial instead of Poisson:
+
+  $$
+  \begin{aligned}
+  y_i &\sim \text{Poisson}\big(u_i\, \lambda(\mathbf{s}_i)\, A_i\big) \\
+  u_i &\sim \text{Gamma}\big(\text{mean } 1,\ \text{sd } c\big)
+  \end{aligned}
+  $$ (xev-lgcp-eq-own)
+
+  We fitted this with NUTS, since our INLA fit didn't converge with these counts. In the one crowded summer that we tried, it gives 68, 75, 71 and 70 km on the four meshes. The truth is 60, inside every range. For the real fires it goes 84, 60, 49, 46.
+
+**So the field reaches about 46 km, with a 95 % range from 33 to 65.** That's about from Porto to Braga. The last step of the mesh moved it by 3 to 4 km, much less than its own error, and counting each place once gives 35 to 39 km, inside that range. We'd call that settled, with one mesh more on our wish list. The random number of a square has a standard deviation of 1.4, so one square can easily have three times the smooth rate, and the next one a tenth of it.
+
+What does it change on the rest of this page? The slope of people is 0.57 (0.47 to 0.67) in this model and that of rough ground 0.30 (0.17 to 0.42). The maps and the scores on this page come from the plain model on the mesh of 20 km. We didn't redo them with the crowded squares. **If your range follows the mesh down, don't pick a mesh. Ask what the field is trying to draw.**
 
 ### Does it forecast better?
 
@@ -311,7 +371,7 @@ Now look at the last column. With smaller triangles the range drops to 45 km (34
 :::
 ::::
 
-First we toss a coin for each spot with a fire. Heads, we learn from it (883 fires), tails, we hide it (864). Then we hide whole squares of 50 km, a fifth of them at a time. A gain is in nats for each hidden fire, over an even map. (These fits take only the best value of the dials, with the mesh of 20 km. We didn't score the finer mesh.)
+First we toss a coin for each spot with a fire. Heads, we learn from it (883 fires), tails, we hide it (864). Then we hide whole squares of 50 km, a fifth of them at a time. A gain is in nats for each hidden fire, over an even map. (These fits take only the best value of the dials, with the mesh of 20 km.)
 
 | Map | Half of the fires hidden | Squares of 50 km hidden |
 |---|--:|--:|
@@ -327,7 +387,9 @@ Now the differences, with the squares drawn again for the 90 % ranges:
 - **Over a smoothed map** it's a tie, 0.03 (−0.01 to 0.07), and 0.09 (−0.04 to 0.20) in hidden squares. We let the smoothed maps, here and in the next line, use the width that turned out best on the hidden fires, which helps them a bit.
 - **Against 14 other summers** it's −0.09 (−0.22 to 0.07). Half a summer with a good model isn't clearly worse than 14 summers with a simple one, and it isn't better.
 
-So why bother? Because of the ranges. Cut the country into squares of 20 km and ask how many of the hidden fires are in each. We look at the squares where a model expects 2 or more. The land alone has 82 of 126 inside its 90 % range. With the field it's 86 of 94. The model itself would expect about 94 % (with counts, a 90 % range holds a bit more), so it's close. **A smoothed map gives you a number. This gives you a number and an honest try at its error.**
+**A finer mesh doesn't help here.** With corners 20, 12, 8 and 5 km apart, land and field together gain 0.90, 0.91, 0.91 and 0.85 nats on the hidden half. We have no ranges for these differences. But the field of the finest one reaches only 15 km, and that doesn't seem to help it find the hidden fires. The evidence does go up with every finer mesh, so it alone would have sent us the wrong way.
+
+So why bother? Because of the ranges. Cut the country into squares of 20 km and ask how many of the hidden fires are in each. We look at the squares where a model expects 2 or more. The land alone has 82 of 126 inside its 90 % range. With the field it's 85 of 94. The model itself would expect about 94 % (with counts, a 90 % range holds a bit more), so it's close. **A smoothed map gives you a number. This gives you a number and an honest try at its error.**
 
 (xev-lgcp-breaks)=
 ## When the assumptions break
@@ -335,9 +397,10 @@ So why bother? Because of the ranges. Cut the country into squares of 20 km and 
 | Assumption | Fails when | What you see | Then |
 |---|---|---|---|
 | [A1](#xev-lgcp-a1), one range and one size | the south behaves in another way than the north | misses that are too large in one part | a range that changes with the place, or a fit for each part |
-| [A2](#xev-lgcp-a2), the field is smooth | events come in clumps smaller than a triangle | $g$ is still high at short distances | a finer mesh, or events that start events, [chapter 22](#xev-ch22) |
+| [A2](#xev-lgcp-a2), the field is smooth | events come in clumps smaller than a triangle | $g$ is still high at short distances | a number of its own for [each square](#xev-lgcp-reach), or events that start events, [chapter 22](#xev-ch22) |
 | the features and the field are separate | a feature is itself a smooth map | its slope gets a wide range, and the field takes its share | say that the data can't separate them |
-| the mesh is fine enough | the range is near the length of a triangle | the range changes with the mesh | a finer mesh |
+| the counts are Poisson once you know the field | events crowd in single squares, or share a place | the range gets shorter with every finer mesh | a number of its own for each square, or each place counted once |
+| the mesh is fine enough | the range is near the length of a triangle | the range changes with the mesh, and then settles | a finer mesh |
 | the field stays the same | the regions change from summer to summer | last summer's field doesn't help | a field in space and time, [22.6](#xev-space-time-gp) |
 
 (xev-lgcp-which)=
@@ -371,9 +434,11 @@ If you remember one thing: **if your features miss by whole regions, put a smoot
 | $\kappa$ | $\sqrt{8} / \rho$ | $\mathbb{R}_{>0}$ | 1/km |
 | $\tau$ | the number that gives the field its size, $1 / (2 \sqrt{\pi}\, \kappa\, \sigma)$ | $\mathbb{R}_{>0}$ | km |
 | $\Delta$, $\mathcal{W}$ | the Laplacian, and white noise | — | 1/km², 1/km |
+| $y_i$, $A_i$ | the fires in square $i$, and its land | $\mathbb{N}_0$, $\mathbb{R}_{>0}$ | —, km² |
+| $u_i$, $c$ | the random number of a square, and its standard deviation | $\mathbb{R}_{>0}$ | — |
 | $\mathbf{Q}$ | the precision of the field at the corners | $\mathbb{R}^{V \times V}$ | — |
 
-$V$ is the number of corners. The priors: $\mathcal{N}(-4, 2^2)$ for the level, $\mathcal{N}(0, 2^2)$ for each slope, and for the field $P(\rho < 20\ \text{km}) = 0.05$ and $P(\sigma > 3) = 0.05$.
+$V$ is the number of corners. The priors: $\mathcal{N}(-4, 2^2)$ for the level, $\mathcal{N}(0, 2^2)$ for each slope, and for the field $P(\rho < 20\ \text{km}) = 0.05$ and $P(\sigma > 3) = 0.05$. For $c$ an exponential with mean 1.
 :::
 
 The fits, the checks and the drawing code are in GeoBench, in [`reports/xev-portugal-fires/`](https://github.com/jejjohnson/geobench/tree/main/reports/xev-portugal-fires). The fires are the record of the Portuguese forest service (ICNF), from the public-domain copy of [Central de Dados](https://github.com/centraldedados/incendios). A fit where INLA leaves some parameters to a chain is in [11.6](#sec-nb-sites-inla).
