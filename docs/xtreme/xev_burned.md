@@ -10,7 +10,7 @@ keywords: ["marked point process", "burned area", "heavy tail", "lognormal", "ge
 
 +++ {"part": "abstract"}
 
-So far a fire was a dot. Now it gets a size. Half of the 45,382 fires in our record burned 2 hectares or less, and 269 of them burned as much as all the others together. We ask where fires grow. In the tenth of fires with the fewest people around, 30 % pass 10 hectares, and in the tenth with the most, 8 %. **So the places with the most fires burn more than their share of the land, but far less than their share of the fires.** Knowing the place helps very little to say how large the next one gets. And if you add up a whole summer, a model with one law for all sizes gets INONE of 15 summers right. Some summers are mild from start to end, and in one like 2003 the few fires that get away get far larger.
+So far a fire was a dot. Now it gets a size. Half of the 45,382 fires in our record burned 2 hectares or less, and 269 of them burned as much as all the others together. We ask where fires grow. In the tenth of fires with the fewest people around, 30 % pass 10 hectares, and in the tenth with the most, 8 %. **So the places with the most fires burn more than their share of the land, but far less than their share of the fires.** Knowing the place helps very little to say how large the next one gets. And if you add up a whole summer, a model with one law for all sizes gets 6 of 15 summers right. Most of the others burned less than it allows, and in 2003 the fires that got away were far larger than usual.
 
 +++
 
@@ -217,9 +217,9 @@ print("area: ", round(float(areas[west].sum())), "and", round(float(areas[east].
 Compare people with trees.
 ::::
 
-**People work in two directions.** In 21.2 they had the largest slope of all, upwards. Here it's the largest too, downwards: from 30 % of the fires that pass 10 ha to 8 %. Above 10 ha, the size falls as well. The record can't say why. A fire near a village may be seen sooner and reached faster, or there may be less land without a road in between. It may also be that a small fire far from everyone never got into the record.
+**People work in two directions.** In 21.2 they had the largest slope of all, upwards. Here it's the largest too, downwards: from 30 % of the fires that pass 10 ha to 8 %. Above 10 ha, the size falls as well. Rough ground pulls the same way, but only with the other features held fixed: in its own bars you see nothing. The record can't say why. A fire near a village may be seen sooner and reached faster, or there may be less land without a road in between. It may also be that a small fire far from everyone never got into the record.
 
-The ranges come from 50 km squares drawn again, as in 21.2. The slopes of people, crops and rough ground are below zero in both parts. Trees have no clear effect: a small slope upwards for passing 10 ha, and none above it.
+For the ranges we drew whole summers again, and 50 km squares as in 21.2, and took the longer of the two. The slopes of people, crops and rough ground are below zero in both parts, and that of height only for passing 10 ha. Trees have no clear effect: a small slope upwards for passing 10 ha, and none above it.
 
 (xev-burned-step-4)=
 ### Step 4: How many, and how much
@@ -280,7 +280,7 @@ Take a tenth of the land to watch. Choose it with the ten summers up to 2010, an
 | past fires × size, by the model | 27 % | 26 % |
 | hectares, by the model | 21 % | 24 % |
 | past burned area | 16 % | 20 % |
-| past burned area, with wider bumps | 11 % | 12 % |
+| past burned area, with wider bumps | 12 % | 12 % |
 
 This surprised us. If you want hectares, a map of hectares should win. It doesn't. **The maps of past burned area are the worst of all, and the other four catch between 24 and 26 %.** Half of the area in those summers is from 76 fires. Where 76 fires were says little about where the next 76 will be. For counts, the map of past fires is the clear winner, and for hectares it's no worse than the others, as far as five summers can tell. So we'd use it for both.
 
@@ -309,7 +309,7 @@ Switch to "Law by summer".
 | a law by place | 4 of 15 |
 | a law by summer | 13 of 15 |
 
-In 2003, 4,432 fires burned 464,193 ha. The share that passed 10 ha was as usual, 16 %. But those that did were far larger, 651 ha on average. In 2002 there were more fires, 5,531, and they burned 123,478 ha. Both sums can't come from one law. But most misses go the other way: DOWN of the UPDOWN summers outside had *less* burned area than the range allows. **Sizes hang together within a summer, and the place doesn't tell you that.** With a law for each summer the ranges fit, but they're very wide, because you don't know in advance what kind of summer it'll be. For 2003 it goes from 35,000 to 340,000 ha, and that's still too low.
+In 2003, 4,432 fires burned 464,193 ha. The share that passed 10 ha was as usual, 16 %. But those that did were far larger, 651 ha on average. In 2002 there were more fires, 5,531, and they burned 123,478 ha. One law with independent sizes doesn't give you both: for 2003 its range ends at 226,000 ha. But most misses go the other way. Of the 9 summers outside, 7 had *less* burned area than the range allows. **Sizes hang together within a summer, and the place doesn't tell you that.** With a law for each summer the ranges fit, but they're very wide, because you don't know in advance what kind of summer it'll be. For 2003 it goes from 35,000 to 340,000 ha, and that's still too low.
 
 You can also see it between neighbours:
 
@@ -326,7 +326,7 @@ You can also see it between neighbours:
 :::
 ::::
 
-Take two fires within 2 km and two days of each other. The correlation of their log sizes is 0.18, and by chance it would be within 0.02 of zero. Later in the same summer it's 0.07. That smaller part may be the place, which the two share. The rest is about the days, so A1 doesn't hold. Hot, dry, windy days are the first suspect, but we haven't tested that here.
+Take two fires within 2 km and two days of each other. The correlation of their log sizes is 0.18, and by chance it would be within 0.02 of zero. Later in the same summer it's 0.07. That smaller part may be the place, which the two share. The rest needs the two fires to be close in time as well. So A1 doesn't hold. Hot, dry, windy days are the first suspect, but we haven't tested that here.
 
 (xev-burned-breaks)=
 ## When the assumptions break

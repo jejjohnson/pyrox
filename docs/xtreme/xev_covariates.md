@@ -251,7 +251,7 @@ Only 83 of 235 squares have a count inside their 90 % range. The squared misses 
 
 ### Is it better than a map?
 
-Now the test that counts. The rival has no idea about people or trees. It puts a bump on each past fire, as in 21.1. We give it five widths and always let it use its best one. First we hide the five summers. Then we make it harder: we hide *places* too, in squares of 50, 100 and 150 km, where neither model has seen a fire. There the map can only guess from the land next door. Each model gives a rate for the places it didn't see, and we scale the whole map to the same total before we score it.
+Now the test that counts. The rival has no idea about people or trees. It puts a bump on each past fire, as in 21.1. We give it eight widths and always let it use its best one. First we hide the five summers. Then we make it harder: we hide *places* too, in squares of 50, 100 and 150 km, where neither model has seen a fire. There the map can only guess from the land next door. Each model gives a rate for the places it didn't see, and we scale the whole map to the same total before we score it.
 
 ::::{figure}
 :label: fig-xev-covariates-scores
